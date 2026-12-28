@@ -19,6 +19,9 @@ const FROM_VIDEO = "in_color_matrix=bt709:in_range=limited";
 const TO_WEBP = `scale=${FROM_VIDEO},format=bgra`;
 const toJpeg = (width) => `scale=${width}:-2:flags=lanczos:${FROM_VIDEO}:out_color_matrix=bt601:out_range=full,format=yuvj420p`;
 
+/** Cuántas veces más datos lleva un rato en que todo el cuadro cambia de a poco. */
+const FADES = 3.5;
+
 /** La mesa, con todo lo filmado en ese idioma ya puesto. */
 export async function openStage({ port, lang, size, folders, drawings }) {
   const takes = Object.fromEntries(
@@ -47,7 +50,7 @@ export async function openStage({ port, lang, size, folders, drawings }) {
     };
     return {
       keepOpen,
-      secondsOf: (scene) => page.eval(`window.secondsOf(${JSON.stringify(scene)})`),
+      about: (scene) => page.eval(`window.about(${JSON.stringify(scene)})`),
       async picture(scene, t, quality = 95) {
         await page.eval(`window.show(${JSON.stringify(scene)}, ${t})`);
         const { data } = await page.send("Page.captureScreenshot", { format: "jpeg", quality, optimizeForSpeed: true });
@@ -68,7 +71,7 @@ export async function openStage({ port, lang, size, folders, drawings }) {
 /** Una escena, cuadro por cuadro, casi sin perder nada. `takes`: de qué tomas sale. */
 export async function renderScene(stage, scene, file, takes) {
   await stage.keepOpen(takes);
-  const frames = Math.round((await stage.secondsOf(scene)) * FPS);
+  const frames = Math.round((await stage.about(scene)).seconds * FPS);
   await ffmpeg(["-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "pipe:0", "-vf", TO_VIDEO, ...COLOR, "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", file], async (write) => {
     for (let frame = 0; frame < frames; frame++) await write(await stage.picture(scene, frame / FPS));
   });
@@ -77,9 +80,9 @@ export async function renderScene(stage, scene, file, takes) {
 
 /**
  * Junta las escenas y lo deja del peso y del ancho que se pide: primero mira dónde hacen falta más datos, y después los reparte.
- * `sound`: lo que ocupa la música, en kilobits por segundo.
+ * `sound`: lo que ocupa la música, en kilobits por segundo. `fades`: los ratos en que todo el cuadro cambia de a poco.
  */
-export async function assemble(files, target, { seconds, megabytes, width, music, sound = 128 }) {
+export async function assemble(files, target, { seconds, megabytes, width, music, sound = 128, fades = [] }) {
   // Lo de paso queda con las escenas, y no al lado del video
   const [list, notes] = ["escenas.txt", "reparto"].map((name) => join(dirname(files[0]), name));
   writeFileSync(list, files.map((file) => `file '${file.replaceAll("\\", "/")}'`).join("\n"));
@@ -88,10 +91,12 @@ export async function assemble(files, target, { seconds, megabytes, width, music
   // Tarda más que lo de siempre, y se nota donde más se mueve, que es la pared acelerada, y en las noches (aq-mode). El nivel es el
   // que abre cualquier celular: sin pedirlo, sale uno que en los más viejos no se ve.
   const quality = ["-preset", "slower", "-tune", "animation", "-aq-mode", "3", "-level:v", "4.1", "-refs", "4"];
-  const video = [...(width ? ["-vf", `scale=${width}:-2:flags=lanczos`] : []), "-c:v", "libx264", ...quality, "-b:v", rate, "-pix_fmt", "yuv420p", ...COLOR, "-passlogfile", notes];
-  // La música es opcional. La que se hizo para el video termina con él, y no se le toca el final; una más larga se corta y se va apagando.
-  const fades = music && (await lengthOf(music)) > seconds + 0.5 ? ["-af", `afade=t=out:st=${seconds - 2}:d=2`] : [];
-  const heard = music ? ["-map", "0:v", "-map", "1:a", ...fades, "-c:a", "aac", "-b:a", `${sound}k`, "-t", String(seconds)] : ["-an"];
+  // Entre dos cuadros de esos casi no hay diferencia, así que les toca poco, y se ven en cuadraditos: ahí van más datos
+  const zones = fades.length > 0 ? ["-x264-params", `zones=${fades.map(([from, to]) => `${Math.round(from * FPS)},${Math.round(to * FPS) - 1},b=${FADES}`).join("/")}`] : [];
+  const video = [...(width ? ["-vf", `scale=${width}:-2:flags=lanczos`] : []), "-c:v", "libx264", ...quality, ...zones, "-b:v", rate, "-pix_fmt", "yuv420p", ...COLOR, "-passlogfile", notes];
+  // La que se compuso para el video termina con él, y no se le toca el final; una más larga se corta y se va apagando
+  const leaves = music && (await lengthOf(music)) > seconds + 0.5 ? ["-af", `afade=t=out:st=${seconds - 2}:d=2`] : [];
+  const heard = music ? ["-map", "0:v", "-map", "1:a", ...leaves, "-c:a", "aac", "-b:a", `${sound}k`, "-t", String(seconds)] : ["-an"];
   await ffmpeg([...input, ...video, "-pass", "1", "-an", "-f", "null", process.platform === "win32" ? "NUL" : "/dev/null"]);
   await ffmpeg([...input, ...(music ? ["-i", music] : []), ...video, "-pass", "2", ...heard, "-movflags", "+faststart", "-map_metadata", "-1", target]);
   return statSync(target).size / 1e6;

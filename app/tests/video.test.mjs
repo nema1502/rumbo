@@ -1,8 +1,10 @@
 // El video de la portada (scripts/grabar-video.mjs), sin grabarlo: que escriba poco y lo mismo en los dos idiomas, que las cuentas del
-// principio sean las de aquel taller, que diga de verdad cuánto se aceleró, y que reconozca lo que nunca puede mostrar.
+// principio sean las de aquel taller, que diga de verdad cuánto se aceleró, que la música caiga con lo que se ve, y que reconozca lo que
+// nunca puede mostrar.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { perform } from "../scripts/lib/video/music.mjs";
 import { Take } from "../scripts/lib/video/stage/kit.js";
 import { privateIn } from "../scripts/lib/video/takes.mjs";
 import { WORDS } from "../scripts/lib/video/words.mjs";
@@ -40,6 +42,27 @@ test("el cartel de lo que se acelera cuenta lo que tardó de verdad, aunque el r
   // Un segundo a su paso y dos con el reloj al tercio: siete de verdad, vistos en uno
   assert.equal(Math.round(take.speed(1000, 4000, 1)), 7);
   assert.equal(Math.round(take.speed(0, 1000, 1)), 1);
+});
+
+test("la música dura lo que el video, sale al volumen de las plataformas, y el «no» del contrato la corta en seco", () => {
+  const RATE = 48_000;
+  const NO = 2.5;
+  const { sides, loudness } = perform({
+    seconds: 3.5,
+    cuts: [{ scene: "again", from: 0 }],
+    beats: [{ t: 0.5, scene: "again", kind: "amber" }, { t: NO, scene: "again", kind: "no" }],
+  });
+  assert.deepEqual(sides.map((side) => side.length), [3.5 * RATE, 3.5 * RATE]);
+  assert.ok(Math.abs(loudness + 16) < 0.5, `suena a ${loudness.toFixed(1)} LUFS`);
+  const loud = (from, to) => Math.max(...sides.map((side) => side.slice(from * RATE, to * RATE).reduce((most, value) => Math.max(most, Math.abs(value)), 0)));
+  assert.ok(loud(0, 3.5) < 1, "no satura");
+  assert.ok(loud(NO, NO + 0.05) > 0.3, "el golpe cae en su segundo");
+  assert.ok(loud(NO + 0.4, NO + 0.8) < 0.001, "y después no suena nada");
+});
+
+test("si algo cae en el video y no tiene sonido, el montaje se corta y lo dice", () => {
+  const score = { seconds: 2, cuts: [{ scene: "again", from: 0 }], beats: [{ t: 1, scene: "again", kind: "fireworks" }] };
+  assert.throws(() => perform(score), /se ve y no suena: again\/fireworks/);
 });
 
 test("un correo, un enlace con su clave, el código de un puesto y una clave de la red cortan la grabación", () => {

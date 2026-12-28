@@ -1,6 +1,9 @@
 // Las escenas del video. Cada una arma sus piezas una vez y después dibuja cualquier instante suyo, así se la puede montar sola.
 // `t` va en segundos desde que empieza. `pick(ancho, parado)` elige según el cuadro: el de la portada es ancho, y el de las redes va
 // parado, con las palabras arriba y un solo celular.
+//
+// Además de dibujarse, cada una dice sus `beats`: qué se ve caer, y en qué segundo. Con eso se compone la música (music.mjs). Y si en
+// algún rato el cuadro entero cambia de a poco, lo dice en `fades`: ahí el video necesita más datos, o se ve en cuadraditos.
 import { Phone, Reel, Screen, Speed, Wave, Words, add, clamp, cutting, easeBoth, easeIn, easeOut, fitted, mix, part, path, rings, settle } from "./kit.js";
 
 const [INK, NIGHT, GOLD, ORANGE] = ["#0f1c2e", "#0b1830", "#f5c451", "#ff7a45"];
@@ -16,6 +19,9 @@ const FLASH = "radial-gradient(circle at 50% 50%, rgba(255, 244, 220, 0.9), rgba
 const GLOW = "radial-gradient(circle at 50% 50%, #fff4dc 0, #ffd874 90px, rgba(245, 196, 81, 0.42) 190px, rgba(245, 196, 81, 0) 430px)";
 /** El cielo de la app, de lado a lado. */
 const sky = (root, art) => painted(fill(root, "", art.sky), NIGHT);
+
+/** Lo mismo varias veces seguidas, para los `beats`. */
+const each = (count, from, every, kind) => Array.from({ length: count }, (_, i) => [from + i * every, kind]);
 
 /** Un golpe: la cámara se acerca apenas y tiembla un instante. Lo que se acerca tapa el borde que dejaría a la vista el temblor. */
 function shake(t, at, size) {
@@ -86,6 +92,8 @@ export function problem(root, { art, takes, words }, frame) {
 
   return {
     seconds: ENDS,
+    beats: [[0, "crowd"], [0.5, "number"], [EMPTIES, "hit"], ...each(missing, EMPTIES, TICK, "wood"), [DARKENS, "dark"], ...each(missing, PAID, TICK, "coin"), [GATHERS, "gather"]],
+    fades: [[ENDS - 0.2, ENDS]],
     draw(t) {
       const dark = easeBoth(part(t, DARKENS, DARKENS + 0.4));
       const leaves = easeIn(part(t, GATHERS, ENDS));
@@ -188,6 +196,8 @@ export function intro(root, { art, words, takes }, frame) {
 
   return {
     seconds: 3,
+    beats: [[0, "needle"], [LANDS, "hit"], [BORN, "island"], [BORN + 0.62, "thud"]],
+    fades: [[0, 0.5], [LANDS - 0.05, LANDS + 0.4]],
     draw(t) {
       night.style.transform = `scale(${mix(1.16, 1, easeOut(part(t, 0, 3)))})`;
       // Se planta, golpea, y la cámara se mete en el aro hasta que es el de la isla
@@ -275,6 +285,7 @@ export function build(root, { takes, words }, frame) {
   ];
   return {
     seconds: ENDS,
+    beats: [[CHOSEN, "tap"], [CHOSEN + 0.45, "places"], ...each(rolls.length, PLAYS, EACH, "dice"), [PRESSED, "tap"]],
     draw(t) {
       screen.look(path(t, camera), frame);
       screen.show(time(t));
@@ -294,7 +305,7 @@ const DAWN = { seconds: 0.95, curve: (k) => (easeBoth(k) + easeOut(k)) / 2 };
 export function gate(root, { art, takes, words }, frame) {
   const pick = picker(frame);
   const take = takes.gate;
-  const { scan, green, dawn, coin, again: next } = take.marks;
+  const { scan, green, dawn, crossing, landed, coin, again: next } = take.marks;
   const { yes } = take.facts.colors;
   const [READ, WAKES, ENDS] = pick([1.5, 3, 6.5], [1, 2, 5.5]);
   painted(fill(root), ORANGE);
@@ -317,9 +328,12 @@ export function gate(root, { art, takes, words }, frame) {
   const seen = door.reel.after(green);
   const doorTime = cutting([[0, scan - 950], [0.95, scan - 5], [READ - 0.04, scan - 5], [READ, seen], [ENDS, Math.max(seen, next - 60)]]);
   const wait = take.speed(green, dawn, WAKES - READ);
+  /** En qué segundo de la escena pasa algo que pasó en la credencial. El número sube apenas pisa del otro lado. */
+  const [CROSSES, STEPS] = [crossing, landed].map((time) => WAKES + (time - dawn) / 1000);
 
   return {
     seconds: ENDS,
+    beats: [[0, "night"], [READ, "green"], [WAKES, "dawn"], [CROSSES, "bridge"], [STEPS, "step"], [STEPS + 0.19, "number"]],
     draw(t) {
       night.grow(easeOut(part(t, 0, 0.42)), { x: frame.width / 2, y: frame.height / 2 });
       const rise = (from) => (1 - settle((t - from) / 0.75)) * frame.height * 0.85;
@@ -375,6 +389,7 @@ export function again(root, { takes, words }, frame) {
   const time = cutting([[0, tap - READ * 1000], [READ - 0.04, tap - 5], [READ, seen], [ENDS, seen + 2000]]);
   return {
     seconds: ENDS,
+    beats: [[READ, "amber"], [STAMPS, "no"]],
     draw(t) {
       const grows = easeOut(part(t, 0, ENDS));
       const at = pick({ x: 1500, y: 622, height: mix(1180, 1250, grows), lean: 3 * (1 - settle(t / 0.5)), turn: -5 }, { x: 540, y: 1220, height: mix(1480, 1560, grows), lean: 3 * (1 - settle(t / 0.5)) });
@@ -424,17 +439,19 @@ export function sponsor(root, { takes, words }, frame) {
   note.dataset.pill = "";
   note.style.fontSize = "42px";
   note.textContent = words.replayed;
-  // La moneda cae justo a los dos segundos, y en el parado, a uno y medio
-  const starts = coin - pick(700, 200);
+  /** Cuándo cae la moneda. */
+  const PAYS = pick(2, 1.5);
+  const starts = coin - (PAYS - 1.3) * 1000;
   const time = cutting([[0, starts], [ENDS, starts + ENDS * 1000]]);
   // Primero, de cerca, cuánto pagó y cuánto le volvió; después, cuántas personas son. La hoja de la página, que asoma abajo, queda afuera
   const camera = pick(
     [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 1.5, { x: 1040, y: 562, zoom: 1.88 }, (k) => k], [OPENS + 2.5, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
-    [[OPENS + 0.3, { x: 195, y: 520, zoom: 1.6 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
+    [[OPENS + 0.3, { x: 195, y: 440, zoom: 1.1 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
   );
   const told = pick(OPENS + 2.2, OPENS + 1.1);
   return {
     seconds: ENDS,
+    beats: [[PAYS, "coin"], [OPENS, "gold"], [OPENS + 0.4, "crowd"], [OPENS + pick(2.5, 1.1), "number"], [NIGHTFALL, "night"], ...each(6, NIGHTFALL + 0.5, 0.11, "lights")],
     draw(t) {
       const near = easeBoth(part(t, 0, 1.6));
       // A lo ancho la cámara se acerca a la fuente y a la persona. En el parado el celular va entero, debajo de las palabras.
@@ -484,8 +501,12 @@ export function vote(root, { art, takes, words }, frame) {
   /** Hasta acá se dobla y nace el farol, a su paso. Después el celular arma la prueba y la red la cuenta: esa espera se acelera. */
   const born = cast + (BORN - CAST) * 1000;
   const time = cutting([[0, Math.max(asked, flag - FLAG * 1000)], [FLAG, flag], [CAST - 0.45, cast - 450], [CAST, cast], [BORN, born], [UP, up], [ENDS, up + (ENDS - UP) * pick(1000, 1250)]]);
+  /** Lo que tarda en hacerse de noche. */
+  const FALLS = pick(2.6, 2.1);
   return {
     seconds: ENDS,
+    beats: [[0, "dusk"], [FLAG, "tap"], [CAST, "tap"], [BORN, "wait"], [UP, "lantern"]],
+    fades: [[UP, Math.min(ENDS, UP + FALLS)]],
     draw(t) {
       const rise = (1 - settle(t / 0.7)) * frame.height * 0.7;
       const follow = easeBoth(part(t, UP - 0.2, UP + 1.6));
@@ -493,7 +514,7 @@ export function vote(root, { art, takes, words }, frame) {
       const near = easeBoth(part(t, CAST + 0.1, CAST + 1.3));
       phone.put({ x: at.x, y: rise + pick(mix(556, 642, near), at.y + 40 * follow), height: pick(mix(1040, 1250, near), mix(1520, 1640, follow)), turn: pick(-5, 0) });
       phone.show(time(t));
-      dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + pick(2.6, 2.1))));
+      dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + FALLS)));
       title.draw(t, 0.4);
       speed.draw(t, BORN, UP, take.speed(born, up, UP - BORN));
     },
@@ -533,6 +554,7 @@ export function wall(root, { takes, words }, frame) {
   const [rushed, counting] = [(columns - ran) / 1000 / (COUNTS - RUNS), (lined - columns) / 1000 / (LINED - COUNTS)];
   return {
     seconds: ENDS,
+    beats: [[0, "space"], [RUNS, "rush"], ...(COUNTS < CLOSES ? [[COUNTS, "columns"]] : []), [CLOSES, "hit"]],
     draw(t) {
       screen.look(path(t, camera), frame);
       screen.show(time(t));
@@ -570,20 +592,18 @@ export function race(root, { art, takes, words }) {
   });
   // Las dos respuestas de la puerta, una que pasó y otra que no, con los colores del veredicto en la app
   const { yes, again: no } = takes.gate.facts.colors;
-  const panels = lines
-    .map(({ line }) => answerIn(line))
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(({ table, answer, why, ledger }) => {
-      const panel = add(root, "div", "answer", `<p>${table}</p><b>${answer}</b><p>${[why, ledger].filter(Boolean).join("<br>")}</p>`);
-      const { back, ink } = answer === "ACCEPTED" ? yes : no;
-      Object.assign(panel.style, { background: back, color: ink });
-      return panel;
-    });
+  const answers = lines.map(({ line }) => answerIn(line)).filter(Boolean).slice(0, 2);
+  const panels = answers.map(({ table, answer, why, ledger }) => {
+    const panel = add(root, "div", "answer", `<p>${table}</p><b>${answer}</b><p>${[why, ledger].filter(Boolean).join("<br>")}</p>`);
+    const { back, ink } = answer === "ACCEPTED" ? yes : no;
+    Object.assign(panel.style, { background: back, color: ink });
+    return panel;
+  });
   const speed = new Speed(root, { x: 1640, y: 318 });
   const [TYPED, DONE, FIRST, EACH] = [0.5, 2.1, 2.5, 0.5];
   return {
     seconds: 5.5,
+    beats: [[0.1, "keys"], ...answers.map(({ answer }, i) => [FIRST + i * EACH, answer === "ACCEPTED" ? "green" : "amber"])],
     draw(t) {
       const typed = "pnpm race".slice(0, Math.round(part(t, 0.1, TYPED) * 9));
       asked.textContent = `$ ${typed}${t < TYPED && Math.floor(t * 4) % 2 === 0 ? "█" : ""}`;
@@ -629,6 +649,7 @@ export function end(root, { art, words }, frame) {
   });
   return {
     seconds: pick(4.5, 3.5),
+    beats: [[0, "needle"], [LANDS, "hit"], [1.2, "logo"], [1.5, "text"], [2, "text"], [2.5, "rest"]],
     draw(t) {
       const goes = easeBoth(part(t, 1.0, 1.5));
       const [half, gap] = [size * 0.47, size * 0.47 * 2.24];
