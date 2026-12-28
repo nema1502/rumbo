@@ -79,6 +79,17 @@ async function contarGente() {
   }
 }
 
+// Quien mira también puede auspiciar, con plata de prueba. Se le pregunta a la app cuando la escena está por asomar: si no lo ofrece, o
+// esta copia de la portada no la tiene al lado, no sale nada.
+const puerta = document.querySelector(".auspicio-puerta");
+const porAuspiciar = new IntersectionObserver(async ([{ isIntersecting }]) => {
+  if (!isIntersecting) return;
+  porAuspiciar.disconnect();
+  const { deal } = await fetch("/api/auspiciar").then((r) => r.json()).catch(() => ({}));
+  puerta.hidden = !deal;
+}, { rootMargin: "0px 0px 100% 0px" });
+porAuspiciar.observe(document.querySelector(".auspicio"));
+
 // ---------- 5. El voto secreto ----------
 
 const voto = document.querySelector(".voto");

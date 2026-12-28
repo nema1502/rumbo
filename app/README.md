@@ -4,11 +4,12 @@ One Next.js 15 project in TypeScript: the event page, the sign-up, the pass, the
 
 ```bash
 pnpm install && pnpm demo     # your own copy on testnet, with accounts and contracts made for you
-pnpm verify                   # the whole journey against testnet, about two and a half minutes
+pnpm verify                   # the whole journey against testnet, about a minute and a half
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat, two of them sent for real
 pnpm presence                 # a sponsor pays per person who came, with six attempts to cheat
-pnpm door                     # the same through the app: from publishing the event to the payment
+pnpm door                     # the same through the app, also with a sponsor whose key only they have
+pnpm practice                 # the practice event of /auspiciar, where anyone can be the sponsor. Safe to repeat
 pnpm demo:sponsor             # the guided sample event of pnpm demo, with fourteen sample people. Safe to repeat
 pnpm replay                   # a replay, with invented people, of a real workshop that did not use Rumbo
 pnpm day                      # a whole day of a sample hackathon: 150 invented people in three hours
@@ -40,6 +41,7 @@ With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separate
 | **An event as an island** | [`world/types.ts`](src/world/types.ts), what an island is made of | [`world/plan.ts`](src/world/plan.ts) turns a plan into a draft and back, [`BuildStage.tsx`](src/components/world/build/BuildStage.tsx) is where you make it, and [`LiveIsland.tsx`](src/components/world/live/LiveIsland.tsx) is the wall on the day. [How it works](../docs/architecture.md#every-event-is-an-island) |
 | **What the organizer sees** | [`PanelCliente.tsx`](src/components/panel/PanelCliente.tsx) | [`panel.ts`](src/server/panel.ts) has the numbers, and the comparison with the contracts |
 | **What the sponsor sees** | [`informe/[token]/page.tsx`](src/app/informe/%5Btoken%5D/page.tsx) | [`components/report`](src/components/report) draws it, one light per person, and [`report-view.ts`](src/components/report/report-view.ts) decides which numbers go first. [`informe/auspicio.ts`](src/server/informe/auspicio.ts) reads them: numbers, never people |
+| **A sponsor with their own key** | [`auspiciar/page.tsx`](src/app/auspiciar/page.tsx), the game, and [`auspiciar/[token]/page.tsx`](src/app/auspiciar/%5Btoken%5D/page.tsx), the link of a real event | [`lib/sponsor`](src/lib/sponsor) makes the key in the browser, builds again what it is asked to sign, and signs only that. [`presencia/celular`](src/server/presencia/celular) sends it and never has the key. [A test](tests/auspicio-firma.test.mjs) changes the request in every other way, and it does not sign |
 | **A sponsor's pool** | [`pozo/[contract]/[id]/page.tsx`](src/app/pozo/%5Bcontract%5D/%5Bid%5D/page.tsx), a public page | [`pozo.ts`](src/server/pozo.ts) reads it from the network, and [`components/sponsor`](src/components/sponsor) draws it, each person standing on their coin. [`presencia/`](src/server/presencia) creates the gate, opens the pool, counts and gets paid; [`AuspicioPanel.tsx`](src/components/panel/AuspicioPanel.tsx) is its card in the panel. [How far it goes](../docs/presence.md#at-the-door-of-the-app) |
 
 ## The folders
@@ -53,7 +55,7 @@ With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separate
 | [`src/server`](src/server) | What runs only on the server. [`repo.ts`](src/server/repo.ts) reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network. Each one lists what is in the folder with its name |
 | [`src/i18n`](src/i18n) | Every text people see, in Spanish and English |
 | [`scripts`](scripts) | The commands above, the sample event and the screenshots |
-| [`tests`](tests) | More than 900 tests that need no network |
+| [`tests`](tests) | More than 1,800 tests that need no network |
 
 ## A few words of Spanish
 
