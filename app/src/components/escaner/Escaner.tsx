@@ -203,7 +203,9 @@ function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }
     eventId: s.snapshot.event.id,
     stationId,
     code: s.code,
-    token: s.token,
+    // /open puede haber renovado la foto durante la lectura. Esa ficha, no la que
+    // estaba abierta al empezar, acredita el pase tanto al anotar como al sincronizar.
+    token: s.snapshot.session?.token ?? s.token,
     action: resultado.action,
     passId: resultado.passId,
     benefitId: s.snapshot.station.kind === "benefit" ? s.snapshot.station.id : null,
@@ -427,7 +429,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     await colaRef.current?.saveSession(nueva);
   }, [borrarEleccion]);
 
-  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot, tokenOrigen?: string) => {
     if (!sesionRef.current) return;
     // La foto acaba de llegar del servidor: hay red, y es el momento de volver a medir el reloj. Si vino de abrir
     // el puesto, trae una ficha de sesión nueva (vale otras treinta y seis horas); si no, queda la de antes.
@@ -436,6 +438,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     const llave = llaveRef.current ?? (await scannerKeyFor(foto));
     // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
     const s = sesionRef.current;
+    if (tokenOrigen && s?.token !== tokenOrigen) return;
     if (detenidoRef.current || !s || s.snapshot.station.tableChanged || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
     llaveRef.current = llave;
     const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
@@ -525,7 +528,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           }
         }
         if (conFoto && data.snapshot) {
-          await actualizarSnapshot(data.snapshot);
+          await actualizarSnapshot(data.snapshot, s.token);
           ultimoRefreshRef.current = Date.now();
         }
         return "ok";
@@ -568,23 +571,38 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
         // Lo que quedó de otros puestos, cada cosa con la ficha (o el código) del suyo.
         for (const grupo of (await listos()).filter((g) => !g.actual)) {
+          const mismoGrupo = (g: GrupoParaSincronizar) => !g.actual && g.code === grupo.code && g.token === grupo.token;
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
             const estado = await enviar(grupo, pendientes.slice(0, porLoteRef.current), false);
             if (estado === "eventoVencido") {
-              await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
+              await rechazarVencidos(mismoGrupo);
               break;
             }
             if (estado === "cerrado") {
               // Ese código ya no es de ningún puesto (se cambió, o el puesto no existe) y este celular tiene abierto
               // otro: con ese código lo suyo no va a entrar nunca, y queda a la vista para revisar. Si el puesto
               // sigue existiendo, abrirlo acá con su código nuevo antes que otro lo habría mandado.
-              for (const e of grupo.entries) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
+              for (const e of pendientes) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
               break;
             }
-            // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
+            // Única excepción para una ficha anterior del mismo código: venció y ya
+            // reabrimos la mesa con una foto que incluye ese pase y ese canje. Si lo
+            // sacaron, no se cambia la ficha. El servidor vuelve a comprobar cada QR.
+            if (estado === "vencida" && grupo.code === s.code && s.token && !detenidoRef.current) {
+              const foto = sesionRef.current?.token === s.token ? sesionRef.current.snapshot : null;
+              if (foto?.station.kind === "mesa" && !foto.station.tableChanged) {
+                for (const e of pendientes) {
+                  if (e.eventId !== foto.event.id || e.stationId !== foto.station.id || e.scannerId !== s.scannerId) continue;
+                  if (foto.passes.some((p) => p.id === e.passId && e.benefitId && p.benefits.includes(e.benefitId))) {
+                    await c.update(e.clientId, { token: s.token });
+                  }
+                }
+              }
+            }
+            // Lo de otro puesto espera a que se vuelva a abrir.
             if (estado !== "ok") break;
-            pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
+            pendientes = (await listos()).find(mismoGrupo)?.entries ?? [];
           }
         }
         // El evento terminó: si en este celular no queda nada por mandar ni por revisar, el puesto se cierra solo. Con

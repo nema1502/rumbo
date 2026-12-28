@@ -24,8 +24,8 @@ const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], check
 const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
 // Por defecto, el aviso de una entrada no contesta nunca (nadie lo espera) y la pregunta de un canje contesta ok.
 const noted = (url, body) => body.item.action === "redeem" ? Promise.resolve({ status: 200, data: { clientId: body.item.clientId, status: "noted", error: null } }) : new Promise(() => {});
-async function scanner({ photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar } = {}) {
-  const queue = await colaLib.abrirCola();
+async function scanner({ savedQueue, photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar } = {}) {
+  const queue = savedQueue ?? await colaLib.abrirCola();
   await queue.saveSession({ code, token, scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
   const requests = [], verified = [], inflight = new Set();
   // Espera las operaciones reales de las rutas/firmas, no un número supuesto de vueltas del event loop.
@@ -879,5 +879,94 @@ for (const [source, error, notice] of [
     await tick();
     assert.equal(s.verified.length, count);
     assert.deepEqual(await s.queue.list("event"), [before]);
+  } finally { s.close(); }
+});
+
+test("la foto B que incorpora un pase autoriza su lectura: al pasar a puerta suben A y B por separado tras cambiar la mesa", async (t) => {
+  const { getRepo } = await import("../src/server/repo.ts");
+  const { ensureStationCodes } = await import("../src/server/panel.ts");
+  const { networkChain } = await import("../src/server/escaner.ts");
+  const qrVerifier = await import("../src/lib/qr-verify.ts");
+  const routes = {
+    "/api/scan/open": (await import("../src/app/api/scan/open/route.ts")).POST,
+    "/api/scan/sync": (await import("../src/app/api/scan/sync/route.ts")).POST,
+  };
+  const transport = async (url, body) => {
+    const response = await routes[url](new Request(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) }));
+    return { status: response.status, data: await response.json() };
+  };
+  const repo = getRepo();
+  const d = await eventoDePrueba(repo, { beneficio: false });
+  const meals = [];
+  for (const name of ["Desayuno", "Almuerzo"]) {
+    const meal = await repo.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Patio" });
+    await repo.linkBenefit(d.ticket.id, meal.id, meals.length);
+    meals.push(meal);
+  }
+  const issue = async () => {
+    const { pass } = await paseDePrueba(repo, d);
+    await repo.updatePass(pass.id, { checkedInAt: new Date().toISOString() });
+    return { id: pass.id, qr: await qrImpreso(d.event.id, pass.id) };
+  };
+  const codes = await ensureStationCodes(d.event, repo);
+  const code = codes.find(c => c.kind === "mesa").code;
+  const gateCode = codes.find(c => c.kind === "gate").code;
+  const a = await issue();
+  const { data: photo } = await transport("/api/scan/open", { code, scannerId: "phone" });
+  const tokenA = photo.session.token;
+  const redeem = t.mock.method(networkChain, "redeem", async (_contract, account, _benefit, hooks) => {
+    await hooks.onSubmitted?.(`tx-${account}`);
+    return { hash: `tx-${account}` };
+  });
+  const s = await scanner({ photo, code, token: tokenA, transport, qrVerifier,
+    noteReply: async (_url, body) => {
+      if (body.item.passId === a.id) return { status: 503, data: null };
+      throw new Error("sin red al anotar");
+    },
+  });
+  let tokenB, b;
+  try {
+    const first = await s.scan(a.qr);
+    assert.equal(first.veredicto.kind, "ok");
+    first.onCerrar();
+    b = await issue();
+    assert.equal((await s.scan(b.qr)).veredicto.kind, "ok");
+    tokenB = (await s.queue.getSession()).token;
+    assert.notEqual(tokenB, tokenA);
+    assert.equal((await s.queue.listPendingAll()).length, 2);
+  } finally { s.close(); }
+  await repo.updateBenefit(meals[0].id, { station: "Jardín" });
+  await ensureStationCodes(d.event, repo);
+  const { data: door } = await transport("/api/scan/open", { code: gateCode, scannerId: "phone" });
+  const gate = await scanner({ savedQueue: s.queue, photo: door, code: gateCode, token: door.session.token, transport });
+  try {
+    // Entre los dos lotes la ruta ya terminó, pero el componente todavía actualiza la cola.
+    for (let i = 0; i < 200 && (await gate.queue.listPendingAll()).length; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    const entries = await gate.queue.list(d.event.id);
+    assert.deepEqual(entries.map(e => e.status), ["synced", "synced"]);
+    assert.equal(asks(s).at(-1).body.token, tokenB);
+    const sent = gate.requests.filter(r => r.body.items?.length);
+    assert.deepEqual(sent.map(r => [r.body.token, r.body.items.map(i => i.passId)]), [[tokenA, [a.id]], [tokenB, [b.id]]]);
+    assert.deepEqual((await repo.listRedemptions(d.event.id)).map(r => r.passId).sort(), [a.id, b.id].sort());
+    assert.equal(redeem.mock.callCount(), 2);
+  } finally { gate.close(); }
+});
+
+test("al reabrir la misma mesa, solo se recuperan de una ficha vencida los canjes que la nueva foto autoriza", async () => {
+  const photo = sharedPhoto();
+  const s = await scanner({ photo, transport: async (_url, body) => body.token === "anterior"
+    ? { status: 401, data: { error: "session_expired" } }
+    : { status: 200, data: { results: body.items.map(({ clientId }) => ({ clientId, status: "synced", txHash: "tx", error: null })), snapshot: photo } },
+  });
+  try {
+    for (const passId of [pass.id, "BBBBBBBB"]) {
+      const entry = colaLib.nuevaEntrada({ eventId: "event", stationId: photo.station.id, code: "MESAMESAMESA", token: "anterior", scannerId: "phone", passId, action: "redeem", benefitId: station.id, qr: "QR" });
+      await s.queue.add({ ...entry, mesaIds: photo.station.options.map(o => o.id) });
+    }
+    const periodic = s.intervals.find(timer => timer.active);
+    await s.fire(periodic);
+    await s.fire(periodic);
+    const entries = await s.queue.list("event");
+    assert.deepEqual(entries.map(e => [e.passId, e.token, e.status]), [[pass.id, "session", "synced"], ["BBBBBBBB", "anterior", "pending"]]);
   } finally { s.close(); }
 });
