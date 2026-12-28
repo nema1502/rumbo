@@ -39,14 +39,26 @@ const red = getRpc();
 const segundos = () => `${String(Math.round((Date.now() - T0) / 1000)).padStart(3)} s`;
 const direccion = (address) => new Address(address).toScVal();
 
+/**
+ * Las dos simulaciones tienen que dar bien. El nodo público son varios, y el que contesta puede venir unos ledgers atrás de lo que entró
+ * recién: si dice que no, se le vuelve a preguntar.
+ */
+async function simular(tx, fn) {
+  for (let intento = 1; ; intento++) {
+    const sim = await red.simulateTransaction(tx);
+    if (StellarRpc.Api.isSimulationSuccess(sim)) return sim;
+    if (intento === 10) throw new Error(`the network did not simulate ${fn}: ${sim.error ?? "unknown"}`);
+    await new Promise((listo) => setTimeout(listo, 2000));
+  }
+}
+
 /** La transacción de una mesa, lista para mandar: la fuente es su propia cuenta y la autorización la firma la puerta. */
 async function preparar(mesa, contrato, fn, args) {
   const tx = new TransactionBuilder(await red.getAccount(mesa.publicKey()), { fee: "1000000", networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(contrato).call(fn, ...args))
     .setTimeout(60)
     .build();
-  const sim = await red.simulateTransaction(tx);
-  if (!StellarRpc.Api.isSimulationSuccess(sim)) throw new Error(`the network did not simulate ${fn}: ${sim.error ?? "unknown"}`);
+  const sim = await simular(tx, fn);
   const auth = await Promise.all(sim.result.auth.map((entry) => authorizeEntry(entry, puerta, sim.latestLedger + 100, NETWORK_PASSPHRASE)));
   const lista = StellarRpc.assembleTransaction(tx, sim).clearOperations().addOperation(Operation.invokeHostFunction({ func: tx.operations[0].func, auth })).build();
   lista.sign(mesa);
@@ -63,7 +75,7 @@ async function carrera(texto, contrato, fn, args, motivo) {
   const cierres = [];
   for (const [i, final] of finales.entries()) {
     const hash = Buffer.from(listas[i].hash()).toString("hex");
-    const { ledger } = await red.getTransaction(hash);
+    const { ledger } = await red.pollTransaction(hash, { attempts: 20 });
     cierres.push(ledger);
     if (final.status === "fulfilled") aceptadas++;
     else if (!(final.reason instanceof ContractError) || final.reason.errorName !== motivo) throw final.reason;

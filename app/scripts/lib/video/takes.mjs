@@ -12,8 +12,8 @@ import { APP_DIR } from "../env.mjs";
 import { sleep } from "../browser.mjs";
 import { pack } from "./ffmpeg.mjs";
 
-/** Quién va en el video, de los personajes que da el dado del evento de muestra: el primero que salga. Con un nombre corto, que en la puerta va gigante. */
-const GUESTS = ["Cris Colibrí", "Sami Toborochi"];
+/** Quién va en el video, de los personajes que da el dado del evento de muestra. Con un nombre corto, que en la puerta va gigante, y con capa y sombrero de saó, que al encenderse la credencial son la figura con más presencia. */
+const GUESTS = ["Zoe Cóndor"];
 /** El taller que se repitió con nombres inventados: su auspicio, su informe, cuánta gente entró, y cuánto volvió a quien auspicia. */
 const WORKSHOP = {
   pool: "/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1",
