@@ -35,10 +35,10 @@ if (ownPayer) {
   process.env.STELLAR_SPONSOR_SECRET = Keypair.random().secret();
 }
 // Los correos de esta gente no son de nadie.
-globalThis.__rumboMailer = { kind: "dev", send: async () => ({ id: "sin-correo" }) };
+globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const { closeDb, dataEngine } = await import("../src/server/base/index.ts");
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, GUIDED_SAMPLE, GUIDED_CAPACITY: CAPACITY } = await import("../src/server/repo.ts");
 const { fundWithFriendbot, getSponsor, sendingLanes } = await import("../src/server/stellar.ts");
 const { solanaEnabled } = await import("../src/server/solana/index.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
@@ -52,7 +52,6 @@ const { countPeople } = await import("../src/server/presencia/contar.ts");
 const { sampleDoor } = await import("../src/server/presencia/muestra.ts");
 const { openEventPool } = await import("../src/server/presencia/pozo-evento.ts");
 const { sampleName } = await import("../src/lib/nombres-muestra.ts");
-const { makeT } = await import("../src/i18n/index.ts");
 const { formatStationCode, stationCodesExpired } = await import("../src/lib/station-code.ts");
 const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { voteOf } = await import("./lib/day-vote.mjs");
@@ -62,9 +61,7 @@ const { certified, readPass } = await import("./lib/stations.mjs");
 
 const SAMPLE = {
   es: {
-    name: makeT("es")("muestra.evento.titulo"),
-    description: "Un evento de muestra, para probar Rumbo de los dos lados: quien llega y quien atiende.",
-    organizer: "La comunidad",
+    ...GUIDED_SAMPLE.es,
     free: "Inscripción",
     paid: "Con almuerzo",
     shirt: ["Polera", "Stand de la comunidad"],
@@ -73,9 +70,7 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Código Selva", "Los Cóndores"],
   },
   en: {
-    name: makeT("en")("muestra.evento.titulo"),
-    description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door.",
-    organizer: "The community",
+    ...GUIDED_SAMPLE.en,
     free: "Registration",
     paid: "With lunch",
     shirt: ["T-shirt", "Community stand"],
@@ -84,7 +79,6 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Jungle Code", "The Condors"],
   },
 };
-const CAPACITY = 500;
 const LUNCH_PRICE = 10;
 /** Cada visita ocupa un lugar del auspicio, y el evento de muestra publicado lo prueba mucha gente. */
 const PLACES = args["from-demo"] ? 100 : 400;
@@ -111,13 +105,14 @@ async function prepareEvent(sample) {
   if (!event) {
     const startsAt = new Date();
     const endsAt = new Date(startsAt.getTime() + days * 86_400_000);
-    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false });
+    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false, countsInMetrics: false });
     console.log(`Created   The event: ${event.name} (/e/${event.slug})`);
   } else {
     // Un evento de verdad con ese nombre no se toca, y uno sin publicar que no hizo este guion tampoco.
     const gate = await getEventGate(event.id);
     if ((gate && !gate.autoAuthorize) || (!gate && (event.published || (await repo.listTicketTypes(event.id)).length > 0))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     if (stationCodesExpired(event)) throw new Error(`/e/${event.slug} is already over. Create another one with --slug`);
+    if (!(await repo.resumeSample(event.id, { guided: true }))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     console.log(`Exists    The event: ${event.name} (/e/${event.slug})`);
   }
   await chooseGate(event.id, { autoAuthorize: true });

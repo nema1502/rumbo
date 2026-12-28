@@ -157,16 +157,20 @@ type Authorized =
   | ({ event: EventRecord; response?: undefined } & PanelAccess)
   | { event?: undefined; via?: undefined; organizer?: undefined; role?: undefined; response: NextResponse };
 
-/** Para las rutas de la API: el evento si la clave o la sesión sirven, o la respuesta que corresponde (404 o 401). */
+/** Para las rutas de la API: el evento si la clave o la sesión sirven, o el mismo 401 aunque no exista. */
 export async function authorizePanelRequest(request: NextRequest, slug: string): Promise<Authorized> {
   // También por una dirección que el borrador tuvo antes: una pestaña abierta antes del cambio sigue andando.
   const event = (await findEventBySlug(getRepo(), slug))?.event;
-  if (!event) return { response: NextResponse.json({ error: "not_found" }, { status: 404 }) };
+  if (!event) return unauthorized();
   // Como en panelAccess: la sesión de la dueña gana sobre la cookie de la clave.
   const organizer = await organizerFromRequest(request);
   const role = organizer ? await eventRole(organizer, event) : null;
   if (organizer && role) return { event, via: "organizer", organizer, role };
   const key = await eventKeyFromCookies((name) => request.cookies.get(name)?.value, event, panelKeyFromRequest(request, slug));
   if (await opensPanel(event.id, key)) return { event, via: "key", organizer: null, role: null };
+  return unauthorized();
+}
+
+function unauthorized() {
   return { response: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
 }

@@ -83,7 +83,7 @@ export interface NewEventFromTemplate {
   organizerId?: string | null;
 }
 
-export type TemplateError = "name" | "place" | "organizer" | "date" | "capacity";
+export type TemplateError = "name" | "place" | "venue" | "organizer" | "date" | "capacity";
 
 export class TemplateInputError extends Error {
   readonly field: TemplateError;
@@ -122,7 +122,7 @@ export const MAX_CAPACITY = 1000;
  * Crea el evento de la plantilla como borrador: el evento, sus tipos de credencial, sus beneficios y lo que
  * trae cada tipo. Todavía no tiene contratos ni se ve en la página pública (eso lo hace publicar, publicar.ts).
  */
-export async function createEventFromTemplate(repo: Repo, input: NewEventFromTemplate): Promise<EventRecord> {
+export async function createEventFromTemplate(repo: Repo, input: NewEventFromTemplate, { countsInMetrics = true } = {}): Promise<EventRecord> {
   const checked = checkTemplateInput(input);
   const { spec, lang, name } = checked;
   // uniqueSlug mira y después se escribe: dos creaciones a la vez con el mismo nombre eligen el mismo slug y la
@@ -138,7 +138,7 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
       endsAt: checked.endsAt,
       timezone: checked.timezone,
       place: checked.place,
-      venue: cleanText(input.venue ?? "") || null,
+      venue: checked.venue,
       organizerName: checked.organizerName,
       organizerAccount: input.organizerAccount ?? null,
       organizerId: input.organizerId ?? null,
@@ -146,6 +146,7 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
       template: spec.id,
       published: false,
       teamSignup: spec.teamSignup,
+      countsInMetrics,
     });
     if (!event) {
       if (attempt + 1 < SLUG_TRIES) continue;
@@ -165,6 +166,8 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   const lang = input.lang;
   const timezone = input.timezone ?? DEFAULT_TIME_ZONE;
   const { name, place } = checkEventBasics(input.name?.trim() || translate(lang, spec.nameKey), input.place);
+  const venue = cleanText(input.venue ?? "");
+  if (venue.length > EVENT_TEXT_MAX) throw new TemplateInputError("venue");
   const organizerName = cleanText(input.organizerName);
   if (!VISIBLE.test(organizerName) || organizerName.length > EVENT_TEXT_MAX) throw new TemplateInputError("organizer");
   const startsAt = localToIso(input.startsAtLocal, timezone);
@@ -176,7 +179,7 @@ export function checkTemplateInput(input: NewEventFromTemplate) {
   // La hora de fin: los días que dura la plantilla, y las horas del último.
   const endLocal = addHours(input.startsAtLocal, (spec.days - 1) * 24 + spec.hours);
   const endsAt = localToIso(endLocal, timezone);
-  return { spec, lang, timezone, name, place, organizerName, startsAt, endsAt, capacity };
+  return { spec, lang, timezone, name, place, venue: venue || null, organizerName, startsAt, endsAt, capacity };
 }
 
 /** Lo que no se ve y deja un texto en blanco o partido en renglones. El que une dos emojis en uno se queda. */

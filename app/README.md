@@ -73,3 +73,14 @@ Function names and types are in English. File names and comments are in Spanish,
 | `cola` | queue | | `kit`, `plantilla` | event templates |
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
+
+## After a testnet reset
+
+The testnet is reset from time to time. The accounts, the contracts and the test USDC disappear, and the database stays: keep it. The accounts come back on their own. Whoever signs up again gets the same one, created again, and the ones that wait ready are replaced. The contracts need these steps:
+
+1. From the root, with `gh` signed in, `bash contracts/rumbo-pass/scripts/demo_testnet.sh RUN_ID`. `RUN_ID` is the number of a green run of [Contracts](https://github.com/nema1502/rumbo/actions/workflows/contracts.yml) on `main`: the script takes the code from there and checks who signed it.
+2. For the votes, `node contracts/rumbo-vote/scripts/demo-testnet.mjs RUN_ID`, after `pnpm install` in `circuits/vote`. For the sponsors, `node contracts/deploy/upload-presence.mjs`, and empty the `pool_contracts` table, which remembers a contract that is gone.
+3. Deploy the app again, with the new `contracts/*/deploy/testnet.json`.
+4. From `app/`, `pnpm seed -- --refresh --contratos-propios` gives the sample event new contracts, and `pnpm setup:dev` does it on each development machine.
+
+An event published before the reset keeps its history in the database, but nobody else can sign up to it: its contracts are gone. Publish it again as a new one.

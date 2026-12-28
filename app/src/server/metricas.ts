@@ -27,7 +27,10 @@ function midnight(day: string): number {
   return ms;
 }
 
-/** Días de Bolivia, ambos inclusive. Publicación, creación de eventos y bajas reflejan el estado actual. */
+// Una baja anterior a la entrada se descuenta; una posterior no borra lo que pasó.
+const countedPass = "(p.revoked_at IS NULL OR p.status = 'checked_in')";
+
+/** Días de Bolivia, ambos inclusive. Publicación y creación de eventos reflejan el estado actual. */
 export async function getMetrics(first: string, last: string) {
   const metrics = await period(first, last);
   const events = await attendanceFor(first, last);
@@ -51,7 +54,7 @@ async function period(first: string, last: string) {
     valid AS (
       SELECT p.id, p.event_id, p.person_id, p.created_at, p.status, p.import_run_id,
              COALESCE(p.checked_in_at, p.activated_at, p.created_at) AS entered_at
-      FROM passes p JOIN included e ON e.id = p.event_id WHERE p.revoked_at IS NULL
+      FROM passes p JOIN included e ON e.id = p.event_id WHERE ${countedPass}
     ),
     facts(at_time, metric, raffle_id) AS (
       SELECT created_at, 'organizers', CAST(NULL AS TEXT) FROM organizers
@@ -95,7 +98,7 @@ async function period(first: string, last: string) {
 async function attendanceFor(first: string, last: string) {
   const events = await getDb().all(`
     SELECT e.starts_at, e.ends_at, CASE WHEN e.published THEN e.name END AS title, COUNT(p.id) AS issued, COUNT(CASE WHEN p.status = 'checked_in' THEN 1 END) AS entered
-    FROM events e LEFT JOIN passes p ON p.event_id = e.id AND p.revoked_at IS NULL AND p.status <> 'pending'
+    FROM events e LEFT JOIN passes p ON p.event_id = e.id AND ${countedPass} AND p.status <> 'pending'
     WHERE e.counts_in_metrics GROUP BY e.id, e.starts_at, e.ends_at, e.published, e.name ORDER BY e.starts_at, e.id`);
   const attendance = [];
   const now = Date.now();

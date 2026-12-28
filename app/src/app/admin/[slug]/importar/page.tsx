@@ -6,7 +6,6 @@ import { Importador } from "@/components/kit/Importador.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { getT } from "@/i18n/server.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
-import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ImportPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
-  const event = await panelEventBySlug(slug, "/importar", query);
-
-  const key = query[PANEL_KEY_QUERY];
-  if (typeof key === "string" && key) redirect(`/api/admin/${encodeURIComponent(slug)}/entrar?k=${encodeURIComponent(key)}&next=importar`);
+  const { event, access, eventName } = await panelEventBySlug(slug, "/importar", query);
 
   const t = await getT();
-  if (!(await panelAccess(event))) {
-    return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} next="importar" conCuenta={pollarEnabled()} />;
+  if (!access) {
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="importar" conCuenta={pollarEnabled()} />;
   }
   if (!event.published) redirect(`/admin/${encodeURIComponent(slug)}/armar`);
 
