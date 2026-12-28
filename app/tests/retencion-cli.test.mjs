@@ -29,7 +29,7 @@ test("la simulación no crea la carpeta ni la base", () => {
   }
 });
 
-test("la simulación rechaza una base anterior a la 044 sin cambiar un byte", () => {
+test("la simulación rechaza una base anterior a la 046 sin cambiar un byte", () => {
   const datos = join(dir, "anterior");
   mkdirSync(datos);
   const archivo = join(datos, "rumbo.db");
@@ -37,7 +37,7 @@ test("la simulación rechaza una base anterior a la 044 sin cambiar un byte", ()
   try {
     db.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
     const carpeta = "src/server/migrations";
-    for (const nombre of readdirSync(carpeta).filter(n => n.endsWith(".sql") && n < "044").sort()) {
+    for (const nombre of readdirSync(carpeta).filter(n => n.endsWith(".sql") && n < "046").sort()) {
       db.exec(readFileSync(join(carpeta, nombre), "utf8"));
       db.prepare("INSERT INTO schema_migrations VALUES (?, ?)").run(nombre, new Date().toISOString());
     }
@@ -46,7 +46,7 @@ test("la simulación rechaza una base anterior a la 044 sin cambiar un byte", ()
   }
   const antes = readFileSync(archivo);
   const resultado = ejecutarCon({ RUMBO_DATA_DIR: datos }, "--dry-run");
-  assert.ok(antes.equals(readFileSync(archivo)), "cambió la base anterior a la 044");
+  assert.ok(antes.equals(readFileSync(archivo)), "cambió la base anterior a la 046");
   assert.deepEqual(resultado, incompatible);
 });
 

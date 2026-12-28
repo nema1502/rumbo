@@ -9,7 +9,7 @@ import { retentionInstalled } from "./schema.ts";
 // La apertura normal de SQLite y PGlite crea carpetas y aplica migraciones, incluso sin eventos.
 export async function conLectura<T>(leer: (db: Db) => Promise<T>, vacio: T): Promise<T> {
   async function consultar(db: Db) {
-    if (!await retentionInstalled(db)) throw new Error("Falta la migración 044");
+    if (!await retentionInstalled(db)) throw new Error("Falta la migración 046");
     return leer(db);
   }
   const motor = assertDataConfig();

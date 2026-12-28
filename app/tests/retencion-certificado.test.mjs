@@ -20,7 +20,7 @@ async function ejemplo() {
   return { event: datos.event, person, entrada };
 }
 
-test("sin la 044 se pueden actualizar los datos y emitir y verificar como antes", async (t) => {
+test("sin la 046 se pueden actualizar los datos y emitir y verificar como antes", async (t) => {
   const one = db.one.bind(db);
   t.mock.method(db, "one", async (sql, params) => {
     if (/sqlite_master|to_regclass/.test(sql) && sql.includes("retention_pass")) return null;

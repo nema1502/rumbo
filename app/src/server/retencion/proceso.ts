@@ -77,7 +77,7 @@ export async function procesarEvento(id: string, opciones: Opciones = {}) {
   const resultado = { estado: "apagado", dieta: 0, datos: 0, solicitud: 0, avisos: 0, borrados: 0 };
   if (!opciones.simular && !habilitado()) return resultado;
   const db = opciones.db ?? getDb();
-  if (!await retentionInstalled(db)) throw new Error("Falta la migración 044");
+  if (!await retentionInstalled(db)) throw new Error("Falta la migración 046");
   const ahora = opciones.ahora ?? Date.now();
   const { titular, grupos } = await plan(db, id, ahora);
   resultado.estado = opciones.simular ? "simulación" : "activo";

@@ -64,7 +64,7 @@ More in English: [the architecture](../docs/architecture.md), [the threat model]
 
 ## Attendee data after an event
 
-**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migration 044. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
+**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migration 046. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
 
 Count from the event's end, or from `stationCodesExpireAt` if no end is set. Before any deletion, Rumbo gives the organizer time to download the spreadsheet: it waits at least 24 hours after confirmation that the notice was sent. No confirmed notice, no deletion.
 
