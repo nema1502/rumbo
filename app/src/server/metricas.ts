@@ -1,13 +1,21 @@
 // Cifras de todo Rumbo. Los identificadores que permiten contar una sola vez nunca salen de acá.
 import { stationCodesExpireAt } from "../lib/station-code.ts";
-import { getDb } from "./base/index.ts";
+import { getDb, type Db } from "./base/index.ts";
 import { solanaEnabled } from "./solana/index.ts";
 
 const timezone = "America/La_Paz";
-const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, dateStyle: "short" });
+const calendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: timezone, calendar: "iso8601", numberingSystem: "latn", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+// El orden y los separadores de format() dependen de la versión de ICU.
+export function boliviaDay(ms: number): string {
+  const parts = Object.fromEntries(calendar.formatToParts(ms).map(({ type, value }) => [type, value]));
+  return `${parts.year.padStart(4, "0")}-${parts.month}-${parts.day}`;
+}
 
 export function todaysMetrics() {
-  const today = calendar.format(Date.now());
+  const today = boliviaDay(Date.now());
   return getMetrics(today, today);
 }
 
@@ -38,18 +46,14 @@ export async function getMetrics(first: string, last: string) {
   return { ...metrics, attendance };
 }
 
-async function period(first: string, last: string) {
-  const start = midnight(first), end = midnight(last);
-  if (end < start) throw new RangeError("Invalid period");
-  const days = new Map<string, Counts>();
-  for (let ms = start; ms <= end; ms += 86400000) days.set(new Date(ms).toISOString().slice(0, 10), empty());
-  const totals = empty();
-  const db = getDb();
+// La foto y la consulta comparten las reglas de inclusión y el cambio de día.
+export function metricFacts(db: Db, migrated: boolean) {
   // SQLite guarda texto ISO con zona; Postgres, timestamptz. Bolivia usa UTC-4 todo el año.
   const localDay = db.dialect === "sqlite" ? "date(at_time, '-4 hours')" : `to_char(at_time AT TIME ZONE '${timezone}', 'YYYY-MM-DD')`;
   // La persona es nueva el día de su primer pase que cuenta, no cuando se la cargó en un ensayo.
   // Se agrupa antes de pedir el período para no volver a contarla al mover el inicio.
-  const rows = await db.all(`
+  const returning = migrated ? "WHERE person_id NOT IN (SELECT person_id FROM passes WHERE metric_returning)" : "";
+  return `
     WITH included AS (SELECT id, created_at, organizer_id, published FROM events WHERE counts_in_metrics),
     valid AS (
       SELECT p.id, p.event_id, p.person_id, p.created_at, p.status, p.import_run_id,
@@ -61,7 +65,7 @@ async function period(first: string, last: string) {
       UNION ALL SELECT created_at, 'creators', NULL FROM organizers o WHERE EXISTS (SELECT 1 FROM included e WHERE e.organizer_id = o.id)
       UNION ALL SELECT created_at, 'events', NULL FROM included
       UNION ALL SELECT created_at, 'published', NULL FROM included WHERE published
-      UNION ALL SELECT MIN(created_at), 'people', NULL FROM valid GROUP BY person_id
+      UNION ALL SELECT MIN(created_at), 'people', NULL FROM valid ${returning} GROUP BY person_id
       UNION ALL SELECT created_at, CASE WHEN status = 'pending' THEN 'pending' WHEN import_run_id IS NULL THEN 'selfRegistered' ELSE 'imported' END, NULL FROM valid
       UNION ALL SELECT entered_at, 'checkedIn', NULL FROM valid WHERE status = 'checked_in'
       UNION ALL SELECT MIN(r.scanned_at), 'redemptions', NULL FROM redemptions r JOIN valid p ON p.id = r.pass_id
@@ -71,8 +75,27 @@ async function period(first: string, last: string) {
       UNION ALL SELECT l.frozen_at, 'frozenLists', NULL FROM raffle_lists l JOIN included e ON e.id = l.event_id
       UNION ALL SELECT w.created_at, 'prizes', w.event_id FROM raffle_winners w JOIN valid p ON p.id = w.pass_id
     ),
-    dated AS (SELECT ${localDay} AS day, metric, raffle_id FROM facts)
-    SELECT day, metric, raffle_id, COUNT(*) AS n FROM dated WHERE day BETWEEN ? AND ? GROUP BY day, metric, raffle_id`, [first, last]);
+    dated AS (SELECT ${localDay} AS day, metric, raffle_id FROM facts)`;
+}
+
+async function period(first: string, last: string) {
+  const start = midnight(first), end = midnight(last);
+  if (end < start) throw new RangeError("Invalid period");
+  const days = new Map<string, Counts>();
+  for (let ms = start; ms <= end; ms += 86400000) days.set(new Date(ms).toISOString().slice(0, 10), empty());
+  const totals = empty();
+  const db = getDb();
+  const migrated = Boolean(await db.one(db.dialect === "sqlite"
+    ? "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'metric_days'"
+    : "SELECT 1 WHERE to_regclass('metric_days') IS NOT NULL"));
+  const cutoff = migrated ? "COALESCE((SELECT MAX(day) FROM metric_days WHERE metric = 'people'), '')" : "''";
+  const rows = await db.all(`${metricFacts(db, migrated)}
+    SELECT day, metric, raffle_id, COUNT(*) AS n FROM dated
+    WHERE day BETWEEN ? AND ? AND (metric <> 'people' OR day > ${cutoff})
+    GROUP BY day, metric, raffle_id
+    ${migrated ? `UNION ALL SELECT day, metric, NULL, amount FROM metric_days
+      WHERE metric = 'people' AND day BETWEEN ? AND ?` : ""}`,
+    migrated ? [first, last, first, last] : [first, last]);
 
   // Cada fila de premios representa un evento en un día. En el período puede repetirse.
   const raffles = new Set<string>();
@@ -80,7 +103,7 @@ async function period(first: string, last: string) {
     const counts = days.get(String(row.day))!;
     const metric = row.metric as keyof Counts;
     counts[metric] += Number(row.n);
-    if (metric === "prizes") {
+    if (metric === "prizes" && row.raffle_id != null) {
       counts.raffleEvents++;
       raffles.add(String(row.raffle_id));
     }
@@ -105,7 +128,7 @@ async function attendanceFor(first: string, last: string) {
   for (const event of events) {
     const finish = event.ends_at ? Date.parse(String(event.ends_at)) : stationCodesExpireAt({ startsAt: String(event.starts_at), endsAt: null });
     if (!(finish <= now)) continue;
-    const day = calendar.format(finish);
+    const day = boliviaDay(finish);
     if (day < first || day > last) continue;
     const issued = Number(event.issued), checkedIn = Number(event.entered);
     attendance.push({ title: event.title == null ? null : String(event.title), day, issued, checkedIn, ratio: issued ? checkedIn / issued : null });
@@ -117,7 +140,7 @@ export const periods = [7, 30, 90] as const;
 
 function windowDays(query: unknown) {
   const size = periods.find((n) => String(n) === query) ?? 30;
-  const end = midnight(calendar.format(Date.now()));
+  const end = midnight(boliviaDay(Date.now()));
   const ago = (days: number) => new Date(end - days * 86400000).toISOString().slice(0, 10);
   return { first: ago(size - 1), last: ago(0), priorStart: ago(size * 2 - 1), priorEnd: ago(size) };
 }
