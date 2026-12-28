@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import "./lib/entorno.mjs";
+import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 import { dibujar } from "./lib/dibujar.mjs";
 
-const { CasillaImpresion, ImprimirPases } = await import("../src/components/panel/ImprimirPases.tsx");
+entornoDePrueba();
+const { getRepo } = await import("../src/server/repo.ts");
+const { getPanelState } = await import("../src/server/panel.ts");
+const { PanelCliente } = await import("../src/components/panel/PanelCliente.tsx");
+const { CasillaImpresion, ImprimirElegidas } = await import("../src/components/panel/ImprimirPases.tsx");
 const pase = (id, status = "active", revokedAt = null) => ({ id, name: `Persona ${id}`, status, revokedAt });
 const pases = [pase("A"), pase("B", "pending"), pase("C", "checked_in"), pase("D", "active", "2026-01-01"), pase("E"), pase("F")];
 const hoja = "/api/admin/muestra/credenciales";
 
 function botones(ids, lang = "es", passes = pases) {
-  return dibujar(ImprimirPases, { slug: "muestra", passes, elegidas: new Set(ids) }, lang);
+  return dibujar(ImprimirElegidas, { slug: "muestra", passes, elegidas: new Set(ids), onDesmarcar() {} }, lang);
 }
 
 test("la casilla identifica a la persona y solo permite elegir credenciales vigentes", () => {
@@ -44,7 +48,13 @@ test("si el enlace sería demasiado largo, avisa y ofrece la hoja entera sin tru
   }
 });
 
-test("sin selección se sigue abriendo la hoja completa", () => {
-  assert.ok(botones([]).includes(`href="${hoja}" target="_blank" rel="noopener"`));
-  assert.doesNotMatch(botones([]), /\?ids=/);
+test("sin selección, la lista ofrece la hoja completa, y tocar el nombre es lo mismo que tocar la casilla", async () => {
+  for (const ids of [[], ["B", "D"]]) assert.equal(botones(ids), "");
+  const repo = getRepo();
+  const d = await eventoDePrueba(repo);
+  await paseDePrueba(repo, d, { name: "Ana Quiroga" });
+  const panel = dibujar(PanelCliente, { slug: "muestra", initial: await getPanelState(d.event, repo) });
+  assert.ok(panel.includes(`href="${hoja}" target="_blank" rel="noopener">Imprimir todas las credenciales</a>`));
+  assert.doesNotMatch(panel, /\?ids=/);
+  assert.match(panel, /<label class="pase-nombre"><input type="checkbox"[^>]*><span>Ana Quiroga /);
 });

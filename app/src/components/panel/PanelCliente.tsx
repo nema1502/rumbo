@@ -25,7 +25,7 @@ import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
-import { CasillaImpresion, ImprimirPases } from "./ImprimirPases.tsx";
+import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -479,7 +479,9 @@ export function PanelCliente({
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/enlaces`} download>
               {t("panel.pases.todosLosEnlaces")}
             </a>
-            <ImprimirPases slug={slug} passes={state.passes} elegidas={elegidas} />
+            <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/credenciales`} target="_blank" rel="noopener">
+              {t("panel.pases.imprimirCredenciales")}
+            </a>
             <a className="boton boton-secundario boton-chico" href={`/api/admin/${slug}/asistencia`} download>
               {t("kit.panel.asistencia")}
             </a>
@@ -508,6 +510,7 @@ export function PanelCliente({
             ))}
           </ul>
         )}
+        <ImprimirElegidas slug={slug} passes={state.passes} elegidas={elegidas} onDesmarcar={() => setElegidas(new Set())} />
       </section>
 
       {/* Con la clave se sale de este panel; con la cuenta se cierra la sesión en este navegador (Mis eventos queda arriba). */}
@@ -766,7 +769,8 @@ function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
   return (
     <li className="pase-fila">
       <label className="pase-nombre">
-        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />} {pass.name} <small className="apagado">{pass.id}</small>
+        {baja !== "hecha" && <CasillaImpresion pass={pass} elegida={elegida} onElegir={onElegir} />}
+        <span>{pass.name} <small className="apagado">{pass.id}</small></span>
       </label>
       <span className="pase-entrada">
         {pass.kind === "attendee" ? pass.ticketTypeName : t(kindLabelKey(pass.kind))}

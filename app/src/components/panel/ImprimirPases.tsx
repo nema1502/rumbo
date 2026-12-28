@@ -22,24 +22,24 @@ export function CasillaImpresion({ pass, elegida, onElegir }: { pass: PanelPass;
   );
 }
 
-export function ImprimirPases({ slug, passes, elegidas }: { slug: string; passes: PanelPass[]; elegidas: ReadonlySet<string> }) {
+/** Va debajo de la lista y se queda al pie de la pantalla: arriba, con cien personas, quien elige no lo vería aparecer. */
+export function ImprimirElegidas({ slug, passes, elegidas, onDesmarcar }: { slug: string; passes: PanelPass[]; elegidas: ReadonlySet<string>; onDesmarcar: () => void }) {
   const t = useT();
   // La búsqueda no cambia la selección, pero una baja en la última actualización sí.
   const ids = passes.filter((p) => elegidas.has(p.id) && imprimible(p)).map((p) => encodeURIComponent(p.id));
+  if (ids.length === 0) return null;
   const hoja = `/api/admin/${encodeURIComponent(slug)}/credenciales`;
   const seleccion = `${hoja}?ids=${ids.join(",")}`;
+  const demasiadas = seleccion.length > MAX_RUTA;
   return (
-    <>
-      <a className="boton boton-secundario boton-chico" href={hoja} target="_blank" rel="noopener">
-        {t("panel.pases.imprimirCredenciales")}
+    <div className="pases-elegidas">
+      <button type="button" className="enlace" onClick={onDesmarcar}>
+        {t("panel.pases.desmarcar")}
+      </button>
+      {demasiadas && <p role="status">{t("panel.pases.demasiadas", { n: ids.length })}</p>}
+      <a className="boton boton-primario boton-chico" href={demasiadas ? hoja : seleccion} target="_blank" rel="noopener">
+        {demasiadas ? t("panel.pases.imprimirCredenciales") : ids.length === 1 ? t("panel.pases.imprimirUna") : t("panel.pases.imprimirElegidas", { n: ids.length })}
       </a>
-      {ids.length > 0 && (seleccion.length > MAX_RUTA ? (
-        <span className="chico" role="status">{t("panel.pases.demasiadas", { n: ids.length })}</span>
-      ) : (
-        <a className="boton boton-chico" href={seleccion} target="_blank" rel="noopener">
-          {ids.length === 1 ? t("panel.pases.imprimirUna") : t("panel.pases.imprimirElegidas", { n: ids.length })}
-        </a>
-      ))}
-    </>
+    </div>
   );
 }
