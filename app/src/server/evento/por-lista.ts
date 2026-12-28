@@ -99,3 +99,12 @@ export function listedEvents<T extends Pick<EventRecord, "slug" | "published">>(
   }
   return events.filter((event) => event.published && !isListOnly(event));
 }
+
+/** El diagnóstico no usa listOnlySlugs: sus avisos incluyen las direcciones. */
+export function listOnlyConfigValid(events: readonly Pick<EventRecord, "slug">[]): boolean {
+  const existing = new Set(events.map((event) => event.slug.trim().toLowerCase()));
+  return getEnv(LIST_ONLY_ENV, "").split(/[\s,;]+/).every((piece) => {
+    const slug = entryToSlug(piece);
+    return !slug || (SLUG_RE.test(slug) && existing.has(slug));
+  });
+}

@@ -249,6 +249,7 @@ export function PanelCliente({
           </span>
           {state.pendingSync > 0 && <Chip estado="pendiente">{t("panel.porSincronizar", { n: state.pendingSync })}</Chip>}
         </p>
+        {state.syncDelayed && <p className="chico">{t("panel.demoraServidor")}</p>}
         <h1>{event.name}</h1>
         <p className="bajada">
           {when.date}, {when.time}, {lugar}. {t("panel.bajada")}
