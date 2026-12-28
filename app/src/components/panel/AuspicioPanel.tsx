@@ -207,7 +207,7 @@ function FormularioAuspicio({ state, capacity, proposal, pidiendo, onAbrir }: Fo
     e.preventDefault();
     // Con Enter vale el primer botón, que es el de quien auspicia.
     const como = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "invite" ? "invite" : "open";
-    onAbrir(como, { perPerson: porPersona, maxPeople: Number(maximo), advance: anticipo });
+    onAbrir(como, { perPerson: porPersona, maxPeople: Number(maximo), advance: anticipo.trim() || "0" });
   }
 
   return (
@@ -216,8 +216,12 @@ function FormularioAuspicio({ state, capacity, proposal, pidiendo, onAbrir }: Fo
       <div className="auspicio-campos">
         <Campo id="auspicio-monto" etiqueta={t("panel.auspicio.porPersona")} inputMode="decimal" required value={porPersona} onChange={(e) => setPorPersona(e.target.value)} disabled={pidiendo !== null} />
         <Campo id="auspicio-maximo" etiqueta={t("panel.auspicio.maximo")} type="number" inputMode="numeric" min={1} max={1000} required value={maximo} onChange={(e) => setMaximo(e.target.value)} disabled={pidiendo !== null} />
-        <Campo id="auspicio-anticipo" etiqueta={t("panel.auspicio.anticipo")} ayuda={t("panel.auspicio.anticipoAyuda")} inputMode="decimal" required value={anticipo} onChange={(e) => setAnticipo(e.target.value)} disabled={pidiendo !== null} />
       </div>
+      {/* Casi nadie lo usa: queda a un toque. Si ya hay uno, a la vista. */}
+      <details className="auspicio-anticipo" open={Number(state.terms?.advance ?? 0) > 0}>
+        <summary>{t("panel.auspicio.conAnticipo")}</summary>
+        <Campo id="auspicio-anticipo" etiqueta={t("panel.auspicio.anticipo")} ayuda={t("panel.auspicio.anticipoAyuda")} inputMode="decimal" value={anticipo} onChange={(e) => setAnticipo(e.target.value)} disabled={pidiendo !== null} />
+      </details>
       {Number.isFinite(total) && <p className="chico">{t("panel.auspicio.total", { n: formatAmount(lang, total) })}</p>}
       {state.canInvite && (
         <div className="auspicio-quien">
