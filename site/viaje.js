@@ -227,8 +227,14 @@ yaCayo.then(async () => {
   }
 });
 
-// Los dibujos de cada escena se piden cuando asoma la anterior: quien no baja, no los baja, y a quien baja se le prepara una por vez, sin
-// trabar el dedo. Los de la segunda esperan a que caiga la isla, así el primer deslizamiento ya la encuentra lista.
+// Sus dibujos, de a poco. Los de las dos que siguen, apenas cayó la isla: son tres, y el primer deslizamiento no tiene nada que preparar.
+// Los de las demás, cuando asoma la anterior: quien no baja, no los baja.
+yaCayo.then(async () => {
+  for (const escena of escenas.slice(0, 2)) {
+    await ratoLibre();
+    conSusDibujos(escena);
+  }
+});
 const seAcerca = new IntersectionObserver((cambios) => {
   for (const { target, isIntersecting } of cambios) {
     if (!isIntersecting) continue;
@@ -240,7 +246,7 @@ const empiezaABajar = new Promise((listo) => {
   if (scrollY || location.hash) listo(); // volvió a donde estaba, o vino a algo de más abajo
   for (const senia of ["scroll", "wheel", "touchmove", "keydown"]) addEventListener(senia, listo, { once: true, passive: true });
 });
-Promise.race([yaCayo, empiezaABajar]).then(() => {
-  for (const escena of escenas) seAcerca.observe(escena);
+empiezaABajar.then(() => {
+  for (const escena of escenas) if (!escena.matches(".cerca")) seAcerca.observe(escena);
 });
 })();

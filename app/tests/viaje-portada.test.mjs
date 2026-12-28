@@ -135,12 +135,13 @@ test("de entrada se baja solo lo de la primera pantalla: los dibujos de cada esc
   // Hasta que viaje.js les pone "cerca", las escenas no muestran sus dibujos, y lo que no se muestra no se pide. Sin JavaScript se ven todos
   assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) img \{ display: none; \}$/m);
   assert.match(read("viaje.css"), /^\.js \.escena:not\(\.cerca\) \.faroles i \{ background-image: none; \}$/m);
-  // Y se los pone de a una: cuando se la está viendo o cuando asoma la anterior. La segunda, además, espera a que caiga la isla
+  // Y se los pone de a una: cuando se la está viendo, cuando asoma la anterior y, a las dos que siguen, cuando ya cayó la isla
   const script = read("viaje.js");
   assert.equal(script.split('classList.add("cerca")').length - 1, 1);
   assert.match(script, /async function conSusDibujos\(escena\) \{\s*escena\.classList\.add\("cerca"\)/);
-  assert.deepEqual([...script.matchAll(/^.*\bconSusDibujos\((?!escena\) \{).*$/gm)].map(([line]) => line.trim()), ["await conSusDibujos(escena);", "ratoLibre(300).then(() => conSusDibujos(target));"]);
-  assert.match(script, /Promise\.race\(\[yaCayo, empiezaABajar\]\)\.then\(\(\) => \{\s*for \(const escena of escenas\) seAcerca\.observe\(escena\);/);
+  assert.deepEqual([...script.matchAll(/^.*\bconSusDibujos\((?!escena\) \{).*$/gm)].map(([line]) => line.trim()), ["await conSusDibujos(escena);", "conSusDibujos(escena);", "ratoLibre(300).then(() => conSusDibujos(target));"]);
+  assert.match(script, /yaCayo\.then\(async \(\) => \{\s*for \(const escena of escenas\.slice\(0, 2\)\) \{\s*await ratoLibre\(\);\s*conSusDibujos\(escena\);/);
+  assert.match(script, /empiezaABajar\.then\(\(\) => \{\s*for \(const escena of escenas\) if \(!escena\.matches\("\.cerca"\)\) seAcerca\.observe\(escena\);/);
   // Y las otras dos islas, cuando alguien se acerca a la que se ve
   assert.doesNotMatch(read("isla.js"), /setTimeout\(bajarLasOtras/);
 });
