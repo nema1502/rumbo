@@ -3,8 +3,6 @@ import { fileURLToPath } from "node:url";
 const ayuda = `node scripts/retencion.mjs --dry-run | --run
 node scripts/retencion.mjs --request SLUG PASS_ID | --keep-name SLUG PASS_ID | --hide-name SLUG PASS_ID
 Simulá sin enviar ni borrar. Para ejecutar o registrar una solicitud verificada: RUMBO_RETENTION=enabled.
-Sin aviso confirmado, --run cuenta el evento en errores y sale con código 1.
-Without a confirmed notice, --run counts the event in errores and exits with code 1.
 Preview without mail or erasure. To run or record a verified request: RUMBO_RETENTION=enabled.`;
 const pedidos = new Map([["--request", "solicitud"], ["--keep-name", "conservar"], ["--hide-name", "ocultar"]]);
 const [modo, ...args] = process.argv.slice(2);
