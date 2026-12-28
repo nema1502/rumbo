@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { BigName } from "@/components/aura/BigName.tsx";
-import { nameSize, WIDE_ROOM } from "@/components/aura/big-name.ts";
+import { NAME_ROOM } from "@/components/aura/big-name.ts";
 import { Dial } from "@/components/aura/Dial.tsx";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene } from "@/components/aura/Scene.tsx";
@@ -25,6 +25,7 @@ import type { LiveGrant } from "@/lib/qr-live.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import { defaultLook } from "@/world/templates.ts";
 import type { OptionalPlaceId } from "@/world/types.ts";
+import { besideName } from "./beside.ts";
 import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } from "./day.ts";
 import { FlipButton } from "./FlipButton.tsx";
 import { PassAction } from "./PassAction.tsx";
@@ -101,6 +102,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
     if (accessKey && (phase === "night" || phase === "inside")) document.cookie = lightCookie(passId, phase === "inside");
   }, [accessKey, passId, phase]);
 
+  const beside = useMemo(() => besideName(name), [name]);
   const isNight = phase === "night";
   /** Mientras llega no hay nada que tocar: el botón de lo que sigue aparece cuando ya pisó. */
   const isArriving = checkedIn && !hasLanded;
@@ -127,7 +129,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   );
 
   return (
-    <div ref={scene} id="guia" tabIndex={-1} className="pass" data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
+    <div ref={scene} id="guia" tabIndex={-1} className="pass" {...beside} data-phase={phase} data-landed={hasLanded || undefined} data-qr={isUp ? "up" : "down"} data-glowing={isGlowing || undefined}>
       <Scene
         tone={isNight ? "night" : "dawn"}
         look={look}
@@ -144,13 +146,13 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         <div ref={dial} className="pass-dial">
           <Dial lights={lights} needle="renew" secondsLeft={restaban ?? undefined} />
         </div>
-        <div className="pass-who" style={{ "--wide-name": `${nameSize(name, WIDE_ROOM)}px` } as CSSProperties}>
-          <BigName height={104} most={66}>
+        <div className="pass-who">
+          <BigName {...NAME_ROOM}>
             {name}
           </BigName>
           {isAtDoor && <p className="pass-line over-isle">{t("pase.puerta")}</p>}
           {hasLanded && place !== null && (
-            <p className="pass-line">
+            <p className="pass-line over-isle">
               {lead} <b data-dato>{place}</b>
             </p>
           )}
