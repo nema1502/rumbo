@@ -159,6 +159,15 @@ test("/ y /numeros son la landing; en la edición de Solana, / es la lista de ev
   assert.deepEqual(assets, [{ key: "Cache-Control", value: "public, max-age=86400" }]);
 });
 
+test("quien escribe /en o /es a mano llega a la portada en ese idioma, y no le tapan la dirección a nada", async () => {
+  assert.deepEqual(await config.redirects(), [
+    { source: "/es", destination: "/?lang=es", permanent: false },
+    { source: "/en", destination: "/?lang=en", permanent: false },
+  ]);
+  // Los eventos viven en /e/<nombre>, y ninguna página ni archivo se llama así
+  for (const lang of ["es", "en"]) for (const dir of [join(APP_DIR, "src", "app"), join(APP_DIR, "public"), SITE]) assert.equal(existsSync(join(dir, lang)), false, `${dir}: ${lang}`);
+});
+
 // ---------- El middleware ----------
 
 const VIEJO = "rumbo-eventos-app.vercel.app";
