@@ -27,7 +27,7 @@
 
 /* Un celular de la puerta pide contar */
 .door-ask { display: grid; justify-items: center; gap: 10px; text-align: center; }
-.door-ask > p { font: 700 1.12rem/1.25 var(--texto); }
+.door-ask > p { font: 700 1.12rem/1.25 var(--texto); text-wrap: balance; }
 .door-ask .boton { width: 100%; }
 .door-ask .boton[data-rests] { opacity: 0; }
 .door-letters { display: inline-flex; gap: 6px; }
