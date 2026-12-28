@@ -10,11 +10,13 @@ import { ReportScene } from "@/components/report/ReportScene.tsx";
 import { ReportAbout, ReportSections } from "@/components/report/ReportSections.tsx";
 import "@/components/report/report-print.css";
 import { BackToSample } from "@/components/sponsor/BackToSample.tsx";
+import { GameDoor } from "@/components/sponsor/game/GameDoor.tsx";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { replayedEvent } from "@/lib/replayed-event.ts";
 import { readSponsorReport } from "@/server/informe/auspicio.ts";
 import { eventOfReport } from "@/server/informe/compartido.ts";
+import { offersGame } from "@/server/presencia/celular/practica.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +36,8 @@ export default async function InformeCompartidoPage({ params }: { params: Params
   const t = makeT(lang);
   const report = await readSponsorReport(event);
   const about = <ReportAbout t={t} lang={lang} report={report} />;
+  const isSample = report.pool?.sample === true;
+  const door = isSample && (await offersGame()) ? <GameDoor t={t} /> : undefined;
   return (
     <div className="report-sheet">
       {/* En papel, lo primero es de qué evento son los números. */}
@@ -42,7 +46,7 @@ export default async function InformeCompartidoPage({ params }: { params: Params
         <p>{t("panel.informe.titulo")}</p>
         {about}
       </div>
-      <ReportScene t={t} lang={lang} report={report} back={report.pool?.sample ? <BackToSample t={t} event={event} label={t("informe.volver")} /> : undefined} />
+      <ReportScene t={t} lang={lang} report={report} back={isSample ? <BackToSample t={t} event={event} label={t("informe.volver")} /> : undefined} door={door} />
       <SceneMore className="check">
         {about}
         <ReportSections t={t} lang={lang} report={report} />
