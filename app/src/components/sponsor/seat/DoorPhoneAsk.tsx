@@ -33,8 +33,9 @@ export function DoorPhoneAsk({ letters, isOwn, isChanging, onCount, onNotThat }:
       <Boton onClick={onCount} aria-busy={isChanging || undefined}>
         {t(isChanging ? "auspicia.puerta.contando" : "auspicia.puerta.contar")}
       </Boton>
-      {!isOwn && !isChanging && (
-        <button type="button" className="door-not" onClick={onNotThat}>
+      {!isOwn && (
+        // Mientras se autoriza no se ve, y guarda su lugar: el botón que se acaba de tocar no se mueve.
+        <button type="button" className="door-not" onClick={onNotThat} data-away={isChanging || undefined}>
           {t("auspicia.puerta.no")}
         </button>
       )}

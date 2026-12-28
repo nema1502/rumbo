@@ -97,7 +97,7 @@ test("si un celular ya lo tomó, lo dice; y si se quiere cortar tarde, también"
 test("con la plata de quien auspicia, el panel muestra lo mismo y no ofrece autorizar ni retirar a nadie", () => {
   const { botones, textos, draw } = tarjeta(PUESTA);
   assert.deepEqual(dichos(botones()), ["Descartar", "Ver la página del auspicio"]);
-  for (const dicho of ["K7QX2M", "PLT4WA", "La plata la puso quien auspicia, desde su celular. Es USDC de prueba.", "Los autoriza quien auspicia, comparando estas letras. Desde acá no se puede."]) assert.ok(textos().includes(dicho), dicho);
+  for (const dicho of ["K7QX2M", "PLT4WA", "La plata la puso quien auspicia, desde su celular. Es USDC de prueba.", "Los autoriza quien auspicia, comparando estas letras. Si sacás uno de la puerta, pedile que lo retire."]) assert.ok(textos().includes(dicho), dicho);
   assert.ok(textos().some((texto) => texto.startsWith("Entraron y esperan para contar: 1. Falta que quien auspicia")));
   assert.ok(!textos().some((texto) => texto.includes("que guarda Rumbo")), "ya no hay ninguna cuenta de prueba");
   assert.equal(draw().find(({ type }) => type === "BotonCopiar").props.texto(), `https://rumbo.example${INVITE.path}`, "el enlace sigue siendo su manera de volver");

@@ -80,7 +80,7 @@ for (const lang of ["es", "en"]) {
       "a medias": dibujar(DealScene, { ...TRATO, isHalf: true }, lang),
       "guardando": dibujar(PuttingScene, { look, event: "Noche de demos", total: "20", doing: "station", hasLanded: false }, lang),
       "sin nadie en la puerta": dibujar(SeatScene, LUGAR, lang),
-      "un celular pide contar": dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [PHONE] }, gesture: { kind: "phone", phone: PHONE } }, lang),
+      "un celular pide contar": dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [PHONE], waiting: 3 }, gesture: { kind: "phone", phone: PHONE } }, lang),
       "sumando a quienes ya entraron": dibujar(SeatScene, { ...LUGAR, isCounting: true, state: { ...STATE, phones: [{ ...PHONE, status: "active" }] } }, lang),
       "terminó": dibujar(SeatScene, { ...LUGAR, isOver: true, gesture: { kind: "close" } }, lang),
       "cerró": dibujar(SeatScene, { ...LUGAR, isOver: true, state: { ...STATE, phase: "closed" } }, lang),
@@ -129,6 +129,11 @@ test("cuando cierra, lo que manda es lo que volvió, y por cuánta gente se pag�
   assert.ok(cerrado({ people: 1, released: 1, refund: 19 }).includes("Pagaste 1 USDC por una persona."));
   assert.ok(cerrado({ people: 0, released: 4, refund: 16 }).includes("Pagaste 4 USDC de anticipo. Nadie contó."));
   assert.ok(cerrado({ people: 0, released: 0, refund: 20 }).includes(">Nadie contó.<"));
+});
+
+test("mientras un celular pide contar se dice a cuánta gente ya leyó, y con el tope lleno, que se llenó", () => {
+  assert.ok(dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [PHONE], waiting: 3 }, gesture: { kind: "phone", phone: PHONE } }).includes("Esperan 3. Plata de prueba."));
+  assert.ok(dibujar(SeatScene, { ...LUGAR, state: { ...STATE, phones: [{ ...PHONE, status: "active" }], numbers: { ...NUMBERS, people: 20, released: 20, refund: 0 } } }).includes("Llegó a tu tope. Plata de prueba."));
 });
 
 test("si Stellar todavía no contestó, no se inventa ningún número: la plata que puso está entera", () => {

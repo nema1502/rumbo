@@ -1,7 +1,7 @@
 "use client";
 // Lo primero que ve quien auspicia: cuánto paga por persona y hasta cuántas, sobre la isla del evento, con la fuente esperando su plata. Y
 // un botón. Lo que hay que saber antes de tocarlo, que la llave queda en este navegador, está al lado.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Big } from "@/components/aura/Big.tsx";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
@@ -29,7 +29,8 @@ interface DealSceneProps {
   /** Este navegador no guarda llaves: acá no se puede. */
   isUnsaved: boolean;
   trouble: SeatTrouble | null;
-  onDeposit: (button: HTMLButtonElement) => void;
+  /** `from`: de dónde sale la noche. */
+  onDeposit: (from: Element) => void;
 }
 
 /** Safari, y todo navegador en un iPhone, borra lo que guardó una página a la que no se entra en siete días. */
@@ -55,6 +56,7 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   const n = (value: number) => formatAmount(lang, value);
   const [perPerson, advance] = [Number(deal.perPerson), Number(deal.advance)];
   const total = n(perPerson * deal.maxPeople);
+  const form = useRef<HTMLFormElement>(null);
   const action = isUnsaved ? (
     <>
       <Aviso tono="alerta">{t("auspicia.sinGuardar")}</Aviso>
@@ -63,9 +65,12 @@ export function DealScene({ tone, look, event, isle, deal, isHalf, isLooking, is
   ) : (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
-      <Boton onClick={({ currentTarget }) => onDeposit(currentTarget)} disabled={isLooking} aria-busy={isLooking || undefined}>
-        {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
-      </Boton>
+      {/* Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde. */}
+      <form ref={form} action={() => form.current && onDeposit(form.current)}>
+        <Boton type="submit" disabled={isLooking} aria-busy={isLooking || undefined}>
+          {isLooking ? t("auspicia.trato.buscando") : isHalf ? t("auspicia.trato.seguir") : t("auspicia.trato.boton", { n: total })}
+        </Boton>
+      </form>
       <div className="scene-note">
         <span>{t("auspicia.trato.nota")}</span>
         <Why title={t("auspicia.llave.titulo")}>

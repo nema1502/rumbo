@@ -62,7 +62,14 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true });
   }, [gesture.kind, asked?.key]);
   /** Lo que está pasando, si no se ve solo. */
-  const news = isClosed ? null : isOver ? "auspicia.lugar.termino" : isCounting ? "auspicia.lugar.sumando" : isKnown && state.phones.length === 0 ? "auspicia.lugar.nadie" : null;
+  const news = (): string | null => {
+    if (isClosed) return null;
+    if (isOver) return t("auspicia.lugar.termino");
+    if (asked) return state.waiting > 0 ? t("auspicia.puerta.esperan", { n: state.waiting }) : null;
+    if (numbers.people >= numbers.maxPeople) return t("auspicia.lugar.completo");
+    if (isCounting) return t("auspicia.lugar.sumando");
+    return isKnown && state.phones.length === 0 ? t("auspicia.lugar.nadie") : null;
+  };
   const action = (
     <>
       {trouble && <Aviso tono="alerta">{t(`auspicia.falla.${trouble}`)}</Aviso>}
@@ -103,11 +110,12 @@ export function SeatScene({ look, event, deal, state, gesture, isKnown, isOver, 
       <div className="sponsor-floor">
         <Ground />
         <PaidCrowd crowd={drawnCrowd({ ...numbers, perPerson })} amount={formatAmount(lang, perPerson)} isClosed={isClosed} />
-        {isClosed ? <p className="seat-paid">{t(paidKey(numbers), { monto: formatAmount(lang, numbers.released), n: formatAmount(lang, numbers.people) })}</p> : <Money t={t} lang={lang} pool={numbers} labels={LABELS} />}
+        {/* Mientras un celular espera, los números de la plata le dejan el lugar. */}
+        {isClosed && <p className="seat-paid">{t(paidKey(numbers), { monto: formatAmount(lang, numbers.released), n: formatAmount(lang, numbers.people) })}</p>}
+        {!isClosed && !asked && <Money t={t} lang={lang} pool={numbers} labels={LABELS} />}
       </div>
       <Truth>
-        {news && `${t(news)} `}
-        {t("auspicia.lugar.prueba")}
+        {[news(), t("auspicia.lugar.prueba")].filter(Boolean).join(" ")}
       </Truth>
     </Scene>
   );

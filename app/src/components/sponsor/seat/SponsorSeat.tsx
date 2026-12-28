@@ -91,7 +91,7 @@ export function SponsorSeat({ path, event, look, tone, isle, ...options }: Spons
             isUnsaved={seat.isUnsaved}
             trouble={trouble}
             // La noche sale del botón: lo primero que hace ponerla es cambiar de escena.
-            onDeposit={(button) => void wave(() => void seat.deposit(), button)}
+            onDeposit={(from) => void wave(() => void seat.deposit(), from)}
           />
           <DealMore event={event} deal={deal} />
         </>
