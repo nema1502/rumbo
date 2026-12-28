@@ -280,13 +280,13 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .isla-marco { display: flex; align-items: center; container-type: size; }
   .isla { --ancho: min(120vw, 46rem, 100cqh * 1.3137); flex: none; margin-inline: calc(50% - var(--ancho) / 2); }
   /* Las otras dos, al borde de la pantalla, que puede ser más angosta que el dibujo */
-  .isla-tipos button { --borde: calc((var(--ancho) - 100vw) / 2 + 8px); bottom: min(0px, (100vw - var(--ancho)) * 0.24 - 10px); width: clamp(3.4rem, 17.6vw, 6rem); }
-  .isla-tipos [data-lado="izquierda"] { left: var(--borde); }
-  .isla-tipos [data-lado="derecha"] { right: var(--borde); }
+  .isla-tipos button { bottom: min(0px, (100vw - 131.4%) * 0.24 - 10px); width: clamp(3.4rem, 17.6vw, 6rem); }
+  .isla-tipos [data-lado="izquierda"] { left: calc(50% - 50vw + 8px); }
+  .isla-tipos [data-lado="derecha"] { right: calc(50% - 50vw + 8px); }
   /* Las estrellas, solo alrededor de la isla */
   .portada > .estrellas { --sin-letras: linear-gradient(transparent 186px, #000 214px calc(100svh - 214px), transparent calc(100svh - 190px)); }
   .portada-texto { justify-items: center; }
-  .portada-linea { font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; }
+  .portada-linea { max-width: 22em; font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
   .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); font-size: 0.95rem; }
   .portada .sello-stellar img { height: 24px; }
   .portada .cta { justify-content: center; margin-top: clamp(12px, 2.2svh, 22px); }
@@ -294,7 +294,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 @media (max-width: 560px) {
   .portada h1 { font-size: 13.2vw; }
   .portada h1 em { margin-top: 0.3em; font-size: 0.5em; }
-  .isla-cuenta { left: 50%; font-size: clamp(0.7rem, 3.6vw, 0.88rem); top: 2.5%; }
+  .isla-cuenta { left: auto; right: 26%; top: 2.5%; font-size: clamp(0.7rem, 3.6vw, 0.88rem); transform: none; } /* hasta el mástil de la bandera */
   .isla-globo { max-width: 13rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
   /* Los dos botones, uno al lado del otro, como en un juego: así entran enteros y la isla no se achica */
   .portada .cta { display: grid; grid-template-columns: 1.34fr 1fr; gap: 10px; width: min(100%, 26rem); }
@@ -304,9 +304,10 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .jugar > [lang] { font-size: 1.44em; line-height: 0.98; white-space: nowrap; }
   .jugar small { display: block; margin-top: 0.14em; font-size: 0.7em; line-height: 1; }
   .con-sello [data-tipo] { display: block; }
-  .gratis { top: -1.05rem; right: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.62rem 0.36rem; border-width: 2.5px; border-radius: 99px; font-size: 0.86rem; transform: rotate(7deg); }
+  .gratis { top: -1.4rem; right: 0.3rem; width: auto; height: auto; padding: 0.3rem 0.62rem 0.36rem; border-width: 2.5px; border-radius: 99px; font-size: 0.86rem; transform: rotate(7deg); }
 }
 @media (max-width: 380px) {
+  .portada-linea { font-size: 0.95rem; }
   .portada .cta { gap: 8px; }
   .portada .cta .boton { font-size: 1.06rem; }
   .portada .cta .jugar { font-size: 0.96rem; }

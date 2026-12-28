@@ -348,7 +348,7 @@ function acomodar() {
   const arriba = Math.min(queda, ...pisos);
   globo.style.left = `${izquierda}px`;
   globo.style.top = `${arriba}px`;
-  globo.style.setProperty("--punta", `${lado === "costado" ? acotar(18, queda + h / 2 - arriba, h - 18) : acotar(20, x + ancho / 2 - izquierda, w - 20)}px`);
+  globo.style.setProperty("--punta", `${lado === "costado" ? acotar(16, queda + h / 2 - arriba, h - 9) : acotar(20, x + ancho / 2 - izquierda, w - 20)}px`);
 }
 function callar() {
   clearTimeout(seCalla);
