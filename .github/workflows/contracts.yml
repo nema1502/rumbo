@@ -66,7 +66,7 @@ jobs:
         with:
           persist-credentials: false
       # Dos versiones del CLI, porque la que compila queda escrita adentro del WASM y cambia su hash: rumbo-pass y
-      # rumbo-vote siguen con la que ya firmó lo que está en la red, y el SDK 30 de la puerta y el pozo pide el CLI 30.
+      # rumbo-vote siguen con la que ya firmó lo que está en la red, y el SDK 30 de la puerta, el pozo y la insignia pide el CLI 30.
       - name: Instalar Stellar CLI 28.1.0 y 30.0.1
         run: |
           rustup toolchain install
@@ -86,13 +86,14 @@ jobs:
           build 28.1.0 rumbo-vote
           build 30.0.1 rumbo-gate
           build 30.0.1 rumbo-pool
+          build 30.0.1 rumbo-badge
           sha256sum target/wasm32v1-none/release/rumbo_*.wasm >> "$GITHUB_STEP_SUMMARY"
       # Los guardados son los que usan las pruebas y los que están en la red de prueba: tienen que salir de este código.
       # En una copia ajena no se compara: source_repo lleva otro nombre y el hash cambia.
       - name: Comparar con los WASM guardados
         if: github.repository == 'nema1502/rumbo'
         run: |
-          for name in rumbo_pass rumbo_gate rumbo_pool; do
+          for name in rumbo_pass rumbo_gate rumbo_pool rumbo_badge; do
             cmp "target/wasm32v1-none/release/$name.wasm" "contracts/wasm/$name.wasm" || {
               echo "::error::contracts/wasm/$name.wasm no sale de este código. Cómo se rehace: contracts/rumbo-gate/README.md, Build"
               exit 1
@@ -118,17 +119,18 @@ jobs:
             target/wasm32v1-none/release/rumbo_vote.wasm
             target/wasm32v1-none/release/rumbo_gate.wasm
             target/wasm32v1-none/release/rumbo_pool.wasm
+            target/wasm32v1-none/release/rumbo_badge.wasm
           if-no-files-found: error
           overwrite: true
 
   # Solo este job puede firmar. No ejecuta código del repositorio ni del artefacto.
-  # Una firma por contrato: el Lab de Stellar mira solo el primer archivo de cada una, y con los cuatro en la misma
-  # mostraba "Unverified Build" en tres.
+  # Una firma por contrato: el Lab de Stellar mira solo el primer archivo de cada una, y con varios en la misma
+  # mostraba "Unverified Build" en los demás.
   provenance:
     needs: wasm
     strategy:
       matrix:
-        contract: [rumbo_pass, rumbo_vote, rumbo_gate, rumbo_pool]
+        contract: [rumbo_pass, rumbo_vote, rumbo_gate, rumbo_pool, rumbo_badge]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'nema1502/rumbo'
     runs-on: ubuntu-latest
     timeout-minutes: 5

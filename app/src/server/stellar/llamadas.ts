@@ -39,7 +39,9 @@ export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leav
 /** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
 export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
 export type PoolFn = "create_gate" | "open" | "settle" | "cancel" | "close";
-export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
+/** Las de las insignias (contracts/rumbo-badge). Las usa src/server/insignia/contrato.ts. */
+export type BadgeFn = "claim" | "transfer" | "badge";
+export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn | BadgeFn;
 
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */
 export interface AuthSigner {

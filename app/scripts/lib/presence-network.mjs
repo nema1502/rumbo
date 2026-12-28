@@ -1,4 +1,4 @@
-// Lo que usan pnpm presence, pnpm door y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
+// Lo que usan pnpm presence, pnpm door, pnpm badge y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
 // contratos a partir de sus WASM guardados, USDC de Circle y transacciones, también las que el contrato va a rechazar.
 // Los nombres de funciones, argumentos y errores salen de cada WASM. Solo red de prueba, y sin leer ningún .env.
 import { createHash, randomBytes } from "node:crypto";
@@ -90,7 +90,7 @@ export const networkNow = () => Math.floor(Date.now() / 1000) + clockOffset;
 
 // ---------- Los contratos, desde sus WASM ----------
 
-/** `name`: "gate", "pool" o "pass". */
+/** `name`: "gate", "pool", "badge" o "pass". */
 export function loadContract(name) {
   const wasm = readFileSync(new URL(`../../../contracts/wasm/rumbo_${name}.wasm`, import.meta.url));
   return { name, wasm, hash: createHash("sha256").update(wasm).digest("hex"), spec: contract.Spec.fromWasm(wasm) };
@@ -247,12 +247,25 @@ export function simulatedRefusal(text, code) {
   return type ? errorName(code, type, value) : String(text).split("\n")[0];
 }
 
+/** Lo que tocan y lo que gastan varias llamadas juntas. Una entrada no se puede nombrar dos veces, y si alguna la escribe, va como escrita. */
+function together(all) {
+  const byKey = (side) => new Map(all.flatMap(({ resources }) => resources.footprint[side].map((key) => [key.toXdr("base64"), key])));
+  const [readOnly, readWrite] = [byKey("readOnly"), byKey("readWrite")];
+  for (const key of readWrite.keys()) readOnly.delete(key);
+  const sum = (field) => all.reduce((total, { resources }) => total + Number(resources[field]), 0);
+  return new SorobanDataBuilder()
+    .setFootprint([...readOnly.values()], [...readWrite.values()])
+    .setResources(sum("instructions"), sum("diskReadBytes"), sum("writeBytes"))
+    .setResourceFee(all.reduce((total, { resourceFee }) => total + BigInt(resourceFee), 0n))
+    .build();
+}
+
 /**
  * Manda algo que el contrato va a rechazar, para que quede en la red con su hash. La simulación no arma la huella de lo
- * que falla: se usa la de `twin`, una llamada que pasa y toca lo mismo.
+ * que falla: se usa la de `twin`, una llamada que pasa y toca lo mismo, o varias que juntas tocan lo mismo.
  */
 export async function sendRefused(signer, operation, { code, twin }) {
-  const data = (await ask(twin, code)).transactionData.build();
+  const data = together((await Promise.all([twin].flat().map((one) => ask(one, code)))).map(({ transactionData }) => transactionData.build()));
   const enough = new SorobanDataBuilder(data).setResourceFee((data.resourceFee * 13n) / 10n).build();
   const done = await submit(signer, async (account) => draft(account, [operation], enough));
   if (done.tx.status === "SUCCESS") throw new Error(`the contract accepted something it had to refuse (${done.hash})`);
