@@ -27,7 +27,7 @@ export function SceneMenu() {
   // En el escáner no va nada que saque de la página: con la fila adelante se toca sin querer (FueraDelEscaner.tsx).
   if (esEscaner(usePathname())) return null;
   return (
-    <Pop className="scene-menu" label={t("aura.menu")} icon={<MenuIcon />}>
+    <Pop className="scene-menu" label={t("escena.menu")} icon={<MenuIcon />}>
       {items}
     </Pop>
   );

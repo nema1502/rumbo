@@ -2,8 +2,8 @@
 // la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. Quien solo arma
 // eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
 import type { ReactNode } from "react";
-import { Person } from "@/components/aura/Person.tsx";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";
 import type { Lang, T } from "@/i18n/index.ts";

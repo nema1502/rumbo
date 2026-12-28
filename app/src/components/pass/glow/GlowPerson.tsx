@@ -1,10 +1,10 @@
 // La persona, parada adelante de la isla en la credencial encendida: su figura en grande (Hero.tsx) con el acabado que tiene puesto, y atrás
 // su resplandor. Es el mismo contorno, engordado de a pasos: un filo claro y después una luz que se apaga. No usa hooks.
 import type { CSSProperties } from "react";
-import { PAPER } from "@/components/aura/person/Figure.tsx";
-import { Hero, heroScale, heroShape, type HeroFinish } from "@/components/aura/person/Hero.tsx";
-import "@/components/aura/person/hero/hero.css";
-import { lookOf } from "@/components/aura/person/look.ts";
+import { PAPER } from "@/components/scene/person/Figure.tsx";
+import { Hero, heroScale, heroShape, type HeroFinish } from "@/components/scene/person/Hero.tsx";
+import "@/components/scene/person/hero/hero.css";
+import { lookOf } from "@/components/scene/person/look.ts";
 
 /** Lo oscuro de atrás, de afuera hacia adentro: cuánto sale del contorno y qué tan lleno va. Cae un poco: es la isla la que hay que apagar, no el
     pie del número. */

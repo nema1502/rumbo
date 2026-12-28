@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { decodeCharacter } from "@/components/aura/person/look.ts";
+import { decodeCharacter } from "@/components/scene/person/look.ts";
 import { isValidPassId } from "@/lib/qr-codec.ts";
 import { isAccessKeyShaped } from "@/server/evento/acceso.ts";
 import { organizerFromRequest } from "@/server/organizador.ts";

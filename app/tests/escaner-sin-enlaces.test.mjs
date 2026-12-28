@@ -65,12 +65,12 @@ test("el idioma está en el menú de la pantalla de abrir el puesto, y no con el
 });
 
 test("arriba, en el escáner, no va el menú de las escenas: saca de la página", async () => {
-  assert.match(await fuente("components/aura/SceneMenu.tsx"), /if \(esEscaner\(usePathname\(\)\)\) return null;/);
+  assert.match(await fuente("components/scene/SceneMenu.tsx"), /if \(esEscaner\(usePathname\(\)\)\) return null;/);
 });
 
 test("lo que falta mandar va al lado de las rayas del menú, y no apilado encima", async () => {
   // Al compilar, scene.css queda después de scan.css: con el mismo peso, el botón redondo de las escenas pisaba al del escáner.
-  assert.match(await fuente("components/aura/scene.css"), /\n\.pop > summary \{[^}]*display: grid/);
+  assert.match(await fuente("components/scene/scene.css"), /\n\.pop > summary \{[^}]*display: grid/);
   assert.match(await fuente("app/scan/scan.css"), /\n\.esc-menu\.pop > summary \{ display: flex/);
 });
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
-import { lookOf } from "../src/components/aura/person/look.ts";
+import { lookOf } from "../src/components/scene/person/look.ts";
 import { Crowd } from "../src/world/engine/crowd/crowd.ts";
 import { Rim } from "../src/world/engine/crowd/rim.ts";
 import { Spots } from "../src/world/engine/crowd/spots.ts";

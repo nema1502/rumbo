@@ -43,7 +43,7 @@ No se estira. No se gira: la aguja va siempre a 35 grados. No cambia el naranja 
 
 ### En movimiento
 
-Mientras algo se está anotando, la aguja se mueve; cuando quedó, se planta. Es lo que se ve en los segundos que tarda la red. En una escena va en grande: la aguja busca adentro del aro (`Dial`, en `app/src/components/aura/`). Donde no hay una escena, baila el logo.
+Mientras algo se está anotando, la aguja se mueve; cuando quedó, se planta. Es lo que se ve en los segundos que tarda la red. En una escena va en grande: la aguja busca adentro del aro (`Dial`, en `app/src/components/scene/`). Donde no hay una escena, baila el logo.
 
 ![La marca gira inclinada, como un trompo, y se detiene en la posición del logo](marca/baila.svg)
 

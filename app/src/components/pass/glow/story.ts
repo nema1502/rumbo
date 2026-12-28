@@ -50,7 +50,7 @@ const LEAD_ROOM = 136;
 /** Las letras se midieron con la credencial de 282 de ancho. */
 const LETTERS = 300 / 282;
 /** Lo que se salen de su papel la ropa que vuela y el resplandor de la persona, y las puntas de la rosa de la credencial. */
-const [AURA_MARGIN, FRAME_MARGIN] = [84, 160];
+const [HALO_MARGIN, FRAME_MARGIN] = [84, 160];
 const DISPLAY = '"Bricolage Grotesque", "Inter", sans-serif';
 const TEXT = '"Inter", system-ui, sans-serif';
 const [INK, PAPER] = ["#0f1c2e", "#fff7ec"];
@@ -65,7 +65,7 @@ export function placeArt(pen: Pen, { art, bleed }: ReturnType<GlowPaint["at"]>, 
 /** Con la luz de la placa de video. */
 function paintLit(pen: Pen, paint: GlowPaint, spot: Spot): void {
   const lit = paint.at({ width: WIDE, height: TALL, density: DENSITY }, spot);
-  pen.drawImage(lit.aura, 0, 0, WIDE, TALL);
+  pen.drawImage(lit.halo, 0, 0, WIDE, TALL);
   placeArt(pen, lit, spot);
   paint.restore();
 }
@@ -113,7 +113,7 @@ async function paintFlat(pen: Pen, root: HTMLElement, { finish, sky, stamp, mirr
 
 /** La persona como está en ese instante, lista para ponerla en su lugar. */
 export async function personNow(person: SVGSVGElement, { name, role }: StoryWords, density: number, { x, y, unit }: Spot): Promise<(pen: Pen) => void> {
-  const box = withMargin(person, AURA_MARGIN);
+  const box = withMargin(person, HALO_MARGIN);
   const { width: wide, feet } = standing(nameOnPlate(name).lines.length, Boolean(role));
   const scale = (wide * unit) / person.viewBox.baseVal.width;
   const [width, height] = [box.width * scale, box.height * scale];
@@ -224,7 +224,7 @@ export function writeSource(pen: Pen, { sky, light }: Dress): void {
   const scale = Math.min(1, ADDRESS_ROOM / wide);
   pen.font = `700 ${ADDRESS * scale}px ${TEXT}`;
   const left = WIDE / 2 - (LOGO + GAP + wide * scale) / 2;
-  // Atrás pasan los rayos del aura: las letras los apartan con el color del cielo
+  // Atrás pasan los rayos del halo: las letras los apartan con el color del cielo
   [pen.strokeStyle, pen.lineWidth, pen.fillStyle] = [sky[0], 6, ink];
   pen.strokeText(location.host, left + LOGO + GAP, FOOT);
   pen.fillText(location.host, left + LOGO + GAP, FOOT);

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { getLang, getT } from "@/i18n/server.ts";

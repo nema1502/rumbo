@@ -1,9 +1,9 @@
 // El elenco de las dos fotos de grupo de quien auspicia: en la página del auspicio cada persona está parada en su moneda
 // (PaidCrowd.tsx), y en el informe levanta su credencial encendida (report/NightCrowd.tsx). No se parecen a quienes vinieron, a
 // propósito: son un conteo, y el elenco es siempre el mismo.
-import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
-import { lookOf, type PersonLook } from "@/components/aura/person/look.ts";
-import "@/components/aura/person/person.css";
+import { Figure, PAPER } from "@/components/scene/person/Figure.tsx";
+import { lookOf, type PersonLook } from "@/components/scene/person/look.ts";
+import "@/components/scene/person/person.css";
 import { round } from "@/world/flat/view.ts";
 import type { Seat } from "./crowd-seats.ts";
 

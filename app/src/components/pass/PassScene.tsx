@@ -6,13 +6,13 @@
 // Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
 // se mueve cada cosa, pass.css.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { NAME_ROOM } from "@/components/aura/big-name.ts";
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { NAME_ROOM } from "@/components/scene/big-name.ts";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useBadge } from "@/components/badge/useBadge.ts";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useQr } from "@/components/evento/QrRotante.tsx";

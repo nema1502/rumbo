@@ -1,5 +1,5 @@
 // En vivo se usa el personaje elegido. Para el resto se sortea como siempre.
-import { lookOf } from "../../../components/aura/person/look.ts";
+import { lookOf } from "../../../components/scene/person/look.ts";
 import { GREEN } from "../kit/palette.ts";
 import { between, pick, type Random } from "../kit/random.ts";
 

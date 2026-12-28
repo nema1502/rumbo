@@ -7,11 +7,11 @@
 // lib/voto/escena.ts. El camino del voto, con lo que se puede y no se puede asegurar, está en circuits/vote/README.md.
 import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { nameSize } from "@/components/aura/big-name.ts";
-import { tick } from "@/components/aura/camera.ts";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { nameSize } from "@/components/scene/big-name.ts";
+import { tick } from "@/components/scene/camera.ts";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { waitingOf, type EventCoverData } from "@/components/world/cover/event-island.ts";
 import { useT } from "@/i18n/client.tsx";
 import { lightOf, shortErrorKey, voteView, type Fase, type VoteView } from "@/lib/voto/escena.ts";
