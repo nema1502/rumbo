@@ -127,6 +127,9 @@ const draft = (account, operations, data) => {
   return builder.build();
 };
 
+/** El último ledger donde este guion vio entrar algo suyo. */
+let seen = 0;
+
 /**
  * Firma, manda y espera. `prepare` arma la transacción con la cuenta recién leída. Si la red no la toma o se vence sin
  * entrar, arma otra: una vencida ya no puede entrar, así que nunca van dos.
@@ -144,7 +147,10 @@ async function submit(signer, prepare) {
     }
     while (networkNow() <= Number(tx.timeBounds.maxTime) + 10) {
       const found = await server.getTransaction(sent.hash);
-      if (found.status !== "NOT_FOUND") return { hash: sent.hash, tx: found, feeStroops: Number(found.resultXdr.feeCharged) };
+      if (found.status !== "NOT_FOUND") {
+        seen = Math.max(seen, found.ledger);
+        return { hash: sent.hash, tx: found, feeStroops: Number(found.resultXdr.feeCharged) };
+      }
       await sleep(1000);
     }
     problem = "it expired before a ledger took it";
@@ -159,14 +165,20 @@ function mustSucceed(done, code) {
 
 export const sendClassic = async (signer, ...operations) => mustSucceed(await submit(signer, (account) => draft(account, operations)));
 
-/** Simula y, si dice que no, prueba otra vez: el nodo que contesta puede venir un ledger atrás. */
+/**
+ * Simula. El nodo público son varios, y el que contesta puede venir unos ledgers atrás de lo que entró recién: se le vuelve a preguntar
+ * hasta que se ponga al día, diga que sí o que no. A un "no" de uno que está al día también se le pregunta tres veces.
+ */
 async function simulate(tx, code) {
   let answer;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await sleep(3000);
+  for (let attempt = 1, refusals = 0; attempt <= 10; attempt++) {
+    if (attempt > 1) await sleep(2000);
     answer = await server.simulateTransaction(tx);
+    if (answer.latestLedger < seen) continue;
     if (!answer.error) return answer;
+    if (++refusals === 3) break;
   }
+  if (!answer.error) return answer;
   throw new Error(`the simulation refused it: ${simulatedRefusal(answer.error, code)}`);
 }
 

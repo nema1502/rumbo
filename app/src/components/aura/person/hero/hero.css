@@ -1,0 +1,20 @@
+/* La figura de la credencial encendida (Hero.tsx). Mide lo que diga --person de ancho y pisa abajo. No saluda: respira, y el viento le mueve
+   la ropa apenas. Con el movimiento reducido queda quieta. */
+.hero { display: block; width: var(--person, 140px); height: auto; max-width: none; overflow: visible; --glow-1: #fffaf0; --glow-2: #ffd874; }
+.hero-shadow { fill: #050508; opacity: 0.42; }
+/* Lo oscuro que la despega de la isla, que está llena de colores */
+.hero-dusk { fill: #07060b; stroke: #07060b; }
+.hero-band { fill: var(--band); stroke: var(--band); }
+
+/* La ropa cuelga de la cintura, y el pecho sube desde ahí */
+.hero-wind { transform-origin: 120px 150px; }
+.hero-breath { transform-origin: 120px 200px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-band { animation: hero-lit 460ms linear backwards; animation-delay: calc(var(--band-order) * 60ms); }
+  .hero-wind { animation: hero-wind 2600ms ease-in-out infinite alternate; }
+  .hero-breath { animation: hero-breath 2600ms ease-in-out infinite alternate; }
+}
+@keyframes hero-lit { from { opacity: 0; } }
+@keyframes hero-wind { from { transform: none; } to { transform: skewX(-2.6deg) scaleY(0.988); } }
+@keyframes hero-breath { from { transform: none; } to { transform: translateY(-1.1px) scale(1.005); } }
