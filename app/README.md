@@ -33,7 +33,7 @@ With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separate
 
 | To follow | Start here | Then |
 |---|---|---|
-| **A sign-up** | [`e/[slug]/inscripcion/page.tsx`](src/app/e/%5Bslug%5D/inscripcion/page.tsx), the form | [`evento/inscripcion.ts`](src/server/evento/inscripcion.ts) decides, [`accounts.ts`](src/server/accounts.ts) gets the person an account, one of those that [`cuentas-listas.ts`](src/server/cuentas-listas.ts) keeps ready, and [`stellar.ts`](src/server/stellar.ts) calls `register` or `buy` |
+| **A sign-up** | [`e/[slug]/inscripcion/page.tsx`](src/app/e/%5Bslug%5D/inscripcion/page.tsx), the form | [`evento/inscripcion.ts`](src/server/evento/inscripcion.ts) decides, [`accounts.ts`](src/server/accounts.ts) gets the person an account, one of those that [`cuentas-listas.ts`](src/server/cuentas-listas.ts) keeps ready, and [`stellar/rumbo-pass.ts`](src/server/stellar/rumbo-pass.ts) calls `register` or `buy` |
 | **A scan at the door** | [`Escaner.tsx`](src/components/escaner/Escaner.tsx), the scanner | [`qr-verify.ts`](src/lib/qr-verify.ts) checks the signature and [`escaner-api.ts`](src/lib/escaner-api.ts) decides, both without a network. [`cola.ts`](src/lib/cola.ts) keeps the queue, and on the server [`escaner.ts`](src/server/escaner.ts) calls `check_in` and `redeem` |
 | **A secret vote** | [`TarjetaVotacion.tsx`](src/components/voto/TarjetaVotacion.tsx) draws it on the pass, and [`useVoto.ts`](src/components/voto/useVoto.ts) decides | [`lib/voto`](src/lib/voto) builds the proof on the phone and reads the list from a Stellar node. [`server/voto`](src/server/voto) only relays the vote to the contract |
 | **The guided sample event** | [`guia-muestra.ts`](src/lib/guia-muestra.ts), which steps there are and which one comes now | [`PassScene.tsx`](src/components/pass/PassScene.tsx) draws them on the pass as five lights and one button, [`SampleScan.tsx`](src/components/escaner/SampleScan.tsx) lets one person do both sides, and [`muestra.ts`](src/server/presencia/muestra.ts) answers nothing for any other event |
@@ -50,7 +50,7 @@ With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separate
 | [`src/components`](src/components) | The interface: `escaner` is the scanner, `entry` the event and its sign-up, `pass` the pass and the arrival, `panel` the organizer's side, `voto` the vote, `world` the screens around the island. [`aura`](src/components/aura/README.md) is what every scene shares |
 | [`src/world`](src/world) | The island of each event: its places, what a set of totals means, and how it is drawn. `engine` is the 3D one and `flat` the drawing |
 | [`src/lib`](src/lib) | What runs in the browser and on the server: the QR format, the offline queue, the proof |
-| [`src/server`](src/server) | What runs only on the server. `repo.ts` reads and writes the data, on SQLite or Postgres |
+| [`src/server`](src/server) | What runs only on the server. [`repo.ts`](src/server/repo.ts) reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network. Each one lists what is in the folder with its name |
 | [`src/i18n`](src/i18n) | Every text people see, in Spanish and English |
 | [`scripts`](scripts) | The commands above, the sample event and the screenshots |
 | [`tests`](tests) | More than 900 tests that need no network |
@@ -67,6 +67,8 @@ Function names and types are in English. File names and comments are in Spanish,
 | `credencial`, `pase` | the attendee's pass | | `canje`, `beneficio` | redemption, benefit |
 | `voto`, `votacion` | vote, ballot | | `auspicia` | sponsors |
 | `cola` | queue | | `kit`, `plantilla` | event templates |
+| `cuentas`, `turnos` | accounts, turns | | `llamadas`, `envio` | calls, sending |
+| `filas`, `tipos` | rows, types | | `errores`, `correos` | errors, emails |
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
 
