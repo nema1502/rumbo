@@ -20,7 +20,7 @@ import { getAccountProvider, type AccountProvider } from "../accounts.ts";
 import { EventFull, issuePass, noSeatsLeft } from "../evento/emitir.ts";
 import { NAME_MAX, passUrl } from "../evento/inscripcion.ts";
 import { EMAIL_MAX, isEmailShaped } from "../../lib/correo.ts";
-import { BUSY, tryExclusive } from "../compartido.ts";
+import { BUSY, serialized, tryExclusive } from "../compartido.ts";
 import { getOrCreateAccessKey } from "../evento/acceso.ts";
 import { describeForLog } from "../log.ts";
 import { getMailer, sendGuarded, type Mailer } from "../mailer.ts";
@@ -462,11 +462,18 @@ export interface Prepared {
  */
 export async function prepareImport(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   if (!event.published) throw new ImportOptionsError("draft");
-  const prepared = await prepareRows(repo, event, parsed, options);
-  await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
-  return prepared;
+  const previous = preparations.get(event.id) ?? Promise.resolve();
+  const next = previous.then(() => serialized(`prepare-import:${event.id}`, async () => {
+    const prepared = await prepareRows(repo, event, parsed, options);
+    await recordPanelAction(event, options.actor ?? { via: "key", organizer: null }, "import", repo);
+    return prepared;
+  }));
+  const tail = next.then(() => {}, () => {});
+  preparations.set(event.id, tail);
+  try { return await next; } finally { if (preparations.get(event.id) === tail) preparations.delete(event.id); }
 }
 
+const preparations = new Map<string, Promise<void>>();
 async function prepareRows(repo: Repo, event: EventRecord, parsed: ParsedGuests, options: ImportOptions): Promise<Prepared> {
   const types = await repo.listTicketTypes(event.id);
   const typeById = new Map(types.map((t) => [t.id, t] as const));

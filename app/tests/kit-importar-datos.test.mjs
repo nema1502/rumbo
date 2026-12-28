@@ -342,3 +342,21 @@ test("en producción se ignoran el contrato y el correo de mentira de las prueba
     globalThis.__rumboMailer = guardados.mailer;
   }
 });
+
+test("dos preparaciones superpuestas conservan todas sus filas hasta guardar el resumen", async t => {
+  const ev = await eventoPublicado("Listas superpuestas");
+  const parsed = imp.parseGuests(lista(4, "superpuestas"));
+  const guardar = repo.updateImportRun.bind(repo);
+  const cierres = [];
+  t.mock.method(repo, "updateImportRun", async (id, summary) => {
+    cierres.push([summary.created, (await repo.listPassesByImportRun(id)).length]);
+    return guardar(id, summary);
+  });
+  const preparar = rows => imp.prepareImport(repo, ev.event, { ...parsed, rows }, opciones(ev));
+  const runs = await Promise.all([preparar(parsed.rows), preparar([...parsed.rows].reverse())]);
+  assert.deepEqual(cierres, [[4, 4], [4, 4]]);
+  assert.deepEqual(runs.map(r => r.summary.resumed).sort(), [0, 4]);
+  const ultima = runs.find(r => r.summary.resumed === 4);
+  assert.equal((await repo.listPassesByImportRun(ultima.run.id)).length, ultima.summary.created);
+  assert.equal((await repo.listPasses(ev.event.id)).length, 4);
+});
