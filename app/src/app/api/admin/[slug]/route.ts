@@ -36,7 +36,8 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     if (!event?.published) return NextResponse.json({ error: "draft" }, { status: 409 });
     const saved = await editEvent(repo, event, input.data);
     if (saved.ok) return NextResponse.json(saved);
-    return NextResponse.json(saved, { status: saved.error === "expiry" || saved.error === "changed" ? 409 : 422 });
+    const status = saved.error === "expiry" || saved.error === "changed" ? 409 : saved.error === "description" ? 400 : 422;
+    return NextResponse.json(saved, { status });
   });
   return result === BUSY ? NextResponse.json({ error: "busy" }, { status: 409 }) : result;
 }
