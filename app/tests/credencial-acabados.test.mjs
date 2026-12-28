@@ -133,7 +133,7 @@ test("con las barras del navegador puestas la credencial va grande, y arriba el 
     const [side, right] = [px(flip.width), px(flip.right)];
     assert.ok(side >= 44 && right >= 14 + 44, "el dedo la alcanza, y no pisa el menú");
     const title = styleOf([".glow-title"], screen);
-    const wide = px(title["font-size"]) * Math.max(...["es", "en"].map((lang) => emWidth(pase[lang]["pase.fin"].replace("\n", " "))));
+    const wide = px(title["font-size"]) * Math.max(...["es", "en"].map((lang) => emWidth(pase[lang]["pase.fin"].replaceAll("\n", " "))));
     assert.ok(px(title.left) + wide < width - right - side, `${width}x${height}: el título termina en ${Math.round(px(title.left) + wide)}`);
     assert.ok(px(styleOf([".glow-actions .boton"], screen)["min-height"]) >= 44);
   }
