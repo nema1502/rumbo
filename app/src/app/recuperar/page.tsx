@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getT } from "@/i18n/server.ts";
+import { pollarPublishableKey } from "@/server/accounts.ts";
 import { passkeyOrigin } from "@/server/passkeys/config.ts";
 import { Recovery } from "./Recovery.tsx";
 
@@ -13,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RecoveryPage() {
   if (!passkeyOrigin()) notFound();
-  return <Recovery />;
+  return <Recovery pollarKey={pollarPublishableKey()} />;
 }

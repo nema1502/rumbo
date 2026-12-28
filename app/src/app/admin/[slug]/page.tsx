@@ -50,7 +50,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
         porPreparar={pending}
         recienSumado={query.equipo === "1"}
         via={access.via}
-        pollarKey={access.via === "organizer" && !access.organizer?.publicKey.startsWith("passkey:") ? pollarPublishableKey() : null}
+        pollarKey={access.via === "organizer" ? pollarPublishableKey() : null}
         equipo={access.role === "owner" ? await listTeam(event) : null}
         auspicio={await sponsorshipState(event.id, { chain: false })}
         propuesta={await panelProposal(event)}

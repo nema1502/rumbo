@@ -6,15 +6,17 @@ import { RecoveryEmail } from "@/components/cuenta/RecoveryEmail.tsx";
 import { emailAction, readPending, recoveryLink, replaceKey, startRecovery, submitKey, type Pending } from "@/components/login/keys.ts";
 import { Aviso, Boton, Pantalla, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
+import { closePreviousPollar } from "@/lib/cerrar-sesion.ts";
 import { ACCOUNT_PATH, LOGIN_PATH } from "@/lib/cuenta.ts";
 
-export function Recovery() {
+export function Recovery({ pollarKey }: { pollarKey: string | null }) {
   const t = useT();
   const lang = useLang();
   const [link, setLink] = useState<ReturnType<typeof recoveryLink>>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [previousOpen, setPreviousOpen] = useState(false);
   const [done, setDone] = useState<"confirmed" | "cancelled" | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -50,6 +52,7 @@ export function Recovery() {
   async function run(action: () => Promise<void>) {
     if (busy) return;
     setError(false);
+    setPreviousOpen(false);
     setBusy(true);
     try {
       await action();
@@ -89,6 +92,12 @@ export function Recovery() {
                 <>
                   <p role="status">{t("llave.espera", { fecha: new Date(pending.readyAt).toLocaleString(lang) })}</p>
                   <Boton disabled={busy || !ready} onClick={() => run(async () => {
+                    try {
+                      await closePreviousPollar(pollarKey);
+                    } catch {
+                      setPreviousOpen(true);
+                      return;
+                    }
                     await replaceKey(pending, localStorage);
                     location.replace(ACCOUNT_PATH);
                   })}>{t("llave.cambiar")}</Boton>
@@ -101,6 +110,7 @@ export function Recovery() {
               <RecoveryEmail action="request" />
             </>
           )}
+          {previousOpen && <Aviso tono="alerta">{t("llave.errorCambio")}</Aviso>}
           {error && <Aviso tono="alerta">{t("llave.errorRecuperacion")}</Aviso>}
         </Tarjeta>
       )}

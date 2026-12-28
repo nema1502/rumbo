@@ -33,12 +33,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   if (!passkeys && !pollarKey) return <NoAccounts />;
   const query = await searchParams;
   const volver = safeAppPath(query.volver) ?? ACCOUNT_PATH;
-  const conSesion = (await organizerFromCookies()) !== null;
+  const organizer = await organizerFromCookies();
+  const conSesion = organizer !== null;
   return (
     <>
       <AvisarSesion abierta={conSesion} />
       {/* Quien vino a entrar para volver a otra página puede necesitar otra cuenta: ahí van los dos botones, con sesión o sin ella. */}
-      <EntrarOrganizador general passkeys={passkeys} pollarKey={pollarKey} volver={volver} adentro={conSesion && volver === ACCOUNT_PATH && !(passkeys && query.migrar === "1")} />
+      <EntrarOrganizador general passkeys={passkeys} pollarKey={pollarKey} previousPollar={organizer?.provider === "pollar"} volver={volver} adentro={conSesion && volver === ACCOUNT_PATH && !(passkeys && query.migrar === "1")} />
     </>
   );
 }

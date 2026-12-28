@@ -5,6 +5,7 @@ import type { AreaDictionary } from "./types.ts";
 export const cuenta = {
   es: {
     "llave.titulo": "Tu llave",
+    "llave.errorCambio": "No pudimos cerrar la cuenta anterior en este navegador. Revisá tu conexión y probá otra vez.",
     "llave.ayuda": "Usá tu huella, tu cara o el PIN de tu dispositivo.",
     "llave.entrar": "Entrar con mi llave",
     "llave.crear": "Crear una cuenta",
@@ -132,6 +133,7 @@ export const cuenta = {
   },
   en: {
     "llave.titulo": "Your passkey",
+    "llave.errorCambio": "We couldn’t sign out the previous account in this browser. Check your connection and try again.",
     "llave.ayuda": "Use your fingerprint, face or device PIN.",
     "llave.entrar": "Sign in with my passkey",
     "llave.crear": "Create an account",

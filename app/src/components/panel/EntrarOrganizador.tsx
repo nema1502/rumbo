@@ -21,6 +21,7 @@ type Paso = "permiso" | "prueba" | "adentro";
 interface Props {
   pollarKey: string | null;
   passkeys?: boolean;
+  previousPollar?: boolean;
   volver?: string | null;
   /** A qué se entra y por qué, si alguien lo mandó acá: el evento de una invitación, y quién invita. */
   titulo?: ReactNode;
@@ -44,6 +45,8 @@ export function EntrarOrganizador(props: Props) {
         reason={props.motivo}
         back={props.volver}
         inside={props.adentro}
+        pollarKey={pollarKey}
+        previousPollar={props.previousPollar}
         linking={linking}
         migrate={pollarKey ? () => setLegacy(true) : undefined}
       />

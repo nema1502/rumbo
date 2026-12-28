@@ -15,7 +15,7 @@ test("el ingreso no toca Pollar hasta elegir la cuenta anterior; los errores se 
       "@/components/login/LoginScene.tsx": { LoginScene: "Legacy" },
       "./LoginIsland.tsx": { LoginIsland: "Island" },
       "./keys.ts": { submitKey: async ({ action }) => { calls.push(action); throw new Error(); } },
-      "@/lib/cerrar-sesion.ts": {},
+      "@/lib/cerrar-sesion.ts": { closePreviousPollar: async () => {} },
       "@/i18n/client.tsx": { useLang: () => lang, useT: () => key => cuenta[lang][key] },
       "next/navigation": { useRouter: () => ({}) },
       "next/link": { default: "a" },

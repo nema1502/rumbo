@@ -23,11 +23,36 @@ async function closePollar(pollarKey: string): Promise<void> {
     const closed = loadPollar(pollarKey).then(async (client) => {
       await client.ready();
       await client.logout();
+      // logout() puede resolver aunque otra pestaña haya cambiado la sesión o haya fallado el borrado.
+      if (client.getAuthState?.().step === "authenticated" || (client.apiKeyHash && mayHavePollarSession(client.apiKeyHash))) {
+        throw new Error("La cuenta sigue abierta");
+      }
     });
     await Promise.race([closed, timeout]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+// @pollar/core persiste la sesión como pollar:<proyecto>:session. Mirar sólo los nombres:
+// no leer ni borrar datos del SDK. Si el navegador impide comprobarlo, que decida el SDK.
+function mayHavePollarSession(project?: string): boolean {
+  try {
+    const storage = window.localStorage;
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (project ? key === `pollar:${project}:session` : key?.startsWith("pollar:") && key.endsWith(":session")) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Antes de cambiar de cuenta, no dejar la anterior disponible para firmar. No cerrar Rumbo:
+ * al terminar, el servidor necesita su sesión anterior para revocarla y limpiar los paneles. */
+export async function closePreviousPollar(pollarKey: string | null, previousPollar = false): Promise<void> {
+  if (pollarKey && (previousPollar || mayHavePollarSession())) await closePollar(pollarKey);
 }
 
 export async function cerrarSesion(pollarKey: string | null): Promise<Salida> {
