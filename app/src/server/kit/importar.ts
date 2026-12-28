@@ -26,6 +26,7 @@ import { describeForLog } from "../log.ts";
 import { getMailer, sendGuarded, type Mailer } from "../mailer.ts";
 import { csvCell, recordPanelAction, type PanelActor } from "../panel.ts";
 import { emailKey, normalizeEmail, type EventRecord, type ImportRun, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
+import { isSolanaAddress } from "../solana/index.ts";
 import { isContractError, rumboPass, sendingLanes } from "../stellar.ts";
 import { buildImportedEmail } from "./correo.ts";
 import { ensureTicketTypeContract, type ContractProvisioner } from "./publicar.ts";
@@ -540,6 +541,7 @@ export async function prepareImport(repo: Repo, event: EventRecord, parsed: Pars
 /** Lo que la activación necesita de afuera. Las pruebas ponen cuentas, contrato y correo de mentira. */
 export interface ImportDeps {
   accounts: Pick<AccountProvider, "getOrCreateForPerson" | "authSigner">;
+  accountsFor?: (id: string) => ImportDeps["accounts"];
   chain: Pick<typeof rumboPass, "register" | "status">;
   mailer: Pick<Mailer, "send">;
   lang: Lang;
@@ -558,7 +560,14 @@ declare global {
 
 export function defaultImportDeps(lang: Lang, origin?: string | null, repo?: Repo): ImportDeps {
   const chain = process.env.NODE_ENV === "production" ? rumboPass : (globalThis.__rumboKitChain ?? rumboPass);
-  return { accounts: getAccountProvider(repo), chain, mailer: getMailer(), lang, origin };
+  const accounts = getAccountProvider(repo);
+  return {
+    accounts, chain, mailer: getMailer(), lang, origin,
+    accountsFor(id) {
+      // Si quien llama reemplazó el proveedor, respetar esa elección.
+      return this.accounts === accounts ? getAccountProvider(repo, isSolanaAddress(id) ? "solana" : "stellar") : this.accounts;
+    },
+  };
 }
 
 export interface BatchResult {
@@ -648,7 +657,9 @@ async function runBatch(repo: Repo, event: EventRecord, runId: string, size: num
   const lane = async () => {
     for (const [place, pass] of queue) outcomes[place] = await activateOne(repo, event, pass, deps);
   };
-  await Promise.all(Array.from({ length: deps.lanes ?? (await sendingLanes()) }, lane));
+  const types = deps.lanes == null ? await repo.listTicketTypes(event.id) : [];
+  const solana = isSolanaAddress(event.contractId) || types.some((type) => isSolanaAddress(type.contractId));
+  await Promise.all(Array.from({ length: deps.lanes ?? (solana ? 1 : await sendingLanes()) }, lane));
   for (const [place, pass] of batch.entries()) {
     const outcome = outcomes[place];
     if (typeof outcome === "object") {
@@ -706,8 +717,9 @@ async function activateOne(repo: Repo, event: EventRecord, pass: Pass, deps: Imp
   }
 
   try {
-    const account = await deps.accounts.getOrCreateForPerson(person.id);
-    const signer = await deps.accounts.authSigner(person.id);
+    const accounts = deps.accountsFor?.(contractId) ?? deps.accounts;
+    const account = await accounts.getOrCreateForPerson(person.id);
+    const signer = await accounts.authSigner(person.id);
     await issuePass(repo, pass, {
       account, contract: contractId,
       send: (hooks) => deps.chain.register(contractId, account, signer, hooks),

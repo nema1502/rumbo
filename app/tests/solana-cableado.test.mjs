@@ -341,3 +341,28 @@ test("lo visible dice Solana y no Stellar, y el nombre de un evento no se toca",
   }
   assert.equal(solanaText("Abrilo en stellar.expert: Soroban cobra en XLM en Stellar"), "Abrilo en Solana Explorer: Solana cobra en SOL en Solana");
 });
+
+for (const entrada of ["inscripción", "lista"]) {
+  test(`la ${entrada} de Solana no usa cuentas Stellar aunque el servidor ofrezca Pollar`, async (t) => {
+    const event = await eventoPublicado();
+    const tipo = (await repo.listTicketTypes(event.id)).find((p) => p.priceUsdc === 0 && p.credentialKind === "attendee");
+    const email = `mixta.${n}@example.com`;
+    process.env.RUMBO_CHAIN = "stellar";
+    t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+    t.mock.method(globalThis, "fetch", async () => { throw new Error("sin red"); });
+    assert.equal(pollarEnabled(), true);
+    if (entrada === "inscripción") {
+      const result = await registerForEvent({ slug: event.slug, ticketTypeId: tipo.id, name: "Prueba", email, lang: "es", selfService: true });
+      assert.equal(result.kind, "created", JSON.stringify(result));
+      assert.ok(isSolanaSignature(result.txHash));
+    } else {
+      const lista = imp.parseGuests(`name,email,approval_status\nPrueba,${email},approved\n`);
+      const prepared = await imp.prepareImport(repo, event, lista, { statuses: ["approved"], mapping: {}, defaultTypeId: tipo.id });
+      const result = await imp.activateBatch(repo, event, prepared.run.id, 5, imp.defaultImportDeps("es", "http://localhost:3000", repo));
+      assert.equal(result.activated, 1, JSON.stringify(result));
+      assert.equal(result.failed, 0);
+    }
+    assert.equal((await repo.listPasses(event.id)).length, 1);
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
+  });
+}
