@@ -12,7 +12,9 @@ import { archivedReceipt, type ArchivedReceipt } from "./evidencia.ts";
 import { baseUrl } from "./env.ts";
 import { getEventQrKeys } from "./qr-keys.ts";
 import { explorerUrl, reportNetwork, type ReportNetwork } from "./explorador.ts";
-import { getRepo, type EventRecord, type Pass, type Repo } from "./repo.ts";
+import { getDb } from "./base/index.ts";
+import { getRepo, SqlRepo, type EventRecord, type Pass, type Repo } from "./repo.ts";
+import { retentionInstalled } from "./retencion/schema.ts";
 
 /** Lo que separa la firma del certificado de la firma del QR de la credencial. */
 const CERTIFICATE_DOMAIN = "rumbo:certificado:";
@@ -54,6 +56,21 @@ export type AttendanceVerification =
       network: ReportNetwork;
     };
 
+/** El permiso de la comunidad no se extiende al certificado. Consultar después de leer la persona. */
+async function erasedNames(repo: Repo, eventId: string, passId?: string): Promise<Map<string, string>> {
+  const db = repo instanceof SqlRepo ? repo.db : getDb();
+  const names = new Map<string, string>();
+  if (!(await retentionInstalled(db))) return names;
+  const rows = await db.all(
+    `SELECT r.pass_id, CASE WHEN r.keep_name THEN r.certificate_name END AS name
+     FROM retention_pass r JOIN passes p ON p.id = r.pass_id
+     WHERE r.erased_at IS NOT NULL AND p.event_id = ?${passId ? " AND r.pass_id = ?" : ""}`,
+    passId ? [eventId, passId] : [eventId],
+  );
+  for (const row of rows) names.set(String(row.pass_id), String(row.name ?? ""));
+  return names;
+}
+
 interface FirstEntry {
   at: string | null;
   txHash: string | null;
@@ -92,7 +109,7 @@ export async function verifyAttendance(passId: string, code: string | null | und
   return {
     found: true,
     event: { name, startsAt, endsAt, timezone, place, venue, organizerName },
-    name: view.person.name,
+    name: (await erasedNames(repo, view.event.id, id)).get(id) ?? view.person.name,
     role: view.ticketType.credentialKind,
     checkedIn,
     checkedInAt: entry.at,
@@ -124,6 +141,13 @@ export async function listCertificateAttendees(event: EventRecord, repo: Repo = 
     if (!person) continue;
     const entry = await firstEntry(pass.id, pass.checkedInAt, repo);
     out.push({ passId: pass.id, code: certificateCode(pass.id, key), name: person.name, email: person.email, checkedInAt: entry.at, role: roles.get(pass.ticketTypeId) ?? "attendee" });
+  }
+  const erased = await erasedNames(repo, event.id);
+  for (const attendee of out) {
+    const name = erased.get(attendee.passId);
+    if (name === undefined) continue;
+    attendee.name = name;
+    attendee.email = "";
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, "es"));
 }

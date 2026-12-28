@@ -120,6 +120,23 @@ test("la elección de nombre posterior al plazo se respeta al salir de la comuni
   assert.equal((await estado(id)).erased_at, hoy);
 });
 
+test("un nombre enviado tarde no repone la identidad borrada", async () => {
+  const { id, person } = await ejemplo();
+  await repo.setPersonName(person.id, "Actualizado");
+  assert.equal((await identidad(id)).name, "Actualizado");
+  await borrar(id, "datos");
+  await repo.setPersonName(person.id, "Ya no corresponde");
+  anonima(await identidad(id));
+});
+
+test("la solicitud retira también el correo encolado después del plazo", async () => {
+  const { id } = await ejemplo(true);
+  await borrar(id, "datos");
+  await db.run("INSERT INTO mail_recipients (recipient, token_hash, pass_id) VALUES ('nuevo', 'nuevo', ?)", [id]);
+  await borrar(id, "solicitud", luego);
+  assert.equal(await db.one("SELECT 1 FROM mail_recipients WHERE pass_id = ?", [id]), null);
+});
+
 test("si falla la transacción del llamador no queda ningún borrado", async () => {
   const { id } = await ejemplo();
   const antes = await repo.getPassView(id);

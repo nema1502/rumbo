@@ -7,6 +7,7 @@ import { plainSecrets } from "../base/cifrado.ts";
 import { jsonParam, type Db, type Row, type SqlValue } from "../base/index.ts";
 import { openSqlite } from "../base/sqlite.ts";
 import { newPassId } from "../qr.ts";
+import { retentionInstalled } from "../retencion/schema.ts";
 import { emailKey, normalizeEmail } from "./correos.ts";
 import { ClientIdTaken, InvalidScannedAt, RevokedPass } from "./errores.ts";
 import {
@@ -365,7 +366,7 @@ export class SqlRepo implements Repo {
     const existing = await this.getPersonByEmail(email);
     if (existing) {
       // El nombre nuevo se descarta: quien ya existe conserva el suyo. Solo se completa si estaba vacío.
-      if (name && !existing.name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ?", [name, existing.id]);
+      if (name && !existing.name.trim()) await this.setPersonName(existing.id, name);
       return (await this.getPersonById(existing.id))!;
     }
     // Sin nombrar el índice del conflicto: puede chocar la clave o el correo tal cual (una persona de antes).
@@ -384,7 +385,7 @@ export class SqlRepo implements Repo {
   }
 
   async setPersonName(id: string, name: string): Promise<void> {
-    if (name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ?", [name.trim(), id]);
+    if (name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ? AND NOT (substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%')", [name.trim(), id]);
   }
 
   // Pases
@@ -395,13 +396,19 @@ export class SqlRepo implements Repo {
     // Una sola sentencia por pase (una importación crea cientos). Si el id de ocho letras choca con uno que ya
     // existe (40 bits de azar: casi nunca), el ON CONFLICT (id) no inserta nada y se prueba con otro; chocar en
     // (event_id, person_id) sigue siendo el error de siempre, que quien llama sabe tratar.
+    // FOR SHARE espera al borrado antes de leer el correo. Si no existe la persona, decide la FK como siempre.
+    const lock = this.db.dialect === "postgres" ? " FOR SHARE" : "";
+    const erased = "substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%'";
     for (;;) {
       const inserted = await this.db.one(
         `INSERT INTO passes (id, event_id, person_id, ticket_type_id, account, status, created_at, activated_at, diet, import_run_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *`,
-        [newPassId(), input.eventId, input.personId, input.ticketTypeId, input.account ?? null, status, at, status === "pending" ? null : at, input.diet ?? null, input.importRunId ?? null],
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE NOT COALESCE((SELECT ${erased} FROM persons WHERE id = ?${lock}), FALSE)
+         ON CONFLICT (id) DO NOTHING RETURNING *`,
+        [newPassId(), input.eventId, input.personId, input.ticketTypeId, input.account ?? null, status, at, status === "pending" ? null : at, input.diet ?? null, input.importRunId ?? null, input.personId],
       );
       if (inserted) return rowToPass(inserted);
+      if (await this.db.one(`SELECT 1 FROM persons WHERE id = ? AND ${erased}`, [input.personId])) throw new Error("La persona ya fue borrada");
     }
   }
 
@@ -475,7 +482,7 @@ export class SqlRepo implements Repo {
     );
     return rows.map((row) => ({
       pass: rowToPass(row),
-      person: { id: str(row.person_id), name: str(row.person_name), email: str(row.person_email), createdAt: str(row.person_created_at) },
+      person: rowToPerson({ id: row.person_id, name: row.person_name, email: row.person_email, created_at: row.person_created_at }),
     }));
   }
 
@@ -596,7 +603,21 @@ export class SqlRepo implements Repo {
       columns.contact_consent = patch.contactConsent;
       columns.contact_consent_at = patch.contactConsent ? now() : null;
     }
-    await this.update("passes", id, columns);
+    if ((patch.diet != null || patch.contactConsent) && (await retentionInstalled(this.db))) {
+      await this.db.transaction(async (tx) => {
+        // Primero tomar el mismo turno que borrarPase; después leer las marcas ya confirmadas.
+        await lockPassForScan(tx, id);
+        const retained = await tx.one("SELECT diet_at, erased_at FROM retention_pass WHERE pass_id = ?", [id]);
+        if (retained?.diet_at != null) delete columns.diet;
+        if (retained?.erased_at != null && patch.contactConsent) {
+          delete columns.contact_consent;
+          delete columns.contact_consent_at;
+        }
+        await new SqlRepo(tx).update("passes", id, columns);
+      });
+    } else {
+      await this.update("passes", id, columns);
+    }
     // La hora de activación se fija una sola vez: al pasar a entrada no se vuelve a escribir, o la credencial
     // cambiaba de lugar entre las del evento justo delante de la persona.
     if (patch.status !== undefined && patch.status !== "pending" && patch.activatedAt === undefined) {

@@ -142,7 +142,9 @@ export function rowToWalletLink(row: Row): WalletLink {
 }
 
 export function rowToPerson(row: Row): Person {
-  return { id: str(row.id), name: str(row.name), email: str(row.email), createdAt: str(row.created_at) };
+  const email = str(row.email);
+  const erased = email.startsWith("erased:") && !email.includes("@");
+  return { id: str(row.id), name: erased ? "" : str(row.name), email: erased ? "" : email, createdAt: str(row.created_at) };
 }
 
 /** Cuánto espera otra importación para retomar una credencial que se está emitiendo. */

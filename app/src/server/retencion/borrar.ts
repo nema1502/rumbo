@@ -37,8 +37,8 @@ export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos
        ON CONFLICT (pass_id) DO UPDATE SET alias = NULL, hidden = TRUE`,
       [passId],
     );
-    await tx.run("DELETE FROM mail_recipients WHERE pass_id = ?", [passId]);
   }
+  await tx.run("DELETE FROM mail_recipients WHERE pass_id = ?", [passId]);
   if (pase.contact_consent && etapa !== "solicitud") return;
   if (etapa === "solicitud" && pase.contact_consent) {
     await tx.run("UPDATE passes SET contact_consent = FALSE, contact_consent_at = NULL WHERE id = ?", [passId]);
