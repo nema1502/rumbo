@@ -69,7 +69,8 @@ body:has(.till) > .cabecera, body:has(.till) > .pie { display: none; }
 .till-ask { align-self: center; margin: 0; font: 800 clamp(2.6rem, 13cqw, 4rem)/0.94 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
 .till-empty { position: absolute; z-index: 3; right: -8px; top: calc(24% - 14px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--ticket-tinta); color: var(--ticket); cursor: pointer; }
 .till-jar { flex: none; display: grid; justify-items: center; gap: 0; width: 84px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.till-jar b { position: relative; z-index: 1; margin: -30px 0 10px; padding: 5px 9px; border-radius: 8px; background: var(--ticket); color: var(--ticket-tinta); font: 800 1rem/1 var(--display); letter-spacing: -0.03em; }
+/* El cartelito pisa el fondo del frasco y no las monedas: con una sola venta, se ve */
+.till-jar b { position: relative; z-index: 1; margin: -15px 0 0; padding: 5px 9px; border-radius: 8px; background: var(--ticket); color: var(--ticket-tinta); font: 800 1rem/1 var(--display); letter-spacing: -0.03em; }
 
 /* ---------- El frente ---------- */
 

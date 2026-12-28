@@ -31,7 +31,7 @@
 @media (max-height: 759px) { .bill .scene-isle { display: none; } }
 .bill-jar { position: relative; display: grid; justify-items: center; width: 16cqw; }
 .bill-jar .jar { --jar: 16cqw; }
-.bill-jar b { position: relative; z-index: 1; margin: -6cqw 0 1cqw; padding: 1.2cqw 2.2cqw; border-radius: 1.6cqw; background: var(--ticket); color: var(--ticket-tinta); font: 800 4.6cqw/1 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
+.bill-jar b { position: relative; z-index: 1; margin: -3cqw 0 0; padding: 1.2cqw 2.2cqw; border-radius: 1.6cqw; background: var(--ticket); color: var(--ticket-tinta); font: 800 4.6cqw/1 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
 
 /* ---------- Pagado ---------- */
 
