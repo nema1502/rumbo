@@ -12,8 +12,9 @@ on:
 permissions:
   contents: read
 
+# En un pull request, lo nuevo corta lo anterior. En main cada versión termina la suya: una cortada se ve como una falla en la insignia.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 defaults:

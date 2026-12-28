@@ -10,7 +10,6 @@ import { getLang, getT } from "@/i18n/server.ts";
 import { pollarEnabled, pollarPublishableKey } from "@/server/accounts.ts";
 import { listTeam } from "@/server/coorganizar.ts";
 import { ensureStationCodes, getPanelState } from "@/server/panel.ts";
-import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo } from "@/server/repo.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 import { sponsorshipState } from "@/server/presencia/pozo-evento.ts";
@@ -30,14 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AdminPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const repo = getRepo();
-  const event = await panelEventBySlug(slug, "", query);
-
-  const key = query[PANEL_KEY_QUERY];
-  if (typeof key === "string" && key) redirect(`/api/admin/${slug}/entrar?k=${encodeURIComponent(key)}`);
+  const { event, access, eventName } = await panelEventBySlug(slug, "", query);
 
   const t = await getT();
-  const access = await panelAccess(event);
-  if (!access) return <AccesoPanel slug={slug} eventName={event.name} t={t} error={query.error === "clave"} conCuenta={pollarEnabled()} />;
+  if (!access) return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} conCuenta={pollarEnabled()} />;
 
   // Un borrador todavía no tiene panel: se arma primero (kit/borrador.ts).
   if (!event.published) redirect(`/admin/${encodeURIComponent(slug)}/armar`);

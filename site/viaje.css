@@ -1,0 +1,784 @@
+/* La portada: un viaje de siete escenas, de borde a borde. Cada una asoma en curva encima de la anterior, como el borde de otro
+   mundo. Primero está cómo queda cada una y, al final, cómo se llega ahí. Cuándo pasa cada cosa lo dicen isla.js y viaje.js. */
+
+/* ---------- Las letras ---------- */
+/* Los títulos van en el corte de afiche de la letra de la marca, más apretado: app/informes/fuentes/BricolageGrotesque96pt-ExtraBold.ttf,
+   achicada con pyftsubset (17 KB). La del texto es la de la app (styles.css). Los respaldos ocupan lo mismo: si una tarda, nada se
+   corre cuando llega. */
+@font-face { font-family: "Bricolage de afiche"; src: url("assets/letras/bricolage-800.woff2") format("woff2"); font-weight: 700 800; font-display: swap; }
+@font-face { font-family: "Respaldo de Bricolage"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Helvetica Bold"); size-adjust: 93%; ascent-override: 100%; descent-override: 29%; line-gap-override: 0%; }
+@font-face { font-family: "Respaldo de Inter"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Helvetica"); size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%; }
+
+:root {
+  --display: "Bricolage de afiche", "Respaldo de Bricolage", system-ui, sans-serif;
+  --texto: "Inter", "Respaldo de Inter", system-ui, sans-serif;
+
+  /* Las escenas son láminas dibujadas en 390 por 760, o en 1440 por 860. --u es lo que mide un punto de esa lámina en esta pantalla:
+     todo crece y se achica junto. El mínimo es para que, con el zoom puesto, las letras crezcan. */
+  --u: max(0.82px, min(100vw / 390, 100svh / 760));
+  --margen: max(16px, 20 * var(--u));
+  /* Cuánto se curva el borde de arriba de cada escena */
+  --curva: calc(46 * var(--u));
+
+  /* Las horas del viaje */
+  --noche: #16264a;
+  --alba-1: #2f2a63;
+  --alba-2: #6b3b7c;
+  --alba-3: #cf5d6b;
+  --alba-4: #f79a70;
+  --alba-5: #ffc79a;
+  --alba-6: #ffe6c8;
+  --dia: #fff3e0;
+
+  /* Cómo se mueve todo, igual que en la app (components/aura/motion.css): sale rápido, se pasa apenas y se queda quieto */
+  --sale: cubic-bezier(0.32, 0.72, 0, 1);
+  --asiento: cubic-bezier(0.2, 0.7, 0.1, 1.02);
+  --aguja: cubic-bezier(0.5, 1.7, 0.1, 1);
+  /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
+  --cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  :root { --u: max(0.62px, min(100vw / 1440, 100svh / 860)); --curva: calc(90 * var(--u)); }
+}
+
+/* ---------- Los dos idiomas ---------- */
+html:not([lang="en"]) body [lang="en"], html[lang="en"] body [lang="es"] { display: none; }
+
+/* Lo que se elige con el teclado no queda abajo del botón que está siempre a mano */
+html { scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
+
+/* ---------- La cabecera: arriba del cielo, sin fondo, con los colores de la hora ---------- */
+.cabecera {
+  --foco: #ffab83; position: absolute; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 8px;
+  width: min(1720px, 100% - 2 * max(16px, 4vw)); min-height: 64px; margin-inline: auto; background: none; border: 0; color: #f4efe6;
+}
+.cabecera .marca { margin-right: auto; }
+.cabecera .boton-icono { background: #34436a; border-color: transparent; color: inherit; font-size: 0.95rem; }
+.cabecera .boton-icono:hover { background: #4b5b84; }
+.cabecera .boton-icono svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* Con el mundo de día (meetup y taller), la tinta es la del día */
+body:has(.portada[data-world="island"]) .cabecera { --foco: #a23609; color: #0f1c2e; }
+body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
+body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
+
+/* La marca, arriba de cada escena y con los colores de su cielo: es la misma de la cabecera, repetida (index.html) */
+.firma { position: absolute; z-index: 3; top: calc(32 * var(--u)); left: 50%; min-height: 0; gap: 1px; font-size: max(0.95rem, 15 * var(--u)); transform: translateX(-50%); }
+.firma .firma-aro { width: calc(22 * var(--u)); height: calc(22 * var(--u)); margin: 0 0 0.12em; }
+
+.salto { --foco: #ffab83; position: absolute; z-index: 20; left: 16px; top: 8px; padding: 12px 18px; border-radius: 999px; background: #f4efe6; color: #0f1c2e; font-weight: 600; transform: translateY(-80px); }
+.salto:focus { transform: none; }
+
+/* ---------- Los botones ---------- */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; min-height: clamp(56px, 4.2vw, 80px); padding: 0 26px; border: 2px solid transparent; border-radius: 999px;
+  font: 800 clamp(1.2rem, 1.35vw, 1.6rem)/1.1 var(--display); letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.boton-primario { background: var(--acento); color: var(--sobre-color); }
+.boton-primario:hover { background: var(--acento-hover); }
+.boton-secundario { border-color: currentColor; color: inherit; }
+.boton-secundario:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* El sello, como el de la app: pegado en la esquina del botón, que le hace lugar */
+.portada .cta .con-sello { position: relative; padding-right: 3.7rem; margin-right: 1rem; }
+.gratis {
+  position: absolute; right: -1.3rem; top: -1.05rem; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; border: 3px solid #fff7ec; border-radius: 50%; background: #f5c451; color: #0f1c2e;
+  font: 800 1rem/1 var(--display); transform: rotate(10deg);
+}
+
+/* En un celular taparía el título de cada escena, y las dos últimas ya son botones de armar */
+.a-mano { display: none; position: fixed; z-index: 9; top: 12px; right: max(16px, 2vw); min-height: 48px; padding: 0 20px; font-size: 1.05rem; visibility: hidden; transform: translateY(-80px); }
+.a-mano.visible { visibility: visible; transform: none; }
+
+/* Los botones redondos que van sobre un dibujo */
+.mando {
+  position: absolute; z-index: 4; bottom: calc(var(--curva) + 14px); display: grid; place-items: center; min-width: 56px; height: 56px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: #0f1c2e; color: #f4efe6; font: 800 1.15rem/1 var(--display); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.mando:hover { background: #2c4778; }
+.mando[hidden] { display: none; }
+
+/* ---------- 1. La isla ---------- */
+.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100svh, 75vw); padding: 64px 0 calc(var(--curva) + 10px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
+.portada[data-world="orbit"] { background: var(--w-deep); }
+.portada .contenedor { display: grid; grid-template-columns: min(41vw, 52rem) minmax(0, 1fr); width: min(1720px, 100% - 2 * max(16px, 4vw)); }
+.portada-titulo { align-self: end; }
+.portada h1 { position: relative; z-index: 3; margin-bottom: calc(30 * var(--u)); font: 800 min(8vw, 15.4svh, 10.5rem)/0.88 var(--display); letter-spacing: -0.05em; }
+.portada h1 em { display: block; margin-top: 0.42em; font-size: max(0.4em, 1.15rem); line-height: 1; letter-spacing: -0.035em; font-style: normal; color: var(--acento-texto); }
+.portada-texto { align-self: start; display: grid; justify-items: start; gap: 22px; }
+.portada .cta { justify-content: flex-start; }
+.portada[data-world="orbit"] .logo-claro { display: none; }
+.portada[data-world="orbit"] .logo-oscuro { display: block; }
+
+/* Se ve el cielo del mundo que toca. Las estrellas se borran donde hay letras: una al lado de una palabra parece un punto. */
+.estrellas { -webkit-mask: var(--sin-letras); mask: var(--sin-letras); }
+.portada > .estrellas { --sin-letras: linear-gradient(90deg, transparent 47%, #000 53%); }
+.portada :is(.isla-cuenta, .isla-nota) { text-shadow: 0 0 9px var(--w-deep), 0 0 5px var(--w-deep), 0 0 3px var(--w-deep); }
+.portada[data-world="island"] :is(.isla-cuenta, .isla-nota) { text-shadow: none; }
+.cielo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; max-width: none; }
+.portada > .cielo { opacity: 0; }
+.portada[data-world="orbit"] > .cielo[data-world="orbit"], .portada[data-world="island"] > .cielo[data-world="island"] { opacity: 1; }
+
+/* Los cielos de más abajo, en puntitos: con pocos, algunos y muchos colores, con curva y sin ella. Para prepararlos (isla.js) */
+.muestras { position: absolute; left: 0; top: 0; display: flex; will-change: transform; }
+.muestras i { width: 2px; height: 2px; background: radial-gradient(#16264a, #17274b, transparent); }
+.muestras i:nth-child(3n + 2) { background: radial-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, #17274b); }
+.muestras i:nth-child(3n) { background: radial-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, #17274b, #16264a, #17274b, #16264a, transparent); }
+.muestras i:nth-child(n + 4) { border-radius: 1px 1px 0 0; }
+.muestras i:last-child { background: linear-gradient(#16264a, #17274b, #16264a, #17274b, #16264a, transparent); }
+
+/* La isla es lo más grande que se pueda, con el aro entero: sale de su columna hasta casi el borde de la pantalla */
+.isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
+.isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
+.isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.isla-cuenta {
+  position: absolute; z-index: 3; left: 54%; top: 1%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.4em;
+  white-space: nowrap; font: 600 clamp(0.8rem, 2.15cqw, 1.3rem)/1 var(--texto); color: var(--tinta-2);
+}
+.isla-cuenta b { min-width: 1.2em; text-align: right; font: 800 2.4em/1 var(--display); letter-spacing: -0.04em; color: var(--tinta); transform-origin: 100% 60%; }
+
+.isla-mandos { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: -14px; }
+.isla-tipos { display: flex; gap: 8px; }
+.isla-tipos button {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px 0 14px; border-radius: 999px; border: 2px solid var(--control);
+  background: none; color: var(--tinta); font: 600 1rem var(--texto); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.isla-tipos button:hover { border-color: var(--tinta); }
+/* El elegido va lleno, en la tinta del cielo que toque, para no competir con el botón principal */
+.isla-tipos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.isla-tipos svg, .isla-pausa svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.isla-nota { max-width: calc(100vw - 36px); margin: 10px auto 0; text-align: center; font-size: 0.92rem; color: var(--tinta-2); text-wrap: balance; }
+.isla-pausa { appearance: none; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--control); border-radius: 50%; background: none; color: var(--tinta-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.isla-pausa svg { width: 16px; height: 16px; stroke-width: 3; }
+.isla-pausa .seguir { fill: currentColor; }
+.isla-pausa[hidden], .isla-pausa .seguir, .isla-pausa[aria-pressed="true"] .pausar { display: none; }
+.isla-pausa[aria-pressed="true"] .seguir { display: block; }
+
+/* Cada lugar se toca o se elige con las flechas, y su globo cuenta qué pasa ahí. Las medidas salen del dibujo (isla.js) */
+.isla-lugares button { position: absolute; padding: 0; border: 0; border-radius: 16px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* Dos tonos: se ve sobre cualquier parte del dibujo */
+.isla-lugares button:focus-visible { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 7px #0f1c2e; }
+.isla-globo {
+  --borde: 17cqw;
+  position: absolute; z-index: 4; width: max-content; max-width: 15rem; padding: 10px 14px 11px; border-radius: 16px; background: var(--tinta); color: var(--papel);
+  box-shadow: 0 16px 34px -18px rgb(5 12 24 / 0.8); font-size: 0.95rem; line-height: 1.35; text-align: left; text-wrap: pretty; pointer-events: none;
+}
+.isla-globo[hidden] { display: none; }
+.isla-globo b { display: block; font: 800 1.1rem/1.2 var(--display); }
+.isla-globo::after { content: ""; position: absolute; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.isla-globo:not([data-lado="costado"]) { --centro: clamp(var(--borde), var(--x), 100cqw - var(--borde)); left: var(--centro); transform: translate(-50%, 0); }
+.isla-globo:not([data-lado="costado"])::after { left: calc(50% + var(--x) - var(--centro) - 6px); }
+.isla-globo[data-lado="arriba"] { bottom: calc(100% - var(--y) + 10px); }
+.isla-globo[data-lado="arriba"]::after { bottom: -5px; }
+.isla-globo[data-lado="abajo"] { top: calc(var(--y) + 6px); }
+.isla-globo[data-lado="abajo"]::after { top: -5px; }
+.isla-globo[data-lado="costado"] { right: calc(100% - var(--x) + 10px); top: var(--y); transform: translate(0, -50%); max-width: 11rem; }
+.isla-globo[data-lado="costado"]::after { right: -5px; top: calc(50% - 6px); }
+
+/* Una ficha por cada persona que entra: vuela de la puerta a la cuenta */
+.isla-mas {
+  position: absolute; z-index: 3; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 3px solid #0f1c2e; border-radius: 50%; background: #f5c451; color: #0f1c2e;
+  font: 800 1.1rem/1 var(--display); letter-spacing: -0.04em; pointer-events: none;
+}
+.isla-moneda { position: absolute; z-index: 2; width: 1.15rem; height: 1.15rem; margin: -0.6rem 0 0 -0.575rem; border-radius: 50%; background: #f5c451; box-shadow: inset 0 0 0 3px #d49a25; pointer-events: none; animation: saltar-moneda 900ms both; }
+.isla-papelito { position: absolute; z-index: 3; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; }
+.isla-cuenta.llena b { color: var(--acento-texto); }
+/* En el espacio se espera con el casco puesto, y se lo sacan al pasar la puerta */
+.isla-persona .isla-casco { display: none; }
+@keyframes saltar-moneda {
+  from { transform: translateY(6px) scale(0.4); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  45% { transform: translateY(-3.2rem) scale(1) rotateY(360deg); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  90% { opacity: 1; }
+  to { transform: translateY(0) scale(0.7) rotateY(720deg); opacity: 0; }
+}
+
+/* La isla se arma sola, solo con CSS: --n es el turno de cada lugar. Con JavaScript espera a que la página esté lista (la clase cae). */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Recién cuando cae la isla: antes, el navegador muestra por un instante el gris que les pone él */
+  .isla:has(.cae) .isla-tipos button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s var(--suave); }
+  .isla-tipos button:active { transform: scale(0.95); }
+  .isla-lugar, .isla-planta, .isla-bandera { transform-box: fill-box; transform-origin: 50% 100%; }
+  .isla-lugar { animation: caer 0.72s both; animation-delay: calc(var(--n) * 90ms + 200ms); }
+  .isla-planta { animation: brotar 0.45s var(--suave) both; animation-delay: calc(var(--n) * 90ms + 670ms); }
+  .isla-bandera { animation: izar 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.95s both; }
+  /* La gente llega en tres tandas */
+  .isla-persona, .isla-espera { animation: llegar 1ms 1.15s both; }
+  :is(.isla-persona, .isla-espera):nth-child(3n) { animation-delay: 1.3s; }
+  :is(.isla-persona, .isla-espera):nth-child(3n + 1) { animation-delay: 1.45s; }
+  .js .isla-dibujo:not(.cae) :is(.isla-lugar, .isla-planta, .isla-bandera, .isla-persona, .isla-espera) { animation-play-state: paused; }
+  /* Todavía no llegó nadie: el número sale con la primera tanda (isla.js) */
+  .js .isla:has(.isla-dibujo:not(.cae)) .isla-cuenta b { visibility: hidden; }
+  .isla-persona.llego, .isla-espera.anda { animation: none; }
+  .isla-lugar.salta { animation: saltar 0.5s var(--suave); }
+  .isla-casco { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.3s ease-out, opacity 0.3s ease-in; }
+  .entro .isla-casco { transform: scale(2.2); opacity: 0; }
+  .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
+  .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
+  :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g) { animation-play-state: paused; }
+  .isla-cuenta b.sube { animation: latido 0.5s var(--suave); }
+  .isla-globo { animation: asomar 0.22s var(--suave); }
+}
+@keyframes caer {
+  0% { transform: translateY(-190px); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.6); }
+  15% { opacity: 1; }
+  60% { transform: none; }
+  70% { transform: scale(1.12, 0.84); }
+  84% { transform: translateY(-6px) scale(0.97, 1.04); }
+  100% { transform: none; }
+}
+@keyframes brotar { from { transform: scale(0); } 65% { transform: scale(1.14); } to { transform: none; } }
+@keyframes izar { from { transform: scale(1, 0); } to { transform: none; } }
+@keyframes saltar { 30% { transform: translateY(-13px) scale(0.96, 1.06); } 62% { transform: scale(1.08, 0.9); } 100% { transform: none; } }
+@keyframes llegar { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes paso { to { transform: translateY(-2.6px); } }
+@keyframes derivar { from { transform: translate(-1.2%, 0.5%); } to { transform: translate(1.4%, -0.7%); } }
+@keyframes latido { 35% { transform: scale(1.22); } }
+@keyframes asomar { from { opacity: 0; scale: 0.94; } }
+
+/* Al elegir otra isla, su cielo se abre en un círculo desde el botón (isla.js) */
+.cambia-de-mundo::view-transition { pointer-events: none; }
+.cambia-de-mundo::view-transition-old(root) { animation: none; }
+.cambia-de-mundo::view-transition-new(root) { mix-blend-mode: normal; animation: abrirse 0.62s cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes abrirse { from { clip-path: circle(var(--ola-nace)); } to { clip-path: circle(var(--ola)); } }
+
+/* En una columna se lee como la pantalla de inicio de un juego: el título, la isla, qué armar y el botón */
+@media (max-width: 860px) {
+  .portada { min-height: min(100svh, 240vw); }
+  .portada .contenedor { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .portada h1 { margin-bottom: 0; font-size: min(12vw, 9svh); line-height: 0.92; }
+  .isla { --ancho: min(120vw, 46rem, max(17rem, 100svh - 344px) * 1.3137); grid-area: auto; place-self: auto; margin-inline: calc(50% - var(--ancho) / 2); }
+  /* El título, y desde los tipos de evento para abajo */
+  .portada > .estrellas { --abajo: calc(170px + min(82vw, 82svh - 270px)); --sin-letras: linear-gradient(transparent 186px, #000 214px var(--abajo), transparent calc(var(--abajo) + 20px) calc(var(--abajo) + 300px), #000 calc(var(--abajo) + 330px)); }
+  .portada-texto { justify-items: center; margin-top: 28px; }
+  .portada .cta { justify-content: center; }
+}
+@media (max-width: 560px) {
+  .portada { padding-top: 62px; align-items: start; }
+  .portada h1 { font-size: 13.2vw; }
+  .portada h1 em { margin-top: 0.3em; font-size: 0.5em; }
+  .isla { margin-top: 0; }
+  .isla-cuenta { left: 52.5%; font-size: 0.95rem; top: 2.5%; }
+  .isla-tipos { gap: 6px; }
+  .isla-tipos button { min-height: 46px; padding: 0 12px 0 9px; gap: 5px; font-size: 0.95rem; }
+  .isla-tipos svg { width: 18px; height: 18px; }
+  .isla-nota { margin-top: 6px; font-size: 0.85rem; }
+  .isla-globo { --borde: 33cqw; max-width: 12.5rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
+  /* La isla es más ancha que la pantalla: el globo llega hasta el borde, y no más */
+  .isla-globo[data-lado="costado"] { max-width: min(9.2rem, var(--x) - (var(--ancho) - 100vw) / 2 - 18px); }
+  .isla-luna { display: none; }
+  /* Al lado de los botones no entra: va arriba de ellos, en el rincón que el aro deja libre */
+  .isla-pausa { position: absolute; left: calc(50% - 50vw + 8px); bottom: calc(100% + 4px); }
+  .portada-texto { margin-top: 10px; gap: 11px; justify-items: stretch; text-align: center; }
+  .portada .cta { display: grid; gap: 10px; }
+  .portada .cta .boton { min-width: min(76vw, 21rem); min-height: 62px; margin: 0; padding-inline: 22px; font-size: 1.35rem; }
+  .portada .sello-stellar { justify-self: center; }
+}
+@media (max-width: 380px) {
+  .isla-cuenta { left: 50%; font-size: 0.82rem; }
+  .isla-tipos svg { display: none; }
+  .isla-tipos button { padding-inline: 13px; font-size: 0.92rem; }
+  .portada .cta .boton { font-size: 1.22rem; }
+  .portada .cta .con-sello { padding-right: 2.9rem; }
+}
+/* Con el celular acostado, la isla entra entera en el alto que hay */
+@media (max-width: 860px) and (max-height: 500px) { .isla { --ancho: min(70vw, 27rem); } }
+
+/* ---------- Lo que comparten las escenas ---------- */
+.escena {
+  /* Un poco menos que la pantalla, en un celular largo: asoma la que sigue, y dan ganas de bajar */
+  --alto: clamp(746 * var(--u), 100svh, 820 * var(--u));
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: var(--alto); text-align: center; color: var(--tinta);
+  /* Empieza en curva, encima de la anterior, y le deja el mismo lugar a la que sigue */
+  margin-top: calc(-1 * var(--curva)); padding-bottom: var(--curva); border-radius: 50% 50% 0 0 / var(--curva) var(--curva) 0 0;
+  /* El borde es el aro de la brújula: el de cada mundo */
+  box-shadow: inset 0 calc(8 * var(--u)) 0 #2c4778;
+  /* La que todavía está lejos no se dibuja: así la isla se pinta antes */
+  content-visibility: auto; contain-intrinsic-size: auto calc(var(--alto) - var(--curva));
+}
+.escena h2 { font: 800 calc(66 * var(--u))/0.9 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.escena h2 > [lang] { display: block; }
+.escena h2 em { display: inline-block; font-style: normal; }
+.escena-texto { position: relative; z-index: 3; padding: calc(84 * var(--u)) var(--margen) 0; }
+.escena-texto > p { margin-top: calc(14 * var(--u)); font: 600 max(1.05rem, 19 * var(--u))/1.3 var(--texto); letter-spacing: -0.01em; text-wrap: balance; }
+.lectura .escena-texto > p { position: relative; }
+/* La cuenta que asoma cuando Lía se enciende, encima de la frase (viaje.js) */
+.lectura p b { position: absolute; inset: 50% 0 auto; font: 800 1.55em/1 var(--display); letter-spacing: -0.035em; color: #ffd874; translate: 0 -50%; }
+.escena > .cielo { --w-foam: #fff; --sin-letras: linear-gradient(#000 calc(52 * var(--u)), transparent calc(76 * var(--u)) calc(222 * var(--u)), #000 calc(250 * var(--u))); }
+/* La lámina: el dibujo, parado en el piso de la escena. --l es su punto. */
+.lamina { --l: var(--u); position: relative; flex: none; width: calc(390 * var(--l)); height: calc(560 * var(--l)); margin: auto auto 0; }
+.lamina > * { position: absolute; max-width: none; }
+/* Los dibujos no se tocan: así ninguno le tapa el clic a un enlace */
+.escena :is(svg, img, i), .disco::after { pointer-events: none; }
+
+/* El amanecer: aros de luz que crecen hasta que se hace de día. Se animan dos medidas, --alba-y (dónde está el centro) y --alba
+   (hasta dónde llegó), así que en cada cuadro se pinta un solo degradado. */
+@property --alba { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --alba-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.alba {
+  --banda: calc(44 * var(--u));
+  position: absolute; z-index: -1; inset: 0;
+  background: radial-gradient(circle at 50% var(--alba-y),
+    var(--dia) calc(var(--alba) - 5.5 * var(--banda)), var(--alba-6) calc(var(--alba) - 5.5 * var(--banda) + 1px) calc(var(--alba) - 4.4 * var(--banda)),
+    var(--alba-5) calc(var(--alba) - 4.4 * var(--banda) + 1px) calc(var(--alba) - 3.3 * var(--banda)), var(--alba-4) calc(var(--alba) - 3.3 * var(--banda) + 1px) calc(var(--alba) - 2.2 * var(--banda)),
+    var(--alba-3) calc(var(--alba) - 2.2 * var(--banda) + 1px) calc(var(--alba) - 1.1 * var(--banda)), var(--alba-2) calc(var(--alba) - 1.1 * var(--banda) + 1px) var(--alba),
+    var(--alba-1) calc(var(--alba) + 1px) calc(var(--alba) + 1.2 * var(--banda)), transparent calc(var(--alba) + 1.2 * var(--banda) + 1px));
+}
+
+/* Las que miden un poco más que las otras: así la barra de desplazamiento no cambia de tamaño mientras se arman */
+.lectura, .auspicio, .mundos { contain-intrinsic-height: auto calc(1.05 * (var(--alto) - var(--curva))); }
+
+/* ---------- 2. Una lectura ---------- */
+/* Su aro asoma al pie de la portada, y dice que hay más */
+.lectura { background: var(--noche); box-shadow: inset 0 calc(8 * var(--u)) 0 #3c5c99; }
+.lectura .lamina { height: calc(570 * var(--l)); }
+.lectura .alba { --alba-y: calc(var(--alto) + 60 * var(--u)); --alba: calc(var(--alto) - 176 * var(--u)); }
+.lectura-isla { left: calc(-45 * var(--l)); top: calc(18 * var(--l)); width: calc(480 * var(--l)); height: auto; }
+.aro { left: calc(30 * var(--l)); top: calc(40 * var(--l)); width: calc(330 * var(--l)); height: calc(330 * var(--l)); overflow: visible; transform: translateY(calc(10 * var(--l))) scale(1.371, 0.905); opacity: 0; }
+.aro-cuerpo { fill: #15294a; stroke: #3c5c99; stroke-width: 17; }
+.aro-marcas, .aro-horas { fill: none; stroke: #fbf6ec; transform: rotate(-90deg); }
+.aro-marcas { stroke-width: 5; stroke-dasharray: 1.6 14.675; opacity: 0.7; }
+.aro-horas { stroke-width: 9; stroke-dasharray: 5 92.65; stroke-dashoffset: 2.5; opacity: 0.6; }
+.aro-punta { fill: #e8541e; stroke: #fff; stroke-width: 2; stroke-linejoin: round; transform: rotate(35deg); }
+/* El QR, parado adentro de la brújula o acostado: entonces es el puente. */
+.credencial {
+  --parado: perspective(calc(129 * var(--l))) translateY(0px) rotateX(0deg) scale(1);
+  --acostado: perspective(calc(129 * var(--l))) translateY(calc(308 * var(--l))) rotateX(60.6deg) scale(1.4);
+  left: calc(88 * var(--l)); top: calc(98 * var(--l)); width: calc(214 * var(--l)); height: calc(214 * var(--l)); padding: calc(13 * var(--l)); border-radius: calc(16 * var(--l)); background: #fff;
+  transform-origin: 50% 100%; transform: var(--acostado);
+}
+.credencial::before { content: ""; position: absolute; inset: calc(-4 * var(--l)); border: calc(6 * var(--l)) solid #c98e5c; border-radius: calc(19 * var(--l)); background: #fbf6ec; }
+.credencial img { position: relative; width: 100%; height: 100%; opacity: 0.42; }
+.mira { left: calc(65 * var(--l)); top: calc(75 * var(--l)); width: calc(260 * var(--l)); height: calc(260 * var(--l)); fill: none; stroke: #fbf6ec; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.mira .haz { stroke: #48d4b9; stroke-width: 4; opacity: 0; }
+.persona { --orilla: translate(calc(112 * var(--l)), calc(46 * var(--l))) scale(0.8); left: calc(118 * var(--l)); top: calc(290 * var(--l)); width: calc(154 * var(--l)); transform-origin: 50% 96%; }
+.persona svg { width: 100%; height: auto; overflow: visible; }
+.golpe { left: calc(5 * var(--l)); top: calc(376 * var(--l)); width: calc(380 * var(--l)); height: calc(250 * var(--l)); border: calc(18 * var(--l)) solid #ff9265; border-radius: 50%; opacity: 0; }
+
+/* Lía (app/src/components/aura/person): su aura, de la piel hacia afuera, y la mano que saluda */
+.lia { --glow-1: #fffaf0; --glow-2: #ffd874; --glow-3: #f0a030; --glow-4: #e8541e; --marca-punta: #e8541e; }
+.lia .person-shadow { fill: #0f1c2e; opacity: 0.24; }
+.lia .person-ribbon { stroke: #e8541e; }
+.lia .person-smile { visibility: hidden; }
+.lia .person-band { fill: var(--band); stroke: var(--band); transform-origin: 120px 200px; }
+.lia .person-arm-r { transform-origin: 157px 170px; transform: rotate(-128deg); }
+.lia .person-eyes { transform-origin: 120px 95px; }
+
+.probalo { left: var(--margen); }
+.otra-vez { right: var(--margen); padding: 0; }
+.otra-vez svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 3. Una sola vez ---------- */
+.una-vez { background: radial-gradient(circle at 50% calc(100% - 262 * var(--u)), #eefaf6 calc(284 * var(--u)), #dcf3f1 calc(284 * var(--u) + 1px) calc(330 * var(--u)), #c9ebec calc(330 * var(--u) + 1px) calc(392 * var(--u)), #b7e3e6 calc(392 * var(--u) + 1px)); }
+.disco { left: calc(-42 * var(--l)); top: calc(56 * var(--l)); width: calc(474 * var(--l)); height: calc(474 * var(--l)); }
+.disco::after { content: ""; position: absolute; inset: calc(-16 * var(--l)); border: calc(16 * var(--l)) solid #1c3252; border-radius: 50%; }
+.disco-marcas { position: absolute; z-index: 1; inset: calc(-16 * var(--l)); width: auto; height: auto; max-width: none; fill: none; stroke: #fbf6ec; }
+.mitades { position: absolute; inset: -1px; display: grid; grid-template-columns: 1fr 1fr; border-radius: 50%; overflow: hidden; }
+.mitad { display: grid; justify-items: center; align-content: start; gap: calc(8 * var(--l)); padding-top: calc(40 * var(--l)); font: 800 calc(30 * var(--l))/1 var(--display); letter-spacing: -0.035em; }
+.mitad-si { background: #045744; color: #f7f2e8; padding-left: calc(52 * var(--l)); padding-right: calc(8 * var(--l)); }
+.mitad-no { background: #f5c451; color: #0f1c2e; padding-right: calc(52 * var(--l)); padding-left: calc(8 * var(--l)); }
+.mitad svg { width: calc(120 * var(--l)); height: auto; overflow: visible; }
+.mitad strong { font-weight: 800; }
+.mitad time { font: 600 calc(17 * var(--l))/1 var(--texto); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.mitad a { position: absolute; top: calc(268 * var(--l)); display: inline-flex; align-items: center; min-height: 48px; font: 600 max(1rem, 17 * var(--l))/1 var(--texto); letter-spacing: 0; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.mitad-si a { left: calc(58 * var(--l)); }
+.mitad-no a { right: calc(58 * var(--l)); }
+.mitad-si a:focus-visible { outline-color: #f7f2e8; }
+.mitad-no a:focus-visible { outline-color: #0f1c2e; }
+.una-vez-lia { left: calc(98 * var(--l)); top: calc(262 * var(--l)); width: calc(194 * var(--l)); height: auto; }
+
+/* ---------- 4. Quien auspicia paga por quien fue ---------- */
+.auspicio { background: radial-gradient(circle at 50% calc(270 * var(--u)), #ffe9b0 calc(172 * var(--u)), #ffd48a calc(172 * var(--u) + 1px) calc(226 * var(--u)), #ffbb70 calc(226 * var(--u) + 1px) calc(292 * var(--u)), #f99a62 calc(292 * var(--u) + 1px) calc(372 * var(--u)), #e97560 calc(372 * var(--u) + 1px) calc(470 * var(--u)), #cf5d6b calc(470 * var(--u) + 1px)); }
+.auspicio h2 { font-size: calc(48 * var(--u)); }
+.auspicio h2 [lang="es"] { font-size: 0.79em; }
+.auspicio .lamina { height: calc(422 * var(--l)); margin-top: calc(4 * var(--l)); }
+.auspicio-numero { inset: 0 0 auto; color: #0f1c2e; }
+.auspicio-numero b { display: block; font: 800 calc(318 * var(--l))/0.72 var(--display); letter-spacing: -0.065em; margin-left: calc(-12 * var(--l)); }
+.gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); aspect-ratio: 350 / 304; }
+.gente :is(img, picture) { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* El piso donde se para la gente es el aro de la brújula, tan grande que se ve solo su borde: ya es de noche */
+.auspicio-plata { --foco: #ffab83; --sube: 58; position: relative; flex: 1; z-index: -1; margin-top: calc(-1 * var(--sube) * var(--u)); padding: calc((var(--sube) + 16) * var(--u)) var(--margen) calc(6 * var(--u)); color: #f4efe6; }
+.auspicio-plata::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; aspect-ratio: 1; border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
+/* Dos bloques, cada uno del ancho de lo que vale y con sus monedas: las de quienes fueron, y las que nadie usó */
+.auspicio dl { display: grid; grid-template-columns: 35fr 14fr; gap: 6px; margin: 0; text-align: left; }
+.auspicio dl > div { padding: calc(9 * var(--u)) calc(11 * var(--u)) calc(10 * var(--u)); border: 2px solid transparent; border-radius: calc(18 * var(--u)); white-space: nowrap; }
+.auspicio dl > div:first-child { background: #ff7a45; color: #0f1c2e; }
+.auspicio dl > div:last-child { border: 2px dashed #8496af; }
+.auspicio dt { font: 600 max(0.9rem, 15 * var(--u))/1.2 var(--texto); letter-spacing: -0.01em; }
+.auspicio dd { margin: 0; font: 800 calc(38 * var(--u))/1 var(--display); letter-spacing: -0.05em; }
+.auspicio dd small { margin-left: 0.1em; font: 600 max(0.75rem, 13 * var(--u))/1 var(--texto); letter-spacing: 0; }
+.monedas { height: calc(18 * var(--u)); width: auto; margin-top: calc(5 * var(--u)); fill: #ffe08a; stroke: #a8480f; stroke-width: 1.6; overflow: visible; }
+.auspicio dl > div:last-child .monedas { fill: none; stroke: #c9c2b5; stroke-dasharray: 4 3; }
+.auspicio-plata p { margin-top: calc(11 * var(--u)); font: 600 max(0.92rem, 15 * var(--u))/1.35 var(--texto); text-wrap: balance; }
+.enlace {
+  appearance: none; min-height: 48px; padding: 0 8px; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 600 max(1rem, 17 * var(--u))/1.2 var(--texto); text-decoration: underline 2px #ff7a45; text-underline-offset: 6px;
+}
+
+/* ---------- 5. El voto secreto ---------- */
+.voto { background: var(--noche); }
+.voto h2 { font-size: calc(55 * var(--u)); }
+.voto .lamina { height: calc(330 * var(--l)); }
+/* De cerca, para que se vea de dónde salen los faroles: del observatorio con su urna */
+.voto-isla { left: calc(-262 * var(--l)); top: calc(-64 * var(--l)); width: calc(980 * var(--l)); height: auto; }
+/* Adelante de la isla: así ninguno queda cortado por el aro, el planeta o la bandera */
+.faroles { position: absolute; z-index: 1; left: 50%; top: calc(270 * var(--u)); width: calc(390 * var(--u)); height: calc(184 * var(--u)); transform: translateX(-50%); pointer-events: none; }
+.faroles > div { position: absolute; inset: 0; }
+.faroles i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); aspect-ratio: 180 / 190; margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
+
+/* El que nace de una bandera trae su color, y lo pierde al mezclarse con los demás */
+.faroles .recien { z-index: 1; }
+.faroles .recien::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 68%, #fff3d2 9%, transparent 34%), var(--tela); -webkit-mask: url("assets/viaje/farol.svg") center / contain no-repeat; mask: url("assets/viaje/farol.svg") center / contain no-repeat; opacity: 0; }
+
+/* Las banderas, plantadas en la isla */
+.banderas { inset: auto 0 calc(16 * var(--l)); display: flex; align-items: flex-end; justify-content: center; gap: calc(8 * var(--l)); }
+html:not(.js) .banderas { display: none; }
+.banderas button {
+  appearance: none; position: relative; width: calc(116 * var(--l)); padding: 0 0 calc(34 * var(--l)); border: 0; background: none; color: #0f1c2e; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  font: 800 calc(16.6 * var(--l))/1 var(--display); letter-spacing: -0.02em; white-space: nowrap;
+}
+/* El mástil, con su bola dorada */
+.banderas button::before { content: ""; position: absolute; left: 0; top: calc(-8 * var(--l)); bottom: 0; width: calc(5 * var(--l)); border-radius: 99px; background: radial-gradient(circle at 50% calc(4 * var(--l)), #f5c451 calc(4 * var(--l)), transparent 0), #8f5b3a; }
+.tela { display: grid; place-items: center; height: calc(66 * var(--l)); margin-left: calc(4 * var(--l)); padding-right: calc(8 * var(--l)); background: linear-gradient(90deg, transparent 60%, rgb(15 28 46 / 0.13) 60% 76%, transparent 76%), var(--tela); clip-path: polygon(0 0, 100% 0, calc(100% - 13 * var(--l)) 50%, 100% 100%, 0 100%); }
+.banderas button:nth-child(1) { --tela: #ff7a45; }
+.banderas button:nth-child(2) { --tela: #48d4b9; padding-bottom: calc(52 * var(--l)); }
+.banderas button:nth-child(3) { --tela: #f5c451; }
+/* Ya votó: la bandera se dobló y es un farol. Las otras se van: se vota una sola vez. */
+.banderas[data-voto] button { visibility: hidden; opacity: 0; transition: opacity 0.3s, visibility 0s 0.3s; }
+.banderas button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.ver-votacion { left: 50%; bottom: calc(26 * var(--l)); transform: translateX(-50%); }
+
+/* ---------- 6. Tu evento también es un mundo ---------- */
+.mundos {
+  --b: calc(26 * var(--u)); --r: calc(1500 * var(--u));
+  background: radial-gradient(circle at 50% var(--r), #cdeef0 calc(var(--r) - 11 * var(--b)), #def1e8 calc(var(--r) - 11 * var(--b) + 1px) calc(var(--r) - 7 * var(--b)), var(--dia) calc(var(--r) - 7 * var(--b) + 1px) calc(var(--r) - 2.6 * var(--b)),
+    var(--alba-5) calc(var(--r) - 2.6 * var(--b) + 1px) calc(var(--r) - 1.8 * var(--b)), var(--alba-4) calc(var(--r) - 1.8 * var(--b) + 1px) calc(var(--r) - 1.1 * var(--b)), var(--alba-3) calc(var(--r) - 1.1 * var(--b) + 1px) calc(var(--r) - 0.5 * var(--b)), var(--alba-2) calc(var(--r) - 0.5 * var(--b) + 1px));
+}
+.mundos h2 [lang="es"] { font-size: 0.72em; }
+/* Como la pantalla de elegir escenario de un juego: cada mundo con su cielo, de borde a borde */
+.cielos { --alto-de-cielo: calc(158 * var(--u)); --salida: calc(24 * var(--u)); list-style: none; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; margin: calc(18 * var(--u)) 0 calc(-1 * var(--curva)); padding: 0; }
+.cielos li { height: var(--alto-de-cielo); border-radius: 50% 50% 0 0 / var(--salida) var(--salida) 0 0; overflow: hidden; overflow: clip; }
+.cielos li + li { margin-top: calc(-1 * var(--salida)); }
+.cielos li:last-child { height: calc(var(--alto-de-cielo) + var(--curva)); }
+.cielos a { position: relative; display: block; height: 100%; text-align: left; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cielos li:nth-child(1) a { background: #16264a; color: #f4efe6; }
+.cielos li:nth-child(2) a { background: #f7a0c1; color: #0f1c2e; }
+.cielos li:nth-child(3) a { background: #ffd48a; color: #0f1c2e; }
+.cielos li:nth-child(4) a { background: #48d4b9; color: #0f1c2e; }
+.cielos strong { position: absolute; left: calc(20 * var(--u)); top: calc(32 * var(--u)); font: 800 calc(37 * var(--u))/1 var(--display); letter-spacing: -0.045em; }
+.cielos img { position: absolute; max-width: none; left: calc(148 * var(--u)); top: calc(-8 * var(--u)); width: calc(384 * var(--u)); height: auto; }
+.cielos li:nth-child(even) strong { left: auto; right: calc(20 * var(--u)); }
+.cielos li:nth-child(even) img { left: calc(-142 * var(--u)); }
+.cielos a:focus-visible { outline: calc(6 * var(--u)) solid #fff; outline-offset: calc(-6 * var(--u)); box-shadow: inset 0 0 0 calc(12 * var(--u)) #0f1c2e; }
+/* Al tocar uno, su cielo llena la pantalla mientras llega la página de armar (viaje.js) */
+.ola { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; font: 800 min(15vw, 9rem)/1 var(--display); letter-spacing: -0.05em; }
+
+/* ---------- 7. El final ---------- */
+.final { min-height: 0; padding-bottom: 0; contain-intrinsic-height: auto calc(1120 * var(--u)); background: radial-gradient(circle at 50% calc(420 * var(--u)), #fff9ee calc(150 * var(--u)), #ffeccb calc(150 * var(--u) + 1px) calc(230 * var(--u)), #ffdfae calc(230 * var(--u) + 1px) calc(320 * var(--u)), #ffd08f calc(320 * var(--u) + 1px)); }
+.final h2 { font-size: calc(74 * var(--u)); }
+.final h2 [lang="es"] { font-size: 0.86em; }
+.final .cta { margin-top: calc(14 * var(--u)); }
+.final .cta .boton { min-width: calc(260 * var(--u)); }
+.final-isla { display: block; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla img { width: 100%; height: auto; }
+/* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
+.final-qr { display: none; }
+/* Un día entero en un minuto: en el celular es un renglón, y en una pantalla ancha, la foto de la pared */
+.final-pared { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 2px; color: inherit; font: 600 max(1rem, 17 * var(--u))/1.2 var(--texto); text-decoration: underline 2px #e8541e; text-underline-offset: 6px; text-wrap: balance; }
+.final-pared img { display: none; }
+.final-pared svg { width: 30px; height: 30px; flex: none; fill: #0f1c2e; stroke: #fff9ee; stroke-width: 2.4; stroke-linejoin: round; }
+/* Los créditos, parados en el aro de la brújula */
+.creditos { --foco: #ffab83; position: relative; z-index: 1; isolation: isolate; padding: calc(52 * var(--u)) var(--margen) max(26px, env(safe-area-inset-bottom)); color: #f4efe6; }
+.creditos::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: max(240vw, 100% + 40px); border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
+.equipo { list-style: none; margin: 0 auto; padding: 0; width: min(100%, 30rem); }
+.equipo li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font: 600 max(0.84rem, 13.5 * var(--u))/1.2 var(--texto); color: #c9c2b5; text-align: right; }
+.equipo a { flex: none; padding: 6px 0; font: 800 max(1rem, 16.8 * var(--u))/1.1 var(--display); letter-spacing: 0; color: #f4efe6; text-decoration: none; }
+.equipo a:hover { text-decoration: underline; }
+/* Como en los créditos de una película: los dos que más se buscan, grandes, y los demás debajo */
+.fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 calc(18 * var(--u)); margin: calc(16 * var(--u)) auto calc(12 * var(--u)); max-width: 46rem; }
+.fichas button { appearance: none; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #c9c2b5; font: 600 1rem var(--texto); text-decoration: underline 1px #69788b; text-underline-offset: 6px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fichas button:nth-child(-n + 2) { flex: 1 0 100%; min-height: calc(46 * var(--u)); color: #f4efe6; font: 800 calc(31 * var(--u))/1 var(--display); letter-spacing: -0.04em; text-decoration: none; }
+.fichas button:hover { color: #f5c451; }
+.final .pie { border: 0; padding: 0; color: #acb8c9; font-size: 0.88rem; }
+.final .pie nav { justify-content: center; gap: 0 10px; margin-top: 4px; }
+.final .pie a { min-height: 40px; color: #c9c2b5; }
+
+/* ---------- En una pantalla ancha: un titular de lado a lado, y el dibujo parado en el medio ---------- */
+@media (min-width: 900px) and (orientation: landscape) {
+  .a-mano { display: inline-flex; }
+  .firma { top: calc(30 * var(--u)); font-size: calc(21 * var(--u)); }
+  .firma .firma-aro { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+
+  /* De la escena que sigue asoma el aro, y todavía no su título */
+  .portada { min-height: min(100svh + 30 * var(--u), 75vw); }
+  .escena { --alto: clamp(800 * var(--u), 100svh + 30 * var(--u), 1000 * var(--u)); }
+  .escena h2, .auspicio h2, .voto h2 { font-size: calc(122 * var(--u)); letter-spacing: -0.05em; }
+  .escena-texto > p { margin-top: calc(16 * var(--u)); font-size: max(1.1rem, 26 * var(--u)); }
+
+  .lectura .lamina { --l: calc(1.12 * var(--u)); }
+  .lectura .alba { --alba: calc(var(--alto) - 150 * var(--u)); }
+  .probalo { left: auto; right: calc(var(--margen) + 68px); }
+
+  /* El título se parte alrededor del disco: una palabra en el medio de lo que queda de cada lado */
+  .una-vez { --medio: calc(50% - 12 * var(--u)); --eje: 50%; background: radial-gradient(circle at var(--eje) var(--medio), #eefaf6 calc(366 * var(--u)), #dcf3f1 calc(366 * var(--u) + 1px) calc(440 * var(--u)), #c9ebec calc(440 * var(--u) + 1px) calc(560 * var(--u)), #b7e3e6 calc(560 * var(--u) + 1px)); }
+  html[lang="en"] .una-vez { --eje: calc(50% - 30 * var(--u)); } /* "once." es más ancha que "Only" */
+  .una-vez .lamina { --l: calc(1.22 * var(--u)); position: absolute; left: var(--eje); top: var(--medio); height: calc(586 * var(--l)); margin: 0; transform: translate(-50%, -50%); }
+  .una-vez .escena-texto { position: static; padding: 0; }
+  .una-vez h2 { position: absolute; z-index: 3; inset: var(--medio) 0 auto; font-size: calc(172 * var(--u)); transform: translateY(-50%); pointer-events: none; } /* pasa por encima de los enlaces del disco */
+  .una-vez h2 [lang="en"] { font-size: 0.93em; }
+  .una-vez h2 > span { grid-template-columns: calc(var(--eje) - 308 * var(--u)) calc(617 * var(--u)) 1fr; align-items: center; justify-items: center; }
+  .una-vez h2 > span > :first-child { width: min-content; text-align: left; }
+  .una-vez h2 > span > :last-child { grid-column: 3; }
+  html:not([lang="en"]) .una-vez h2 > [lang="es"], html[lang="en"] .una-vez h2 > [lang="en"] { display: grid; }
+  .una-vez .escena-texto > p { position: absolute; z-index: 3; inset: auto 0 calc(var(--curva) + 22 * var(--u)); margin: 0; }
+
+  /* La foto de la gente, a lo ancho, adelante del número */
+  .auspicio h2, .mundos h2 { font-size: calc(108 * var(--u)); }
+  .auspicio { background: radial-gradient(circle at 50% calc(400 * var(--u)), #ffe9b0 calc(270 * var(--u)), #ffd48a calc(270 * var(--u) + 1px) calc(370 * var(--u)), #ffbb70 calc(370 * var(--u) + 1px) calc(490 * var(--u)), #f99a62 calc(490 * var(--u) + 1px) calc(630 * var(--u)), #e97560 calc(630 * var(--u) + 1px) calc(790 * var(--u)), #cf5d6b calc(790 * var(--u) + 1px)); }
+  .auspicio .lamina { width: calc(1000 * var(--l)); height: calc(486 * var(--l)); margin-top: calc(10 * var(--l)); }
+  .auspicio-numero b { font-size: calc(440 * var(--l)); }
+  .gente { left: 0; width: 100%; aspect-ratio: 1000 / 363; }
+  .gente-de-celular { display: none; }
+  .auspicio-plata { --sube: 120; width: calc(900 * var(--u)); align-self: center; padding-inline: 0; }
+  .auspicio-plata p, .auspicio dt { font-size: max(1.05rem, 19 * var(--u)); }
+  .auspicio dl > div { padding-inline: calc(20 * var(--u)); }
+  .auspicio dl > div { display: grid; grid-template-columns: auto 1fr; column-gap: calc(18 * var(--u)); }
+  .monedas { grid-area: 1 / 2 / span 2; place-self: center end; height: calc(27 * var(--u)); margin: 0; }
+
+  .voto .lamina { --l: calc(1.3 * var(--u)); height: calc(330 * var(--l)); }
+  .voto-isla { left: calc(-305 * var(--l)); top: calc(-46 * var(--l)); width: calc(1000 * var(--l)); }
+  .faroles { width: 92vw; top: calc(272 * var(--u)); height: calc(200 * var(--u)); }
+  .faroles i { width: calc(82 * var(--u) * var(--z)); margin: calc(-41 * var(--u) * var(--z)) 0 0 calc(-41 * var(--u) * var(--z)); }
+  .banderas { inset: auto calc(-80 * var(--l)) calc(6 * var(--l)); gap: calc(22 * var(--l)); }
+  .banderas button { width: calc(150 * var(--l)); padding-bottom: calc(18 * var(--l)); font-size: calc(21.5 * var(--l)); }
+  .banderas button:nth-child(2) { padding-bottom: calc(34 * var(--l)); }
+  .tela { height: calc(80 * var(--l)); }
+
+  /* Los cuatro mundos son columnas, de arriba abajo, y la que se señala se abre */
+  .mundos { --b: calc(30 * var(--u)); --r: calc(4600 * var(--u)); }
+  .cielos { --salida: var(--curva); flex-direction: row; margin-top: calc(26 * var(--u)); border-radius: 50% 50% 0 0 / var(--salida) var(--salida) 0 0; overflow: hidden; overflow: clip; }
+  .cielos li, .cielos li:last-child { flex: 1 1 0; height: auto; border-radius: 0; }
+  .cielos li + li { margin-top: 0; }
+  .cielos strong, .cielos li:nth-child(even) strong { inset: calc(64 * var(--u)) 0 auto; text-align: center; font-size: calc(58 * var(--u)); }
+  /* Del ancho de su columna, y no de la lámina: así la bandera queda siempre afuera, y se la ve al abrirla */
+  .cielos img, .cielos li:nth-child(even) img { left: calc(50% + 1vw); top: calc(126 * var(--u)); width: 49vw; translate: -50% 0; }
+
+  .final h2 { font-size: calc(190 * var(--u)); }
+  .final-isla { width: calc(820 * var(--u)); margin-bottom: calc(-246 * var(--u)); }
+  .final-qr, .final-pared { position: absolute; top: calc(400 * var(--u)); display: grid; justify-items: center; gap: calc(10 * var(--u)); margin: 0; font: 800 calc(24 * var(--u))/1.05 var(--display); }
+  .final-qr { right: max(3vw, 50vw - 640 * var(--u)); transform: rotate(5deg); }
+  .final-pared { left: max(3vw, 50vw - 690 * var(--u)); width: calc(290 * var(--u)); text-decoration: none; transform: rotate(-4deg); }
+  .final-pared img { display: block; width: 100%; height: auto; border: calc(7 * var(--u)) solid #fff; border-radius: calc(20 * var(--u)); }
+  .final-pared svg { grid-area: 1 / 1; align-self: center; z-index: 1; width: calc(74 * var(--u)); height: calc(74 * var(--u)); }
+  .final-pared img { grid-area: 1 / 1; }
+  .final-qr img { width: calc(172 * var(--u)); height: auto; padding: calc(14 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; }
+  .creditos { padding-top: calc(120 * var(--u)); }
+  .creditos::before { width: 200vw; height: 200vw; }
+  .equipo { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 12px 48px; width: auto; }
+  .equipo li { display: block; text-align: center; }
+  .equipo a { display: block; font-size: max(1.2rem, 26 * var(--u)); }
+  .final .cta { margin-top: calc(18 * var(--u)); }
+  .fichas { max-width: 60rem; margin-block: calc(22 * var(--u)) calc(16 * var(--u)); gap: 0 calc(28 * var(--u)); }
+  .fichas button:nth-child(-n + 2) { flex: 0 0 auto; min-height: calc(64 * var(--u)); padding-inline: calc(14 * var(--u)); font-size: calc(46 * var(--u)); }
+  .fichas::before { content: ""; order: 1; flex: 1 0 100%; }
+  .fichas button:nth-child(n + 3) { order: 2; }
+}
+
+/* ---------- Lo que pasa en cada escena ---------- */
+/* Lo de arriba es cómo queda cada escena cuando ya pasó: así se ve sin JavaScript y con movimiento reducido. Acá está cómo se llega
+   ahí. Cada cosa espera en su primer cuadro, que ya es una imagen entera, hasta que viaje.js la echa a andar. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js .escena { --anda: paused; }
+  /* La firma de la escena que asoma abajo espera a que le toque */
+  .js .firma { animation: aparece 500ms both var(--anda); }
+
+  /* 2. Un haz lee el QR y del centro de la brújula sale el día. El aro se acuesta y es el de la isla, el QR cae y es el puente, y Lía,
+     que esperaba en la orilla, lo pisa. */
+  .js .lectura {
+    & h2 em { animation: palabra-cae 560ms 980ms var(--aguja) both var(--anda); }
+    & p > span { animation: da-lugar 2700ms 2700ms both var(--anda); }
+    & p > b { animation: con-vos 2700ms 2700ms both var(--anda); }
+    & .mira { animation: mira 1450ms both var(--anda); }
+    & .haz { animation: haz 520ms 420ms linear both var(--anda); }
+    & .alba { animation: amanece 1250ms 960ms cubic-bezier(0.45, 0.05, 0.2, 1) both var(--anda); }
+    & .aro { animation: aro-se-acuesta 760ms 1420ms var(--asiento) both var(--anda); }
+    & .aro-punta { animation: vuelta 2200ms linear both var(--anda); }
+    & .lectura-isla { transform-origin: 50% 53.85%; animation: isla-asoma 760ms 1420ms var(--asiento) both var(--anda); }
+    & .credencial { animation: puente 640ms 1500ms var(--cae) both var(--anda); }
+    & .credencial::before { animation: aparece 260ms 1880ms both var(--anda); }
+    & .credencial img { animation: qr-se-borra 260ms 1880ms both var(--anda); }
+    & .persona { animation: salta 640ms 2060ms both var(--anda), pisa 460ms 2700ms var(--aguja) var(--anda); }
+    & .persona svg { animation: a-la-luz 500ms 1200ms both var(--anda); }
+    & .golpe { animation: golpe 780ms 2690ms var(--sale) var(--anda); }
+    & .person-band { animation: enciende 460ms calc(2700ms + var(--band-order) * 80ms) var(--aguja) both var(--anda); }
+    & .person-laugh { animation: se-ve 1ms 2700ms both var(--anda); }
+    & .person-arm-r { animation: levanta 300ms 2700ms both var(--anda), saluda 480ms 3000ms ease-in-out 6 alternate var(--anda); }
+  }
+
+  /* 3. Las dos mitades llegan en el mismo instante y chocan en el medio */
+  .js .una-vez {
+    & .mitad-si { animation: de-la-izquierda 480ms both var(--anda); }
+    & .mitad-no { animation: de-la-derecha 480ms both var(--anda); }
+    & .disco { animation: choque 420ms 480ms var(--anda); }
+    & .mitad-si svg { transform-origin: 50% 90%; animation: se-sirve 420ms 500ms both var(--anda); }
+    & .vapor { animation: aparece 500ms 1100ms both var(--anda); }
+    & .mitad-no svg { animation: dice-que-no 460ms 760ms both var(--anda); }
+    & .una-vez-lia { transform-origin: 50% 97%; animation: cae-parada 760ms 380ms both var(--anda); }
+  }
+
+  /* 4. Llegan por filas, de adelante para atrás, y con cada una sube el número */
+  .js .auspicio {
+    & .gente > * { animation: fila 620ms calc(var(--fila) * 260ms) var(--cae) both var(--anda); }
+    & dl > div:first-child { animation: se-llena 1300ms 420ms cubic-bezier(0.3, 0.6, 0.4, 1) both var(--anda); }
+    & dl > div:first-child :is(dt, dd) { animation: aparece 300ms 1500ms both var(--anda); }
+    & dl > div:last-child { animation: aparece 400ms 1720ms both var(--anda); }
+  }
+
+  /* 5. Los faroles suben, de a tandas, y las banderas se despliegan */
+  .js .voto {
+    & .faroles > div { animation: sube 3000ms calc(var(--tanda) * 420ms) cubic-bezier(0.2, 0.6, 0.2, 1) both var(--anda); }
+    & .tela { transform-origin: 0 50%; animation: flamea 620ms var(--asiento) both var(--anda); }
+    & button:nth-child(2) .tela { animation-delay: 90ms; }
+    & button:nth-child(3) .tela { animation-delay: 180ms; }
+    & .recien::after { animation: pierde-el-color 4600ms both; }
+  }
+
+  /* 6. Cada mundo sube en su cielo */
+  .js .mundos .cielos img { animation: sube-el-mundo 760ms var(--aguja) both var(--anda); }
+  .js .mundos li:nth-child(2) img { animation-delay: 90ms; }
+  .js .mundos li:nth-child(3) img { animation-delay: 180ms; }
+  .js .mundos li:nth-child(4) img { animation-delay: 270ms; }
+
+  /* 7. Y la tuya asoma en el horizonte */
+  .js .final-isla img { animation: asoma-la-isla 1100ms var(--asiento) both var(--anda); }
+
+  .a-mano { transition: transform 0.35s var(--asiento), visibility 0s 0.35s; }
+  .a-mano.visible { transition: transform 0.35s var(--asiento), visibility 0s; }
+  .boton, .mando, .final-pared { transition: scale 0.24s var(--asiento), background-color 0.12s; }
+  .final-pared:hover { scale: 1.04; }
+  .banderas button { transition: translate 0.24s var(--asiento), scale 0.24s var(--asiento); }
+  .banderas button:hover { translate: 0 calc(-6 * var(--l)); }
+  .fichas button { transition: color 0.12s, scale 0.24s var(--asiento); }
+  .cielos li { transition: flex-grow 0.5s var(--asiento); }
+  .cielos strong { transition: translate 0.35s var(--asiento), scale 0.24s var(--asiento); }
+  .cielos a:hover strong { translate: 0 -4px; }
+  :is(.boton, .mando, .banderas button, .fichas button):active, .cielos a:active strong { scale: 0.94; transition-duration: 0.07s; }
+}
+@media (min-width: 900px) and (orientation: landscape) and (hover: hover) { .cielos li:is(:hover, :focus-within) { flex-grow: 1.45; } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes se-ve { from { visibility: hidden; } }
+@keyframes palabra-cae { from { opacity: 0; transform: translateY(-0.5em) scale(1.08); } 20% { opacity: 1; } }
+@keyframes da-lugar { 5%, 93% { opacity: 0; } }
+@keyframes con-vos {
+  0%, 5% { transform: rotateX(-90deg); opacity: 0; animation-timing-function: cubic-bezier(0.5, 1.7, 0.1, 1); }
+  20%, 88% { transform: none; opacity: 1; }
+  93%, 100% { transform: rotateX(90deg); opacity: 0; }
+}
+@keyframes mira {
+  0% { opacity: 0; transform: scale(1.4); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+  28% { opacity: 1; transform: none; }
+  65% { transform: none; stroke: #fbf6ec; }
+  68% { stroke: #48d4b9; transform: scale(1.09); animation-timing-function: ease-out; }
+  82% { opacity: 1; stroke: #48d4b9; transform: none; }
+  100% { opacity: 0; stroke: #48d4b9; transform: scale(1.12); }
+}
+@keyframes haz { 0% { opacity: 0; transform: translateY(-98px); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translateY(98px); } }
+@keyframes amanece { from { --alba: calc(-90 * var(--u)); --alba-y: calc(var(--alto) - var(--curva) - 365 * var(--l, var(--u))); } }
+@keyframes vuelta { from { transform: rotate(0deg); } to { transform: rotate(40deg); } }
+@keyframes aro-se-acuesta { from { transform: none; opacity: 1; } 55% { opacity: 1; } 85% { opacity: 0; } }
+@keyframes isla-asoma { from { transform: translateY(calc(-10 * var(--l))) scale(0.729, 1.105); opacity: 0; } 40% { opacity: 1; } }
+@keyframes puente { from { transform: var(--parado); } }
+@keyframes qr-se-borra { from { opacity: 1; } }
+@keyframes a-la-luz { from { filter: brightness(0.5) saturate(0.75); } to { filter: brightness(1) saturate(1); } }
+@keyframes salta {
+  0% { transform: var(--orilla); animation-timing-function: ease-out; }
+  28% { transform: var(--orilla) scale(1.1, 0.83); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  66% { transform: translate(calc(50 * var(--l)), calc(-86 * var(--l))) scale(0.98, 1.1); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  100% { transform: none; }
+}
+@keyframes pisa { from { transform: scale(1.18, 0.78); } }
+@keyframes golpe { from { transform: scale(0.12); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+@keyframes enciende { from { transform: scale(0.6); opacity: 0; } }
+@keyframes levanta { from { transform: rotate(0deg); } }
+@keyframes saluda { from { transform: rotate(-116deg); } to { transform: rotate(-142deg); } }
+/* Una puerta entornada, que se cierra de golpe */
+@keyframes de-la-izquierda { from { transform: translateX(-24%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
+@keyframes de-la-derecha { from { transform: translateX(24%); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } }
+@keyframes choque { 30% { transform: scale(1.045); } 65% { transform: scale(0.99); } }
+@keyframes se-sirve { 30% { transform: translateY(-16%) scale(0.96, 1.06); } 62% { transform: scale(1.08, 0.88); } }
+@keyframes dice-que-no { 20% { transform: translateX(-9%) rotate(-9deg); } 45% { transform: translateX(8%) rotate(8deg); } 70% { transform: translateX(-4%) rotate(-4deg); } }
+@keyframes cae-parada {
+  0% { transform: translateY(-88%); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  20% { opacity: 1; }
+  58% { transform: none; animation-timing-function: ease-out; }
+  70% { transform: scale(1.12, 0.82); animation-timing-function: ease-in-out; }
+  86% { transform: scale(0.97, 1.04); }
+}
+@keyframes fila { from { transform: translateY(calc(-42% + var(--fila) * 6%)); opacity: 0; } 30% { opacity: 1; } }
+@keyframes se-llena { from { clip-path: inset(0 100% 0 0 round 18px); } to { clip-path: inset(0 0 0 0 round 18px); } }
+@keyframes sube { from { transform: translateY(calc(300 * var(--u))) scale(0.8); opacity: 0; } 30% { opacity: 1; } }
+@keyframes flamea { from { transform: scaleX(0.16) skewY(-10deg); } }
+@keyframes pierde-el-color { 0%, 26% { opacity: 0.94; } 44%, 100% { opacity: 0; } }
+@keyframes sube-el-mundo { from { transform: translateY(20%) scale(0.94); } }
+@keyframes asoma-la-isla { from { transform: translateY(24%); } }
+
+/* ---------- Las hojas para leer con tiempo ---------- */
+.hoja {
+  margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0;
+  --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a94a3 transparent;
+}
+.hoja::backdrop { background: rgb(8 14 28 / 0.66); }
+.cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 10px 14px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
+.cerrar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .hoja, .hoja::backdrop { transition: transform 0.42s var(--asiento), opacity 0.3s, display 0.42s allow-discrete, overlay 0.42s allow-discrete; }
+  .hoja { transform: translateY(105%); }
+  .hoja:popover-open { transform: none; }
+  .hoja::backdrop { opacity: 0; }
+  .hoja:popover-open::backdrop { opacity: 1; }
+  @starting-style {
+    .hoja:popover-open { transform: translateY(105%); }
+    .hoja:popover-open::backdrop { opacity: 0; }
+  }
+}
+.hoja h2 { margin: 4px 0 14px; font: 600 1rem/1.3 var(--texto); color: var(--acento-texto); }
+/* Lo primero que se lee, en grande. Con las tres líneas que siguen entra en una pantalla de celular; el resto espera cerrado */
+.hoja .primero { margin: 0 0 20px; font: 800 clamp(1.75rem, 7vw, 2.6rem)/1.04 var(--display); letter-spacing: -0.04em; color: var(--tinta); text-wrap: balance; }
+.hoja p, .hoja li, .hoja dd { color: var(--tinta-2); }
+.hoja p + p { margin-top: 12px; }
+.hoja .primero + p { margin-top: 0; }
+.hoja ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; }
+.hoja dl { margin: 0; display: grid; gap: 14px; }
+.hoja dt { font-weight: 600; color: var(--tinta); }
+.hoja dd { margin: 2px 0 0; }
+.hoja a:not(.boton) { color: var(--acento-texto); font-weight: 600; }
+.hoja details { border-top: 1px solid var(--linea); padding-bottom: 2px; }
+.hoja :not(details, .arquitectura) + details { margin-top: 24px; }
+.hoja details[open] { padding-bottom: 20px; }
+.hoja summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; font: 800 1.2rem/1.15 var(--display); letter-spacing: -0.02em; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.hoja summary::-webkit-details-marker { display: none; }
+.hoja summary::after { content: ""; flex: none; width: 18px; height: 18px; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 100% no-repeat; }
+.hoja details[open] > summary::after { background-size: 100% 3px, 0 0; }
+.hoja summary:hover { color: var(--acento-texto); }
+/* Las pruebas del taller, cada una en su renglón */
+.hoja .pruebas { list-style: none; padding: 0; gap: 0; }
+.pruebas li { padding: 12px 0; border-top: 1px solid var(--linea); }
+.pruebas a { display: block; font: 800 1.5rem/1.15 var(--display); letter-spacing: -0.03em; }
+/* El diagrama va donde se lo puede leer. Lo mismo está contado pieza por pieza, en una lista */
+.arquitectura { margin: 24px 0 0; }
+.arquitectura-svg { display: none; }
+@media (min-width: 1000px) {
+  #hecho { width: min(1080px, 94vw); }
+  #hecho > :not(.arquitectura, .cerrar) { max-width: 46rem; }
+  .arquitectura-svg { display: block; width: 100%; height: auto; margin-bottom: 24px; }
+}
+.arq-nodo rect { fill: #ffffff; stroke: var(--linea); stroke-width: 1.5; }
+.arq-nodo-app rect { stroke: var(--acento); stroke-width: 2.5; }
+.arq-nodo-contrato rect { fill: var(--tinta); stroke: var(--tinta); }
+.arq-titulo { font: 800 19px var(--display); fill: var(--tinta); }
+.arq-sub { font: 400 13px var(--texto); fill: var(--tinta-2); }
+.arq-nodo-contrato text { fill: var(--papel); }
+.arq-flechas { color: var(--tinta-2); }
+.arq-flechas path { fill: none; stroke: currentColor; stroke-width: 2.5; marker-end: url(#flecha); }
+.arq-etiquetas text { font: 600 13px var(--texto); fill: var(--acento-texto); }

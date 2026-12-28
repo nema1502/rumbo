@@ -42,7 +42,7 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 
 `pnpm seed -- --contratos-propios` despliega en la red de prueba dos contratos solo para el evento de muestra (con el WASM del despliegue, por el mismo camino que usa el kit al publicar) y apunta las entradas a ellos, en vez de a los compartidos de `deploy/testnet.json`. Conviene en toda base que no sea la de desarrollo (la de quien evalúa, la de producción): así el "Verificar el registro del evento" del panel no trae credenciales emitidas desde otras bases contra el mismo contrato. Se despliegan una sola vez; con `--refresh --contratos-propios` se renuevan. Sin la opción, el seed sigue usando los compartidos. Estos contratos, como los de muestra de `pnpm setup:dev` y los de `pnpm e2e -- --contratos nuevos`, nacen con la cuenta justa de canjes y no con lugar de sobra: el lugar para sumar canjes después lo tienen solo los eventos que se publican desde el panel o con el asistente (abajo, "Publicar por pasos"). Un evento real o de ensayo se publica por ahí, no se siembra.
 
-Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
+Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos: los pasos, con los de la votación y el auspicio, están en [README.md](README.md#after-a-testnet-reset). Las cuentas de prueba vuelven solas: quien se inscribe de nuevo recibe la misma, creada otra vez. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
 
 En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la misma `app/` se pisan la salida en `.next` y aparecen errores al azar.
 
@@ -116,7 +116,7 @@ Si algo falla, la consola del navegador dice `[pollar] ...` con lo que contestó
 
 | Pantalla | Qué hace |
 |---|---|
-| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. Con `RUMBO_CHAIN=solana`, la lista de eventos |
+| `/` | La landing: la fuente es `site/`, y `scripts/copiar-sitio.mjs` la copia a `public/` antes de `pnpm dev`, `pnpm demo` y `pnpm build`. La isla con que abre y los dibujos de las demás escenas salen de los componentes de la app: si cambian, `node scripts/isla-portada.mjs` y `node scripts/viaje-portada.mjs`, y las pruebas avisan si alguno quedó viejo. Con `RUMBO_CHAIN=solana`, la lista de eventos |
 | `/numeros` | Los números públicos, también de `site/` |
 | `/eventos` | Los eventos como islas: el que sigue llena la pantalla y los demás van de a dos, cada uno con la luz de su hora. Tocar una mete la cámara en ella, hasta su página. De los eventos de muestra sale uno solo, el del idioma de quien mira; los otros, y el de `pnpm seed` si hay uno guiado, abren con su enlace |
 | `/entrar` | El ingreso, el mismo para quien asiste y para quien organiza: una isla de noche y dos botones, y cada paso te acerca a la puerta |
@@ -375,6 +375,18 @@ Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables
 15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
 ```
 
+## Guardar la evidencia de un evento (Stellar Testnet)
+
+La red de prueba se reinicia cada tanto y se lleva los contratos, las cuentas y las transacciones. Antes de eso, desde `app/`:
+
+```sh
+node scripts/evidencia.mjs --evento <slug> --salida ~/evidencia-rumbo/<slug>
+```
+
+Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la red. Deja `evidencia.json`, que no se pisa: por cada contrato del evento, también los que ya no usa ninguna entrada, sus datos, quiénes entraron y en qué orden, el estado de cada credencial, y cada inscripción, entrada y canje con su transacción, su ledger, su hora y su resultado. Antes hay que sincronizar lo que esté pendiente. Los `totals` tienen que coincidir con el panel; un contrato compartido puede traer además gente de otros eventos.
+
+No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
@@ -405,6 +417,8 @@ pnpm e2e:mcp                       # el flujo entero por el servidor MCP (HTTP y
 node scripts/inscribir-prueba.mjs [--pago] [--api http://localhost:3000]   # una inscripción, con todas sus comprobaciones
 node scripts/prueba-escaner.mjs    # el escáner en Chrome sin interfaz, con y sin red, contra pnpm demo prendida en otra terminal (dos minutos y medio)
 node scripts/smoke-contrato.mjs    # los helpers del contrato, de punta a punta
+node scripts/isla-portada.mjs [--tarjeta]   # la isla de la portada (site/), sacada del dibujo de la app; con --tarjeta, también la imagen que sale al compartir el enlace
+node scripts/viaje-portada.mjs     # lo que se ve en las demás escenas de la portada: la persona, la gente del auspicio, los faroles, las islas y el QR
 node scripts/capturas.mjs --base http://localhost:3000 --salida data/capturas   # cada pantalla en tres tamaños y dos idiomas
 node scripts/capturas-stands.mjs   # los stands, la ruta y la pantalla en vivo, sin la red de Stellar (hace falta pnpm build antes)
 pnpm informe -- --datos informes/ejemplo.json --lang es --salida informes/ejemplo-es.pdf      # el informe de ejemplo (hace falta XeLaTeX)
@@ -613,7 +627,7 @@ La app corre en Vercel y la base es Postgres en Supabase, por el pooler en modo 
 `vercel.json` fija la región `pdx1` (Oregón), la misma de la base en Supabase (`us-west-2`), y el preset de Next.
 
 1. **El proyecto.** Crear el proyecto en Supabase y copiar la cadena del pooler en modo transacción (Connect, Transaction pooler) y el certificado de su autoridad (`RUMBO_PG_CA`). Generar la llave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` y guardarla también en un gestor de contraseñas: si se pierde, las llaves de los QR y las cuentas guardadas no se recuperan.
-2. **Migrar.** Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
+2. **Migrar.** Antes, una copia (abajo, "Copias de la base"). Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
 3. **Desplegar.** En el proyecto de Vercel de la app, con la carpeta raíz en `app`, cargar las variables para producción y desplegar; o desde esta carpeta, con `pnpm dlx vercel deploy --prod` después de `pnpm build` (`.vercelignore` dice qué no viaja: la base local, los correos y `.env.local`; y deja viajar `deploy/testnet.json`). Como `package.json` fija la versión de pnpm en `packageManager`, la variable `ENABLE_EXPERIMENTAL_COREPACK=1` en Vercel hace que instale esa misma versión. Al levantar, cada instancia comprueba `DATABASE_URL` y `RUMBO_DATA_KEY` (`src/instrumentation.ts`): si falta algo, no arranca y el registro dice qué.
 
 **Cupo por evento (#135).** Con dos lugares, una entrada pública gratis y una paga pueden ocupar uno cada una; la tercera inscripción recibe `sold_out` (409). Cada contrato conserva además su tope. Las credenciales de equipo (oradores, voluntarios y demás tipos no públicos) van aparte. Las entradas públicas de quienes se inscriben en grupo sí cuentan. Cuentan las activas y las que ya pasaron por la puerta, incluso después de una baja. Una fila importada sin enviar, una firma pendiente y un rechazo definitivo no bloquean lugares. Una firma puede volver cuando ya se llenó el evento.
@@ -637,6 +651,29 @@ Sin cupo definido sigue valiendo el límite de cada contrato. Las pruebas aislad
 **Un límite conocido:** la clave del panel de cada evento (`organizer_keys.key`), los códigos de puesto (`station_codes.code`) y la clave de acceso de cada credencial (`pass_access.access_key`) se guardan en claro en la base (las sesiones de organizador, no: solo su huella). Quien lea la base (una copia de seguridad, la consola de Supabase) tiene con qué abrir cualquier panel, puesto o credencial. Guardarlas como huella (y comparar la huella) es un rediseño de esas tres tablas y de cómo se muestran las claves a quien organiza; queda anotado, no hecho.
 
 Para probar el motor de producción en esta máquina, sin Supabase: `pnpm db:local` levanta un Postgres local (PGlite servido por la red) y dice su `DATABASE_URL`; después, `pnpm db:migrate` y `pnpm dev` con `RUMBO_REPO=postgres`, esa `DATABASE_URL` y una `RUMBO_DATA_KEY`.
+
+### Copias de la base
+
+Una copia antes de cada migración y otra al cerrar cada evento. Si algo borra de más, la red no alcanza para rearmarlo: quién es cada persona y las claves de cada credencial viven solo en la base.
+
+`pnpm db:copia <archivo>` guarda los datos de las tablas de Rumbo, de una sola foto, en un archivo cifrado (AES-256-GCM). `pnpm db:restaurar <archivo>` comprueba que sirve: la carga en un Postgres vacío de tu máquina, al que le arma las tablas con las mismas migraciones. No acepta una base de afuera ni una con datos, y si algo falla no queda nada a medias. Los dos dicen cuántas filas son, y tiene que ser el mismo número. Ninguno escribe datos sin cifrar en el disco.
+
+La llave de las copias (`RUMBO_BACKUP_KEY`) es otra que la de la app: 32 bytes al azar en base64, que se generan una vez, como los de `RUMBO_DATA_KEY`, y se guardan en el gestor de contraseñas, lejos de los archivos. No va en `.env.local`. Con `read -rs` se la escribe a ciegas: no se ve ni queda en el historial (en Windows, en Git Bash).
+
+```bash
+read -rs RUMBO_BACKUP_KEY && export RUMBO_BACKUP_KEY
+read -rs DATABASE_URL && export DATABASE_URL    # la cadena de producción
+export RUMBO_PG_CA=./certs/supabase-root-2021.crt
+mkdir -p "$HOME/copias-rumbo" && chmod 700 "$HOME/copias-rumbo"
+pnpm db:copia "$HOME/copias-rumbo/2026-12-29.rumbo"
+unset DATABASE_URL
+
+# Para comprobarla, en otra terminal: pnpm db:local --datos memoria (al cerrarlo no queda nada). Y en esta:
+export RUMBO_RESTORE_URL=postgres://postgres@127.0.0.1:5433/postgres
+pnpm db:restaurar "$HOME/copias-rumbo/2026-12-29.rumbo"
+```
+
+La carpeta es una solo de tu usuario, fuera del repositorio y de lo que se sincroniza con la nube: el comando se fija y, si no, dice por qué. Aunque vaya cifrada, una copia lleva datos de personas: no se manda ni se adjunta. Lo que la app ya guardaba cifrado sigue cifrado con `RUMBO_DATA_KEY`, así que sin esa llave las cuentas y los QR de una copia no se recuperan.
 
 ## Lo que falta
 
