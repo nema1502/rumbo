@@ -36,9 +36,11 @@ interface PoolSceneProps {
   warnings: readonly Warning[];
   /** El botón para volver, si se llegó desde la credencial. Sin él, el botón es el de comprobarlo. */
   back?: ReactNode;
+  /** La puerta al juego de /auspiciar, si este servidor lo ofrece. */
+  door?: ReactNode;
 }
 
-export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, back }: PoolSceneProps) {
+export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, back, door }: PoolSceneProps) {
   const drawn = drawnCrowd(pool);
   const check = (
     <a className="boton boton-primario" href="#comprobar">
@@ -64,7 +66,7 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
           <p>{why}</p>
         </details>
       ))}
-      <Truth check={back ? t("pozo.comprobalo") : undefined}>
+      <Truth check={back ? t("pozo.comprobalo") : undefined} door={door}>
         {t(`pozo.verdad.${crowd}`)}
         {drawn.each > 1 && <Each people={drawn.each} label={t("pozo.figura", { n: drawn.each })} />}
       </Truth>

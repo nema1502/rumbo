@@ -40,7 +40,7 @@ export const auspiciar = {
     // 4. Lo que vuelve
     "auspiciar.vuelve.titulo": "Lo que sobra es tuyo.",
     "auspiciar.vuelve.espera": "Volviendo a tu celular",
-    "auspiciar.vuelve.listo": "Volvieron {n} USDC",
+    "auspiciar.vuelve.listo": "Volvieron {n} USDC.",
 
     // 5. El final
     "auspiciar.fin.pagaste": "Pagaste por",
@@ -117,7 +117,7 @@ export const auspiciar = {
 
     "auspiciar.vuelve.titulo": "What’s left is yours.",
     "auspiciar.vuelve.espera": "On its way back to your phone",
-    "auspiciar.vuelve.listo": "{n} USDC came back",
+    "auspiciar.vuelve.listo": "{n} USDC came back.",
 
     "auspiciar.fin.pagaste": "You paid for",
     "auspiciar.fin.personas": "people",

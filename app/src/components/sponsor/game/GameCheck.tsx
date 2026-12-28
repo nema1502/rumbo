@@ -7,6 +7,7 @@ import { useT } from "@/i18n/client.tsx";
 import type { GameState } from "@/lib/sponsor/types.ts";
 import { OutLink, Proofs } from "../check-parts.tsx";
 import { comeIn } from "./steps.ts";
+import "./game.css";
 
 const seeTx = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 

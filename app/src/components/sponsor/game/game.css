@@ -13,7 +13,7 @@
 
 /* ---------- Dónde va cada cosa ---------- */
 
-.game-stage { --jar: min(calc(45 * var(--v)), calc(64 * var(--w))); --jar-x: 50%; --jar-y: calc(43 * var(--v)); --ground-top: calc(100% - 60 * var(--v)); }
+.game-stage { --jar: min(calc(50 * var(--v)), calc(64 * var(--w))); --jar-x: 50%; --jar-y: calc(43 * var(--v)); --ground-top: calc(100% - 60 * var(--v)); }
 .step-arrive .game-stage { --jar: min(calc(31 * var(--v)), calc(44 * var(--w))); --jar-x: 24%; --jar-y: calc(64 * var(--v)); --ground-top: calc(100% - 70 * var(--v)); }
 :is(.step-trap, .step-trying, .step-refused) .game-stage { --jar: min(calc(56 * var(--v)), calc(58 * var(--w))); --jar-x: 27%; --jar-y: calc(10 * var(--v)); --ground-top: calc(100% - 50 * var(--v)); --fake-x: calc(var(--jar-x) + 0.4167 * var(--jar) + 10.4 * var(--v)); }
 
@@ -142,6 +142,11 @@
 .game-steps [data-is] { opacity: 1; }
 .game-steps [data-is="done"] .medal-ring { fill: #f5c451; stroke: #f5c451; stroke-dasharray: none; }
 .game-steps [data-is="done"] svg { fill: #0f1c2e; }
+
+/* ---------- El final, abajo: cada cosa en el registro público (GameCheck.tsx) ---------- */
+
+.game-record { display: grid; justify-items: start; margin: 0; padding: 0; list-style: none; }
+.game-record .check-out { text-align: left; }
 
 /* ---------- En una computadora: las palabras y el botón a la izquierda, lo que pasa a la derecha ---------- */
 
