@@ -221,13 +221,16 @@ export function intro(root, { art, words, takes }, frame) {
       title.draw(t, LANDS + 0.5, 2.46);
 
       next.reel.box.style.opacity = String(easeBoth(part(t, 2.62, 2.94)));
-      next.show(next.reel.taps[0].t - 900 - (3 - t) * 1000);
+      next.show(next.reel.taps[0].t - (CHOSEN + 3 - t) * 1000);
       root.style.transform = shake(t, LANDS, 9) || shake(t, BORN + 0.62, 6);
     },
   };
 }
 
 // ---------- Se toca Hackatón, caen los lugares, se tira el dado y se toca Publicar ----------
+
+/** Cuándo se toca Hackatón: la escena de antes termina en esa misma página, un rato antes. */
+const CHOSEN = 0.5;
 
 export function build(root, { takes, words }, frame) {
   const pick = picker(frame);
@@ -237,29 +240,34 @@ export function build(root, { takes, words }, frame) {
   // Una sombra para que se lea lo que va encima de la página: a lo ancho, en la esquina; en el parado, sobre los datos del evento
   const dark = painted(fill(root), pick("linear-gradient(68deg, rgba(5, 11, 24, 0.94), rgba(5, 11, 24, 0.72) 26%, rgba(5, 11, 24, 0) 52%)", "linear-gradient(rgb(5, 11, 24) 20%, rgba(5, 11, 24, 0) 34%)"));
   const title = new Words(root, words.game[pick("wide", "tall")], pick({ x: 96, y: 690, size: 176 }, { x: 80, y: 120, size: 176, width: 920 }));
+  const speed = new Speed(root, pick({ x: 1690, y: 60 }, { x: 80, y: 330 }));
   const flood = new Wave(root, ORANGE);
   const { taps } = screen.reel;
   const [card, publish] = [taps[0], taps.at(-1)];
   const { opened, world, placed } = take.marks;
   const { hole, rolls } = take.facts;
-  const [CHOSEN, FALLEN, PLAYS, ENDS] = pick([0.9, 5, 5.3, 8.9], [0.7, 3.5, 3.7, 5.8]);
-  /** Lo que se mira cada isla que sale del dado. */
-  const EACH = pick(0.74, 0.64);
+  const [FALLEN, PLAYS, PRESSED, ENDS] = pick([3.3, 3.5, 5.5, 6], [2.4, 2.5, 4, 4.5]);
+  /** Lo que se mira cada isla que sale del dado. Al tocarlo, la página queda un instante sin isla: ese rato se corta. */
+  const [EACH, TOUCH, EMPTY] = [0.5, 0.07, 230];
   const LEAVES = PLAYS + EACH * rolls.length;
   const before = rolls[0].t - (PLAYS - FALLEN) * 1000;
   // Del rato en que la isla espera, vacía, se ve apenas el principio
+  const [falling, down] = [Math.max(opened + 420, world + 250), Math.min(placed, before)];
   const time = cutting([
-    [0, card.t - CHOSEN * 1000], [CHOSEN, card.t], [CHOSEN + 0.45, opened + 420], [CHOSEN + 0.45, Math.max(opened + 420, world + 250)],
-    [FALLEN, Math.min(placed, before)], [FALLEN, before],
-    ...rolls.flatMap(({ t }, i) => [[PLAYS + i * EACH, t], [PLAYS + (i + 1) * EACH, Math.min(t + EACH * 1000, (rolls[i + 1]?.t ?? Infinity) - 10)]]),
-    [LEAVES, publish.t - (ENDS - 0.35 - LEAVES) * 1000], [ENDS, publish.t + 350],
+    [0, card.t - CHOSEN * 1000], [CHOSEN, card.t], [CHOSEN + 0.45, opened + 420], [CHOSEN + 0.45, falling],
+    [FALLEN, down], [FALLEN, before],
+    ...rolls.flatMap(({ t }, i) => {
+      const at = PLAYS + i * EACH;
+      return [[at, t], [at + TOUCH, t + TOUCH * 1000], [at + TOUCH, t + EMPTY], [at + EACH, Math.min(t + EMPTY + (EACH - TOUCH) * 1000, (rolls[i + 1]?.t ?? Infinity) - 10)]];
+    }),
+    [LEAVES, publish.t - (PRESSED - LEAVES) * 1000], [ENDS, publish.t + (ENDS - PRESSED) * 1000],
   ]);
   const { whole } = screen;
   const isle = { x: hole.x + hole.width / 2, y: hole.y + hole.height / 2 };
   const camera = [
     [0, whole], [CHOSEN, { x: mix(whole.x, card.x, 0.3), y: mix(whole.y, card.y, 0.3), zoom: 1.07 }], [CHOSEN + 0.7, { ...isle, zoom: pick(1.34, 1.03) }, easeOut],
     [FALLEN - 0.1, { ...isle, zoom: pick(1.16, 1) }, (k) => k], [PLAYS, { ...whole, zoom: pick(1.03, 1) }], [LEAVES, whole],
-    [ENDS - 0.35, { x: publish.x, y: publish.y, zoom: 1.7 }],
+    [PRESSED, { x: publish.x, y: publish.y, zoom: 1.7 }],
   ];
   return {
     seconds: ENDS,
@@ -268,7 +276,8 @@ export function build(root, { takes, words }, frame) {
       screen.show(time(t));
       dark.style.opacity = String(part(t, CHOSEN + 0.6, CHOSEN + 1.2) * (1 - part(t, FALLEN - 0.35, FALLEN + 0.1)));
       title.draw(t, CHOSEN + 0.75, FALLEN - 0.3);
-      flood.grow(easeIn(part(t, ENDS - 0.3, ENDS)), screen.onFrame(publish));
+      speed.draw(t, CHOSEN + 0.45, FALLEN, (down - falling) / 1000 / (FALLEN - CHOSEN - 0.45));
+      flood.grow(easeIn(part(t, PRESSED + 0.06, ENDS - 0.06)), screen.onFrame(publish));
     },
   };
 }
@@ -283,13 +292,13 @@ export function gate(root, { art, takes, words }, frame) {
   const take = takes.gate;
   const { scan, green, dawn, coin, again: next } = take.marks;
   const { yes } = take.facts.colors;
-  const [READ, WAKES, ENDS] = pick([1.7, 3.1, 8], [1.2, 2.2, 5.8]);
+  const [READ, WAKES, ENDS] = pick([1.5, 3, 7.5], [1, 2, 6]);
   painted(fill(root), ORANGE);
   const night = new Wave(root, NIGHT);
   fill(night.element, "", art.sky);
   // Las palabras van una vez en cada luz: la que crece las trae de su color
   const lines = [words.scan.wide, words.inside.wide];
-  const size = fitted(lines.flat(), pick(158, 156), pick(664, 780));
+  const size = fitted(lines.flat(), pick(158, 156), pick(644, 780));
   const top = pick(540 - size * 0.98, 70);
   const say = (parent, color, accent = color) => lines.map((line, i) => new Words(parent, line, { x: pick(104, 80), y: top + i * size, size, color, ...(i > 0 ? { accent } : {}) }));
   const byNight = say(fill(root), "#f4efe6");
@@ -299,7 +308,7 @@ export function gate(root, { art, takes, words }, frame) {
   const byDay = say(day.element, INK, "#e8541e");
   const door = new Phone(root, take, "gate");
   const guest = new Phone(root, take, "guest");
-  const speed = new Speed(root, pick({ x: 1110, y: 60 }, { x: 850, y: 262 }));
+  const speed = new Speed(root, pick({ x: 110, y: top + size * 2 + 50 }, { x: 850, y: 262 }));
   const guestTime = cutting([[0, scan - 950], [0.95, scan], [READ, scan], [WAKES, dawn], [ENDS, dawn + (ENDS - WAKES) * 1000]]);
   const seen = door.reel.after(green);
   const doorTime = cutting([[0, scan - 950], [0.95, scan - 5], [READ, scan - 5], [READ + 0.05, seen], [ENDS, Math.max(seen, next - 60)]]);
@@ -313,11 +322,11 @@ export function gate(root, { art, takes, words }, frame) {
       const hero = easeBoth(part(t, WAKES + 0.15, WAKES + 1.15));
       const drift = part(t, WAKES + 1.15, ENDS);
       const guestAt = pick(
-        { x: mix(1030, 1290, hero), y: mix(560 + rise(0.1), 596, hero), height: mix(900, 1330 + 50 * drift, hero), lean: mix(-2.5, 0, hero), turn: mix(9, 0, hero) },
+        { x: mix(1050, 1310, hero), y: mix(556 + rise(0.1), 596, hero), height: mix(1010, 1350 + 40 * drift, hero), lean: mix(-2.5, 0, hero), turn: mix(9, 0, hero) },
         { x: mix(-520, 540, easeOut(part(t, WAKES - 0.5, WAKES))), y: mix(1180, 1270, hero), height: mix(1460, 1620 + 50 * drift, hero) },
       );
       const doorAt = pick(
-        { x: mix(1516, 2420, easeIn(part(t, WAKES + 0.1, WAKES + 0.7))), y: 560 + rise(0.22), height: 900, lean: 2.5, turn: -9 },
+        { x: mix(1576, 2480, easeIn(part(t, WAKES + 0.1, WAKES + 0.7))), y: 556 + rise(0.22), height: 1010, lean: 2.5, turn: -9 },
         { x: mix(540, 1640, easeIn(part(t, WAKES - 0.5, WAKES - 0.02))), y: 1180 + rise(0.1), height: 1460 },
       );
       guest.put(guestAt);
@@ -384,7 +393,7 @@ export function sponsor(root, { takes, words }, frame) {
   const pick = picker(frame);
   const { gate: take, crowd: workshop } = takes;
   const { coin } = take.marks;
-  const [OPENS, NIGHTFALL, ENDS] = pick([3.2, 6.2, 8.8], [2.2, 3.6, 5.1]);
+  const [OPENS, NIGHTFALL, ENDS] = pick([3, 6, 8.5], [2.5, 4, 5.5]);
   const across = pick(1400, 540);
   painted(fill(root), rings(take.facts.rings, { x: across, y: 104, steps: DAWN_STEPS }));
   const title = new Words(root, words.sponsor[pick("wide", "tall")], { ...pick({ x: 104, y: 345, size: 142, width: 780 }, { x: 80, y: 120, size: 150, width: 920 }), color: INK, accent: "#ac390b" });
@@ -410,7 +419,9 @@ export function sponsor(root, { takes, words }, frame) {
   const note = add(root, "p", "fine");
   note.dataset.pill = "";
   note.textContent = words.replayed;
-  const time = cutting([[0, coin - 500], [ENDS, coin - 500 + ENDS * 1000]]);
+  // La moneda cae justo a los dos segundos, y en el parado, a uno y medio
+  const starts = coin - pick(700, 200);
+  const time = cutting([[0, starts], [ENDS, starts + ENDS * 1000]]);
   // Primero las monedas de adelante, y después cuántas personas son
   const camera = pick(
     [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 2.1, { x: 720, y: 405, zoom: 1 }], [ENDS, { x: 720, y: 405, zoom: 1.035 }, (k) => k]],
@@ -453,8 +464,8 @@ export function vote(root, { art, takes, words }, frame) {
   const pick = picker(frame);
   const take = takes.vote;
   const { asked, flag, cast, up } = take.marks;
-  const [FLAG, CAST, BORN, UP, ENDS] = pick([1.0, 1.75, 3.6, 4.7, 8], [0.75, 1.3, 2.4, 2.9, 4.8]);
-  const at = pick({ x: 1370, y: 560 }, { x: 540, y: 1235 });
+  const [FLAG, CAST, BORN, UP, ENDS] = pick([1, 2, 3.85, 5, 8], [0.7, 1.25, 2.45, 3, 5]);
+  const at = pick({ x: 1430, y: 556 }, { x: 540, y: 1235 });
   sky(root, art);
   const dusk = painted(fill(root), rings(take.facts.rings, { x: at.x, y: 108, steps: DUSK_STEPS }));
   const title = new Words(root, words.vote.wide, { ...pick({ x: 104, y: 380, size: 184, width: 940 }, { x: 80, y: 80, size: 172, width: 740 }), accent: "#ffc766" });
@@ -468,7 +479,9 @@ export function vote(root, { art, takes, words }, frame) {
     draw(t) {
       const rise = (1 - settle(t / 0.7)) * frame.height * 0.7;
       const follow = easeBoth(part(t, UP - 0.2, UP + 1.6));
-      phone.put({ x: at.x, y: at.y + rise + 40 * follow, height: pick(mix(1000, 1120, follow), mix(1520, 1640, follow)), turn: pick(-5, 0) });
+      // A lo ancho el celular se ve entero hasta que se toca Votar, y recién ahí se acerca
+      const near = easeBoth(part(t, CAST + 0.1, CAST + 1.3));
+      phone.put({ x: at.x, y: rise + pick(mix(556, 642, near), at.y + 40 * follow), height: pick(mix(1040, 1250, near), mix(1520, 1640, follow)), turn: pick(-5, 0) });
       phone.show(time(t));
       dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + pick(2.6, 2.1))));
       title.draw(t, 0.4);
@@ -484,8 +497,8 @@ export function wall(root, { takes, words }, frame) {
   const { doors, over, columns = over, lined = over } = take.marks;
   // Entra la gente, el día se acelera hasta que cierra la votación, los votos se acomodan en columnas, y corta a la foto del final.
   // En un día sin votación se acelera hasta la foto.
-  const CLOSES = 6.7;
-  const [RUNS, COUNTS, LINED, ENDS] = [2.1, columns < over ? 4.1 : CLOSES, columns < over ? 6.2 : CLOSES, 9.3];
+  const CLOSES = 6;
+  const [RUNS, COUNTS, LINED, ENDS] = [2, columns < over ? 4 : CLOSES, columns < over ? 5.6 : CLOSES, 8.5];
   const screen = new Screen(root, take, "wall");
   const { width, height } = screen.reel.view;
   /**
@@ -558,11 +571,11 @@ export function race(root, { art, takes, words }) {
       return panel;
     });
   const speed = new Speed(root, { x: 1640, y: 318 });
-  const [TYPED, DONE] = [0.7, 2.6];
+  const [TYPED, DONE, FIRST, EACH] = [0.5, 2.1, 2.5, 0.5];
   return {
-    seconds: 6,
+    seconds: 5.5,
     draw(t) {
-      const typed = "pnpm race".slice(0, Math.round(part(t, 0.2, TYPED) * 9));
+      const typed = "pnpm race".slice(0, Math.round(part(t, 0.1, TYPED) * 9));
       asked.textContent = `$ ${typed}${t < TYPED && Math.floor(t * 4) % 2 === 0 ? "█" : ""}`;
       const now = part(t, TYPED, DONE) * took;
       let bottom = 0;
@@ -577,7 +590,7 @@ export function race(root, { art, takes, words }) {
       speed.draw(t, TYPED, DONE, took / 1000 / (DONE - TYPED));
       box.style.transform = `translateY(${(1 - settle(t / 0.6)) * 500}px)`;
       panels.forEach((panel, i) => {
-        const comes = settle((t - DONE - 0.35 - i * 0.16) / 0.6);
+        const comes = settle((t - FIRST + 0.1 - i * EACH) / 0.55);
         panel.style.visibility = comes > 0 ? "" : "hidden";
         panel.style.transform = `translate(${104 + i * 868}px, ${1130 - 660 * comes}px) rotate(${(1 - clamp(comes)) * (i ? 7 : -7)}deg)`;
       });
@@ -605,7 +618,7 @@ export function end(root, { art, words }, frame) {
     return { element, from };
   });
   return {
-    seconds: pick(4.6, 3.3),
+    seconds: pick(4.5, 3.5),
     draw(t) {
       const goes = easeBoth(part(t, 1.0, 1.5));
       const [half, gap] = [size * 0.47, size * 0.47 * 2.24];
