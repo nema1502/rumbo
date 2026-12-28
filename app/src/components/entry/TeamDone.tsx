@@ -4,9 +4,9 @@
 import type { ReactNode } from "react";
 import type { TeamFormState } from "@/app/e/[slug]/equipo/actions.ts";
 import { AlInicio } from "@/components/AlInicio.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Scene, SceneMore, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Scene, SceneMore, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
 import { Aviso, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -35,7 +35,7 @@ export function TeamDone({ tone, look, event, isle, done, back }: TeamDoneProps)
           <BigName height={130} most={66}>
             {done.team}
           </BigName>
-          <p className="ask-done">{t(done.emailed ? "aura.equipo.listoCorreo" : "aura.equipo.listo")}</p>
+          <p className="ask-done">{t(done.emailed ? "escena.equipo.listoCorreo" : "escena.equipo.listo")}</p>
           {done.failed > 0 && <Aviso tono="alerta">{t("kit.equipo.listoParcial", { n: done.failed })}</Aviso>}
         </div>
         <Stage isle={isle}>
@@ -51,7 +51,7 @@ export function TeamDone({ tone, look, event, isle, done, back }: TeamDoneProps)
                 {path ? (
                   <>
                     <a className="boton boton-secundario" href={path}>
-                      {t("aura.abrirla")}
+                      {t("escena.abrirla")}
                     </a>
                     <BotonCopiarEnlace href={path} etiqueta={t("evento.listo.copiar")} listo={t("evento.listo.copiado")} />
                   </>

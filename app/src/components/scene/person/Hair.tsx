@@ -18,7 +18,7 @@ export function HairBehind({ look: { hair, hairColor, under } }: { look: PersonL
   return isBehind(falls) ? <path d={BEHIND[falls]} fill={shade(color, 0.78)} /> : null;
 }
 
-/** El contorno de cada peinado, en una sola línea: con esto se arma el aura, que es la silueta engordada. */
+/** El contorno de cada peinado, en una sola línea: con esto se arma el resplandor, que es la silueta engordada. */
 const HAIR_OUTLINE: Readonly<Record<HairStyle, string>> = {
   curls: "M52 90C40 60 56 20 120 8 184 20 200 60 190 90Z",
   long: "M59 84C42 140 48 178 66 192H174C192 178 198 140 183 112 194 54 162 24 120 24S46 54 59 84Z",

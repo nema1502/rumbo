@@ -2,7 +2,7 @@
 // del registro del evento en el momento. El enlace lo da y lo corta quien organiza, desde su informe en el panel.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { ReportCheck } from "@/components/report/ReportCheck.tsx";

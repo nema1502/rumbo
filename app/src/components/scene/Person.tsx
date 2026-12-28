@@ -10,7 +10,7 @@ interface PersonProps {
   code?: string | null;
   /** Parada, caminando en su lugar, o saludando. */
   pose?: "stand" | "walk" | "wave";
-  /** Cuántas bandas de su aura están prendidas, de 0 a 4. Salen de lo que hizo: nunca de adorno. */
+  /** Cuántas bandas de su resplandor están prendidas, de 0 a 4. Salen de lo que hizo: nunca de adorno. */
   glow?: 0 | 1 | 2 | 3 | 4;
   /** De madera, sin pintar: un lugar libre. */
   bare?: boolean;
@@ -19,7 +19,7 @@ interface PersonProps {
   className?: string;
 }
 
-/** Cuánto sale cada banda del aura, de adentro hacia afuera. */
+/** Cuánto sale cada banda del resplandor, de adentro hacia afuera. */
 const REACH = [8, 20, 34, 50] as const;
 
 export function Person({ seed, code, pose = "stand", glow = 0, bare = false, label, className = "" }: PersonProps) {

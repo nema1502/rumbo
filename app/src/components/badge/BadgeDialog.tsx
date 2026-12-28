@@ -2,8 +2,8 @@
 // La ventana de la insignia: la medalla enorme, en el cielo de su hora, y dónde se la ganó. De acá se la muestra, se la comprueba y se la
 // lleva a su billetera. Llevársela no es un formulario: la medalla se da vuelta, y atrás hay un solo lugar donde pegar.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { tick } from "@/components/aura/camera.ts";
-import { eventColors } from "@/components/aura/event-colors.ts";
+import { tick } from "@/components/scene/camera.ts";
+import { eventColors } from "@/components/scene/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { BadgeView } from "@/lib/insignia.ts";
 import { Icon } from "@/world/icons.tsx";

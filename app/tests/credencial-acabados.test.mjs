@@ -122,7 +122,7 @@ test("con el nombre del evento en tres renglones el eclipse baja, y su borde no 
 });
 
 test("con las barras del navegador puestas la credencial va grande, y arriba el título entra al lado de la brújula", () => {
-  const { styleOf, pixels } = styleSheet("components/aura/scene.css", "components/pass/pass.css", "components/pass/glow/glow.css");
+  const { styleOf, pixels } = styleSheet("components/scene/scene.css", "components/pass/pass.css", "components/pass/glow/glow.css");
   for (const [width, height] of [[360, 640], [375, 667], [390, 664], [393, 714], [412, 720]]) {
     const screen = { width, height };
     const vars = styleOf([".pass", ".glow", ".glow[data-foot]"], screen);

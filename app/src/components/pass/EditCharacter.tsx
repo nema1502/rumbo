@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { decodeCharacter } from "../aura/person/look.ts";
+import { decodeCharacter } from "../scene/person/look.ts";
 import { CharacterPicker } from "./CharacterPicker.tsx";
 import { FINISHES, keptFinish, keepFinish } from "./glow/finish.ts";
 

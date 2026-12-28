@@ -3,9 +3,9 @@
 // sola cosa para hacer: autorizar el celular de la puerta que pide contar, pedir lo que sobra cuando termina, o mirar la página pública.
 // Cerrado, lo que manda es lo que volvió.
 import { useEffect, useRef, useState } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Aviso, Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";

@@ -3,10 +3,10 @@
 // frasco a quien organiza, y lo que sobra de vuelta. Acá se arma; en qué escena va lo dice steps.ts, y cómo se mueve, game.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { isStill, tick, wave } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { isStill, tick, wave } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useActionFocus } from "@/components/pass/useActionFocus.ts";
 import { Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";

@@ -2,8 +2,8 @@
 // Las opciones de una votación son banderas: grandes, se tocan, y la elegida se adelanta. Por debajo son los botones de opción de
 // siempre, así se eligen también con el teclado y las lee un lector de pantalla.
 import { useId, type CSSProperties } from "react";
-import { eventColors } from "@/components/aura/event-colors.ts";
-import { nameSize } from "@/components/aura/big-name.ts";
+import { eventColors } from "@/components/scene/event-colors.ts";
+import { nameSize } from "@/components/scene/big-name.ts";
 import type { AccentId } from "@/world/types.ts";
 
 /** De qué color va cada una. Las de al lado se distinguen también de lejos y sin ver bien los colores: van alternando claras y oscuras. */
