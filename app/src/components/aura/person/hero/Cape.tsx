@@ -114,12 +114,14 @@ const WHEEL = "M52 206C67 206 69 232 65 264S48 326 33 326 13 300 17 264 35 206 5
 const ring = (by: number) => remap(WHEEL, (x) => 41 + (x - 41) * by, (y) => 266 + (y - 266) * by);
 const THIGHS = "M84 224H156L168 240 164 262 146 272H124L120 254 116 272H94L76 262 72 240Z";
 const SHIN = "M82 262 116 264 112 302 119 318H72L83 300Z";
+/** La sombra entre las dos botas: sin ella, por ahí se cuela la luz de atrás. */
+const BETWEEN = "M108 262H132V318H108Z";
 
 /** Todo lo que se ve de la persona, en trazos sueltos: rellenos juntos dan la silueta entera. */
 export function capeShape(look: PersonLook): string[] {
   const { k, x, y } = headAt(look);
   const head = [faceShape(look), HAIR[look.hair], SIDES[look.hair] ?? "", look.under ? UNDER[look.under.cut] : ""].map((d) => remap(d, (px) => px * k + x, (py) => py * k + y));
-  if (look.wheelchair) return [SEAT_BACK, both(WHEEL), THIGHS, both(SHIN), ...[NECK, TORSO, SEAT_FRONT, ARM, CAPE_SHOULDER, both(COLLAR), ...head].map(seat)];
+  if (look.wheelchair) return [SEAT_BACK, both(WHEEL), THIGHS, both(SHIN), BETWEEN, ...[NECK, TORSO, SEAT_FRONT, ARM, CAPE_SHOULDER, both(COLLAR), ...head].map(seat)];
   return [CAPE_BACK, CAPE_FRONT, CAPE_SHOULDER, both(COLLAR), NECK, TORSO, ARM, ...head, both(BOOT), look.skirt ? skirtShape(SKIRT) : both(LEG)];
 }
 /* ---------- El dibujo ---------- */
@@ -381,6 +383,7 @@ const Wheels = ({ c }: { c: Cloth }) => (
 const SeatedLegs = ({ c }: { c: Cloth }) => (
   <>
     <P d={both("M74 312H119V320H72Z")} fill={c.goldDark} />
+    <P d={BETWEEN} fill={dusk(c.suit, 0.45)} />
     <P d={both(SHIN)} fill={c.suit} />
     <P d={both("M99 266 111 266 106 302 94 314 98 300Z")} fill={c.suitLit} />
     <P d={THIGHS} fill={c.suit} />
