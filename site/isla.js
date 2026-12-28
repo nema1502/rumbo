@@ -34,13 +34,13 @@ const TEXTOS = {
     taller: "A sample workshop, drawn as an island with a beach. People wait around it, cross a bridge and come in through the gate.",
     gate: ["The gate", "One scan and they are in. Tap it to let someone in."],
     food: ["The food", "One lunch per person. A second one is refused."],
-    coffee: ["The coffee", "The sponsor pays for it, and sees how many were served."],
+    coffee: ["The coffee", "On the sponsor, who sees the count."],
     shirts: ["The T\u2011shirts", "Everyone picks up theirs once, and it is recorded."],
     raffle: ["The raffle", "Only people who really came in take part."],
     stage: ["The stage", "Speakers and helpers carry a pass too."],
     vote: ["The vote", "Only people who came in can vote: once, and in secret."],
     teams: ["The teams", "Start yours, or join one with a code."],
-    fountain: ["The sponsor", "It pays for each person who came. What is left goes back."],
+    fountain: ["The sponsor", "Pays per person who came. The rest goes back."],
   },
 };
 const pagina = document.documentElement;
@@ -341,11 +341,11 @@ function acomodar() {
   const [w, h] = [globo.offsetWidth, globo.offsetHeight];
   const izquierda = lado === "costado" ? x - PUNTA - w : acotar(AIRE - hojaEnPantalla.left, x + ancho / 2 - w / 2, pagina.clientWidth - hojaEnPantalla.left - AIRE - w);
   const queda = { costado: y + alto * 0.55 - h / 2, abajo: y + alto + 6, arriba: y - PUNTA - h }[lado];
-  // Los botones que tiene debajo le ponen piso: las islas a lo lejos y los dos de empezar
-  const pisos = [...portada.querySelectorAll(".isla-tipos button, .cta a")].map((boton) => boton.getBoundingClientRect())
-    .filter((r) => r.width && Math.abs(r.x + r.width / 2 - hojaEnPantalla.left - izquierda - w / 2) < (r.width + w) / 2 + AIRE)
-    .map((r) => r.top - hojaEnPantalla.top - AIRE - h);
-  const arriba = Math.min(queda, ...pisos);
+  // Los botones que tiene debajo le ponen piso: las islas a lo lejos y los dos de empezar. Y la cuenta, que es de lo que habla, techo
+  const enSuColumna = (r) => r.width && Math.abs(r.x + r.width / 2 - hojaEnPantalla.left - izquierda - w / 2) < (r.width + w) / 2 + AIRE;
+  const pisos = [...portada.querySelectorAll(".isla-tipos button, .cta a")].map((boton) => boton.getBoundingClientRect()).filter(enSuColumna).map((r) => r.top - AIRE - h);
+  const techos = [cuenta.getBoundingClientRect()].filter(enSuColumna).map((r) => r.bottom);
+  const arriba = Math.max(Math.min(queda + hojaEnPantalla.top, ...pisos), ...techos) - hojaEnPantalla.top;
   globo.style.left = `${izquierda}px`;
   globo.style.top = `${arriba}px`;
   globo.style.setProperty("--punta", `${lado === "costado" ? acotar(16, queda + h / 2 - arriba, h - 9) : acotar(20, x + ancho / 2 - izquierda, w - 20)}px`);
