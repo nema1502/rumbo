@@ -5,7 +5,7 @@
 // vino y firma solo lo suyo. Del pedido toma dos cosas, el número de un solo uso y hasta cuándo vale. El servidor usa este mismo
 // archivo para armar cada pedido y para comprobar la firma que vuelve, que son 64 bytes: nunca firma ni recibe otra cosa.
 //
-// Es lo único de estas páginas que carga la librería de Stellar (127 KB comprimida): se importa recién cuando hay algo para firmar.
+// Es lo que carga la librería de Stellar en estas páginas (unos 70 KB comprimida): se importa recién cuando hay algo para firmar.
 import { Account, Address, Asset, Operation, StrKey, Transaction, TransactionBuilder, buildAuthorizationEntryPreimage, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { base64urlToBytes, bytesToBase64url } from "../qr-codec.ts";
 import { TESTNET, type Deal, type KeyTerm, type SignRequest, type Signed } from "./types.ts";

@@ -50,9 +50,9 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
     },
     onDoing: (doing) => show({ doing }),
   });
-  const act = (action: "look" | "cheat" | "finish" | "start") => async (): Promise<void> => void (await desk.ask({ action }));
+  const act = (action: "look" | "cheat" | "finish") => async (): Promise<void> => void (await desk.ask({ action }));
 
-  /** El toque: 5 USDC de prueba, de su cuenta al contrato. Termina con la plata puesta, unos catorce segundos después. */
+  /** El toque: 5 USDC de prueba, de su cuenta al contrato. Termina con la plata puesta, unos catorce segundos después; nueve con prepare(). */
   async function deposit(): Promise<void> {
     const { keys } = await desk.identity();
     if (!keys.saved) show({ isUnsaved: true });
@@ -100,8 +100,8 @@ export function createGame({ onChange, url = "/api/auspiciar", ...options }: Des
       if (!options.keys && !(await hasSponsorKeys(deal.gate))) return false;
       return (await desk.ask({ action: "look" })).state !== null;
     },
-    /** Crea su cuenta en la red antes de que toque el botón: ahorra unos cinco segundos. Cuenta como un juego empezado. */
-    prepare: act("start"),
+    /** Crea su cuenta en la red antes de que toque el botón: ahorra unos cinco segundos de espera. Cuenta como un juego empezado. */
+    prepare: async (): Promise<void> => void (await desk.start()),
     deposit,
     next,
     read,

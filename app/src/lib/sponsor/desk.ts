@@ -47,11 +47,15 @@ const NETWORK_TRIES = 3;
 const PAUSE_MS = 1_500;
 /** Con esto, lo que se firmó pudo haber entrado o no. */
 const ASK_AGAIN = new Set<string>(["network", "offline", "signature"]);
+/** Lo que el servidor ya había dicho que falta firmar sirve durante este rato, sin preguntarlo otra vez. */
+const STILL_GOOD_MS = 30_000;
 
 export function createDesk<State extends { station: number | null }, Action extends { action: string }>({ deal, url, fetchImpl, keys: given, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), onAnswer, onDoing }: Desk<State>) {
   /** Cuánto se le suma al reloj de este celular para tener la hora del servidor. */
   let clock = 0;
   let mine: Promise<{ keys: SponsorKeys; caller: SponsorCaller }> | null = null;
+  /** Lo último que se empezó, y cuándo. */
+  let begun: { answer: SponsorAnswer<State>; at: number } | null = null;
   const identity = () =>
     (mine ??= (async () => {
       const keys = given ?? (await sponsorKeys(deal.gate));
@@ -99,10 +103,18 @@ export function createDesk<State extends { station: number | null }, Action exte
     }
   }
 
+  const start = async () => {
+    const answer = await ask({ action: "start" } as unknown as Action);
+    begun = { answer, at: Date.now() };
+    return answer;
+  };
+
   return {
     ask,
     signAll,
     identity,
+    /** Empieza, o sigue lo que estaba a medias: crea la cuenta en la red si hace falta. */
+    start,
     /** La hora del servidor, según este celular. */
     now: () => Date.now() + clock,
     /** Baja lo que hace falta para firmar y prepara las llaves. No le pide nada al servidor. */
@@ -111,9 +123,11 @@ export function createDesk<State extends { station: number | null }, Action exte
     async deposit(phone?: { key: string; counts: boolean }): Promise<void> {
       onDoing("account");
       try {
-        const start = () => ask({ action: "start" } as unknown as Action);
-        await signAll(await start(), start, phone);
+        const ready = begun && begun.answer.sign.length > 0 && Date.now() - begun.at < STILL_GOOD_MS ? begun.answer : null;
+        begun = null;
+        await signAll(ready ?? (await start()), start, phone);
       } finally {
+        begun = null;
         onDoing(null);
       }
     },

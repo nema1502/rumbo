@@ -127,6 +127,16 @@ test("las llaves nacen en el navegador y son las mismas al volver; si no deja gu
   assert.deepEqual([game.view.isUnsaved, game.view.state.phase], [true, "open"]);
 });
 
+test("con la cuenta preparada antes, el toque firma sin volver a preguntar", async () => {
+  const { game, salio } = await abrir();
+  await game.prepare();
+  const antes = salio.length;
+  assert.deepEqual([game.view.state.phase, cuantos("createAccount")], ["signing", 1]);
+  await game.deposit();
+  assert.deepEqual(salio.slice(antes).map((body) => JSON.parse(body).action), ["sign", "sign"]);
+  assert.equal(game.view.state.phase, "open");
+});
+
 test("se corte donde se corte, se sigue desde ahí: un solo depósito, y el puesto es el mismo", async () => {
   for (const paso of ["money", "station", "setKey", "deposit"]) {
     for (const como of ["antes", "despues"]) {
