@@ -49,10 +49,16 @@ export async function saveEvidence(slug: string, input: unknown, confirmedReset?
   });
 }
 
-/** En el certificado, solo su entrada. En el panel, el último recibo del evento. */
+/** En el certificado, solo su entrada. En el panel, un recibo del evento. */
 export async function archivedReceipt(eventId: string, checkInHash?: string): Promise<ArchivedReceipt | null> {
   if (reportNetwork() !== "testnet") return null;
-  const row = await getDb().one(`SELECT ledger, created_at, result FROM stellar_receipts
+  const db = getDb();
+  // Postgres puede seguir sin la migración 040. Volver a consultar permite aplicarla sin reiniciar.
+  if (db.dialect === "postgres") {
+    const table = await db.one("SELECT to_regclass('stellar_receipts') IS NOT NULL AS ready");
+    if (table?.ready === false) return null;
+  }
+  const row = await db.one(`SELECT ledger, created_at, result FROM stellar_receipts
     WHERE event_id = ? AND reset_at IS NOT NULL ${checkInHash ? "AND tx_hash = ? AND kind = 'check_in'" : ""}
     ORDER BY ledger DESC, tx_hash LIMIT 1`, checkInHash ? [eventId, checkInHash] : [eventId]);
   return row ? { ledger: Number(row.ledger), createdAt: String(row.created_at), result: row.result === "success" ? "success" : "failed" } : null;
