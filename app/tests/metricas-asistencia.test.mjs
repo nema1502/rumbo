@@ -5,6 +5,7 @@ import { entornoDePrueba, paseDePrueba } from "./lib/entorno.mjs";
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { getMetrics } = await import("../src/server/metricas.ts");
+const { createStand, getStandReport } = await import("../src/server/stands.ts");
 const { getPanelState } = await import("../src/server/panel.ts");
 const { buildEventReportData } = await import("../src/server/informe.ts");
 const { getLiveState } = await import("../src/server/vivo.ts");
@@ -17,6 +18,7 @@ test("la baja conserva la asistencia por hora y día, pero no habilita a partici
   const ticket = await repo.createTicketType({ eventId: event.id, name: "General", priceUsdc: 0 });
   const lunch = await repo.createBenefit({ eventId: event.id, name: "Mesa", kind: "lunch", stock: 1 });
   await repo.linkBenefit(ticket.id, lunch.id, 0);
+  const stand = await createStand(event, { name: "Mesa", benefitId: lunch.id });
   const create = async () => (await paseDePrueba(repo, { event, ticket })).pass;
   const first = await create(), second = await create(), absent = await create(), pending = await create();
   await repo.updatePass(first.id, { status: "checked_in", checkedInAt: null, activatedAt: null });
@@ -48,4 +50,5 @@ test("la baja conserva la asistencia por hora y día, pero no habilita a partici
   assert.equal(panel.benefits[0].remaining, 0);
   assert.equal(report.benefits[0].redeemed, 1);
   assert.equal(metrics.totals.redemptions, 1);
+  assert.deepEqual((await getStandReport(stand.id)).benefit, { id: lunch.id, name: lunch.name, ...panel.counters.lunch });
 });
