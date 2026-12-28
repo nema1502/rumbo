@@ -284,11 +284,15 @@ test("un navegador que no guarda nada también hace los dos lados, y al volver d
   const { eventId, live, pase } = quien;
   const pestana = navegador({ guarda: false }).pestana();
   assert.ok(seLee(await llegaAlEscaner(pestana, quien), eventId));
+  assert.equal(pestana.guardado(), "[]", "al escáner se lo dijo el enlace");
 
   (await pestana.abre()).leavePass(pase, "report");
   assert.ok(!pestana.guardado().includes(live.seed));
   const informe = await pestana.abre();
   assert.equal(informe.passHref(informe.knownPass(eventId)), informe.passHref(pase), "el informe sabe a dónde volver");
+  // El nombre de la ventana seguiría puesto en otro sitio, si desde el informe se va a uno: ya no dice nada.
+  assert.equal(pestana.ventana.name, "");
+  informe.backToPass(informe.knownPass(eventId));
   const devuelta = await pestana.abre();
   assert.deepEqual([devuelta.arrivePass(pase.passId), pestana.ventana.name, devuelta.arrivePass(pase.passId)], ["report", "", null]);
 });

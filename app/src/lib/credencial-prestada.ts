@@ -11,7 +11,7 @@
 // Con una sola pestaña (el navegador que traen adentro otras apps), abrir el escáner cierra la credencial, y lo prestado se va con
 // ella. Con dos, la que quedó tapada puede estar dormida, y lo prestado vence. En los dos casos el escáner la vuelve a abrir, como la
 // abriría su enlace, porque el que lo trajo dice de cuál viene (lib/station-code.ts). La tiene en la memoria de esa página, y no la guarda.
-import { browserStore, keepsCookies, tabStore, type Store } from "./browser-store.ts";
+import { browserStore, keepsCookies, nextPage, tabStore, type Store } from "./browser-store.ts";
 import type { GuideStepId } from "./guia-muestra.ts";
 import { getJson } from "./http.ts";
 import { lightCookie, NIGHT_QUERY } from "./luz-credencial.ts";
@@ -101,26 +101,26 @@ export function lastPass(store: Store | null, eventId: string, nowMs = Date.now(
 // ---------- Para esta misma pestaña ----------
 
 /**
- * De dónde viene esta página. Lo anotado en la pestaña vence; esto dura lo que dura la página, y acá la credencial puede estar abierta:
- * es la que volvió a abrir el escáner.
+ * De dónde viene esta página. Lo anotado en la pestaña vence, y donde no se guarda nada se lee una sola vez; esto dura lo que dura la
+ * página, y acá la credencial puede estar abierta: es la que volvió a abrir el escáner.
  */
 let trail: Trail | null = null;
 
 const note = (store: Store | null, { pass, by }: Trail): void => write(store, TRAIL, { pass: closed(pass), by, until: Date.now() + A_WHILE_MS });
 
 function noted(): Trail | null {
-  const found = read<Trail & { until: number }>(tabStore(), TRAIL);
+  const found = read<Trail & { until: number }>(nextPage(), TRAIL);
   return found?.pass && found.until > Date.now() ? { pass: found.pass, by: found.by } : null;
 }
 
 /** La persona sale de su credencial hacia una página que también tiene cómo volver, y puede ser que se abra acá mismo. */
-export const leavePass = (pass: SamplePass, by: GuideStepId): void => note(tabStore(), { pass, by });
+export const leavePass = (pass: SamplePass, by: GuideStepId): void => note(nextPage(), { pass, by });
 
 /** Esa credencial está a la vista. Si la persona había salido de ella en esta pestaña, con qué botón. Lo anotado se olvida, sea de quien sea. */
 export function arrivePass(passId: string): GuideStepId | null {
   const from = noted();
   trail = null;
-  tabStore().removeItem(TRAIL);
+  nextPage().removeItem(TRAIL);
   return from?.pass.passId === passId ? from.by : null;
 }
 
@@ -182,13 +182,14 @@ export const passHref = ({ passId, accessKey }: PassLink): string => `/p/${encod
 /**
  * Vuelve a la credencial. Si sigue abierta en otra pestaña, a esta la abrió la guía y alcanza con cerrarla. Si no, o si no se deja
  * cerrar, la credencial ocupa el lugar de esta página, así el Atrás del celular no trae de nuevo un puesto que ya se cerró. Que falta
- * que amanezca lo recuerda una cookie y, donde no las hay, lo dice la dirección.
+ * que amanezca lo recuerda una cookie y, donde no las hay, lo dice la dirección. Que vio el informe queda anotado para ella.
  */
 export function backToPass(pass: SamplePass): void {
   const last = lastPass(browserStore(), pass.eventId);
   const isElsewhere = isLent(last) && last.passId === pass.passId;
   if (isElsewhere) window.close();
   const by = trail?.pass.passId === pass.passId ? trail.by : null;
+  if (by === "report") leavePass(pass, by);
   const href = passHref(pass) + (by === "door" && !keepsCookies() ? `&${NIGHT_QUERY}` : "");
   setTimeout(() => location.replace(href), isElsewhere ? 300 : 0);
 }
