@@ -1,6 +1,6 @@
 // El flujo entero de Rumbo por el servidor MCP, contra la red de prueba, como lo haría un asistente:
 //   1. por HTTP (POST /api/mcp), sin clave: se presenta, lista las herramientas y el prompt, y las plantillas;
-//      crea un "Build with AI para 150 personas el 28 de noviembre en Santa Cruz" (sin la clave de la casa no se
+//      crea un "Build with AI para 150 personas en Santa Cruz" para dentro de dos semanas (sin la clave de la casa no se
 //      crea nada; con ella queda el borrador y su enlace) y lo publica en la red de prueba: un contrato por credencial;
 //   2. por stdio, con el puente (scripts/mcp.mjs) apuntando a ese servidor con la clave de organizador, como desde
 //      la máquina de quien organiza: importa el CSV de ejemplo de Luma (la vista previa, y después de a tandas, con
@@ -41,6 +41,11 @@ const BASE = (baseDada ?? `http://127.0.0.1:${PORT}`).replace(/\/+$/, "");
 const DATOS = option("--datos", servidorPropio ? "./data/mcp" : "./data");
 /** Publicar y cada tanda tardan minutos en la red de prueba. */
 const TIMEOUT = { timeout: 15 * 60_000 };
+// El evento siempre está por venir: cuando uno termina, sus códigos de puesto vencen y la puerta ya no abre.
+const zona = { timeZone: "America/La_Paz" };
+const enDosSemanas = new Date(Date.now() + 14 * 86_400_000);
+const DIA = enDosSemanas.toLocaleDateString("en-CA", zona);
+const PEDIDO = `un Build with AI para 150 personas el ${enDosSemanas.toLocaleDateString("es", { ...zona, day: "numeric", month: "long" })} en Santa Cruz`;
 
 // La base y los correos del servidor y los de este script tienen que ser los mismos: se fija antes de cargar nada.
 process.env.RUMBO_DATA_DIR = DATOS;
@@ -203,7 +208,7 @@ try {
   const { tools } = await http.listTools();
   check(tools.length === 11, `tools/list: ${tools.length} herramientas: ${tools.map((t) => t.name).join(", ")}`);
   const { prompts } = await http.listPrompts();
-  const prompt = await http.getPrompt({ name: "describe_your_event", arguments: { description: "un Build with AI para 150 personas el 28 de noviembre en Santa Cruz" } });
+  const prompt = await http.getPrompt({ name: "describe_your_event", arguments: { description: PEDIDO } });
   const guion = prompt.messages[0].content.text;
   check(prompts.length === 1 && guion.includes("Call publish_event only after an explicit yes"), `prompts/get describe_your_event: ${guion.split("\n")[0]}`);
 
@@ -212,8 +217,8 @@ try {
   check(!plantillas.error && plantillas.datos.templates.length === 6 && bwa?.suggestedCapacity === 150, `list_templates: ${plantillas.datos?.templates.map((t) => `${t.name} (${t.suggestedCapacity})`).join(", ")}`);
   log(`  Build with AI trae: ${bwa.credentialTypes.filter((c) => c.included).map((c) => `${c.name}: ${c.benefits.join(", ")}`).join("; ")}; puestos: ${bwa.stations.map((s) => s.name).join(", ")}`);
 
-  paso("Armar el evento: un Build with AI para 150 personas el 28 de noviembre en Santa Cruz");
-  const basicos = { template: "build-with-ai", name: "Build with AI Santa Cruz", starts_at: "2026-11-28T09:00", city: "Santa Cruz de la Sierra", venue: "El auditorio de la comunidad", organizer: "GDG Santa Cruz", capacity: 150 };
+  paso(`Armar el evento: ${PEDIDO}`);
+  const basicos = { template: "build-with-ai", name: "Build with AI Santa Cruz", starts_at: `${DIA}T09:00`, city: "Santa Cruz de la Sierra", venue: "El auditorio de la comunidad", organizer: "GDG Santa Cruz", capacity: 150 };
   const sinCasa = await herramienta(http, "create_event_draft", basicos);
   check(sinCasa.error && sinCasa.texto.startsWith("unauthorized:"), `sin la clave de la casa no se crea nada: ${sinCasa.texto.slice(0, 110)}`);
   const creado = await herramienta(http, "create_event_draft", { ...basicos, create_key: CLAVE_CASA });
@@ -303,7 +308,8 @@ try {
   // 3. La puerta y lo de después
   paso(`Dos personas entran por la puerta (la API del escáner con el código de la puerta, ${puerta.code.slice(0, 4)}...): check_in en el contrato`);
   const abierto = await post("/api/scan/open", { code: puerta.code });
-  check(abierto.status === 200 && abierto.cuerpo.station?.kind === "gate" && abierto.cuerpo.passes.length === 9, `la puerta abre y baja ${abierto.cuerpo.passes.length} pases`);
+  if (abierto.status !== 200) throw new Error(`la puerta no abrió: ${json(abierto.cuerpo)}`);
+  check(abierto.cuerpo.station?.kind === "gate" && abierto.cuerpo.passes.length === 9, `la puerta abre y baja ${abierto.cuerpo.passes.length} pases`);
   const entran = pases.slice(0, 2);
   const ahora = () => new Date().toISOString();
   // Cada lectura viaja con el QR leído (acá, el de la credencial impresa de cada pase): el servidor lo vuelve a comprobar.
