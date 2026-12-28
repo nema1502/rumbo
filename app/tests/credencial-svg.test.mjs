@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ARO, TIP_COLOR, draw } from "../src/components/marca/aro.ts";
 import { NAME } from "../src/components/marca/wordmark.ts";
+import { emWidth } from "../src/lib/em-width.ts";
 
 const { renderCredentialSvg } = await import("../src/server/evento/credencial-svg.ts");
 
@@ -77,4 +78,22 @@ test("con un nombre de dos líneas y seis canjes quedan dos filas y +4", () => {
   const svg = renderCredentialSvg(vista("María Fernanda Gutiérrez Salvatierra", ["Desayuno", "Almuerzo", "Refrigerio", "Cena", "Polera talle M", "Premio del sorteo"]), "en");
   assert.match(svg, />\+4</);
   assert.ok(Math.max(...filas(svg)) <= pie(svg) - PIE_MINIMO);
+});
+
+test("un evento de varios días dice cuándo termina sin salirse del papel, y lo que va arriba del QR no lo toca", () => {
+  const datos = vista("Ana", []);
+  const largo = { ...datos.event, startsAt: "2026-09-23T09:00:00-04:00", endsAt: "2026-09-30T15:00:00-04:00", venue: "Centro de convenciones de la comunidad", place: "Santa Cruz de la Sierra" };
+  for (const lang of ["es", "en"]) {
+    const svg = renderCredentialSvg({ ...datos, event: largo }, lang);
+    const renglones = [...svg.matchAll(/<text x="32" y="([\d.]+)" [^>]*font-size="12" fill="#3D4B5F">([^<]*)</g)].map(([, y, texto]) => ({ y: Number(y), texto }));
+    assert.equal(renglones.length, 3, renglones.map((r) => r.texto).join(" / "));
+    const cuando = `${renglones[0].texto} ${renglones[1].texto}`;
+    assert.match(cuando, lang === "es" ? /23 de septiembre.*hasta el .*30 de septiembre, 15:00$/ : /September 23.*September 30.*3:00 PM$/, "entera, con la hora en que termina");
+    // Del margen de adentro al otro hay 336, y la letra de una impresora puede ser un poco más ancha que la nuestra.
+    for (const { texto } of renglones) assert.ok(emWidth(texto) * 12 * 1.08 <= 336, `${lang}: «${texto}» no entra`);
+    const qr = Number(/<rect x="[\d.]+" y="([\d.]+)" width="202"/.exec(svg)[1]);
+    assert.ok(Math.max(...renglones.map((r) => r.y)) + 4 <= qr, "el último renglón queda arriba del QR");
+  }
+  // El de un día sigue en uno
+  assert.match(renderCredentialSvg(datos, "es"), /Domingo, 22 de noviembre, [^<]*19:00</);
 });
