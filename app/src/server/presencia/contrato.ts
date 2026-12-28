@@ -6,14 +6,14 @@
 // cuentas que se turnan (canales.ts). Quién firma cada cosa:
 //
 //   la cuenta de la puerta   create_gate, add_pass, admit y redeem. Es el `operator` de los dos contratos.
-//   quien auspicia           open_station, set_key y open.
+//   quien auspicia           open_station, set_key y open. Con la cuenta de prueba, acá; con su celular, en celular/red.ts.
 //   nadie                    record_many, que lleva adentro las firmas de los celulares, y settle.
 import { randomBytes } from "node:crypto";
 import { Address, BASE_FEE, type Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import type { SignedReading } from "../../lib/presencia-lectura.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { serialized } from "../compartido.ts";
-import { GATE_WASM, POOL_WASM } from "../pozo.ts";
+import { GATE_WASM, POOL_WASM, type poolNetwork } from "../pozo.ts";
 import {
   ContractError,
   NETWORK_PASSPHRASE,
@@ -33,6 +33,7 @@ import {
   type SubmitHooks,
   type TxResult,
 } from "../stellar.ts";
+import type { phoneChain } from "./celular/red.ts";
 import { findPoolContract, savePoolContract } from "./tablas.ts";
 
 /** Lo que contesta la puerta por cada lectura. Los demás números son que no cuenta (contracts/rumbo-gate/README.md). */
@@ -76,6 +77,7 @@ export interface PoolTerms {
 
 /** Los argumentos de cada función, en su orden. Una prueba los compara con la interfaz de cada WASM. */
 export const presenceArgs = {
+  openStation: (admin: string) => [address(admin)],
   createGate: (salt: Uint8Array, t: GateTerms) => [xdr.ScVal.scvBytes(salt), address(t.organizer), xdr.ScVal.scvBytes(t.issuer), u64(t.closesAt), u64(GRACE_SECONDS)],
   setKey: (station: number, key: string, from: number, until: number) => [u32(station), bytes(key), u64(from), u64(until)],
   recordMany: (reads: readonly SignedReading[]) => [
@@ -120,7 +122,7 @@ export const rumboGate = {
   },
   /** Abre un puesto que administra esa cuenta, sin pedirle permiso a nadie. */
   async openStation(gate: string, admin: AuthSigner): Promise<TxResult & { station: number }> {
-    const result = await invoke(gate, "open_station", [address(admin.address)], [admin]);
+    const result = await invoke(gate, "open_station", presenceArgs.openStation(admin.address), [admin]);
     return { ...result, station: Number(result.returnValue) };
   },
   /** Da de alta la llave de un celular en un puesto, o le cambia las horas, en segundos. Firma quien administra el puesto. */
@@ -225,8 +227,11 @@ export const rumboPool = {
 };
 
 declare global {
-  /** Una red de mentira para las capturas y las pruebas con un servidor adentro, como __rumboVoteChain. En producción se ignora. */
-  var __rumboPresenceChain: { gate: typeof rumboGate; pool: typeof rumboPool } | undefined;
+  /**
+   * Una red de mentira para las capturas y las pruebas con un servidor adentro, como __rumboVoteChain. En producción se ignora.
+   * `phone` es lo que firma quien auspicia en su celular (celular/red.ts), y `read`, lo que lee la página del pozo (server/pozo.ts).
+   */
+  var __rumboPresenceChain: { gate: typeof rumboGate; pool: typeof rumboPool; phone?: typeof phoneChain; read?: typeof poolNetwork } | undefined;
 }
 
 const real = { gate: rumboGate, pool: rumboPool };
