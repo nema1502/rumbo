@@ -156,7 +156,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | **Quien auspicia paga desde su propio celular, con una llave que nuestro servidor nunca ve.** Y un juego donde quien auspicia sos vos | 27 y 28 dic | [#260](https://github.com/nema1502/rumbo/pull/260) |
-| **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284) |
+| **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados y una persona que va con tu nombre | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 

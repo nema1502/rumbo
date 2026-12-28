@@ -72,7 +72,7 @@ async function island() {
 const { confirmed: SIGNED_UP, entered: CAME } = JSON.parse(readFileSync(join(APP_DIR, "scripts", "data", "workshop-2026-08-22.json"), "utf8"));
 /** Una semilla por persona (person/look.ts), elegidas para que dos que están cerca no se parezcan. No es la lista de nadie. */
 const FOLK =
-  "Kanti Bruno Jorge Teo Walter Olga Kiara Quique Raúl Ivo Vilma Abi Orlando Elsa Gina Nayra Jazmín Illari Hugo Dino Flor Yola Duna Zara Tito Brisa Beto Eva Sonia Ramiro Wara Emi Rosa Ismael Vera Sol Gladys Lucho Gael Coco Carmen Iris Ruth Clara Pamela Nina Silvia Ariel Tomi".split(" ");
+  "Olga Gael Inti Zara Beto Ada Hugo Pilar Omar Abi Kiara Ismael Yola Iker Rosa Lucas Alex Ximena Coco Ruth Quique Nayra Bruno Noa Jazmín Kanti Kira Memo Iris Ramiro Cris Silvia Víctor Eva Lucho Carmen Mateo Emi Yara Tomi Gladys Nico Brisa Tomás Nina Elsa Teo Gina Walter".split(" ");
 /** El lugar para la foto, en puntos del cuadro. Se pasa apenas de los costados: parece que la gente sigue. */
 const ROOMS = { wide: { width: 1990, height: 800, most: 240 }, tall: { width: 1130, height: 1250, most: 300 } };
 
