@@ -82,7 +82,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const { look, places = NO_PLACES } = view.path ?? NO_PATH;
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
-  const tour = useSampleTour(passId);
+  const tour = useSampleTour({ passId, accessKey });
   const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
   const leave = (step: GuideStepId) => {
     leaveBy(step);

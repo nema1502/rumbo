@@ -132,7 +132,7 @@ test("la credencial se presta al navegador solo desde la guía, y la guía sale 
   // La presta un solo lugar, y ahí no pasa nada si el servidor no mandó la guía.
   const guia = leer("components/pass/useSampleTour.ts");
   assert.equal(guia.match(/if \(!isSample\) return;/g).length, 3, "ni la presta, ni la devuelve, ni mira de dónde viene la pestaña");
-  assert.match(guia, /\(isSample \? leavePass\(/, "ni anota que salió");
+  assert.match(guia, /\(isSample && .+ \? leavePass\(/, "ni anota que salió");
   assert.match(leer("components/pass/PassScene.tsx"), /useLendPass\(tour !== null,/);
   assert.match(guia, /if \(!guide\) return null;/);
 });
@@ -201,6 +201,8 @@ test("los pasos se tildan con lo que pasa, y el auspicio no frena a los demás",
 test("sin auspicio abierto, sin votación o sin informe, la guía sigue sin ese paso", () => {
   assert.deepEqual(pasos({ sponsor: null, ballot: null, report: null }), ["door now", "table later"]);
   assert.deepEqual(guideSteps(GUIA, NADA).map((s) => s.href), ["/scan#P", "/scan#M", "/pozo/C/1", "#voto-v1", "/informe/x"]);
+  // De qué credencial sale lo dice solo el enlace al escáner, que lo borra de la dirección: el informe es para compartir.
+  assert.deepEqual(guideSteps(GUIA, NADA, { passId: "ABCDEFGH", accessKey: "a-_/b" }).map((s) => s.href), ["/scan#P&de=ABCDEFGH&k=a-_%2Fb", "/scan#M&de=ABCDEFGH&k=a-_%2Fb", "/pozo/C/1", "#voto-v1", "/informe/x"]);
   assert.equal(guideTable(PUESTOS, [{ id: "almuerzo", redeemed: false }]).code, "A", "la mesa de lo que trae su entrada");
   assert.equal(guideTable(PUESTOS, []), null);
 });

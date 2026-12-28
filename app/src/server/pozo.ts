@@ -76,14 +76,18 @@ export const poolNetwork = {
   },
 };
 
+/** La de este proceso. En las pruebas y las capturas puede ser de mentira (presencia/contrato.ts, __rumboPresenceChain). */
+const network = (): typeof poolNetwork => (process.env.NODE_ENV === "production" ? poolNetwork : (globalThis.__rumboPresenceChain?.read ?? poolNetwork));
+
 const u32 = (value: number) => nativeToScVal(value, { type: "u32" });
 
 /** Un pozo, o null si no existe, si el contrato no es el del pozo o en la edición de Solana. Lanza si la red no contesta. */
 export async function readPool(contract: string, idText: string): Promise<PoolView | null> {
   const id = /^[1-9]\d{0,9}$/.test(idText) ? Number(idText) : 0;
   if (solanaEnabled() || !StrKey.isValidContract(contract) || id === 0 || id > UINT32_MAX) return null;
-  if ((await poolNetwork.wasmHash(contract)) !== POOL_WASM) return null;
-  const [config, pool] = await Promise.all([poolNetwork.read(contract, "config"), poolNetwork.read(contract, "pool", [u32(id)])]);
+  const chain = network();
+  if ((await chain.wasmHash(contract)) !== POOL_WASM) return null;
+  const [config, pool] = await Promise.all([chain.read(contract, "config"), chain.read(contract, "pool", [u32(id)])]);
   if (!config || !pool) return null;
   // Con otro código de puerta, la cuenta de personas la podría inventar quien la desplegó.
   if (Buffer.from(config.gate_wasm as Uint8Array).toString("hex") !== GATE_WASM) return null;
@@ -96,7 +100,7 @@ export async function readPool(contract: string, idText: string): Promise<PoolVi
   const released = BigInt(pool.released as bigint);
   const closed = Boolean(pool.closed);
   // Abierto, el pozo se entera de la gente recién cuando alguien cobra: la cuenta de ahora la tiene la puerta.
-  const counter = closed ? null : await poolNetwork.read(gate, "station", [u32(station)]);
+  const counter = closed ? null : await chain.read(gate, "station", [u32(station)]);
   const people = counter ? Math.min(Number(counter.count), maxPeople) : Number(pool.people);
   const byPeople = perPerson * BigInt(people);
   const earned = byPeople > advance ? byPeople : advance;

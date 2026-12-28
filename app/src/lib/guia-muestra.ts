@@ -3,6 +3,7 @@
 //
 // La guía del evento de muestra: qué pasos tiene, cuáles están hechos y cuál toca. Acá no se dibuja nada: hoy la muestran la
 // credencial (components/pass/day.ts) y el escáner (components/escaner/SampleMove.tsx), y sirve para otra pantalla.
+import { stationLink, type PassLink } from "./station-code.ts";
 
 /** Un puesto del evento de muestra, con su código a la vista: es público a propósito. */
 export interface SampleStation {
@@ -56,19 +57,18 @@ export interface GuideStep {
   href: string;
 }
 
-const stationLink = (station: SampleStation) => `/scan#${station.code}`;
-
 /** La mesa de la guía: la primera de lo que trae esta entrada. */
 export function guideTable(stations: readonly SampleStation[], benefits: GuideProgress["benefits"]): SampleStation | null {
   return stations.find((s) => s.benefitId !== null && benefits.some((b) => b.id === s.benefitId)) ?? null;
 }
 
-export function guideSteps({ stations, sponsor, ballot, report }: GuideState, { checkedIn, benefits, voted, reportSeen }: GuideProgress): GuideStep[] {
+/** `from`: de qué credencial es la guía, así el escáner que abre sabe a quién leer. */
+export function guideSteps({ stations, sponsor, ballot, report }: GuideState, { checkedIn, benefits, voted, reportSeen }: GuideProgress, from?: PassLink): GuideStep[] {
   const door = stations.find((s) => s.benefitId === null);
   const table = guideTable(stations, benefits);
   const steps: Array<{ id: GuideStepId; done: boolean; href: string }> = [
-    ...(door ? [{ id: "door" as const, done: checkedIn, href: stationLink(door) }] : []),
-    ...(table ? [{ id: "table" as const, done: benefits.some((b) => b.id === table.benefitId && b.redeemed), href: stationLink(table) }] : []),
+    ...(door ? [{ id: "door" as const, done: checkedIn, href: stationLink(door.code, from) }] : []),
+    ...(table ? [{ id: "table" as const, done: benefits.some((b) => b.id === table.benefitId && b.redeemed), href: stationLink(table.code, from) }] : []),
     ...(sponsor ? [{ id: "sponsor" as const, done: sponsor.place !== null, href: sponsor.path }] : []),
     ...(ballot ? [{ id: "vote" as const, done: voted, href: `#voto-${ballot}` }] : []),
     ...(report ? [{ id: "report" as const, done: reportSeen, href: report }] : []),

@@ -59,18 +59,25 @@ async function load(name: string): Promise<SavedDeviceKey> {
   };
 }
 
-/** La llave guardada con ese nombre, o una nueva. Null si este navegador no puede guardarla. */
-export async function deviceKey(name: string): Promise<SavedDeviceKey | null> {
+/** Lo que contesta el navegador, o null si no deja guardar, falla o no contesta a tiempo. */
+async function orNothing<T>(ask: () => Promise<T | null>): Promise<T | null> {
   if (typeof indexedDB === "undefined") return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), TIMEOUT_MS);
   });
   try {
-    return await Promise.race([load(name), limit]);
+    return await Promise.race([ask(), limit]);
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** La llave guardada con ese nombre, o una nueva. Null si este navegador no puede guardarla. */
+export const deviceKey = (name: string): Promise<SavedDeviceKey | null> => orNothing(() => load(name));
+
+/** La pública de una llave que este navegador ya tenía, sin crear ninguna. Null si no la tiene. */
+export const knownDeviceKey = (name: string): Promise<Uint8Array | null> =>
+  orNothing(async () => ((await request((await open()).transaction(STORE).objectStore(STORE).get(name))) as StoredKey | undefined)?.publicKey ?? null);
