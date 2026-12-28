@@ -3,7 +3,7 @@
 // frasco a quien organiza, y lo que sobra de vuelta. Acá se arma; en qué escena va lo dice steps.ts, y cómo se mueve, game.css.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { tick, wave } from "@/components/aura/camera.ts";
+import { isStill, tick, wave } from "@/components/aura/camera.ts";
 import { Person } from "@/components/aura/Person.tsx";
 import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
 import { SceneBar } from "@/components/aura/SceneBar.tsx";
@@ -28,6 +28,8 @@ const ORGANIZER = "Orga";
 const TONES: Record<Step, SceneTone> = { put: "night", putting: "night", arrive: "dawn", trap: "dusk", trying: "dusk", refused: "dusk", back: "night", end: "dawn" };
 /** Lo que tarda en irse quien se acaba de leer: hasta ahí, un segundo toque no lee a quien sigue. */
 const NEXT_IN_MS = 620;
+/** Cada cuánto empujan el frasco: lo mismo que dura fake-tries, en game.css. */
+const HITS_EVERY_MS = 980;
 
 interface GameScenesProps {
   deal: Deal;
@@ -61,10 +63,13 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
   // Con las tres leídas no llega nadie más: sigue la trampa.
   const guest = comeIn(state?.people ?? []).length < PEOPLE_TO_READ ? visitor : null;
   const { last, isReading, read } = useReading(guest, onRead);
-  const hasNo = step === "refused";
+  // Cada golpe contra el frasco se siente en la mano, y el no, mucho más.
   useEffect(() => {
-    if (hasNo) tick([40, 50, 40, 50, 160]);
-  }, [hasNo]);
+    if (step === "refused") tick([40, 50, 40, 50, 160]);
+    if (step !== "trying" || isStill()) return;
+    const hits = setInterval(() => tick(7), HITS_EVERY_MS);
+    return () => clearInterval(hits);
+  }, [step]);
 
   const go = (then: () => void) => () => {
     tick(14);

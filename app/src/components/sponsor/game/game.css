@@ -119,8 +119,9 @@
 
 /* La red dijo que no: rojo entero, la palabra gigante, y el frasco ni se movió */
 .game-red { --from: 27% 66%; position: absolute; inset: 0; z-index: -1; background: repeating-conic-gradient(from 4deg at var(--from), #8a130e 0 9deg, var(--puerta-no) 9deg 18deg); pointer-events: none; }
+.step-refused .game-stage { min-height: 170px; }
 .step-refused .game-words { gap: 6px; }
-.step-refused .game-no { font-size: min(62vw, 31svh, 21rem); line-height: 0.72; letter-spacing: -0.045em; }
+.step-refused .game-no { font-size: min(62vw, 29svh, 21rem); line-height: 0.72; letter-spacing: -0.045em; }
 .step-refused .game-line { font-size: 1.3rem; font-weight: 700; }
 .game-proof { min-height: 44px; padding: 10px 0; color: inherit; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .step-refused .game-fake { left: calc(var(--fake-x) + 6 * var(--v)); bottom: 0; }
@@ -132,7 +133,10 @@
 
 /* ---------- Mientras contesta la red, y cuando no puede ---------- */
 
+.game-trouble { --jar: min(290px, 38svh); }
+.game-trouble :is(h1, p) { align-self: center; text-align: center; text-wrap: balance; }
 .game-trouble h1 { outline: none; }
+.game-trouble .game-jar { position: relative; left: auto; bottom: auto; align-self: center; margin-bottom: 22px; transform: none; }
 
 .game-waits { display: grid; gap: 8px; min-height: 68px; align-content: center; }
 .game-waiting { justify-self: center; padding: 12px 22px 14px; border-radius: 99px; background: color-mix(in srgb, var(--papel) 88%, transparent); text-align: center; font: 800 1.3rem/1.2 var(--display); letter-spacing: -0.02em; }
@@ -204,7 +208,7 @@
   .game-steps [data-is="done"] svg { animation: sello-cae 620ms var(--c-aguja) backwards; }
   .game-waiting { animation: game-waits 900ms ease-in-out infinite alternate; }
   /* Mientras contesta la red: la cerradura busca, y las monedas están por salir */
-  :is(.step-putting, .step-back) .jar-lock-needle { animation: busca var(--t-busca) ease-in-out infinite; }
+  :is(.step-putting, .step-back, .game-trouble) .jar-lock-needle { animation: busca var(--t-busca) ease-in-out infinite; }
   .step-putting .game-hand .game-coin b { animation: coin-hops 1.5s ease-in-out infinite; animation-delay: calc(var(--n) * 130ms); }
   .step-back .game-jar .game-coin b { animation: coin-jitters 520ms ease-in-out infinite alternate; }
 }

@@ -6,6 +6,7 @@ import type { WorldLook } from "@/world/types.ts";
 import { GameEnd } from "./GameEnd.tsx";
 import { GameScenes } from "./GameScenes.tsx";
 import { GameTrouble } from "./GameTrouble.tsx";
+import { coinsOf } from "./steps.ts";
 import { useGame } from "./useGame.ts";
 
 export function SponsorGame({ deal, look }: { deal: Deal; look: WorldLook }) {
@@ -15,7 +16,10 @@ export function SponsorGame({ deal, look }: { deal: Deal; look: WorldLook }) {
   const [leftBehind, setLeftBehind] = useState<number | null>(null);
   const onEnd = useCallback(() => setSeenEnd(true), []);
 
-  if (stuck) return <GameTrouble look={look} kind={stuck.kind} onAgain={stuck.again} />;
+  if (stuck) {
+    const coins = coinsOf(view.state, deal.maxPeople, Number(deal.perPerson)).filter(({ place }) => place === "jar");
+    return <GameTrouble look={look} kind={stuck.kind} coins={coins} onAgain={stuck.again} />;
+  }
   const isLeft = view.state?.phase === "closed" && view.state.station === leftBehind;
   const state = isLeft ? null : view.state;
   if (state?.phase === "closed" && hasSeenEnd) {

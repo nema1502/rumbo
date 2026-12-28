@@ -98,7 +98,7 @@ export const auspiciar = {
     "auspiciar.poner.sinGuardar": "Keep this tab open.",
     "auspiciar.guardando.titulo": "Only your phone opens it.",
     "auspiciar.guardando.key": "Your key",
-    "auspiciar.guardando.post": "Your post",
+    "auspiciar.guardando.post": "Your gate",
     "auspiciar.guardando.money": "Your money",
     "auspiciar.guardando.listo": "It is in.",
 
