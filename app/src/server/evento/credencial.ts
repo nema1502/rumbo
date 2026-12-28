@@ -7,9 +7,10 @@ import type { DatosCredencial } from "../../lib/credencial-local.ts";
 import type { CredentialKind } from "../../lib/credential-kinds.ts";
 import type { PlaceId } from "../../world/types.ts";
 import { buildLiveGrant, buildPrintedPayload, type LiveGrant } from "../qr.ts";
+import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
 import { countedVisit, liveGate, type CountedVisit } from "../presencia/puerta.ts";
-import { getRepo, type BenefitKind, type EventRecord, type Pass, type PassBenefit, type Person, type TicketType } from "../repo.ts";
+import { getRepo, type BenefitKind, type CheckIn, type EventRecord, type Pass, type PassBenefit, type Person, type TicketType } from "../repo.ts";
 import { rumboPass, type PassStatusOnChain } from "../stellar.ts";
 import { getRouteGoal } from "../stands.ts";
 import { verifyAccessKey } from "./acceso.ts";
@@ -27,6 +28,8 @@ export interface CredentialBenefit {
   station: string | null;
   state: BenefitState;
   redeemed: boolean;
+  /** Dónde se ve el canje en el registro público. Falta hasta que la red lo confirma. */
+  txUrl?: string;
   /** Está en el catálogo del evento pero no en este pase: un premio que todavía se sortea. */
   inDraw: boolean;
   /** En qué lugar de la isla se busca, o null si no es de ninguno. Falta en las copias que un celular guardó antes. */
@@ -51,7 +54,7 @@ export interface CredentialView {
   paid: boolean;
   checkedIn: boolean;
   /** "Ya hay 8" y, cuando la puerta la lee, "Con vos somos 9". Falta en las copias que un celular guardó antes. */
-  arrival?: Arrival;
+  arrival?: Arrival & { txUrl?: string };
   benefits: CredentialBenefit[];
   /** Lo que va dentro del QR de la credencial impresa: "<pase>.<firma>", fijo. */
   qrPayload: string;
@@ -68,6 +71,11 @@ export interface CredentialView {
 /** Lo que viaja a la pantalla, y a la copia que guarda el celular: una lista explícita, sin el correo de nadie ni el QR impreso. */
 export function shownPass({ pass, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
   return { pass: { id: pass.id }, person: { name: person.name }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
+}
+
+// Una lectura puede tener hash antes de confirmarse, o ser un intento repetido.
+function confirmed(reading: CheckIn) {
+  return reading.synced && !reading.duplicate && !!reading.txHash;
 }
 
 const CHAIN_TIMEOUT_MS = 4000;
@@ -157,11 +165,20 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   const isUnconfirmed = view.pass.status !== "checked_in" && checkIns.length > 0;
   const entries = isUnconfirmed ? withReadings(passes, await repo.listCheckIns(view.event.id)) : passes;
 
+  const network = reportNetwork();
+  const entryHash = checkIns.find(confirmed)?.txHash;
+  const arrival: CredentialView["arrival"] = arrivalOf(entries, passId);
+  if (entryHash) arrival.txUrl = explorerUrl(network, "tx", entryHash);
+  const redemptionUrls = new Map<string, string>();
+  for (const r of redemptions) {
+    if (confirmed(r) && r.txHash) redemptionUrls.set(r.benefitId, explorerUrl(network, "tx", r.txHash));
+  }
+
   const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId ?? null;
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
     const place = benefitPlace(b, view.event, routePrize);
-    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false, place };
+    return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false, place, txUrl: redemptionUrls.get(b.id) };
   });
   // Los premios del catálogo que este pase no tiene todavía: están en el sorteo. El de la ruta de stands no:
   // ese se gana visitando stands y la credencial lo cuenta aparte, en su ruta.
@@ -181,7 +198,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     ...passNumber(passes, view.pass, view.event, cupo),
     paid,
     checkedIn,
-    arrival: arrivalOf(entries, passId),
+    arrival,
     benefits,
     qrPayload: buildPrintedPayload(passId, qrKeys),
     live: { ...buildLiveGrant(passId, qrKeys), ...(gate ? { gate } : {}) },

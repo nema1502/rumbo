@@ -17,6 +17,7 @@ import { Fold } from "@/components/pass/Fold.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
+import { Records } from "@/components/pass/Records.tsx";
 import { ToolFace } from "@/components/pass/ToolFace.tsx";
 import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
@@ -120,9 +121,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
         {pass.txHash && (
           <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">
             <p>{t("comprobar.credencial")}</p>
-            <a className="enlace" href={explorerUrl(reportNetwork(), "tx", pass.txHash)} target="_blank" rel="noopener noreferrer">
-              {t("comprobar.abrirInscripcion")}
-            </a>
+            <Records registration={explorerUrl(reportNetwork(), "tx", pass.txHash)} />
           </Fold>
         )}
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}

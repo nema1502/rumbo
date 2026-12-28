@@ -36,7 +36,7 @@ En la cadena no va nada que identifique a una persona: ni nombre ni correo. La a
 | Segundo canje del mismo beneficio | El servidor, antes de mandar; la red, si dos pedidos llegan a la vez | Lo mismo, sobre la cuenta del canje |
 | Inscripción o compra cuando el cupo está lleno | El servidor, antes de mandar | Rechaza el pedido por cupo agotado. No se manda ninguna transacción |
 | Canje de quien todavía no entró | El servidor, antes de mandar | Rechaza el pedido porque falta la entrada. No se manda ninguna transacción |
-| Compra sin saldo suficiente de USDC de prueba | Nadie en una red de prueba: el servidor acuña antes a quien compra lo que le falta. En mainnet-beta, el servidor, antes de mandar | En una red de prueba la compra sigue con el saldo acuñado. En mainnet-beta rechaza el pedido porque no le alcanza el USDC (código 10). No se manda ninguna transacción |
+| Compra sin saldo suficiente de USDC de prueba | Nadie: el servidor acuña antes a quien compra lo que le falta | La compra sigue con el saldo acuñado |
 | Beneficio fuera de rango (más de 64) | El servidor, antes de mandar | Rechaza el pedido por beneficio inválido. No se manda ninguna transacción |
 
 El error de cuenta en uso significa "esto ya pasó", no "falló la red".
@@ -60,7 +60,7 @@ La única transacción sin memo es la de preparación de una compra (ver "El pag
 
 ## El pago en una transacción
 
-Antes de cobrar, si hace falta, el servidor manda aparte una transacción de preparación, sin memo, que firma y paga solo él. Esa transacción crea las cuentas de token que falten (de quien compra, de quien organiza y de la tesorería). En una red de prueba, además, acuña a quien compra el USDC de prueba que le falte para el precio. Por eso la demo puede comprar con saldo cero. En mainnet-beta no se acuña nada: si no alcanza, el servidor rechaza el pedido antes de mandar.
+Antes de cobrar, si hace falta, el servidor manda aparte una transacción de preparación, sin memo, que firma y paga solo él. Esa transacción crea las cuentas de token que falten (de quien compra, de quien organiza y de la tesorería). En una red de prueba, además, acuña a quien compra el USDC de prueba que le falte para el precio. Por eso la demo puede comprar con saldo cero.
 
 Una entrada paga es una sola transacción, con sus instrucciones en este orden:
 
@@ -88,7 +88,7 @@ Las comisiones de red y la renta de las cuentas las paga el servidor. La transfe
 - **Los tipos publicados antes de los contadores y de las marcas de 1 byte.** Sus marcas tienen 0 bytes y se leen como vacías: hay que volver a publicar esos eventos de prueba en devnet. Sus contadores se crean la primera vez que hacen falta, desde lo que digan en ese momento sus lamports.
 - **El servidor es quien firma y paga.** Quien opera el servidor tiene que cuidar su llave. Que la red rechace los repetidos protege contra errores y contra voluntarios que escanean dos veces, no contra quien tenga esa llave.
 - **No hay programa propio todavía.** Es el siguiente paso: un programa que haga cumplir también el cupo y el orden, y que reciba el pago, la comisión y el reparto como una sola instrucción verificada en la cadena.
-- **Devnet.** La red es de prueba y el USDC no vale plata. Pasar a mainnet pide cambiar el mint y revisar las comisiones.
+- **Devnet.** La red es de prueba y el USDC no vale plata. Pasar a mainnet pide cambiar el mint y revisar las comisiones. Hasta entonces el servidor se queda en las redes de prueba: al levantar le pregunta al nodo su bloque génesis, si no es el de devnet ni el de testnet no arranca, y mientras el nodo no conteste no manda nada.
 - **Lo que no va a la cadena.** Nombres, correos, lo que compró cada persona y los equipos viven en la base de datos, con acceso por fila.
 
 ## Lo que cuesta

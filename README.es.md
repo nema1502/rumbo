@@ -14,7 +14,10 @@ y quien auspicia paga por cada persona que fue.
 
 **[Jugalo en un minuto](https://rumbo-eventos.vercel.app/e/hackaton-de-la-comunidad?lang=es)** | [Miralo](https://rumbo-eventos.vercel.app/assets/mvp-es.mp4) | [Correlo](#correlo) | [Evidencia](docs/evidence.md) | [English](README.md)
 
-<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/rumbo-es-still.webp">
+  <img src="docs/img/rumbo-es.webp" alt="Tres celulares en el mismo momento. Quien llega muestra un QR, de noche. La puerta lo lee y se pone verde: Entró. Amanece, la persona cruza un puente hacia la isla y la cuenta dice: Con vos somos 16. La puerta lee otra vez la misma credencial y se pone amarilla: Ya entró. Cae una moneda, y en el tercer celular quien auspicia pasa de 15 a 16 personas contadas, cada una parada en su moneda." width="100%">
+</picture>
 
 </div>
 
@@ -26,6 +29,8 @@ y quien auspicia paga por cada persona que fue.
 2. **Abrí la puerta.** Ahora atendés vos. Leé tu propia credencial y dice que sí. Leela otra vez y dice que no. Con la polera pasa lo mismo.
 3. **Volvé a tu credencial.** Amanece, cruzás el puente, y quien auspicia acaba de pagar 1 USDC de prueba por tu visita.
 4. **Votá en secreto** y abrí el informe que recibe quien auspicia: números, y ningún nombre.
+
+<img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular de la misma persona: el evento como una isla, la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles donde nadie sabe cuál es el tuyo" width="100%">
 
 **[Mirá un día entero en un minuto](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=es).** 142 personas inventadas llegan, comen, votan y se van. Fueron tres horas, el 27 de diciembre, y [1.115 transacciones de verdad en la red de prueba](docs/evidence.md), en inglés. Al final, la app, los contratos y los saldos dijeron lo mismo.
 
