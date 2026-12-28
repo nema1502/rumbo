@@ -344,23 +344,36 @@ export function again(root, { takes, words }, frame) {
   const take = takes.gate;
   const { again: tap, amber } = take.marks;
   const { yes, again: no } = take.facts.colors;
-  const [READ, ENDS] = pick([0.7, 2.8], [0.55, 2.2]);
+  // Primero lo que pasó, y después quién lo dice: el contrato. Su «no» cae como un sello
+  const [READ, SAYS, STAMPS, ENDS] = pick([0.5, 1.6, 2.5, 3.5], [0.5, 1.4, 2, 3]);
   painted(fill(root), yes.back);
   const verdict = new Wave(root, no.back);
-  const title = new Words(verdict.element, words.once[pick("wide", "tall")], { ...pick({ x: 104, y: 290, size: 290, width: 980 }, { x: 80, y: 150, size: 200, width: 920 }), color: no.ink });
+  const shape = pick("wide", "tall");
+  const title = new Words(verdict.element, words.once[shape], { ...pick({ x: 104, y: 270, size: 300, width: 1000 }, { x: 80, y: 130, size: 210, width: 920 }), color: no.ink });
+  const [stamp, ...above] = [...words.contract[shape]].reverse();
+  const who = above.reverse();
+  const size = fitted(who, pick(178, 150), pick(1010, 920));
+  const top = pick(196, 84);
+  const contract = new Words(verdict.element, who, { x: pick(104, 80), y: top, size, color: no.ink });
   const door = new Phone(root, take, "gate");
+  // En el parado no hay lugar al costado: el sello cae sobre el celular
+  const refusal = new Words(root, [stamp], { ...pick({ x: 104, y: top + size * 0.92 * who.length - 30, size: 430 }, { x: 330, y: 1250, size: 520 }), color: "#ac390b" });
   const seen = door.reel.after(amber);
   const time = cutting([[0, tap - READ * 1000], [READ, tap - 5], [READ + 0.05, seen], [ENDS, seen + 2000]]);
   return {
     seconds: ENDS,
     draw(t) {
       const grows = easeOut(part(t, 0, ENDS));
-      const at = pick({ x: 1420, y: 552, height: mix(980, 1040, grows), lean: 3 * (1 - settle(t / 0.5)), turn: -5 }, { x: 540, y: 1180, height: mix(1480, 1560, grows), lean: 3 * (1 - settle(t / 0.5)) });
+      const at = pick({ x: 1500, y: 622, height: mix(1180, 1250, grows), lean: 3 * (1 - settle(t / 0.5)), turn: -5 }, { x: 540, y: 1220, height: mix(1480, 1560, grows), lean: 3 * (1 - settle(t / 0.5)) });
       door.put(at);
       door.show(time(t));
       verdict.grow(easeOut(part(t, READ + 0.05, READ + 0.42)), at);
-      title.draw(t, READ + 0.12);
-      root.style.transform = shake(t, READ + 0.05, 10);
+      title.draw(t, READ + 0.1, SAYS - 0.12);
+      contract.draw(t, SAYS);
+      const lands = part(t, STAMPS - 0.14, STAMPS);
+      refusal.draw(lands > 0 ? 9 : -1, 0);
+      Object.assign(refusal.element.style, { transformOrigin: "30% 60%", transform: `scale(${mix(2.4, 1, easeIn(lands))}) rotate(${mix(-14, -4, lands)}deg)`, opacity: String(clamp(lands * 3)) });
+      root.style.transform = shake(t, READ + 0.05, 10) || shake(t, STAMPS, 12);
     },
   };
 }
