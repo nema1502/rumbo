@@ -2,6 +2,7 @@
    mano y su nombre. Todo se acomoda al lugar que queda entre la barra y el botón, así entra también con las barras del navegador. */
 .scene.pay { --rings-at: 50% 34%; }
 .pay .scene-stage { padding-top: calc(58px + env(safe-area-inset-top)); }
+.pay .scene-action { grid-template-columns: minmax(0, 1fr); }
 .fair {
   /* --high es lo que queda entre la barra de arriba y el botón. De ahí salen el stand y la persona, y dónde pisa cada uno. */
   --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px - var(--less, 0px));

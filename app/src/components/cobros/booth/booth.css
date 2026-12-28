@@ -19,7 +19,8 @@
 
 /* ---------- El stand ---------- */
 
-.booth { container-type: inline-size; position: relative; width: var(--booth, 100%); }
+/* Aislado: lo de adentro se ordena entre sí, y no tapa lo que se abre en la escena */
+.booth { container-type: inline-size; isolation: isolate; position: relative; width: var(--booth, 100%); }
 .booth-sign {
   position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 3cqw; height: 17cqw; margin: 0 2cqw -1px; padding: 0 4cqw;
   border-radius: 5cqw 5cqw 0 0; background: var(--paint); color: var(--paint-ink); font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 0.92; text-align: center;
@@ -98,7 +99,8 @@
 
 /* ---------- Abajo del botón ---------- */
 
-.fair-note { display: flex; align-items: center; justify-content: center; gap: 2px 6px; min-height: 44px; white-space: nowrap; font: 600 0.98rem/1.25 var(--texto); color: var(--tinta-2); }
+/* En un renglón; con la letra agrandada en el celular, en dos */
+.fair-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; min-height: 44px; white-space: nowrap; font: 600 0.98rem/1.25 var(--texto); color: var(--tinta-2); }
 .fair-note .pop-body { white-space: normal; }
 .fair-note .why > summary { width: 32px; height: 32px; font-size: 1.05rem; }
 .fair-link, .fair-note .fair-have > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--tinta); font: 700 0.98rem/1.2 var(--texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; cursor: pointer; }

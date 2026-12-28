@@ -261,7 +261,7 @@ export const cobros = {
     "cobros.pagar.problema.blocked": "Many attempts in a row. Wait a moment.",
     "cobros.pagar.sinCredencial": "You need a pass",
     "cobros.pagar.sacar": "Get it free",
-    "cobros.pagar.vuelta": "Half a minute, and you’re back",
+    "cobros.pagar.vuelta": "Takes half a minute",
     "cobros.pagar.yaTengo": "Already have it?",
     "cobros.pagar.yaTengoTexto": "Open it in this browser, with the link you saved, and scan the QR again.",
     "cobros.pagar.porLista": "Guest list only. Open your pass in this browser and scan the QR again.",

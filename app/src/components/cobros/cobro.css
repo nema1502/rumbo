@@ -24,7 +24,7 @@
 [data-phase="expired"] .bill-qr { opacity: 0.09; }
 
 /* El stand, al pie, prendido. Su nombre ya está arriba: acá va el toldo y lo que entre. */
-.bill .scene-isle { width: min(330px, 84vw); transform: translateX(-50%); bottom: auto; top: calc(60px + env(safe-area-inset-top) + min(8.4rem, 16dvh) + var(--ring) + 100px); }
+.bill .scene-isle { width: min(330px, 84vw); transform: translateX(-50%); bottom: auto; top: calc(40px + env(safe-area-inset-top) + min(8.4rem, 16dvh) + var(--ring) + 7.6rem); }
 .bill .scene .booth-sign { display: none; }
 /* Si no entra, o si abajo hay un botón, no va */
 .bill .scene:has(> .scene-action) .scene-isle { display: none; }
