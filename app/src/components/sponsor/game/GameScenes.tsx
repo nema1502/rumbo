@@ -82,10 +82,13 @@ export function GameScenes({ deal, look, view: { state, doing, isUnsaved }, gest
     then();
   };
   const button: Partial<Record<Step, ReactNode>> = {
+    // Un formulario, y no onClick: lo que se toca antes de que la página despierte no se pierde.
     put: (
-      <Boton grande onClick={go(onDeposit)}>
-        {t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
-      </Boton>
+      <form action={go(onDeposit)}>
+        <Boton type="submit" grande>
+          {t("auspiciar.poner.boton", { n: deal.maxPeople * Number(deal.perPerson) })}
+        </Boton>
+      </form>
     ),
     arrive: (
       <Boton grande aria-disabled={!guest || isReading} onClick={read}>
