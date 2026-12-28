@@ -14,7 +14,7 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 ## By criterion
 
-**Working product.** Eight commands run on testnet and fail if a number is off: `pnpm verify` is the whole journey, and `pnpm presence` and `pnpm vote` really send the attempts to cheat. GitHub runs them once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
+**Working product.** Eight commands run on testnet and fail if a number is off. `pnpm verify` is the whole journey. `pnpm presence` [really sends its six attempts to cheat](presence.md#a-run), and `pnpm vote` [two of its five](evidence.md): they are on the network as failed transactions, each with its reason. GitHub runs all eight once a day [on a clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml).
 
 **Innovation.** Two things that we did not find on Stellar: [the gate is the voter list](../contracts/rumbo-vote/README.md), and [a sponsor pays for each person that two phones signed for](presence.md). And [who did parts of it before](alternatives.md).
 

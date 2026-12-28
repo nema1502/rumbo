@@ -90,7 +90,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 |---|---|---|
 | `pnpm verify` | El recorrido entero, y todo lo repetido rechazado. Al final, el panel y los contratos tienen que decir lo mismo | 2 min 30 s |
 | `pnpm race` | Dos mesas, la misma persona, el mismo instante: el contrato acepta una | 30 s |
-| `pnpm vote` | La votación secreta, con cinco intentos de trampa | 1 min 30 s |
+| `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
 | `pnpm door` | Lo mismo, en la puerta de la app. Ocho intentos de trampa | 2 min 30 s |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
@@ -156,7 +156,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Más seguro sin tocar nada: un correo se confirma una vez y tiene topes por día, solo el escáner puede pedir la cámara, y al publicar se comprueba quién tiene la llave de la puerta | 27 dic | [#214](https://github.com/nema1502/rumbo/pull/214), [#218](https://github.com/nema1502/rumbo/pull/218), [#219](https://github.com/nema1502/rumbo/pull/219), [#221](https://github.com/nema1502/rumbo/pull/221), [#223](https://github.com/nema1502/rumbo/pull/223) |
 | Un comando para correrlo, otros para comprobarlo, y GitHub que hace las dos cosas en tres sistemas | 26 y 27 dic | [#158](https://github.com/nema1502/rumbo/pull/158), [#171](https://github.com/nema1502/rumbo/pull/171), [#183](https://github.com/nema1502/rumbo/pull/183) |
 
-**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces; la inscripción, la credencial con su QR que cambia, el escáner sin conexión, el panel, el informe para quien auspicia, la importación de Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
+**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces, solo sus comentarios; la inscripción, la credencial con su QR que cambia, el escáner sin conexión, el panel, el informe para quien auspicia, la importación de Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
 
 ## Qué anda y qué no
 
