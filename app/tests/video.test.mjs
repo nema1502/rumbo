@@ -1,0 +1,39 @@
+// El video de la portada (scripts/grabar-video.mjs), sin grabarlo: que escriba poco y lo mismo en los dos idiomas, que diga de verdad
+// cuánto se aceleró, y que reconozca lo que nunca puede mostrar.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Take } from "../scripts/lib/video/stage/kit.js";
+import { privateIn } from "../scripts/lib/video/takes.mjs";
+import { WORDS } from "../scripts/lib/video/words.mjs";
+
+/** Lo que se lee de un texto partido en renglones, sin las marcas del acento. */
+const read = (lines) => lines.join(" ").replaceAll("*", "");
+const count = (said) => said.split(/\s+/).length;
+
+test("cada escena dice cinco palabras o menos, y lo mismo a lo ancho que en el parado", () => {
+  for (const [lang, words] of Object.entries(WORDS)) {
+    for (const [scene, text] of Object.entries(words)) {
+      if (typeof text === "string") continue;
+      assert.ok(count(read(text.wide)) <= 5, `${lang}, ${scene}: ${read(text.wide)}`);
+      assert.equal(read(text.wide), read(text.tall), `${lang}, ${scene}`);
+    }
+    assert.ok(count(`${read(words.scan.wide)} ${read(words.inside.wide)}`) <= 5, `${lang}: la lectura y la entrada van en la misma escena`);
+  }
+});
+
+test("los dos idiomas tienen los mismos textos", () => {
+  assert.deepEqual(Object.keys(WORDS.es), Object.keys(WORDS.en));
+});
+
+test("el cartel de lo que se acelera cuenta lo que tardó de verdad, aunque el reloj de la página fuera más despacio", () => {
+  const clock = [{ real: 50_000, shown: 0, rate: 1 }, { real: 52_000, shown: 2000, rate: 1 / 3 }];
+  const take = new Take({ clock });
+  // Un segundo a su paso y dos con el reloj al tercio: siete de verdad, vistos en uno
+  assert.equal(Math.round(take.speed(1000, 4000, 1)), 7);
+  assert.equal(Math.round(take.speed(0, 1000, 1)), 1);
+});
+
+test("un correo, un enlace con su clave, el código de un puesto y una clave de la red cortan la grabación", () => {
+  for (const secret of ["ana@example.com", "/p/abc?k=9f2", "ABCD-1234-EFGH", `S${"A".repeat(55)}`]) assert.ok(privateIn(`En la pantalla se lee ${secret} y nada más`), secret);
+  assert.equal(privateIn("Checked in. Sami Toborochi, at 3:57 PM. 32 inside. rumbo-eventos.vercel.app"), null);
+});

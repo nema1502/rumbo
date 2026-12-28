@@ -14,7 +14,9 @@ delete process.env.RUMBO_CHAIN;
 const { getRepo } = await import("../src/server/repo.ts");
 const stellar = await import("../src/server/stellar.ts");
 const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
-const { freezeRaffleList, thawRaffleList } = await import("../src/server/vivo.ts");
+const { getDb } = await import("../src/server/base/index.ts");
+const { POST: cambiarLista } = await import("../src/app/api/vivo/[slug]/sorteo/route.ts");
+const { freezeRaffleList, thawRaffleList, getFrozenRaffleList } = await import("../src/server/vivo.ts");
 const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
 const { buildEventReportData } = await import("../src/server/informe.ts");
 const { POST: anotarGanador } = await import("../src/app/api/admin/[slug]/sorteo/route.ts");
@@ -55,7 +57,7 @@ test("el ganador anotado recibe el premio del sorteo: su credencial lo muestra, 
   const d = await evento();
   const ana = await entro(d, "Ana Gana");
   const bea = await entro(d, "Bea Participa");
-  await freezeRaffleList(d.event);
+  const lista = await freezeRaffleList(d.event);
 
   const antes = await loadCredentialUnchecked(ana.id);
   assert.equal(antes.benefits.find((b) => b.id === d.prize.id).state, "sorteo", "antes de anotarla, está en el sorteo");
@@ -94,8 +96,47 @@ test("el ganador anotado recibe el premio del sorteo: su credencial lo muestra, 
   assert.deepEqual((await loadCredentialUnchecked(ana.id)).benefits.find((b) => b.id === d.prize.id).state, "entregado");
 
   const informe = await buildEventReportData(d.event, repo);
-  assert.deepEqual(informe.raffle, { proofUrl: PRUEBA });
+  assert.deepEqual(informe.raffle, { proofUrl: PRUEBA, sha256: lista.sha256 });
 });
+
+test("guarda la lista comprobada bajo el candado, aunque cambie durante la consulta al contrato", async () => {
+  const { recordRaffleWinner } = await import("../src/server/sorteo.ts");
+  const d = await evento();
+  const ana = await entro(d, "Ana");
+  await freezeRaffleList(d.event);
+  let lista;
+  const result = await recordRaffleWinner(repo, d.event, { code: ana.id, proofUrl: PRUEBA }, async () => {
+    await entro(d, "Bea");
+    lista = await freezeRaffleList(d.event);
+    return 64;
+  });
+  assert.equal(result.ok, true);
+  const row = await getDb().one("SELECT * FROM raffle_winners WHERE pass_id = ?", [ana.id]);
+  assert.deepEqual([row.list_sha256, row.list_frozen_at, row.list_total], [lista.sha256, lista.frozenAt, 2]);
+});
+
+for (const legado of [false, true]) {
+  test(`con ganador ${legado ? "anterior a la migración" : "nuevo"} no se descongela ni se reemplaza la lista`, async () => {
+    const d = await evento();
+    const ana = await entro(d, "Ana");
+    const lista = await freezeRaffleList(d.event);
+    if (legado) {
+      await getDb().run("INSERT INTO raffle_winners (benefit_id, pass_id, event_id, proof_url, created_at) VALUES (?, ?, ?, ?, ?)", [d.prize.id, ana.id, d.event.id, PRUEBA, new Date().toISOString()]);
+    } else {
+      assert.equal((await ganador(d, { code: ana.id, proofUrl: PRUEBA })).status, 200);
+    }
+    await entro(d, "Bea");
+    const url = `http://localhost/api/vivo/${d.event.slug}/sorteo?k=${await getOrCreateOrganizerKey(d.event.id)}`;
+    for (const action of ["thaw", "freeze"]) {
+      const res = await cambiarLista(await pedido(url, { body: { action } }), ruta(d));
+      assert.equal(res.status, 409);
+      assert.deepEqual(await res.json(), { error: "winner_recorded" });
+      assert.deepEqual(await getFrozenRaffleList(d.event), lista);
+    }
+    const informe = await buildEventReportData(d.event, repo);
+    assert.deepEqual(informe.raffle, legado ? { proofUrl: PRUEBA } : { proofUrl: PRUEBA, sha256: lista.sha256 });
+  });
+}
 
 test("rechaza un código fuera de la lista congelada, un enlace que no es https, un evento sin premio del sorteo y un ganador de más", async () => {
   const d = await evento({ stock: 1 });

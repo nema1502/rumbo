@@ -50,7 +50,7 @@ const { POST: pedirDesafio } = await import("../src/app/api/cuenta/desafio/route
 const { POST: agregar } = await import("../src/app/api/scan/agregar/route.ts");
 const { POST: abrirPuesto } = await import("../src/app/api/scan/open/route.ts");
 const { POST: importar } = await import("../src/app/api/admin/[slug]/importar/route.ts");
-const { GET: panel } = await import("../src/app/api/admin/[slug]/route.ts");
+const { GET: panel, PATCH: editar } = await import("../src/app/api/admin/[slug]/route.ts");
 const { GET: credencial } = await import("../src/app/api/pase/[passId]/route.ts");
 
 const repo = getRepo();
@@ -413,6 +413,28 @@ test("lo público del evento dice que entra solo por lista; el de los demás no 
   assert.equal(cerrado.cuerpo.event.registration, "list_only");
   const libre = await ver(abierto.slug);
   assert.equal("registration" in libre.cuerpo.event, false);
+});
+
+test("la casilla del panel cierra todas las direcciones aunque la variable esté vacía", async () => {
+  process.env[LIST_ONLY_ENV] = "";
+  const { event, slug, vieja, gratis } = await hackaton("Lista guardada", { direccion: "lista-del-panel" });
+  const url = `http://localhost/api/admin/${slug}?k=${await getOrCreateOrganizerKey(event.id)}`;
+  const { edit } = await (await panel(await pedido(url, { method: "GET" }), enRuta(slug))).json();
+  const saved = await editar(await pedido(url, { method: "PATCH", body: { ...edit, listOnly: true } }), enRuta(slug));
+  assert.equal(saved.status, 200);
+  const email = correo("guardada");
+  for (const direccion of [slug, vieja]) {
+    assert.deepEqual(await porApi(direccion, { ticketTypeId: gratis.id, email }), { status: 403, cuerpo: { error: "list_only" } });
+    assert.equal((await porFormulario(direccion, gratis.id, email)).estado.error, POR_LISTA);
+    assert.equal((await equipoPorFormulario(direccion, "Equipo", [email])).estado.error, POR_LISTA);
+  }
+  assert.equal((await repo.listPasses(event.id)).length, 0);
+  assert.equal(listedEvents(await repo.listEvents()).some((e) => e.id === event.id), false);
+  const publico = await verEvento(await pedido(`http://localhost/api/evento/${slug}`, { method: "GET" }), enRuta(slug));
+  assert.equal(publico.status, 200);
+  assert.equal((await publico.json()).event.registration, "list_only");
+  await repo.updateEvent(borrador.event.id, { listOnly: true });
+  assert.equal((await porApi(borrador.slug, { ticketTypeId: borrador.gratis.id, email })).status, 404);
 });
 
 // ---------- Lo que pide quien organiza sigue andando ----------

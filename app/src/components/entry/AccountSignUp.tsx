@@ -12,7 +12,7 @@ import { dietText, questionsFor, type Answers } from "./questions.ts";
 import { SignInFirst } from "./SignInFirst.tsx";
 import type { SignUpProps } from "./SignUp.tsx";
 import { SignUpScene } from "./SignUpScene.tsx";
-import { SmallPrint } from "./SmallPrint.tsx";
+import { AskWhy, SmallPrint } from "./SmallPrint.tsx";
 import { useWalletSignUp, type OpenSession } from "./useWalletSignUp.ts";
 import { WaitingScene } from "./WaitingScene.tsx";
 
@@ -62,12 +62,13 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
     ...(ticket.amount === null ? [] : [t("evento.cuenta.pagoNota")]),
     t("evento.cuenta.custodia"),
   ];
+  const questions = questionsFor({ hasFood, confirmedEmail: session?.email ?? null });
   return (
     <SignUpScene
       {...place}
       ticket={ticket.name}
       amount={ticket.amount}
-      questions={questionsFor({ hasFood, confirmedEmail: session?.email ?? null })}
+      questions={questions}
       answers={answers}
       problem={problemIn(result)}
       busy={account.isCreating ? t("evento.cuenta.creandoCuenta") : null}
@@ -80,6 +81,8 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
             <button type="button" className="enlace" onClick={() => void account.signOut()}>
               {t("evento.cuenta.salir")}
             </button>
+            {/* Si es la única pregunta, lo que hay que explicar va acá */}
+            {questions.length === 1 && <AskWhy why={why} />}
           </>
         ) : (
           <SmallPrint question={question} answers={given} why={why} />
