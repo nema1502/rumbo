@@ -42,7 +42,7 @@ Para entregar un cambio, abajo: "Cómo aportar". Después de levantarla:
 
 `pnpm seed -- --contratos-propios` despliega en la red de prueba dos contratos solo para el evento de muestra (con el WASM del despliegue, por el mismo camino que usa el kit al publicar) y apunta las entradas a ellos, en vez de a los compartidos de `deploy/testnet.json`. Conviene en toda base que no sea la de desarrollo (la de quien evalúa, la de producción): así el "Verificar el registro del evento" del panel no trae credenciales emitidas desde otras bases contra el mismo contrato. Se despliegan una sola vez; con `--refresh --contratos-propios` se renuevan. Sin la opción, el seed sigue usando los compartidos. Estos contratos, como los de muestra de `pnpm setup:dev` y los de `pnpm e2e -- --contratos nuevos`, nacen con la cuenta justa de canjes y no con lugar de sobra: el lugar para sumar canjes después lo tienen solo los eventos que se publican desde el panel o con el asistente (abajo, "Publicar por pasos"). Un evento real o de ensayo se publica por ahí, no se siembra.
 
-Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos como dice [contracts/rumbo-pass/README.md](../contracts/rumbo-pass/README.md) y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
+Si los contratos del despliegue no existen (la red de prueba se reinicia cada tanto, y las fechas de 2027 todavía no están anunciadas), hay que volver a desplegarlos y correr `pnpm seed -- --refresh` para que las entradas apunten a los nuevos: los pasos, con los de la votación y el auspicio, están en [README.md](README.md#after-a-testnet-reset). Las cuentas de prueba vuelven solas: quien se inscribe de nuevo recibe la misma, creada otra vez. Con despliegue propio, cuando el código del contrato ya está subido de nuevo, `pnpm setup:dev` despliega los contratos de muestra que falten, y después va el mismo `pnpm seed -- --refresh`.
 
 En desarrollo conviene un solo servidor por carpeta: dos `next dev` sobre la misma `app/` se pisan la salida en `.next` y aparecen errores al azar.
 
@@ -375,6 +375,18 @@ Ejemplo semanal de cron **no instalado**, solo para un entorno con las variables
 15 4 * * 1 cd /ruta/rumbo/app && node scripts/extender-ttl.mjs --execute
 ```
 
+## Guardar la evidencia de un evento (Stellar Testnet)
+
+La red de prueba se reinicia cada tanto y se lleva los contratos, las cuentas y las transacciones. Antes de eso, desde `app/`:
+
+```sh
+node scripts/evidencia.mjs --evento <slug> --salida ~/evidencia-rumbo/<slug>
+```
+
+Solo lee: la base (SQLite o Postgres, la del entorno o la de `.env.local`) y la red. Deja `evidencia.json`, que no se pisa: por cada contrato del evento, también los que ya no usa ninguna entrada, sus datos, quiénes entraron y en qué orden, el estado de cada credencial, y cada inscripción, entrada y canje con su transacción, su ledger, su hora y su resultado. Antes hay que sincronizar lo que esté pendiente. Los `totals` tienen que coincidir con el panel; un contrato compartido puede traer además gente de otros eventos.
+
+No lleva nombres, correos ni códigos, pero las cuentas y las transacciones se pueden relacionar entre sí: guardala en una carpeta privada, fuera del repositorio. Si la red contesta mal un momento, insiste. Si Horizon ya no tiene una transacción, lo dice y no guarda nada, en vez de dejar un hueco.
+
 ## Probarlo
 
 **Batería completa desde la raíz del repo:** `bash scripts/check.sh`. Hace falta
@@ -603,6 +615,7 @@ La app corre en Vercel y la base es Postgres en Supabase, por el pooler en modo 
 1. **El proyecto.** Crear el proyecto en Supabase y copiar la cadena del pooler en modo transacción (Connect, Transaction pooler) y el certificado de su autoridad (`RUMBO_PG_CA`). Generar la llave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"` y guardarla también en un gestor de contraseñas: si se pierde, las llaves de los QR y las cuentas guardadas no se recuperan.
 2. **Migrar.** Antes, una copia (abajo, "Copias de la base"). Desde `app/`: `DATABASE_URL=<la cadena> RUMBO_PG_CA=<el .crt> pnpm db:migrate`. Aplica lo que falte, en orden, y se puede correr las veces que haga falta. Deja el acceso por fila prendido en todas las tablas y cerradas las funciones y las secuencias (las de hoy y las que vengan) para las llaves de la API: por la API pública de Supabase no se ve ni se ejecuta nada, y la app entra como dueña de las tablas. Antes de desplegar un cambio que trae una migración nueva, se migra primero.
 3. **Desplegar.** En el proyecto de Vercel de la app, con la carpeta raíz en `app`, cargar las variables para producción y desplegar; o desde esta carpeta, con `pnpm dlx vercel deploy --prod` después de `pnpm build` (`.vercelignore` dice qué no viaja: la base local, los correos y `.env.local`; y deja viajar `deploy/testnet.json`). Como `package.json` fija la versión de pnpm en `packageManager`, la variable `ENABLE_EXPERIMENTAL_COREPACK=1` en Vercel hace que instale esa misma versión. Al levantar, cada instancia comprueba `DATABASE_URL` y `RUMBO_DATA_KEY` (`src/instrumentation.ts`): si falta algo, no arranca y el registro dice qué.
+4. **Antes de cada evento.** Desde `app/`, con las variables del despliegue en el entorno: `pnpm diagnostico` (con `--en`, en inglés). Contesta con un sí o un no si la red de prueba y friendbot andan, si a la cuenta que paga le alcanza el saldo, si los contratos de los eventos abiertos aceptan la firma de la puerta de este servidor, si los enlaces salen con la dirección pública y si `RUMBO_LIST_ONLY_EVENTS` nombra eventos que existen. Con cada no, dice qué revisar. Solo lee, y no muestra direcciones, claves ni errores de afuera. Necesita la base en Postgres y ya migrada, porque abrir SQLite aplicaría sus migraciones. El saldo es una previsión: 1.000 XLM de reserva más 2 por cada lugar de los eventos publicados que no terminaron, también los ocupados; sin cupo no se puede estimar, y da no. Sale con 0 si todo da sí, con 1 si hay algún no y con 2 si no pudo terminar. Es por donde empezar si el panel dice que la sincronización está demorada en el servidor. Si falta `NEXT_PUBLIC_BASE_URL`, o quedó una local, la app arranca igual: los enlaces salen con el dominio que Vercel le dio al proyecto, y el registro lo avisa.
 
 **Cupo por evento (#135).** Con dos lugares, una entrada pública gratis y una paga pueden ocupar uno cada una; la tercera inscripción recibe `sold_out` (409). Cada contrato conserva además su tope. Las credenciales de equipo (oradores, voluntarios y demás tipos no públicos) van aparte. Las entradas públicas de quienes se inscriben en grupo sí cuentan. Cuentan las activas y las que ya pasaron por la puerta, incluso después de una baja. Una fila importada sin enviar, una firma pendiente y un rechazo definitivo no bloquean lugares. Una firma puede volver cuando ya se llenó el evento.
 

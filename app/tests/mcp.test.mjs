@@ -166,6 +166,23 @@ async function borrador(name) {
   return { slug: datos.event.slug, key: datos.organizer_key };
 }
 
+test("MCP: sin acceso un borrador y su dirección anterior no se distinguen de un evento inexistente", async () => {
+  const { changeEventSlug } = await import("../src/server/kit/direccion.ts");
+  const { slug, key } = await borrador("Borrador privado");
+  const actual = "direccion-reservada";
+  assert.ok((await changeEventSlug(await repo.getEventBySlug(slug), actual)).ok);
+  const { llamar, cerrar } = await cliente();
+  for (const herramienta of ["get_event", "publish_event"]) {
+    for (const credencial of [{}, { organizer_key: "CLAVEQUENOES" }]) {
+      const falta = await llamar(herramienta, { event: "no-existe", ...credencial });
+      assert.equal(falta.error, true);
+      for (const event of [slug, actual]) assert.deepEqual(await llamar(herramienta, { event, ...credencial }), falta);
+    }
+  }
+  assert.equal((await llamar("get_event", { event: slug, organizer_key: key })).datos.event.slug, actual);
+  await cerrar();
+});
+
 test("get_event: un borrador solo se ve con su clave; publicar pide la clave y crea un contrato por credencial", async () => {
   const { slug, key } = await borrador("Publicar de prueba");
   const anonimo = await cliente();
