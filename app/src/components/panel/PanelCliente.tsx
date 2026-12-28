@@ -27,6 +27,8 @@ import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
+import { requestPersonLink } from "./person-link.ts";
+import { SendOnWhatsApp } from "./SendOnWhatsApp.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
 
@@ -508,7 +510,7 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
@@ -750,15 +752,17 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
+function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
   pass: PanelPass;
   slug: string;
+  evento: string;
   elegida: boolean;
   onElegir: (id: string, marcada: boolean) => void;
   onVencida: () => void;
 }) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
+  const pedirEnlace = () => requestPersonLink(slug, pass.id, onVencida);
 
   async function darDeBaja() {
     if (!window.confirm(t("panel.pase.confirmarBaja", { nombre: pass.name, codigo: pass.id }))) return;
@@ -813,7 +817,8 @@ function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
             <Chip estado="pendiente">{t("panel.pase.baja")}</Chip>
           ) : (
             <>
-              <CopiarEnlace passId={pass.id} nombre={pass.name} slug={slug} onVencida={onVencida} />
+              <SendOnWhatsApp name={pass.name} event={evento} requestLink={pedirEnlace} />
+              <CopiarEnlace nombre={pass.name} pedirEnlace={pedirEnlace} />
               {pass.revokedAt === null && (
                 <Boton variante="secundario" className="boton-chico" disabled={baja === "enviando"} onClick={() => void darDeBaja()}>
                   {t("panel.pase.darBaja")}
@@ -828,19 +833,9 @@ function FilaPase({ pass, slug, elegida, onElegir, onVencida }: {
   );
 }
 
-function CopiarEnlace({ passId, nombre, slug, onVencida }: { passId: string; nombre: string; slug: string; onVencida: () => void }) {
+function CopiarEnlace({ nombre, pedirEnlace }: { nombre: string; pedirEnlace: () => Promise<string> }) {
   const t = useT();
   const [estado, setEstado] = useState<"listo" | "copiando" | "copiado" | "error">("listo");
-
-  async function pedirEnlace(): Promise<string> {
-    const res = await fetch(`/api/admin/${slug}/enlace`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passId }), cache: "no-store" });
-    if (res.status === 401) {
-      onVencida();
-      throw new Error("401");
-    }
-    if (!res.ok) throw new Error(String(res.status));
-    return ((await res.json()) as { url: string }).url;
-  }
 
   async function copiar() {
     setEstado("copiando");
