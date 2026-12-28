@@ -88,17 +88,17 @@ pnpm install && pnpm demo
 
 It takes a minute or two. It creates test accounts, contracts and a sample event of your own on testnet, and prints the links to open. If port 3000 is taken: `pnpm demo --port 3001`.
 
-Then check what we say. Each command runs against Stellar testnet, prints its transactions, and exits with an error if anything is off:
+Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off. The first five link to their transactions. The last three send too many, and compare the totals with the contracts:
 
 | Command | What it shows | Takes |
 |---|---|---|
-| `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 2 min 30 s |
+| `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 1 min 30 s |
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
 | `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
-| `pnpm door` | The same, at the door of the app, also with a sponsor whose key only their phone has. Fourteen attempts to cheat | 5 min |
+| `pnpm door` | The same, at the door of the app, also with a sponsor whose key only their phone has. Fourteen attempts to cheat: three go out to the network and count nobody, and the rest are stopped before | 5 min |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
-| `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 5 min |
+| `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 4 min |
 | `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
 
 GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
@@ -111,6 +111,8 @@ GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://gi
 | and the other refused by the contract, in the same ledger | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2) |
 | A secret vote, that does not say whose it is | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 | Three people counted for the sponsor, each with the signatures of two phones | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| A sponsor puts in 5 USDC, with a key that our server never saw | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
+| Our server says that somebody else came. The contract answers 102, a phone it does not know, and counts nobody | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | The sponsorship ends, and what is left goes back | [`de0c4033…`](https://stellar.expert/explorer/testnet/tx/de0c4033d3208b24ad43745bba3959490f6661caf75b1701ff4483b771d8cd9b) |
 
 The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all four contracts as a **Verified Build**. [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
@@ -166,7 +168,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
 - **Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list.
-- **Works, but you have to know:** our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account. When you do, their key lives in one browser, without a copy, and we do not check who opened the link. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. Sign-in with Google depends on [Pollar](https://pollar.xyz).
+- **Works, but you have to know:** our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account. When you do, their key lives in one browser, without a copy, and we do not check who opened the link. Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. With few voters, a secret vote can be guessed, so the app asks for ten at least. Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on an iPhone, or on many phones at a real venue. The sponsor's page was tried in Chrome, at the size of a phone, not yet on a real one. Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
@@ -175,7 +177,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 [`contracts`](contracts) has the four contracts, and [`circuits/vote`](circuits/vote/README.md) the circuit of the vote. [`app`](app/README.md) is the app, in Next.js and TypeScript, with a map of the code. [`site`](site) is the landing page. [`docs`](docs) has the rest, with a [guide for organizers](docs/guia/organize.md). There is also a [Solana edition](docs/solana.md), on devnet, made in November.
 
-`pnpm test` runs over 900 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the ones of the contracts. [CI](.github/workflows/ci.yml) runs them on every pull request, without secrets.
+`pnpm test` runs over 1,800 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 97 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
 
 ## Use it at your next event
 
