@@ -11,3 +11,5 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ground { --ground-ring: #2b4468; --ground-mark: #c9d3df; --ground-floor: #101d32; }
 }
+/* Una escena que siempre es de día no sigue al tema: el piso tampoco */
+:root .scene[data-light="day"] .ground { --ground-ring: #1c3252; --ground-mark: #fbf6ec; --ground-floor: #fcf5e8; }
