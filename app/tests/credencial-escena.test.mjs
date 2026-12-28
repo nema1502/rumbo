@@ -9,7 +9,7 @@ const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 const { nameOnPlate } = await import("../src/components/pass/glow/layout.ts");
 const { lettersOn, lightOf, skyAt } = await import("../src/components/pass/glow/sky.ts");
 const { partOf } = await import("../src/components/aura/hour.ts");
-const { isNightCookie, lightCookie } = await import("../src/lib/luz-credencial.ts");
+const { isNightCookie, lightCookie, litInCookie } = await import("../src/lib/luz-credencial.ts");
 const { ACCENTS } = await import("../src/world/flat/palette.ts");
 
 const GUIDE = {
@@ -121,4 +121,8 @@ test("la luz con que quedó la recuerda este navegador, solo para esa credencial
   for (const cookie of [night, day]) assert.match(cookie, /path=\/p\/ABCDEFGH(;|$)/i);
   const valueOf = (cookie) => cookie.split(";")[0].split("=")[1];
   assert.deepEqual([valueOf(night), valueOf(day), undefined].map(isNightCookie), [true, false, false], "sin nada guardado no amanece de nuevo");
+
+  const withLights = valueOf(lightCookie("ABCDEFGH", true, ["door", "table"]));
+  assert.deepEqual([isNightCookie(withLights), litInCookie(withLights)], [false, ["door", "table"]]);
+  assert.deepEqual([valueOf(night), valueOf(day), undefined, valueOf(lightCookie("ABCDEFGH", false, ["door"]))].map(litInCookie), Array(4).fill(undefined), "si no se sabe cuáles vio, ninguna es nueva");
 });

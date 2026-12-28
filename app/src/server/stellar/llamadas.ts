@@ -20,7 +20,7 @@ import { getEnv } from "../env.ts";
 import { requireContractId } from "./despliegue.ts";
 import { TX_TIMEOUT_SECONDS, sendAndWait, type SubmitHooks, type TxResult } from "./envio.ts";
 import { ContractError, OutdatedSimulation, errorFromSimulation } from "./errores.ts";
-import { NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
 import { withSource } from "./turnos.ts";
 
 /** Los nombres de las funciones del contrato, en un solo lugar. */
@@ -38,7 +38,7 @@ export const CONTRACT_FN = {
 export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leaves";
 /** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
 export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
-export type PoolFn = "create_gate" | "open" | "settle";
+export type PoolFn = "create_gate" | "open" | "settle" | "cancel" | "close";
 export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
 
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */
@@ -140,7 +140,7 @@ export async function submitSponsored(
 /** Construye una transacción de contrato con esa cuenta como fuente. Consume un número de secuencia. */
 export async function buildInvoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], source: Keypair = getSponsor()): Promise<Transaction> {
   const account = await getRpc().getAccount(source.publicKey());
-  return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  return new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(requireContractId(contractId)).call(fn, ...args))
     .setTimeout(TX_TIMEOUT_SECONDS)
     .build();

@@ -23,19 +23,14 @@ export class RequestTimeout extends Error {
 }
 
 /**
- * Un POST con JSON que se corta si en `timeoutMs` no terminó (también la lectura del cuerpo). Devuelve
- * el estado y el cuerpo si es JSON. Si se corta, rechaza con RequestTimeout.
+ * Un pedido que se corta si en `timeoutMs` no terminó (también la lectura del cuerpo). Devuelve el estado y el
+ * cuerpo si es JSON. Si se corta, rechaza con RequestTimeout.
  */
-export async function postJson<T>(url: string, body: unknown, timeoutMs: number, fetchImpl: typeof fetch = fetch): Promise<{ status: number; data: T | null }> {
+async function ask<T>(url: string, init: RequestInit, timeoutMs: number, fetchImpl: typeof fetch): Promise<{ status: number; data: T | null }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetchImpl(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const response = await fetchImpl(url, { ...init, signal: controller.signal });
     const data = response.headers.get("content-type")?.includes("json") ? ((await response.json()) as T) : null;
     return { status: response.status, data };
   } catch (error) {
@@ -44,4 +39,13 @@ export async function postJson<T>(url: string, body: unknown, timeoutMs: number,
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function postJson<T>(url: string, body: unknown, timeoutMs: number, fetchImpl: typeof fetch = fetch) {
+  return ask<T>(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, timeoutMs, fetchImpl);
+}
+
+/** Lo que cambia a cada rato: siempre se le pregunta al servidor. */
+export function getJson<T>(url: string, timeoutMs: number, fetchImpl: typeof fetch = fetch) {
+  return ask<T>(url, { cache: "no-store" }, timeoutMs, fetchImpl);
 }

@@ -1,44 +1,49 @@
 "use client";
-// Solo en el evento de muestra: la última credencial de este navegador, y si sigue abierta en la otra pestaña. Se pone al día sola:
-// la persona va y viene entre las dos. Lo que la usa se dibuja solo en el navegador (loadSample, en Escaner.tsx), así que se mira
-// ya en el primer dibujo.
+// Solo en el evento de muestra: la credencial de quien atiende, y si se la puede leer: porque sigue abierta en la otra pestaña, o
+// porque el escáner la volvió a abrir en esta. Se pone al día sola: la persona va y viene entre las dos. Lo que la usa se dibuja
+// solo en el navegador (loadSample, en Escaner.tsx), así que se mira ya en el primer dibujo.
 import { useCallback, useEffect, useState } from "react";
-import { isLent, lastPass, type LentPass, type SamplePass } from "@/lib/credencial-prestada.ts";
+import { isLent, knownPass, reopenPass, type LentPass, type SamplePass } from "@/lib/credencial-prestada.ts";
 
-function read(eventId: string): SamplePass | null {
-  try {
-    return lastPass(localStorage, eventId);
-  } catch {
-    return null;
-  }
-}
-
-export interface LentState {
+interface Seen {
   /** La última, abierta o no. */
   pass: SamplePass | null;
   /** La misma, si está abierta: con ella se arma su QR. */
   lent: LentPass | null;
-  /** La mira en este instante, para leerla: se pudo cerrar recién. */
-  look: () => LentPass | null;
+}
+
+export interface LentState extends Seen {
+  /** La mira en este instante, para leerla. Si se cerró, o venció lo prestado, la vuelve a abrir. */
+  look: () => Promise<LentPass | null>;
+}
+
+function see(eventId: string): Seen {
+  const pass = knownPass(eventId);
+  return { pass, lent: isLent(pass) ? pass : null };
 }
 
 export function useLentPass(eventId: string): LentState {
-  const [pass, setPass] = useState(() => read(eventId));
-  const look = useCallback(() => {
-    const last = read(eventId);
+  // Se recuerda lo que se vio, y no se le mira la hora en cada dibujo: si vence con la mira abierta, no se vacía ni prende la cámara.
+  const [seen, setSeen] = useState(() => see(eventId));
+  const look = useCallback(async () => {
+    await reopenPass(eventId);
+    const now = see(eventId);
     // Lo mismo que ya se sabía no vuelve a dibujar nada.
-    setPass((before) => (JSON.stringify(before) === JSON.stringify(last) ? before : last));
-    return isLent(last) ? last : null;
+    setSeen((before) => (JSON.stringify(before) === JSON.stringify(now) ? before : now));
+    return now.lent;
   }, [eventId]);
 
   useEffect(() => {
-    window.addEventListener("storage", look);
-    document.addEventListener("visibilitychange", look);
+    const follow = () => {
+      if (!document.hidden) void look();
+    };
+    window.addEventListener("storage", follow);
+    document.addEventListener("visibilitychange", follow);
     return () => {
-      window.removeEventListener("storage", look);
-      document.removeEventListener("visibilitychange", look);
+      window.removeEventListener("storage", follow);
+      document.removeEventListener("visibilitychange", follow);
     };
   }, [look]);
 
-  return { pass, lent: isLent(pass) ? pass : null, look };
+  return { ...seen, look };
 }

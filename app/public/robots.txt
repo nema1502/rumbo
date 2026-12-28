@@ -3,6 +3,7 @@ Disallow: /p
 Disallow: /v
 Disallow: /stand
 Disallow: /vivo
+Disallow: /auspiciar/
 Disallow: /admin
 Allow: /admin/nuevo
 Disallow: /entrar

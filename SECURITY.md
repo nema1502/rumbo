@@ -18,7 +18,7 @@ There is no bounty program. We are a small team, so we do not promise a response
 
 ## What is not a problem
 
-- The gate and coffee table codes of the demo event in the README are public on purpose, so anyone can try the scanner.
+- The station codes of the sample events are public on purpose, on their own page, so anyone can run the gate.
 - Account addresses, contract IDs and transaction hashes are public by design.
 
 ---
@@ -41,5 +41,5 @@ No hay recompensas. Somos un equipo chico y no prometemos un plazo de respuesta.
 
 ## Qué no es una falla
 
-- Los códigos de la puerta y de la mesa del café del evento de demostración, que están en el README, son públicos a propósito para que cualquiera pruebe el escáner.
+- Los códigos de los puestos de los eventos de muestra son públicos a propósito, en su propia página, para que cualquiera atienda la puerta.
 - Las direcciones de cuentas, los ID de contratos y los hashes de transacciones son públicos por diseño.

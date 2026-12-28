@@ -12,8 +12,12 @@
     --corner-size: 0.32;
     --standing: perspective(362px) translateY(0) rotateX(0deg) scale(1);
     --lying: perspective(362px) translateY(320px) rotateX(63.2deg) scale(1.48);
+    /* La persona, siempre debajo de su nombre y de la línea que le sigue (beside.ts). Acá mide 276 px a tamaño natural, y 550 es donde
+       pisa en una escena de 774, menos el lugar de esa línea. */
+    --who-top: 150px;
     --shore-x: 28vw;
-    --shore-y: 62px;
+    --shore-rest: 62px;
+    --shore-y: max(var(--shore-rest), calc(var(--who-top) + var(--wide-floor) + 276px * var(--shore-size) - 550px - var(--off)));
     --shore-size: 0.86;
   }
   .pass .scene { --isle: 1120px; --isle-sunk: 60%; }
@@ -22,8 +26,8 @@
   .pass-rail { left: var(--dial-x); }
   .pass-role { left: var(--dial-x); }
 
-  .pass-who { left: 50vw; right: 4vw; top: 150px; gap: 20px; }
-  .pass-who .big-name { font-size: min(var(--wide-name), 11vw); }
+  .pass-who { left: 50vw; right: 4vw; top: var(--who-top); gap: 20px; }
+  .pass-who .big-name { font-size: var(--wide-name); }
   .pass-line { font-size: 2.2rem; }
 
   .pass-me { width: 170px; margin-left: -85px; --person: 170px; bottom: calc(var(--foot) + 150px); }
@@ -41,7 +45,12 @@
 }
 /* Una compu baja: la isla se achica para que entre el número */
 @media (min-width: 900px) and (max-height: 720px) {
-  .pass { --dial-top: 76px; }
-  .pass-who { top: 120px; }
+  .pass { --dial-top: 76px; --who-top: 120px; }
   [data-qr="down"] .scene-isle { transform: translate(-50%, calc(-226px - var(--foot))) scale(0.5); }
 }
+/* Y con el QR arriba se hunde un poco, con la persona: así ni ella ni la bandera llegan al nombre, aunque tenga varios renglones */
+@media (min-width: 900px) and (max-height: 759px) {
+  .pass { --shore-rest: 112px; --shore-size: 0.74; }
+  .pass .scene { --isle-sunk: 68%; }
+}
+@media (min-width: 900px) and (max-height: 699px) { .pass { --shore-size: 0.56; } }

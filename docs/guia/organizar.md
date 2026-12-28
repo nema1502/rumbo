@@ -68,7 +68,7 @@ Casi nunca hace falta. En los tres puntos, **Todos los detalles** guarda tu even
 
 ### Si tu gente ya se inscribió en otro lado
 
-Desde el panel, **Importar lista** trae a tus invitadas e invitados de Luma, de Bevy o de otra plataforma, en un archivo CSV. Elegís quiénes entran según su estado y qué credencial recibe cada tipo de entrada, y cada persona queda con su credencial y su enlace personal. Si tu Rumbo todavía no manda correos, bajá los enlaces con **Descargar enlaces (CSV)** y mandalos vos.
+Desde el panel, **Importar lista** trae a tus invitadas e invitados de Luma, de Bevy o de otra plataforma, en un archivo CSV. Elegís quiénes entran según su estado y qué credencial recibe cada tipo de entrada, y cada persona queda con su credencial y su enlace personal. Si tu Rumbo todavía no manda correos, bajá los enlaces con **Descargar enlaces (CSV)** y mandalos vos, o mandá cada uno desde el panel con **Mandar por WhatsApp**.
 
 ## Sumar a tu equipo
 
@@ -137,11 +137,21 @@ Si dos celulares sin señal registran lo mismo, el panel lo muestra en **Dobles,
 
 ## El panel el día del evento
 
-El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuántas personas entraron, cuántos canjes hubo en cada franja y cuánto queda de cada cosa. Desde ahí también buscás a alguien por su nombre, copiás su enlace, exportás la lista y sacás el informe para quien auspicia.
+El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuántas personas entraron, cuántos canjes hubo en cada franja y cuánto queda de cada cosa. Desde ahí también buscás a alguien por su nombre, le mandás su credencial por WhatsApp o copiás su enlace, exportás la lista y sacás el informe para quien auspicia.
 
 **Para mandarle el informe a quien auspicia,** abrilo y tocá **Hacer el enlace**. El enlace no pide clave ni cuenta, muestra solo esos números, siempre al día, y **Dejar de compartir** lo apaga.
 
 ![El panel del evento de muestra](img/es-panel.png)
+
+### Si alguien auspicia y paga por persona
+
+Poné **El auspicio** en tu isla antes de publicar: después ya no se puede sumar. Luego, en el panel, en **Un auspicio que paga por persona**:
+
+1. Escribí cuánto paga por persona y hasta cuántas personas: en total, hasta 100 USDC de prueba.
+2. Tocá **Que la ponga quien auspicia** y mandale el enlace. Es del primer celular que lo use.
+3. Esa persona pone la plata desde su celular. Ese día, desde ahí mismo, autoriza cada celular de la puerta comparando seis letras. Vos no lo podés hacer en su lugar, y nosotros tampoco.
+
+Cuentan solo quienes muestran la credencial abierta en su propio celular. Con la impresa, o a mano, se entra igual y no se cuenta. Todo es plata de prueba. [Qué prueba y qué no](../presence.md#at-the-door-of-the-app), en inglés.
 
 ## La pantalla en vivo
 

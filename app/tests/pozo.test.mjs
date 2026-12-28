@@ -78,8 +78,8 @@ test("cerrado: valen los números del pozo, aunque la puerta diga otra cosa", as
 test("si cuenta la puerta, se dice que se le cree a quien cobra", async () => {
   red.pool.station = 0;
   assert.equal((await readPool(POOL, "1")).countedBy, "organizer");
-  assert.match(pozo.es["pozo.cuenta.organizer"], /se le cree a quien cobra/);
-  assert.match(pozo.en["pozo.cuenta.organizer"], /believes whoever gets paid/);
+  assert.match(pozo.es["pozo.llave.organizer.creer"], /En quien cobra/);
+  assert.match(pozo.en["pozo.llave.organizer.creer"], /Whoever gets paid/);
 });
 
 test("un activo que se llama USDC y no es el de Circle se avisa", async () => {
