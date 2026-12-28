@@ -588,3 +588,20 @@ test("cambiar la dirección de un borrador no deja afuera a nadie: la vieja llev
   assert.deepEqual([ahora?.event.id, ahora?.moved], [event.id, true]);
   assert.equal((await findEventBySlug(repo, vieja))?.moved, false);
 });
+
+test("publicar rechaza una red desconocida o no configurada antes de desplegar", async () => {
+  const event = await borrador();
+  const key = await getOrCreateOrganizerKey(event.id);
+  const antes = delProceso.creados.length;
+  for (const chain of ["otra", "solana"]) {
+    const url = `http://localhost/api/admin/${event.slug}/publicar`;
+    const headers = { ...keyCookie(event.slug, key), "x-rumbo-chain": chain };
+    const res = await publicarRuta(await pedido(url, { headers }), enRuta(event.slug));
+    assert.equal(res.status, 422);
+    assert.deepEqual(await res.json(), { error: "network_unavailable" });
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(delProceso.creados.length, antes);
+    assert.equal((await repo.getEventById(event.id)).published, false);
+    assert.ok((await repo.listTicketTypes(event.id)).every(t => !t.contractId));
+  }
+});
