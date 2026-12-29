@@ -14,6 +14,7 @@ import type { ChargePhase } from "@/lib/cobros/reglas.ts";
 import { secondsLeft } from "@/lib/cobros/pantalla.ts";
 import { billQr } from "@/lib/cobros/qr.ts";
 import { mantenerPantalla } from "@/lib/escaner-dispositivo.ts";
+import { openDialog } from "@/lib/open-dialog.ts";
 import type { Till } from "@/server/cobros/caja.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { Icon } from "@/world/icons.tsx";
@@ -67,7 +68,7 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
   const titulo = useId();
   const ventana = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ventana.current?.showModal();
+    openDialog(ventana.current);
     // Si no, el navegador le da el foco a "Anular", y un Enter tiraría la cuenta.
     ventana.current?.focus();
   }, []);
@@ -105,7 +106,7 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
   );
 
   return (
-    <dialog ref={ventana} tabIndex={-1} className="bill" data-phase={phase} data-long={soloSalir || undefined} aria-label={t("cobros.qr.titulo", { monto: spokenMoney(t, lang, cents) })} onClick={pago ? alSeguir : undefined} onCancel={alVolver} onClose={() => ventana.current?.showModal()}>
+    <dialog ref={ventana} tabIndex={-1} className="bill" data-phase={phase} data-long={soloSalir || undefined} aria-label={t("cobros.qr.titulo", { monto: spokenMoney(t, lang, cents) })} onClick={pago ? alSeguir : undefined} onCancel={alVolver} onClose={() => openDialog(ventana.current)}>
       {pago ? (
         <section className="paid flat" data-world={look.theme} data-accent={look.accent}>
           <BrowserTint day="#45e8b4" night="#45e8b4" />
