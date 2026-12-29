@@ -92,7 +92,7 @@ test("ni los totales ni las horas llevan un nombre, un correo, el código de una
   assert.doesNotMatch(text, /quiroga|@example/i);
   for (const { id, account } of pases) assert.ok(!text.includes(id) && !text.includes(account), "ninguna credencial ni cuenta");
   // De la votación se sabe cuándo abrió, cuándo cerró y el resultado. Seis votos, y ninguna lista de seis horas nueva.
-  assert.deepEqual(Object.keys(day).sort(), ["counted", "ended", "entered", "final", "raffleDrawn", "raffleLocked", "raffled", "served", "stamps", "startedAt", "voteClosed", "voteOpened"]);
+  assert.deepEqual(Object.keys(day).sort(), ["counted", "ended", "entered", "final", "midnight", "raffleDrawn", "raffleLocked", "raffled", "served", "stamps", "startedAt", "voteClosed", "voteOpened"]);
   // Su número y su pregunta son públicos: están en la página donde cualquiera comprueba el resultado.
   assert.deepEqual(Object.keys(day.final.vote).sort(), ["id", "question", "results", "status", "voted"]);
 });
@@ -105,6 +105,27 @@ test("lo que se abrió antes de que llegara alguien ya estaba al empezar el día
   assert.equal(day.voteOpened, 0);
   assert.equal(day.entered.length, 8, "quien entró sin hora guardada cuenta igual");
   assert.ok(day.entered.every((at) => Number.isInteger(at) && at >= 0));
+});
+
+test("en la fiesta que cruzó el año se sabe a qué segundo fueron las doce, y solo si ya pasaron", async (t) => {
+  const TWELVE = Date.parse("2025-01-01T04:00:00Z");
+  const instant = (offset) => new Date(TWELVE + offset).toISOString();
+  const d = await eventoDePrueba(repo);
+  const day = async (changes) => {
+    await repo.updateEvent(d.event.id, changes);
+    return readDay(await repo.getEventBySlug(d.event.slug));
+  };
+  const party = { startsAt: instant(-3 * 60 * MINUTO), endsAt: instant(4 * 60 * MINUTO), timezone: "America/La_Paz" };
+  const { pass } = await paseDePrueba(repo, d);
+  await repo.updatePass(pass.id, { status: "checked_in", checkedInAt: instant(-90 * MINUTO - 400) });
+  assert.equal((await day(party)).midnight, 90 * 60 + 0.4, "con decimales: la cuenta tiene que terminar a las doce en punto");
+  assert.equal((await day({ ...party, endsAt: instant(-10 * MINUTO) })).midnight, null, "terminó a las 23:50");
+  await repo.updatePass(pass.id, { checkedInAt: instant(20 * MINUTO) });
+  assert.equal((await day(party)).midnight, null, "la primera persona entró después de las doce");
+  await repo.updatePass(pass.id, { checkedInAt: instant(-20 * MINUTO) });
+  await day(party);
+  t.mock.timers.enable({ apis: ["Date"], now: TWELVE - MINUTO });
+  assert.equal((await readDay(await repo.getEventBySlug(d.event.slug))).midnight, null, "todavía no son las doce");
 });
 
 test("un evento en curso cuenta hasta ahora, y uno sin gente no tiene horas", async () => {

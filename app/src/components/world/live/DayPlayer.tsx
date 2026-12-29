@@ -21,7 +21,11 @@ interface DayPlayerProps {
   onLeave(): void;
 }
 
-const momentIcon = (id: MomentId, theme: ThemeId): IconName => (id === "end" ? "flag" : placeIcon(id === "doors" ? "gate" : id, theme));
+function momentIcon(id: MomentId, theme: ThemeId): IconName {
+  if (id === "end") return "flag";
+  if (id === "midnight") return "star";
+  return placeIcon(id === "doors" ? "gate" : id, theme);
+}
 /** Un momento es el de ahora desde un poco antes: se salta ahí para verlo pasar. */
 const ALMOST_SECONDS = 1.5;
 
@@ -52,14 +56,14 @@ export function DayPlayer({ replay: { seconds, moments }, player, theme, time, i
           aria-valuetext={time}
         />
         <ul>
-          {moments.map(({ id, second: at }, i) => (
+          {moments.map(({ id, second: at, from }, i) => (
             <li key={id} style={{ left: share(at) }} data-past={at <= second || undefined}>
               <button
                 type="button"
                 aria-label={t(`mundo.vivo.dia.${id}`)}
                 aria-current={current === id || undefined}
                 style={{ translate: `${names[i]!.aside}px` }}
-                onClick={() => jump(at)}
+                onClick={() => jump(at, from)}
               >
                 {names[i]!.isTight ? <Icon name={momentIcon(id, theme)} /> : <span>{t(`mundo.vivo.dia.${id}`)}</span>}
               </button>
