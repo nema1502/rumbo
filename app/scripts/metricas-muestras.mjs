@@ -1,67 +1,85 @@
-// Saca de las cifras del equipo (/metricas) los eventos de muestra que ya estaban en la base: los que no tienen una cuenta dueña. Sin
-// cuenta solo los crean los guiones de esta carpeta y quien tiene la clave de la casa (RUMBO_CREATE_KEY). Los nuevos ya nacen afuera.
+// Saca de las cifras del equipo (/metricas) los eventos que no son de verdad. Las muestras que ya estaban en la base se reconocen solas: no
+// tienen una cuenta dueña, y sin cuenta solo crean eventos los guiones de esta carpeta y quien tiene la clave de la casa (RUMBO_CREATE_KEY).
+// Un ensayo que el equipo hizo con su cuenta, o un evento que no se hizo, hay que nombrarlo. Las muestras nuevas ya nacen afuera.
 //
-//   node scripts/metricas-muestras.mjs                         muestra la lista, y no toca nada
-//   node scripts/metricas-muestras.mjs --aplicar               muestra la lista y los saca, con las visitas que se les habían contado
-//   node scripts/metricas-muestras.mjs --aplicar --menos=a,b   lo mismo, y deja contando a los de esas direcciones
+//   node scripts/metricas-muestras.mjs              muestra todos los que cuentan, y no toca nada
+//   node scripts/metricas-muestras.mjs --aplicar    saca los que no tienen cuenta dueña, con las visitas que se les habían contado
+//     --menos=a,b      deja contando a los de esas direcciones, si alguno es de verdad
+//     --tambien=a,b    saca además a los de esas, aunque tengan una cuenta dueña
 //
-// Usa la base del entorno o, si no hay ninguna, la de .env.local. Va después de las migraciones 038 y 039, y antes de prender el borrado de
-// datos: el primer borrado deja fija la cantidad de personas de cada día que ya pasó, y desde ahí sacar un evento no la cambia.
+// Usa la base del entorno, como pnpm db:migrate: con DATABASE_URL es ese Postgres, aunque no estén las demás variables de la app. Si no hay
+// ninguna, la de .env.local. Lo primero que dice es cuál. Va después de las migraciones 038 y 039, y antes de prender el borrado de datos: el
+// primer borrado deja fija la cantidad de personas de cada día que ya pasó, y desde ahí sacar un evento no la cambia.
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { leaveOut, listOwnerless } from "./lib/muestra.mjs";
+import { stationCodesExpireAt } from "../src/lib/station-code.ts";
+import { leaveOut, listCounted } from "./lib/muestra.mjs";
 
-export const HELP = `node scripts/metricas-muestras.mjs [--aplicar] [--menos=slug,slug]
+export const HELP = `node scripts/metricas-muestras.mjs [--aplicar] [--menos=slug,slug] [--tambien=slug,slug]
 
-Lists the events with no owner account that count in the team metrics: they are the samples that were there before.
-Without --aplicar nothing changes. With it, they stop counting and the page counts they had are removed.
---menos keeps counting the ones you name, in case one of them is a real event.`;
+Lists the events that count in the team metrics. The ones with no owner account are the samples that were there before.
+Without --aplicar nothing changes. With it, the samples stop counting and the page counts they had are removed.
+--menos keeps counting the ones you name, in case one of them is a real event.
+--tambien also takes out the ones you name that have an owner account: a rehearsal, or an event that never happened.
+The database is the one of DATABASE_URL, as in pnpm db:migrate.`;
 
 async function openDatabase() {
   const { APP_DIR, loadEnv } = await import("./lib/env.mjs");
   process.chdir(APP_DIR);
   if (!process.env.RUMBO_REPO && !process.env.DATABASE_URL) loadEnv();
-  const { closeDb, getDb } = await import("../src/server/base/index.ts");
-  return { db: getDb(), close: closeDb };
+  const { closeDb, dataEngine, getDb } = await import("../src/server/base/index.ts");
+  const { DATABASE_URL, RUMBO_REPO } = process.env;
+  if (DATABASE_URL && (!RUMBO_REPO || dataEngine() === "postgres")) {
+    // El error de una dirección que no se entiende la trae entera, con la clave: se dice acá, sin mostrarla.
+    const target = URL.parse(DATABASE_URL);
+    if (!target) throw new Error("DATABASE_URL is not a Postgres connection string (postgres://user:password@server:port/database)");
+    const { plainSecrets } = await import("../src/server/base/cifrado.ts");
+    const { openPostgres } = await import("../src/server/base/postgres.ts");
+    const db = openPostgres(DATABASE_URL, plainSecrets);
+    return { db, close: () => db.close(), name: `${target.hostname}:${target.port || 5432}${target.pathname}` };
+  }
+  const { dataDir } = await import("../src/server/env.ts");
+  const db = getDb();
+  return { db, close: closeDb, name: db.engine === "sqlite" ? join(dataDir(), "rumbo.db") : db.engine };
 }
 
-/** De qué base se trata, sin el usuario ni la clave. */
-function nameOf({ engine }) {
-  if (engine !== "postgres") return engine;
-  const { hostname, port, pathname } = new URL(process.env.DATABASE_URL);
-  return `postgres, ${hostname}:${port || 5432}${pathname}`;
+function isOver({ starts_at: startsAt, ends_at: endsAt }) {
+  return Date.now() >= (endsAt ? Date.parse(endsAt) : stationCodesExpireAt({ startsAt, endsAt: null }));
 }
 
 export async function main(args, { open = openDatabase, say = console.log, complain = console.error } = {}) {
-  const unknown = args.filter((arg) => arg !== "--aplicar" && !/^--menos=[a-z0-9-]+(,[a-z0-9-]+)*$/.test(arg));
+  const unknown = args.filter((arg) => arg !== "--aplicar" && !/^--(menos|tambien)=[a-z0-9-]+(,[a-z0-9-]+)*$/.test(arg));
   if (unknown.length > 0) {
     const asked = args.length === 1 && args[0] === "--help";
     (asked ? say : complain)(HELP);
     return asked ? 0 : 2;
   }
-  const kept = args.filter((arg) => arg !== "--aplicar").flatMap((arg) => arg.slice("--menos=".length).split(","));
-  const { db, close } = await open();
+  const named = (option) => args.filter((arg) => arg.startsWith(option)).flatMap((arg) => arg.slice(option.length).split(","));
+  const kept = named("--menos="), added = named("--tambien=");
+  const { db, close, name } = await open();
   try {
-    const events = await listOwnerless(db);
-    say(`Database: ${nameOf(db)}`);
-    const missing = kept.filter((slug) => !events.some((event) => event.slug === slug));
+    const events = await listCounted(db);
+    say(`Database: ${name}`);
+    const missing = [...kept, ...added].filter((slug) => !events.some((event) => event.slug === slug));
     if (missing.length > 0) {
       complain(`Not in the list: ${missing.join(", ")}. Nothing was changed.`);
       return 2;
     }
-    if (events.length === 0) {
-      say("No event without an owner account counts in the team metrics.");
-      return 0;
-    }
-    say(`Events without an owner account that count in the team metrics: ${events.length}`);
-    for (const { slug, name, published, passes, created_at: createdAt } of events) {
-      say(`  /e/${slug}  "${name}", ${published ? "published" : "draft"}, ${passes} passes, created ${String(createdAt).slice(0, 10)}${kept.includes(slug) ? " (stays)" : ""}`);
-    }
-    if (!args.includes("--aplicar")) {
-      say("Nothing was changed. If they are all samples, run it again with --aplicar. To keep one: --menos=slug");
-      return 0;
-    }
-    const out = events.filter(({ slug }) => !kept.includes(slug));
-    say(`Out of the team metrics: ${await leaveOut(db, out.map(({ id }) => id))}`);
+    const goesOut = ({ slug, owned }) => (owned ? added.includes(slug) : !kept.includes(slug));
+    const show = (event) => {
+      const { slug, name: title, published, passes, created_at: createdAt } = event;
+      const facts = [`"${title}"`, published ? "published" : "draft", `${passes} passes`, `created ${String(createdAt).slice(0, 10)}`, ...(isOver(event) ? ["already over"] : [])];
+      say(`  /e/${slug}  ${facts.join(", ")}${goesOut(event) ? "" : " (stays)"}`);
+    };
+    const samples = events.filter(({ owned }) => !owned), others = events.filter(({ owned }) => owned);
+    say(samples.length > 0 ? `Events without an owner account: ${samples.length}. To keep one that is real: --menos=slug` : `No event without an owner account counts in ${name}.`);
+    samples.forEach(show);
+    if (others.length > 0) say(`Events made with an account: ${others.length}. To take one out, like a rehearsal: --tambien=slug`);
+    others.forEach(show);
+
+    const out = events.filter(goesOut);
+    if (args.includes("--aplicar")) say(`Out of the team metrics: ${await leaveOut(db, out.map(({ id }) => id))}. Still counting: ${events.length - out.length}`);
+    else say(`Nothing was changed. With --aplicar, ${out.length} would stop counting.`);
     return 0;
   } catch (error) {
     if (!/counts_in_metrics|metric_counts/.test(String(error?.message))) throw error;

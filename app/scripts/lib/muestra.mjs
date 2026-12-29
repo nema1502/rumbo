@@ -10,10 +10,11 @@ export async function resumeOwnSample(repo, event, proof, warn = console.warn) {
   warn(`Notice    Somebody changed the name or the text of /e/${event.slug}. It works the same, and it counts in the team metrics. To take it out: node scripts/metricas-muestras.mjs`);
 }
 
-/** Los eventos sin cuenta dueña que todavía suman, con lo que hace falta para reconocerlos. */
-export function listOwnerless(db) {
-  return db.all(`SELECT e.id, e.slug, e.name, e.published, e.created_at, (SELECT COUNT(*) FROM passes p WHERE p.event_id = e.id) AS passes
-    FROM events e WHERE e.organizer_id IS NULL AND e.counts_in_metrics ORDER BY e.created_at, e.slug`);
+/** Los eventos que suman, con lo que hace falta para reconocerlos y si los hizo alguien con su cuenta. */
+export function listCounted(db) {
+  return db.all(`SELECT e.id, e.slug, e.name, e.published, e.created_at, e.starts_at, e.ends_at, e.organizer_id IS NOT NULL AS owned,
+      (SELECT COUNT(*) FROM passes p WHERE p.event_id = e.id) AS passes
+    FROM events e WHERE e.counts_in_metrics ORDER BY e.created_at, e.slug`);
 }
 
 /** Los saca, con lo que ya se había contado en sus páginas. Entra todo junto o nada. Devuelve cuántos sacó. */
@@ -21,7 +22,7 @@ export function leaveOut(db, ids) {
   return db.transaction(async (tx) => {
     let changed = 0;
     for (const id of ids) {
-      changed += await tx.run("UPDATE events SET counts_in_metrics = FALSE WHERE id = ? AND organizer_id IS NULL AND counts_in_metrics", [id]);
+      changed += await tx.run("UPDATE events SET counts_in_metrics = FALSE WHERE id = ? AND counts_in_metrics", [id]);
       await tx.run("DELETE FROM metric_counts WHERE event_id = ?", [id]);
     }
     return changed;

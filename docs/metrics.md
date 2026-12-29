@@ -5,14 +5,14 @@
 ## Open it
 
 1. Apply migrations 038 and 039: from `app/`, `pnpm db:migrate`.
-2. Take out the sample events. The ones that were there before the migration count as real until you do:
+2. Take out the events that are not real. The samples that were there before the migration count until you do:
 
 ```bash
-node scripts/metricas-muestras.mjs             # lists the events that nobody made with an account, and changes nothing
-node scripts/metricas-muestras.mjs --aplicar   # takes them out, with the pages that were counted for them
+node scripts/metricas-muestras.mjs             # lists the events that count, and changes nothing
+node scripts/metricas-muestras.mjs --aplicar   # takes out the ones that nobody made with an account, with the pages that were counted for them
 ```
 
-   If one of them is a real event, keep it with `--menos=its-address`. The samples you make from now on never count.
+   It uses the database in `DATABASE_URL`, like `pnpm db:migrate`, and its first line says which one. If one of those events is real, keep it with `--menos=its-address`. A rehearsal that the team made with its own account, or an event that never happened, is listed apart and counts until you name it: `--tambien=its-address`. The samples you make from now on never count.
 
 3. Set `RUMBO_TEAM_ACCOUNTS` on the server: the public Stellar accounts of the team, separated by commas. Pollar has to be on, because you open the page signed in with one of those accounts.
 
@@ -57,7 +57,7 @@ What people are told about this is in [`/privacidad`](https://rumbo-eventos.verc
 **Para abrirla:**
 
 1. Aplicá las migraciones 038 y 039: desde `app/`, `pnpm db:migrate`.
-2. Sacá los eventos de muestra. Los que ya estaban antes de la migración cuentan como de verdad hasta que lo hagas. `node scripts/metricas-muestras.mjs` muestra los eventos que nadie creó con una cuenta, y no cambia nada. Con `--aplicar` los saca, con las páginas que se les habían contado. Si uno es de verdad, dejalo con `--menos=su-direccion`. Las muestras que hagas desde ahora nunca cuentan.
+2. Sacá los eventos que no son de verdad. Las muestras que ya estaban antes de la migración cuentan hasta que lo hagas. `node scripts/metricas-muestras.mjs` muestra los eventos que cuentan, y no cambia nada. Con `--aplicar` saca los que nadie creó con una cuenta, con las páginas que se les habían contado. Usa la base de `DATABASE_URL`, como `pnpm db:migrate`, y lo primero que dice es cuál. Si uno de esos es de verdad, dejalo con `--menos=su-direccion`. Un ensayo que el equipo hizo con su cuenta, o un evento que no se hizo, sale aparte en la lista y cuenta hasta que lo nombres: `--tambien=su-direccion`. Las muestras que hagas desde ahora nunca cuentan.
 3. Cargá `RUMBO_TEAM_ACCOUNTS` en el servidor: las cuentas públicas de Stellar del equipo, separadas por coma. Hace falta Pollar, porque la página se abre con la sesión de una de esas cuentas.
 
 A los demás les da 404. También al equipo, si la lista está vacía o tiene algo que no es una cuenta, y el registro del servidor dice por qué. Para sacar a alguien, sacá su cuenta. Esto no abre el panel ni la lista de ningún evento.

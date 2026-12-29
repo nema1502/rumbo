@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { test } from "node:test";
+import { promisify } from "node:util";
+import { startLocalPostgres } from "../scripts/lib/postgres-local.mjs";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { getRepo, SqlRepo } = await import("../src/server/repo.ts");
 const { getDb } = await import("../src/server/base/index.ts");
+const { plainSecrets } = await import("../src/server/base/cifrado.ts");
+const { migratePostgres } = await import("../src/server/base/migrar.ts");
+const { openPostgres } = await import("../src/server/base/postgres.ts");
 const { getMetrics } = await import("../src/server/metricas.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { chooseGate } = await import("../src/server/presencia/tablas.ts");
@@ -125,7 +131,7 @@ test("la muestra de un clon viejo a la que le cambiaron el nombre se sigue usand
 /** El guion con la base de la prueba: con qué sale, y lo que dice. */
 async function guion(...args) {
   const dice = [], reclama = [];
-  const sale = await main(args, { open: async () => ({ db: getDb(), close: async () => {} }), say: (linea) => dice.push(linea), complain: (linea) => reclama.push(linea) });
+  const sale = await main(args, { open: async () => ({ db: getDb(), close: async () => {}, name: "la-base" }), say: (linea) => dice.push(linea), complain: (linea) => reclama.push(linea) });
   return { sale, dice: dice.join("\n"), reclama: reclama.join("\n") };
 }
 
@@ -142,8 +148,7 @@ test("el guion muestra los eventos sin cuenta dueña que suman, y recién con --
   assert.equal(lista.sale, 0);
   assert.match(lista.dice, /\/e\/muestra-de-antes {2}"Una muestra", published, 0 passes, created \d{4}-\d\d-\d\d/);
   assert.match(lista.dice, /Nothing was changed/);
-  assert.doesNotMatch(lista.dice, /feria-de-verdad/);
-  for (const args of [["--aplicar", "--menos=no-existe"], ["--borrar"], ["--menos="]]) assert.equal((await guion(...args)).sale, 2, args.join(" "));
+  for (const args of [["--aplicar", "--menos=no-existe"], ["--aplicar", "--tambien=no-existe"], ["--borrar"], ["--menos="]]) assert.equal((await guion(...args)).sale, 2, args.join(" "));
   assert.deepEqual(await totals(), before);
   assert.deepEqual(await visitas(), ["feria-de-verdad", "muestra-de-antes", "real-sin-cuenta"]);
 
@@ -154,8 +159,56 @@ test("el guion muestra los eventos sin cuenta dueña que suman, y recién con --
   const quedan = await getDb().all("SELECT slug FROM events WHERE counts_in_metrics AND organizer_id IS NULL");
   assert.deepEqual(quedan.map(({ slug }) => slug), ["real-sin-cuenta"]);
   assert.equal((await guion("--aplicar")).sale, 0);
-  assert.match((await guion()).dice, /No event without an owner account/);
+  assert.match((await guion()).dice, /No event without an owner account counts in la-base/);
   assert.deepEqual(await visitas(), ["feria-de-verdad"]);
+});
+
+test("los que se hicieron con una cuenta se muestran aparte, y sale solo el que se nombra: un ensayo del equipo, o uno que no se hizo", async () => {
+  const { id: organizerId } = await repo.upsertOrganizer({ publicKey: "cuenta-del-equipo", provider: "pollar" });
+  await repo.createEvent({ ...input, slug: "encuentro-de-verdad", organizerId });
+  const ensayo = await repo.createEvent({ ...input, slug: "ensayo-del-equipo", name: "Ensayo", startsAt: "2026-02-01T09:00:00-04:00", organizerId });
+  const muestra = await repo.createEvent({ ...input, slug: "otra-muestra" });
+  assert.equal(await countPublic({ tipo: "visita", pagina: "/e/[slug]", evento: ensayo.slug }), 204);
+  const suman = async () => (await getDb().all("SELECT slug FROM events WHERE counts_in_metrics AND organizer_id = ? ORDER BY slug", [organizerId])).map(({ slug }) => slug);
+
+  const lista = (await guion()).dice;
+  const [muestras, conCuenta] = lista.split("Events made with an account");
+  assert.match(muestras, /otra-muestra/);
+  assert.match(conCuenta, /\/e\/encuentro-de-verdad .*created \d{4}-\d\d-\d\d \(stays\)/);
+  assert.match(conCuenta, /\/e\/ensayo-del-equipo {2}"Ensayo", published, 0 passes, created \d{4}-\d\d-\d\d, already over \(stays\)/);
+  assert.match(conCuenta, /--tambien=/, "y cómo sacarlo");
+
+  await guion("--aplicar", `--menos=${muestra.slug}`);
+  assert.deepEqual(await suman(), ["encuentro-de-verdad", "ensayo-del-equipo"], "sin nombrarlos no sale ninguno");
+  const before = await totals();
+  assert.match((await guion("--aplicar", `--menos=${muestra.slug}`, "--tambien=ensayo-del-equipo")).dice, /Out of the team metrics: 1/);
+  assert.deepEqual(await suman(), ["encuentro-de-verdad"]);
+  assert.deepEqual(await totals(), { ...before, events: before.events - 1, published: before.published - 1 });
+  assert.equal(await getDb().one("SELECT 1 FROM metric_counts WHERE event_id = ?", [ensayo.id]), null, "se van también sus visitas");
+  await guion("--aplicar");
+});
+
+test("con solo DATABASE_URL, como se corre pnpm db:migrate, el guion mira esa base y no la de este clon", async (t) => {
+  const servidor = await startLocalPostgres();
+  const db = openPostgres(servidor.url, plainSecrets);
+  t.after(async () => { await db.close(); await servidor.stop(); });
+  await migratePostgres(db, "src/server/migrations-pg");
+  await new SqlRepo(db).createEvent({ ...input, slug: "muestra-de-la-red" });
+  const correr = async (DATABASE_URL, ...args) => {
+    const env = { ...process.env, DATABASE_URL };
+    for (const variable of ["RUMBO_REPO", "RUMBO_DATA_KEY"]) delete env[variable];
+    return promisify(execFile)(process.execPath, ["scripts/metricas-muestras.mjs", ...args], { env });
+  };
+  const donde = new URL(servidor.url).host;
+  const { stdout } = await correr(servidor.url, "--aplicar");
+  assert.match(stdout, new RegExp(`^Database: ${donde}/postgres\n`));
+  assert.match(stdout, /muestra-de-la-red[^]*Out of the team metrics: 1/);
+  assert.deepEqual(await db.all("SELECT slug FROM events WHERE counts_in_metrics"), []);
+  assert.ok((await correr(servidor.url)).stdout.includes(`No event without an owner account counts in ${donde}/postgres`));
+  // Una cadena mal copiada se dice sin mostrarla: lleva la clave.
+  const { stderr } = await correr("postgres//usuario:clave-de-mentira@servidor").then(() => assert.fail("esa cadena no sirve"), (error) => error);
+  assert.match(stderr, /DATABASE_URL/);
+  assert.doesNotMatch(stderr, /clave-de-mentira/);
 });
 
 test("sin las migraciones de las métricas, el guion dice cuáles faltan", async () => {

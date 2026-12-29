@@ -22,6 +22,7 @@ test("la guía, en los dos idiomas: primero las migraciones, después sacar las 
   for (const [part, lang] of [[guide.split("## Rumbo en números")[0], "en"], [guide.split("## Rumbo en números")[1], "es"]]) {
     const steps = ["038", "metricas-muestras.mjs", "RUMBO_TEAM_ACCOUNTS"].map((step) => part.indexOf(step));
     assert.ok(steps[0] > 0 && steps[0] < steps[1] && steps[1] < steps[2], `${lang}: ${steps}`);
+    for (const opcion of ["DATABASE_URL", "--menos=", "--tambien="]) assert.ok(part.includes(opcion), `${lang}: ${opcion}`);
     // Cada número de la página tiene su renglón, con el mismo nombre.
     for (const key of ["views", "browsers", "logins", "organizers", "creators", "events", "issued", "checkedIn", "raffleEvents"]) assert.ok(part.includes(`| ${metricas[lang][key]} |`), `${lang}: ${key}`);
   }

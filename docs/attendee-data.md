@@ -51,7 +51,7 @@ If the organizer uploads the same list again, whoever was erased does not come b
 ## Turn it on
 
 1. Apply all the migrations. If one is missing, erasing fails whole and nothing changes. What was erased before 047 cannot be recognized in a list.
-2. Take the sample events out of [the numbers](metrics.md#open-it). The first time something is erased, the number of people of each past day stays fixed.
+2. Take the samples and the rehearsals out of [the numbers](metrics.md#open-it). The first time something is erased, the number of people of each past day stays fixed.
 3. Turn on Resend and Pollar's secret key, and see a real notice arrive ([#60](https://github.com/nema1502/rumbo/issues/60)).
 4. Write down when each backup expires. [The manual](../app/MANUAL.md#borrado-y-copias-de-seguridad) says why, and what to do when you restore one.
 5. Change `/privacidad` in the same deploy. Today it says that there is no limit. It has to tell the two dates, how to ask, the backups, the stamps of the booths, and what stays of the account.
