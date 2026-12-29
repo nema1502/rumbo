@@ -18,7 +18,7 @@
       ];
       html.lang = pedidos.find(function (lang) { return lang === "es" || lang === "en"; })
         || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
-      html.classList.add("js");
+      if ("replaceChildren" in html) html.classList.add("js"); // con menos que eso, isla.js y viaje.js no andan: todo queda como termina
       document.querySelector('link[rel="manifest"]').href = "/instalar/rumbo." + html.lang + ".webmanifest"; // para instalarla: uno solo
     })(document.documentElement);
   </script>

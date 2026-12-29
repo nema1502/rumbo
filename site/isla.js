@@ -2,6 +2,8 @@
 // toca, la gente entra de a una y la aguja muestra de qué se trata. El dibujo sale de la app (app/scripts/isla-portada.mjs) y la caída es
 // solo CSS (viaje.css). Con movimiento reducido está entera y quieta, y todo lo demás anda igual.
 (() => {
+const pagina = document.documentElement;
+if (!("replaceChildren" in pagina)) return; // un navegador de antes de 2020: la isla queda entera y quieta
 const isla = document.getElementById("isla");
 const TEXTOS = {
   es: {
@@ -43,7 +45,6 @@ const TEXTOS = {
     fountain: ["The sponsor", "Pays per person who came. The rest goes back."],
   },
 };
-const pagina = document.documentElement;
 const texto = (clave) => TEXTOS[pagina.lang === "en" ? "en" : "es"][clave];
 const decir = (clave, huecos) => texto(clave).replace(/\{(\w+)\}/g, (_, nombre) => huecos[nombre]);
 
@@ -84,7 +85,7 @@ function repetir(elemento, clase) {
 let dibujo = hoja.querySelector(".isla-dibujo");
 const ISLAS = { [dibujo.dataset.tipo]: dibujo.outerHTML };
 let pedido;
-const bajarLasOtras = () => (pedido ??= new Promise((listo) => {
+const bajarLasOtras = () => (pedido = pedido || new Promise((listo) => {
   const guion = crear("script", "", { src: "islas.js" });
   guion.onload = () => listo(Object.assign(ISLAS, window.RUMBO_ISLAS));
   guion.onerror = () => { pedido = null; listo(); }; // sin señal queda la que está, y se puede volver a probar
@@ -159,7 +160,7 @@ const correr = ({ dataset }, x, y) => `translate(${(x - dataset.x).toFixed(1)}px
 async function caminar(persona, puntos, apuro) {
   const hasta = [0];
   for (let i = 1; i < puntos.length; i++) hasta.push(hasta[i - 1] + Math.hypot(puntos[i][0] - puntos[i - 1][0], puntos[i][1] - puntos[i - 1][1]));
-  const total = hasta.at(-1);
+  const total = hasta[hasta.length - 1];
   const cuadros = puntos.map(([x, y], i) => ({ transform: correr(persona, x, y), offset: hasta[i] / total }));
   const caminata = persona.animate(cuadros, { duration: (total / VELOCIDAD / apuro) * 1000, fill: "forwards" });
   if (!hayMovimiento()) caminata.pause();
@@ -189,7 +190,7 @@ function entrar(porVos = false) {
       volarHastaLaCuenta(porVos ? 3 * ENTRE_RESPUESTAS - VUELA : 0);
       if (porVos) contestar();
       else pagar();
-      return caminar(persona, [camino.at(-1), [0, PLAZA], lugar], apuro);
+      return caminar(persona, [camino[camino.length - 1], [0, PLAZA], lugar], apuro);
     })
     .then(() => pararse(persona, lugar))
     .catch(() => { /* eligieron otra isla mientras caminaba */ });
@@ -199,7 +200,7 @@ function entrar(porVos = false) {
 function pararse(persona, [x, y]) {
   const suelo = dibujo.querySelector(".isla-suelo");
   const parados = [...suelo.children].filter((pieza) => pieza.dataset.y);
-  const adelante = parados.find((pieza) => Number(pieza.dataset.y) > y) ?? parados.at(-1).nextSibling;
+  const adelante = parados.find((pieza) => Number(pieza.dataset.y) > y) ?? parados[parados.length - 1].nextSibling;
   for (const caminata of persona.getAnimations()) caminata.cancel();
   persona.setAttribute("class", "isla-persona llego");
   persona.style.transform = correr(persona, x, y);
@@ -535,7 +536,8 @@ for (const donde of [lista, linea]) donde.addEventListener("click", (e) => {
 // Con el teclado, los lugares son una sola parada del tabulador: adentro se pasa de uno a otro con las flechas.
 lista.addEventListener("focusin", (e) => {
   for (const boton of lista.children) boton.tabIndex = boton === e.target ? 0 : -1;
-  if (!e.target.matches(":focus-visible")) return;
+  // Si no conoce el selector, falla en vez de decir que no. Es un Safari, y ahí un toque no da el foco: vino con el teclado
+  try { if (!e.target.matches(":focus-visible")) return; } catch { /* sigue */ }
   terminarPresentacion();
   senalar(e.target.dataset.lugar);
 });
@@ -546,7 +548,7 @@ lista.addEventListener("keydown", (e) => {
   if (!paso) return;
   e.preventDefault();
   const botones = [...lista.children];
-  botones.at((botones.indexOf(e.target) + paso) % botones.length).focus();
+  botones[(botones.indexOf(e.target) + paso + botones.length) % botones.length].focus();
 });
 
 // ---------- Elegir otra isla ----------
@@ -564,7 +566,7 @@ function poner(tipo) {
   hoja.innerHTML = ISLAS[tipo];
   dibujo = hoja.firstElementChild;
   dibujo.classList.add("cae");
-  portada.dataset.world = dibujo.dataset.world;
+  pagina.dataset.mundo = portada.dataset.world = dibujo.dataset.world;
   portada.dataset.accent = dibujo.dataset.accent;
   barra.content = getComputedStyle(portada).backgroundColor;
   paso = 0;
@@ -609,7 +611,7 @@ async function elegir(boton) {
     // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y en las demás escenas está su isla.
     for (const [lugar, cual] of SUS_ISLAS) document.querySelector(lugar).src = `assets/viaje/isla-${tipo}${cual}.svg`;
     for (const enlace of document.querySelectorAll("a[data-armar]")) enlace.setAttribute("href", `/armar?tipo=${tipo}`);
-    for (const nombre of document.querySelectorAll("[data-tipo]:is(span)")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
+    for (const nombre of document.querySelectorAll("span[data-tipo]")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
     poner(tipo);
     aviso.textContent = decir("llego", { tipo: nombreDe(boton, pagina.lang), lugares: enumerar(), n: adentro, cupo });
   });
@@ -620,7 +622,8 @@ const nombreDe = (boton, lang) => boton.querySelector(`[lang="${lang}"]`).textCo
 function enumerar() {
   const turno = (pieza) => Number(pieza.style.getPropertyValue("--n"));
   const nombres = [...dibujo.querySelectorAll(".isla-lugar")].sort((a, b) => turno(a) - turno(b)).map((pieza) => texto(pieza.dataset.lugar)[0].toLowerCase());
-  return `${nombres.slice(0, -1).join(", ")} ${texto("y")} ${nombres.at(-1)}`;
+  const ultimo = nombres.pop();
+  return `${nombres.join(", ")} ${texto("y")} ${ultimo}`;
 }
 
 /** Todo lo que se lee o se oye, en el idioma de la página. */
@@ -631,9 +634,10 @@ function nombrar() {
   if (contando) contar(contando);
 }
 
-isla.querySelector(".isla-tipos").addEventListener("submit", (e) => {
+// Con el toque y no con el envío del formulario, que en un Safari de antes del 15.4 no dice qué botón fue. Con el teclado también es un toque
+for (const boton of tipos) boton.addEventListener("click", (e) => {
   e.preventDefault();
-  elegir(e.submitter);
+  elegir(boton);
 });
 
 // ---------- Cuándo se mueve ----------
@@ -645,7 +649,8 @@ nombrar();
 new MutationObserver(nombrar).observe(pagina, { attributes: true, attributeFilter: ["lang"] });
 document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
-quieto.addEventListener("change", () => seguir());
+if (quieto.addEventListener) quieto.addEventListener("change", () => seguir());
+else quieto.addListener(() => seguir()); // un Safari de antes del 14
 // Con otra medida, todo cambió de lugar. La barra del navegador, que se esconde al bajar, también avisa, y ahí no se movió nada.
 const medidas = () => `${innerWidth} ${portada.clientHeight}`;
 let mide = medidas();
@@ -683,7 +688,7 @@ async function caer() {
   dibujo.classList.add("cae");
   clavarEnLaPuerta();
   new IntersectionObserver((cambios) => {
-    aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
+    aLaVista = cambios[cambios.length - 1].isIntersecting; // si llegan varios juntos, vale el último
     seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
   }, { threshold: [0, 0.25] }).observe(papel);
 }

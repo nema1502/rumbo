@@ -1,5 +1,6 @@
 // Lo que la portada comparte con la app: el idioma, la cuenta y las hojas para leer con tiempo. Cómo se juega la isla está en
-// isla.js, y lo que pasa en cada escena, en viaje.js.
+// isla.js, y lo que pasa en cada escena, en viaje.js. Nadie lo traduce para los navegadores viejos: este está escrito con lo que ya
+// sabía uno de 2018, así ahí también se cambia de idioma y se abren las hojas (app/tests/portada-vieja.test.mjs).
 const pagina = document.documentElement;
 
 // ---------- El idioma ----------
@@ -21,8 +22,9 @@ function ponerIdioma(lang) {
   pagina.lang = lang;
   for (const [dato, atributo] of [["aria", "aria-label"], ["href", "href"]]) {
     for (const elemento of document.querySelectorAll(`[data-${dato}-en]`)) {
-      elemento.dataset[`${dato}Es`] ??= elemento.getAttribute(atributo);
-      elemento.setAttribute(atributo, elemento.dataset[lang === "en" ? `${dato}En` : `${dato}Es`]);
+      const { dataset } = elemento;
+      if (!dataset[`${dato}Es`]) dataset[`${dato}Es`] = elemento.getAttribute(atributo);
+      elemento.setAttribute(atributo, dataset[lang === "en" ? `${dato}En` : `${dato}Es`]);
     }
   }
   document.title = DE_LA_PAGINA[lang].title;
@@ -48,8 +50,8 @@ for (const boton of document.querySelectorAll("#idioma, #pie-idioma")) {
 /** Una cookie por su nombre. rumbo.cuenta vale 1 con la sesión abierta: no dice de quién es ni da acceso a nada. */
 function cookie(nombre) {
   try {
-    return document.cookie.split("; ").find((c) => c.startsWith(`${nombre}=`))?.slice(nombre.length + 1);
-  } catch { return undefined; }
+    return (document.cookie.split("; ").find((c) => c.startsWith(`${nombre}=`)) || "").slice(nombre.length + 1);
+  } catch { return ""; }
 }
 function ponerCuenta() {
   if (cookie("rumbo.cuenta") !== "1") return;
@@ -101,16 +103,43 @@ addEventListener("pageshow", (e) => {
     pausa.setAttribute("aria-pressed", String(pausado));
     document.dispatchEvent(new CustomEvent("rumbo:pausa", { detail: pausado }));
   });
-  quieto.addEventListener("change", mostrar);
+  if (quieto.addEventListener) quieto.addEventListener("change", mostrar);
+  else quieto.addListener(mostrar); // un Safari de antes del 14
   mostrar();
 }
 
 // ---------- Las hojas ----------
 
-// Se abren y se cierran solas (son popover). Acá, solo la que nombra un enlace: rumbo-eventos.vercel.app/#stellar
+// Se abren y se cierran solas (son popover). Un navegador de antes de 2023 no sabe: ahí van acá, con una clase (viaje.css).
+const sinPopover = !pagina.showPopover;
+let laAbrio; // a ese botón vuelve el foco
+/** Abre esa hoja, o cierra la que esté abierta. */
+function mostrarHoja(hoja) {
+  const otra = document.querySelector(".abierta");
+  if (otra) otra.classList.remove("abierta");
+  if (hoja) {
+    hoja.classList.add("abierta");
+    hoja.querySelector(".cerrar").focus();
+  } else if (otra && laAbrio) laAbrio.focus();
+}
+if (sinPopover) {
+  pagina.classList.add("sin-popover");
+  document.body.append(...document.querySelectorAll(".hoja")); // las escenas recortan lo que tienen adentro
+  addEventListener("click", ({ target }) => {
+    const boton = target.closest("[popovertarget]");
+    const hoja = boton && !boton.matches(".cerrar") && document.getElementById(boton.getAttribute("popovertarget"));
+    if (hoja) laAbrio = boton;
+    if (boton || !target.closest(".hoja")) mostrarHoja(hoja);
+  });
+  addEventListener("keydown", ({ key }) => { if (key === "Escape") mostrarHoja(); });
+}
+
+/** La que nombra un enlace: rumbo-eventos.vercel.app/#stellar */
 function abrirHoja() {
   const hoja = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-  if (hoja && hoja.matches(".hoja:not(:popover-open)")) hoja.showPopover();
+  if (!hoja || !hoja.matches(".hoja")) return;
+  if (sinPopover) mostrarHoja(hoja);
+  else if (!hoja.matches(":popover-open")) hoja.showPopover();
 }
 addEventListener("hashchange", abrirHoja);
 abrirHoja();
