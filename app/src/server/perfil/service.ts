@@ -3,8 +3,10 @@
 import { randomUUID } from "node:crypto";
 import type { ProfileEditor, ProfileInput, PublicProfile } from "../../lib/perfil.ts";
 import { getDb } from "../base/index.ts";
+import { eventIslands } from "../evento/tapa.ts";
 import type { Organizer, Repo } from "../repo.ts";
-import { eligible, project } from "./evidence.ts";
+import { cleanLine } from "../stands.ts";
+import { chosenCharacter, eligible, project } from "./evidence.ts";
 
 function line(value: unknown, max: number): value is string {
   return typeof value === "string" && value.length <= max && !/[\p{Cc}\p{Zl}\p{Zp}]|\S@\S/u.test(value);
@@ -15,11 +17,22 @@ function ids(value: unknown): value is string[] {
     && value.every((id) => line(id, 128) && id.length > 0);
 }
 
+/** Un correo o un enlace, escrito de cualquier manera. "Dev de Next.js" y "@luna en X" no lo son. */
+const CONTACT = /\S@\S|:\/\/|www\.|[^\s.]\.[a-z]{2,}\//iu;
+
+/** Lo que queda de un texto sin lo que no se ve: un nombre hecho de espacios invisibles queda vacío, y uno dado vuelta se endereza. Null si lleva un contacto. */
+function readable(value: string, max: number): string | null {
+  const text = cleanLine(value.normalize("NFKC"), max);
+  return CONTACT.test(text) ? null : text;
+}
+
 function parse(value: unknown): ProfileInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 5) return null;
   const { name, bio, community, passIds, eventIds } = value as Record<string, unknown>;
-  if (!line(name, 60) || !name.trim() || !line(bio, 140) || !line(community, 80) || !ids(passIds) || !ids(eventIds)) return null;
-  return { name: name.trim(), bio: bio.trim(), community: community.trim(), passIds, eventIds };
+  if (!line(name, 60) || !line(bio, 140) || !line(community, 80) || !ids(passIds) || !ids(eventIds)) return null;
+  const shown = { name: readable(name, 60), bio: readable(bio, 140), community: readable(community, 80) };
+  if (!shown.name || shown.bio === null || shown.community === null) return null;
+  return { name: shown.name, bio: shown.bio, community: shown.community, passIds, eventIds };
 }
 
 const href = (id: string) => `/perfil/${id}`;
@@ -33,7 +46,11 @@ export async function readEditor(repo: Repo, organizer: Organizer): Promise<Prof
     const row = await getDb().one("SELECT generation, public_id, content FROM profiles WHERE organizer_id = ?", [organizer.id]);
     const input = row?.public_id ? parse(JSON.parse(String(row.content))) : null;
     if (row?.public_id && !input) return null;
-    const { passes, events } = await eligible(repo, organizer);
+    const { passes, events, isPartial } = await eligible(repo, organizer);
+    // Falta alguno y no se sabe cuál: guardar lo que se ve borraría la insignia que falta
+    if (isPartial) return null;
+    const passIds = selected(input?.passIds ?? [], passes);
+    const islands = await eventIslands(passes.map(({ event }) => event));
     return {
       enabled: !!input,
       activation: String(row?.generation ?? "new"),
@@ -41,9 +58,13 @@ export async function readEditor(repo: Repo, organizer: Organizer): Promise<Prof
       name: input?.name ?? "",
       bio: input?.bio ?? "",
       community: input?.community ?? "",
-      passIds: selected(input?.passIds ?? [], passes),
+      ...(await chosenCharacter(organizer, passes.filter(({ id }) => passIds.includes(id)))),
+      passIds,
       eventIds: selected(input?.eventIds ?? [], events),
-      passes: passes.map(({ id, event }) => ({ id, name: event.name })),
+      passes: passes.map(({ id, event }) => {
+        const island = islands.get(event.id);
+        return { id, name: event.name, ...(island && { island: { look: island.look, places: island.places } }) };
+      }),
       events: events.map(({ id, name }) => ({ id, name })),
     };
   } catch {
@@ -60,8 +81,12 @@ export async function saveProfile(repo: Repo, organizer: Organizer, value: unkno
   const generation = String(current?.generation ?? "new");
   const version = current?.public_id ? href(String(current.public_id)) : generation;
   if (expected !== undefined && expected !== version) return null;
-  const { passes, events } = await eligible(repo, organizer, input.passIds.length > 0);
-  if (selected(input.passIds, passes).length !== input.passIds.length) return null;
+  const { passes, events, isPartial } = await eligible(repo, organizer, input.passIds.length > 0);
+  if (selected(input.passIds, passes).length !== input.passIds.length) {
+    // No es que esté mal lo que marcó: Pollar no contestó, y no se sabe si es suyo
+    if (isPartial) throw new Error("unavailable");
+    return null;
+  }
   if (selected(input.eventIds, events).length !== input.eventIds.length) return null;
 
   // Si se apagó mientras comprobábamos los permisos, una edición pendiente no

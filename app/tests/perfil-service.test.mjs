@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { entornoDePrueba, mananaALas9 } from "./lib/entorno.mjs";
+import { entornoDePrueba, eventoDePrueba, mananaALas9, paseDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
@@ -57,9 +57,53 @@ test("una edición inválida no publica ni reemplaza los datos anteriores", asyn
   for (const cambio of [
     { name: " " }, { name: "x".repeat(61) }, { community: "x".repeat(81) }, { bio: "x".repeat(141) },
     { bio: "hola\n" }, { community: "Mi correo: yo@example.org" }, { name: "yo@example.org" },
+    { bio: "https://premio-stellar.xyz/claim" }, { bio: "Reclamá en premio-stellar.xyz/claim" }, { community: "www.premio.example" }, { bio: "yo＠example.org" },
+    { name: "\u200b\u3164\u2800" }, { name: "\u2800 \u00ad" },
     { organizerId: (await cuenta()).id }, { passIds: ["ajeno"] }, { eventIds: [propio.id, propio.id] }, { passIds: null },
   ]) assert.equal(await saveProfile(repo, persona, { ...perfil, ...cambio }), null);
   assert.equal((await readPublic(repo, id(href))).name, perfil.name);
+});
+
+test("lo que no se ve no se publica, y una presentación común pasa como se escribió", async () => {
+  const persona = await cuenta();
+  const read = async (change) => readPublic(repo, id(await saveProfile(repo, persona, { ...perfil, ...change })));
+  assert.equal((await read({ name: "Lu\u202ena" })).name, "Lu na");
+  assert.equal((await read({ name: "  Ｌuna  Paz " })).name, "Luna Paz");
+  for (const bio of ["Dev de Next.js y Node.js", "@luna en X", "Nací en Sta. Cruz, 1998. ¡Hola!", "Rust / Soroban"]) assert.equal((await read({ bio })).bio, bio);
+});
+
+test("la página y el editor muestran el personaje que armó en su cuenta y, si no eligió ninguno ahí, el de la insignia que muestra", async () => {
+  const { saveAccountCharacter, savePassCharacter } = await import("../src/server/personaje.ts");
+  const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
+  const [account, onPass] = ["2644010302", "20530a0001"];
+  const persona = await cuenta();
+  const sample = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, sample, { account: persona.publicKey });
+  await repo.updatePass(pass.id, { status: "checked_in" });
+  const href = await saveProfile(repo, persona, { ...perfil, passIds: [pass.id] });
+  const both = async () => [(await readPublic(repo, id(href))).character, (await readEditor(repo, persona)).character];
+  assert.deepEqual(await both(), [undefined, undefined]);
+  await savePassCharacter(pass.id, await getOrCreateAccessKey(pass.id), onPass);
+  assert.deepEqual(await both(), [onPass, onPass]);
+  await saveAccountCharacter(persona, account);
+  assert.deepEqual(await both(), [account, account]);
+});
+
+test("si Pollar no contesta no se ofrece guardar, y la insignia elegida no se pierde", async (t) => {
+  const email = `${randomUUID()}@example.org`;
+  t.after(() => { globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" }); });
+  globalThis.__rumboPollarPerson = async () => ({ kind: "confirmed", email });
+  const persona = await cuenta();
+  const { pass } = await paseDePrueba(repo, await eventoDePrueba(repo), { email });
+  await repo.updatePass(pass.id, { status: "checked_in" });
+  const datos = { ...perfil, passIds: [pass.id] };
+  const href = await saveProfile(repo, persona, datos);
+  globalThis.__rumboPollarPerson = async () => ({ kind: "unavailable" });
+  assert.equal(await readEditor(repo, persona), null);
+  await assert.rejects(saveProfile(repo, persona, { ...datos, name: "Otra" }), /unavailable/);
+  globalThis.__rumboPollarPerson = async () => ({ kind: "confirmed", email });
+  assert.deepEqual((await readEditor(repo, persona)).passIds, [pass.id]);
+  assert.equal((await readPublic(repo, id(href))).badges.length, 1);
 });
 
 test("apagar no depende de la evidencia, no toca otra cuenta y nunca revive el enlace anterior", async () => {
