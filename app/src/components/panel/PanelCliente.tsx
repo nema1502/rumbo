@@ -313,8 +313,9 @@ export function PanelCliente({
         <Contador
           etiqueta={t("panel.contador.credenciales")}
           valor={counters.issued}
+          progreso={counters.occupied}
           total={counters.capacity}
-          detalle={counters.capacity ? t("panel.contador.deCupo", { total: counters.capacity }) : t("panel.contador.sinCupo")}
+          detalle={counters.capacity ? t("panel.contador.deCupo", { ocupados: counters.occupied, total: counters.capacity }) : t("panel.contador.sinCupo")}
           extra={
             counters.pendingPayment > 0 || counters.pendingSetup > 0 ? (
               <>

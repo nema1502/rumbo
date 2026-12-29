@@ -131,10 +131,9 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     firstEntry.set(c.passId, { at: c.scannedAt, hash: c.txHash, synced: c.synced });
   }
   // Si el pase entró pero el espejo no tiene su registro (lo trajo el contraste con la cadena), vale la hora del pase.
-  const times = state.passes
+  const times = passes
     .filter((p) => checkedIn.has(p.id))
-    .map((p) => firstEntry.get(p.id)?.at ?? p.checkedInAt)
-    .filter((t): t is string => Boolean(t));
+    .map((p) => firstEntry.get(p.id)?.at ?? p.checkedInAt ?? p.activatedAt ?? p.createdAt);
   const withTx = [...firstEntry.values()].filter((e) => e.synced && e.hash).sort((a, b) => a.at.localeCompare(b.at));
   // Las credenciales que la cadena inscribió (las pendientes no cuentan) y los canjes que llegaron al contrato.
   const issueTxs = passes

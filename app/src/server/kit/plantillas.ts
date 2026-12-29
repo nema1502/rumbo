@@ -122,7 +122,7 @@ export const MAX_CAPACITY = 1000;
  * Crea el evento de la plantilla como borrador: el evento, sus tipos de credencial, sus beneficios y lo que
  * trae cada tipo. Todavía no tiene contratos ni se ve en la página pública (eso lo hace publicar, publicar.ts).
  */
-export async function createEventFromTemplate(repo: Repo, input: NewEventFromTemplate): Promise<EventRecord> {
+export async function createEventFromTemplate(repo: Repo, input: NewEventFromTemplate, { countsInMetrics = true } = {}): Promise<EventRecord> {
   const checked = checkTemplateInput(input);
   const { spec, lang, name } = checked;
   // uniqueSlug mira y después se escribe: dos creaciones a la vez con el mismo nombre eligen el mismo slug y la
@@ -146,6 +146,7 @@ export async function createEventFromTemplate(repo: Repo, input: NewEventFromTem
       template: spec.id,
       published: false,
       teamSignup: spec.teamSignup,
+      countsInMetrics,
     });
     if (!event) {
       if (attempt + 1 < SLUG_TRIES) continue;

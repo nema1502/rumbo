@@ -57,9 +57,13 @@ export interface NewEvent {
   teamSignup?: boolean;
   listOnly?: boolean;
   organizerId?: string | null;
+  /** Solo para crear las muestras internas. */
+  countsInMetrics?: boolean;
 }
 
-export type EventPatch = Partial<Omit<NewEvent, "slug">>;
+export type EventPatch = Partial<Omit<NewEvent, "slug" | "countsInMetrics">>;
+
+export type SampleProof = { organizerAccount: string } | { guided: true } | { seedContract: string | null };
 
 export interface TicketType {
   id: string;
