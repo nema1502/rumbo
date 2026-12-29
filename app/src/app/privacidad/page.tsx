@@ -9,6 +9,7 @@ import { fill, formatDate } from "@/i18n/index.ts";
 import { privacidad } from "@/i18n/privacidad.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { chainText } from "@/lib/cadena.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 
 /** El día en que los textos se compararon con el código por última vez. */
@@ -31,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const [lang, t] = await Promise.all([getLang(), getT()]);
-  const { question, viewers, parts, deadlines, task, write, updated } = privacidad[lang];
+  const { question, viewers, parts, cloudflare, deadlines, task, write, updated } = privacidad[lang];
+  const check = turnstileSiteKey() !== null;
   const date = formatDate(lang, UPDATED, "UTC", { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
@@ -52,6 +54,7 @@ export default async function PrivacyPage() {
                 {lines.map((line) => (
                   <p key={line}>{chainText(line)}</p>
                 ))}
+                {part === "partners" && check && <p>{cloudflare}</p>}
                 {isTime && (
                   <a className="enlace" href="https://github.com/nema1502/rumbo/issues/40" target="_blank" rel="noopener">
                     {task}

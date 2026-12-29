@@ -31,6 +31,8 @@ const FAILURE_KEYS: Record<TeamFailure, string> = {
   other_team: "kit.equipo.errorOtro",
   no_ticket: "kit.equipo.errorGeneral",
   list_only: "evento.porLista",
+  turnstile: "turnstile.error",
+  turnstile_limit: "turnstile.limit",
 };
 
 /** De dónde llegó el pedido, para que el enlace del correo abra en el mismo servidor en desarrollo. */
@@ -52,7 +54,7 @@ export async function registerTeamAction(_prev: TeamFormState, formData: FormDat
 
   let result;
   try {
-    result = await registerTeam({ slug, teamName: values.team, members, lang, origin: await requestOrigin(), clientKey: clientKey(await headers()) });
+    result = await registerTeam({ slug, turnstileToken: formData.get("turnstileToken") ?? undefined, teamName: values.team, members, lang, origin: await requestOrigin(), clientKey: clientKey(await headers()) });
   } catch (error) {
     console.error("[equipo]", error);
     return { error: t("kit.equipo.errorGeneral"), values };

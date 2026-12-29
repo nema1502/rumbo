@@ -9,6 +9,7 @@ import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { TEAM_MAX_MEMBERS } from "@/server/kit/equipos.ts";
 import { getRepo } from "@/server/repo.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { registerTeamAction } from "./actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -27,5 +28,5 @@ export default async function TeamPage({ params }: { params: Params }) {
   const event = await getRepo().getEventBySlug(slug);
   if (!event || !event.published) notFound();
   if (!event.teamSignup || isListOnly(event)) redirect(`/e/${encodeURIComponent(slug)}`);
-  return <TeamSignUp {...await eventPlace(event)} action={registerTeamAction} slug={slug} event={event.name} size={TEAM_MAX_MEMBERS} />;
+  return <TeamSignUp {...await eventPlace(event)} siteKey={turnstileSiteKey()} action={registerTeamAction} slug={slug} event={event.name} size={TEAM_MAX_MEMBERS} />;
 }

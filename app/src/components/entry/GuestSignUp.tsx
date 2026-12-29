@@ -18,7 +18,7 @@ interface GuestSignUpProps extends SignUpProps {
   signIn?: { href: string; problem: string | null };
 }
 
-export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, ticket, hasFood, community, signIn }: GuestSignUpProps) {
+export function GuestSignUp({ siteKey, action, slug, tone, look, event, isle, asleep, ticket, hasFood, community, signIn }: GuestSignUpProps) {
   const t = useT();
   const [state, register, isPending] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
   const [answers, setAnswers] = useState<Answers>(NOTHING_YET);
@@ -31,8 +31,9 @@ export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, tic
   if (state.existing && !isPending) return <AlreadyIn {...place} name={answers.name} pass={state.existing} hasAccounts={Boolean(signIn)} />;
   if (isGone) return <WaitingScene look={look} event={event} name={answers.name} isle={asleep} />;
 
-  const go = (given: Answers, asked: HTMLElement | null) => {
+  const go = (given: Answers, asked: HTMLElement | null, turnstileToken?: string) => {
     const form = new FormData();
+    if (turnstileToken) form.set("turnstileToken", turnstileToken);
     const fields = { evento: slug, entrada: ticket.id, nombre: given.name, correo: given.email, dieta: dietText(t, given), ...(given.contact ? { contacto: "si" } : {}) };
     for (const [name, value] of Object.entries(fields)) form.set(name, value);
     setAnswers(given);
@@ -47,6 +48,7 @@ export function GuestSignUp({ action, slug, tone, look, event, isle, asleep, tic
   ];
   return (
     <SignUpScene
+      siteKey={siteKey}
       {...place}
       ticket={ticket.name}
       amount={ticket.amount}

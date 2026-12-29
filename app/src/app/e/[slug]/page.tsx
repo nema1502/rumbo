@@ -27,6 +27,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -147,6 +148,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           slug={slug}
           start={Math.floor(Math.random() * CHARACTERS.length)}
           tickets={oneTap.map(shown)}
+          siteKey={turnstileSiteKey()}
           action={registerAction}
         />
       ) : (

@@ -1,6 +1,6 @@
 // POST /api/evento/<slug>/inscripcion/pollar: la inscripción con la cuenta de Solana que Pollar le dio a la persona
 // (solo en la edición de Solana, con Pollar configurado). Cuerpo: { ticketTypeId, address, name?, lang?,
-// contactConsent?, diet? }. El servidor comprueba con Pollar de quién es la cuenta, toma el correo de ahí e inscribe
+// contactConsent?, diet?, turnstileToken? }. El servidor comprueba con Pollar de quién es la cuenta, toma el correo de ahí e inscribe
 // esa cuenta (la firma el servidor). Contesta 201 { status: "created", passId, url, number, txHash } o
 // 200 { status: "existing" } (el enlace va de nuevo a su correo). Sin Pollar en Solana contesta 404.
 import { NextResponse, type NextRequest } from "next/server";
@@ -17,6 +17,8 @@ type Params = Promise<{ slug: string }>;
 const FAILURE_STATUS: Record<PollarSolanaFailure, number> = {
   disabled: 404,
   list_only: 403,
+  turnstile: 403,
+  turnstile_limit: 429,
   paid_unsupported: 409,
   too_many: 429,
   invalid_address: 400,
@@ -47,6 +49,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     result = await registerWithPollarSolana({
       slug,
       ticketTypeId,
+      turnstileToken: body.turnstileToken,
       address,
       name: text(body.name),
       lang: isLang(body.lang) ? body.lang : DEFAULT_LANG,

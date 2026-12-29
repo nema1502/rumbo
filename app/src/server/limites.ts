@@ -340,6 +340,14 @@ export function registrationAttempts(): Limiter {
   return limiter("registration", { windowMs: 10 * MINUTE, perKey: 60, global: 600, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
+/** Sin comprobante: un cuarto del tope por conexión. El total ya lo cuenta registrationAttempts. */
+export function unverifiedRegistrationAttempts(): Limiter {
+  const value = getEnv("TURNSTILE_UNVERIFIED_LIMIT")?.trim() ?? "";
+  const n = Number(value);
+  const perKey = /^\d+$/.test(value) && n >= 1 && n < 60 ? n : 15;
+  return limiter("registration-unverified", { windowMs: 10 * MINUTE, perKey, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 10 * MINUTE, forgetMs: HOUR });
+}
+
 /**
  * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): ciento veinte por IP en diez minutos,
  * el doble que las inscripciones, porque quien se inscribe con su cuenta pide uno al entrar y otro al inscribirse.

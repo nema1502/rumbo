@@ -13,6 +13,7 @@ interface PrivacyText {
   viewers: Record<Viewer, ViewerText>;
   parts: Record<Part, readonly [title: string, ...lines: string[]]>;
   /** El dato que se ve sin abrirla. */
+  cloudflare: string;
   deadlines: string;
   task: string;
   write: string;
@@ -78,6 +79,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "El borrado no cambia los números del evento, tus datos de otros eventos, el registro público ni los archivos que alguien ya bajó.",
       ],
     },
+    cloudflare: "Cuando te anotás, Cloudflare ve tu conexión para comprobar que sos una persona.",
     deadlines: "Si se activa: 7 y 90 días",
     task: "Seguir esa tarea en GitHub",
     write: "¿Una pregunta? Escribinos",
@@ -141,6 +143,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Deletion doesn't change event totals, your data from other events, the public record or files anyone already downloaded.",
       ],
     },
+    cloudflare: "When you sign up, Cloudflare sees your connection to check that you’re human.",
     deadlines: "If enabled: 7 and 90 days",
     task: "Follow that task on GitHub",
     write: "A question? Message us",
