@@ -99,7 +99,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
                 const name = nameToChoose(pass, candidates);
                 return (
                   <button key={pass.passId} type="button" className="toca" onClick={() => (tick(), (hasTapped.current = true), choose(pass))}>
-                    <Person seed={pass.name} />
+                    <Person seed={pass.name} code={pass.character} />
                     <strong data-dato data-long={name.length > 22 || undefined}>
                       <span>{name}</span>
                     </strong>
@@ -110,7 +110,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
           ) : (
             <div className="fair-payer">
               {/* De madera hasta que se sabe quién es: ahí se da vuelta, ya con sus colores. */}
-              <Person key={payer?.passId ?? ""} className={payer ? "voltea" : ""} seed={payer?.name ?? ""} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
+              <Person key={payer?.passId ?? ""} className={payer ? "voltea" : ""} seed={payer?.name ?? ""} code={payer?.character} bare={!payer} pose={receipt ? "wave" : coin ? "give" : "stand"} />
             </div>
           )}
           {coin && (

@@ -21,6 +21,8 @@ const { PayScene } = await import("../src/components/cobros/PayScene.tsx");
 const { VentasStands } = await import("../src/components/cobros/VentasStands.tsx");
 const { PAINTS, paintOf } = await import("../src/components/cobros/booth/paint.ts");
 const { thingOf } = await import("../src/components/cobros/goods/things.ts");
+const { Figure } = await import("../src/components/scene/person/Figure.tsx");
+const { encodeCharacter, lookOf } = await import("../src/components/scene/person/look.ts");
 const { price } = await import("../src/components/cobros/words.ts");
 
 const TOPE = 20;
@@ -119,6 +121,21 @@ test("el botón de pagar dice cuánto, y al lado está siempre de quién sale la
     // Y mientras se busca la credencial, el botón espera.
     assert.match(pantallas["pagar: looking"](lang), /aria-busy="true"/);
   }
+});
+
+test("quien paga se ve con el personaje que eligió, y con el de su nombre si no eligió; el stand no ve a nadie", () => {
+  const character = encodeCharacter({ skin: 6, head: 9, outfit: 4, glasses: true, wheelchair: false, finish: 0 });
+  const [elegido, porNombre] = [character, null].map((code) => dibujar(Figure, { look: lookOf(ana.name, code) }));
+  assert.notEqual(elegido, porNombre);
+  const suyas = (quien) => ({
+    "al pagar": dibujar(PayScene, pago({ payer: quien })),
+    "al decir quién paga": dibujar(PayScene, pago({ screen: "choose", payer: null, candidates: [beto, quien] })),
+    "en su comprobante": dibujar(Comprobante, { recibo, recien: false, quien, look }),
+  });
+  for (const [donde, html] of Object.entries(suyas({ ...ana, character }))) assert.ok(html.includes(elegido) && !html.includes(porNombre), donde);
+  for (const [donde, html] of Object.entries(suyas(ana))) assert.ok(html.includes(porNombre), donde);
+  // En las pantallas del stand no hay dónde poner a quien compra: ni su nombre ni su figura llegan.
+  for (const nombre of ["la caja", "el QR: seen", "el QR: paying", "el QR: paid", "las ventas"]) assert.doesNotMatch(pantallas[nombre]("es"), /class="person[ "]|Ana Prueba/, nombre);
 });
 
 test("antes de pagar se puede ver cada cosa con su precio, aunque en el mostrador no entren todas", () => {

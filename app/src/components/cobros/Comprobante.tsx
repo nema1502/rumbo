@@ -81,7 +81,7 @@ export function Comprobante({ recibo, recien, quien, look }: Props) {
               </Booth>
               <div className="stamp-buyer" data-light="day">
                 <div className="flat lit" data-world={look.theme} data-accent={look.accent}>
-                  <Person seed={quien?.name ?? ""} bare={!quien} pose="wave" />
+                  <Person seed={quien?.name ?? ""} code={quien?.character} bare={!quien} pose="wave" />
                   <Bag things={things} />
                 </div>
               </div>

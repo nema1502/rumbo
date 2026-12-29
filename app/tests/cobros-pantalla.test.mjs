@@ -58,11 +58,12 @@ test("las esperas crecen y tienen tope, y lo que falta para vencer se dice reci�
 test("el celular encuentra sus credenciales guardadas, y una que no se puede leer no frena a las demás", async () => {
   const llave = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const datos = almacen({ "rumbo.theme": "dark", "rumbo.credencial.v1.11111111-1111-4111-8111-111111111111": "{roto" });
-  const copia = (passId) => ({ live: { passId, seed: `semilla-${passId}`, certificate: "" }, view: { person: { name: `Dueña de ${passId}` }, number: 7, benefits: [], checkedIn: false }, evento: "Feria", detalle: "", lang: "es" });
-  for (const id of ["AAAAAAA2", "BBBBBBB2"]) await guardar(datos, copia(id), `clave-${id}`, async () => llave);
+  const copia = (passId, character) => ({ live: { passId, seed: `semilla-${passId}`, certificate: "" }, view: { person: { name: `Dueña de ${passId}`, ...(character ? { character } : {}) }, number: 7, benefits: [], checkedIn: false }, evento: "Feria", detalle: "", lang: "es" });
+  for (const [id, character] of [["AAAAAAA2", "16h132"], ["BBBBBBB2"]]) await guardar(datos, copia(id, character), `clave-${id}`, async () => llave);
   const abrirCon = (db, url) => abrir(db, url, async () => llave);
   const encontradas = await passesHere(datos, abrirCon);
   assert.deepEqual(encontradas.map(({ passId, seed, name, number, event }) => [passId, seed, name, number, event]).sort(), [["AAAAAAA2", "semilla-AAAAAAA2", "Dueña de AAAAAAA2", 7, "Feria"], ["BBBBBBB2", "semilla-BBBBBBB2", "Dueña de BBBBBBB2", 7, "Feria"]]);
+  assert.deepEqual(Object.fromEntries(encontradas.map((pase) => [pase.passId, pase.character])), { AAAAAAA2: "16h132", BBBBBBB2: undefined }, "con el personaje que eligió, si eligió uno");
   const { href } = encontradas[0];
   assert.equal((await abrirCon(datos, new URL(href, "https://x"))).live.passId, encontradas[0].passId, "el enlace del comprobante abre esa credencial");
   assert.deepEqual(await passesHere(almacen(), abrirCon), []);

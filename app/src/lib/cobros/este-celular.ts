@@ -13,6 +13,8 @@ export interface PhonePass extends SigningPass {
   /** De quién es y su número, como los dice la propia credencial: para elegir cuál paga cuando hay más de una. */
   name: string;
   number: number | null;
+  /** El personaje que eligió, si eligió uno. Sale de la copia de este celular, y de acá no se manda: el stand no ve a quién le cobra. */
+  character?: string;
   /** Cómo se llamaba el evento cuando se guardó. */
   event: string;
   /** Dónde se vuelve a abrir esa credencial en este celular, también sin señal. */
@@ -28,7 +30,9 @@ export async function passesHere(storage: Storage = localStorage, open: (storage
     copies.map(async (key): Promise<PhonePass | null> => {
       const href = `/p/guardada#${key.slice(PASSES.length)}`;
       const copy = await open(storage, new URL(href, "https://rumbo.local")).catch(() => null);
-      return copy ? { passId: copy.live.passId, seed: copy.live.seed, name: copy.view.person?.name ?? "", number: copy.view.number ?? null, event: copy.evento, href } : null;
+      if (!copy) return null;
+      const { name = "", character } = copy.view.person ?? {};
+      return { passId: copy.live.passId, seed: copy.live.seed, name, number: copy.view.number ?? null, ...(character ? { character } : {}), event: copy.evento, href };
     }),
   );
   return found.filter((pass) => pass !== null);
