@@ -57,6 +57,8 @@ export function redDeCobros(chargeNetwork) {
           throw new Error("fetch failed");
         case "se corta sin llegar":
           throw new Error("fetch failed");
+        case "vence sin entrar":
+          return false;
         case "se cae el servidor":
           return new Promise(() => undefined);
         case "entra y se cae el servidor":

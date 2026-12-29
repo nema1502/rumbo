@@ -2,14 +2,14 @@
 // salir, y cuándo se puede decir que un pago no entró ni va a entrar.
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { Account, Keypair, Networks, NotFoundError, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, Networks, NotFoundError, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const patrocinadora = Keypair.random();
 process.env.STELLAR_SPONSOR_SECRET = patrocinadora.secret();
 const { chargeNetwork } = await import("../src/server/cobros/red.ts");
-const { getTestAsset } = await import("../src/server/stellar.ts");
+const { INCLUSION_FEE, getTestAsset } = await import("../src/server/stellar.ts");
 
 const [persona, stand] = [Keypair.random(), Keypair.random()];
 const usdc = getTestAsset().asset;
@@ -19,24 +19,32 @@ beforeEach(() => {
   nodo = {
     pasos: [],
     /** Por cuenta: { xlm, usdc } en la unidad mínima. usdc null: no lo acepta. */
-    cuentas: new Map([[persona.publicKey(), { xlm: 100_000_000_000n, usdc: 200_000_000n }], [stand.publicKey(), { xlm: 20_000_000n, usdc: 0n }]]),
+    cuentas: new Map([[persona.publicKey(), { xlm: 100_000_000_000n, usdc: 200_000_000n }], [stand.publicKey(), { xlm: 20_000_000n, usdc: 0n }], [patrocinadora.publicKey(), { xlm: 100_000_000_000n, usdc: null }]]),
+    /** Hasta qué ledger llegó cada nodo que contesta, en orden. Sin nada, todos están al día. */
+    ledgers: [],
+    /** Lo que contesta al mandar, y al preguntar por lo mandado. Sin nada, la toma y entra. */
+    alMandar: { status: "PENDING" },
+    alEsperar: { status: "SUCCESS", ledger: 7 },
     transaccion: { status: "NOT_FOUND" },
   };
+  globalThis.__rumboLedger = undefined;
   globalThis.__rumboRpc = {
-    getLedgerEntries: async (...keys) => ({
-      entries: keys.flatMap((key) => {
+    getLedgerEntries: async (...keys) => {
+      const latestLedger = nodo.ledgers.shift() ?? 9;
+      nodo.lecturas = [...(nodo.lecturas ?? []), latestLedger];
+      const entries = keys.flatMap((key) => {
         const cuenta = nodo.cuentas.get(deQuien(key));
         if (!cuenta) return [];
-        if (key.type === "account") return [{ key, val: { type: "account", value: { balance: cuenta.xlm, numSubEntries: cuenta.usdc === null ? 0 : 1 } } }];
+        if (key.type === "account") return [{ key, val: { type: "account", value: { balance: cuenta.xlm, numSubEntries: cuenta.usdc === null ? 0 : 1, seqNum: 41n } } }];
         return cuenta.usdc === null ? [] : [{ key, val: { type: "trustline", value: { balance: cuenta.usdc } } }];
-      }),
-    }),
-    getAccount: async (address) => new Account(address, "41"),
+      });
+      return { entries, latestLedger };
+    },
     sendTransaction: async (tx) => {
       nodo.pasos.push(["manda", Buffer.from(tx.hash()).toString("hex")]);
-      return { status: "PENDING" };
+      return nodo.alMandar;
     },
-    pollTransaction: async () => ({ status: "SUCCESS", ledger: 7 }),
+    pollTransaction: async () => nodo.alEsperar,
     getTransaction: async (hash) => {
       nodo.pasos.push(["pregunta", hash]);
       return nodo.transaccion;
@@ -90,7 +98,7 @@ const pasos = () => nodo.pasos.map(([paso]) => paso);
 test("con saldo es una sola operación: el pago, por el monto justo, de la persona al stand, y la comisión la paga el servidor", async () => {
   const { salio, firmada, tx } = await pagar(1255);
   assert.equal(salio, true);
-  assert.equal(tx.source, patrocinadora.publicKey());
+  assert.deepEqual([tx.source, tx.sequence, tx.fee], [patrocinadora.publicKey(), "42", INCLUSION_FEE], "por entrar ofrece lo mismo que las demás: con la red llena no queda afuera");
   assert.equal(tx.signatures.length, 2, "la del servidor y la de la cuenta de la persona");
   const [pago, ...otras] = tx.operations;
   assert.deepEqual([otras.length, pago.type, pago.source, pago.destination, pago.amount], [0, "payment", persona.publicKey(), stand.publicKey(), "12.5500000"]);
@@ -104,6 +112,28 @@ test("si la cuenta ya la tomó otro pedido, de esa transacción no sale nada", a
   const { salio } = await pagar(1000, async () => false);
   assert.equal(salio, false);
   assert.deepEqual(pasos(), ["toma"]);
+});
+
+for (const [que, cambios] of [
+  ["el número de secuencia era viejo", { alMandar: { status: "ERROR", errorResult: { result: { type: "txBadSeq" } } } }],
+  ["venció esperando lugar", { alEsperar: { status: "NOT_FOUND", latestLedgerCloseTime: Math.floor(Date.now() / 1000) + 600, oldestLedgerCloseTime: 0 } }],
+]) {
+  test(`si la red no la toma porque ${que}, no se arma otra: la cuenta sigue tomada con esa hasta saber que no entra`, async () => {
+    Object.assign(nodo, cambios);
+    const { salio, firmada } = await pagar(1000);
+    assert.equal(salio, false);
+    assert.deepEqual(nodo.pasos, [["toma", firmada.hash], ["manda", firmada.hash]]);
+  });
+}
+
+test("a un nodo que no vio lo último que se mandó no se le cree: para pagar se espera, y para mostrar un saldo no se dice ninguno", async () => {
+  assert.equal((await pagar(1000)).salio, true, "entró en el ledger 7");
+  Object.assign(nodo, { pasos: [], lecturas: [], ledgers: [6, 7, 6, 8] });
+  assert.equal((await pagar(1000)).salio, true);
+  assert.deepEqual(nodo.lecturas, [6, 7, 6, 8], "ni el saldo ni el número de secuencia salen de uno atrasado");
+  nodo.ledgers = [6];
+  await assert.rejects(chargeNetwork.balance(persona.publicKey()), /todavía no vio/);
+  assert.equal(await chargeNetwork.balance(persona.publicKey()), 200_000_000n);
 });
 
 test("en la primera compra la misma transacción abre la cuenta, acepta el USDC, lo compra y paga", async () => {

@@ -258,6 +258,21 @@ test("un pago que ya no puede entrar suelta la cuenta: la puede pagar otra perso
   assert.deepEqual(red.transferencias.map((t) => t.de), [beto.cuenta.publicKey()]);
 });
 
+test("con la red llena el pago vence sin entrar: recién cuando se sabe se arma otro, solo, y se cobra una vez", async () => {
+  const d = await feria();
+  const [ana, beto] = [await persona(d, "Ana"), await persona(d, "Beto")];
+  red.guion = ["vence sin entrar"];
+  const cobro = await cobrar(d);
+  const pago = pagar(cobro, ana);
+  await hasta(async () => (await getCharge(cobro.code)).status === "paying");
+  assert.deepEqual(await pagar(cobro, beto), { ok: false, error: "taken" });
+  assert.equal(red.armadas, 1, "mientras puede entrar, nadie arma otro");
+  red.vencidas = true;
+  await envejecer(cobro, 90);
+  assert.equal((await pago).ok, true);
+  assert.deepEqual([red.transferencias.length, red.armadas], [1, 2]);
+});
+
 test("la red rechaza el pago: se arma de nuevo, y a la tercera se dice que no se cobró", async () => {
   const d = await feria();
   const ana = await persona(d);
