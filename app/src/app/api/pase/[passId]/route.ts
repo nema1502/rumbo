@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
     {
       passId: view.pass.id,
       event: { slug: view.event.slug, name: view.event.name, startsAt: view.event.startsAt, timezone: view.event.timezone, place: view.event.place, venue: view.event.venue },
-      person: { name: view.person.name },
+      person: { name: view.person.name, ...(view.character ? { character: view.character } : {}) },
       ticketType: { id: view.ticketType.id, name: view.ticketType.name, priceUsdc: view.ticketType.priceUsdc },
       number: view.number,
       total: view.total,
