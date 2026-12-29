@@ -11,6 +11,7 @@ import { BigName } from "@/components/scene/BigName.tsx";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import type { Lang, T } from "@/i18n/index.ts";
 import type { OrganizedEvent, ProfileBadge, PublicProfile } from "@/lib/perfil.ts";
+import type { WorldLook } from "@/world/types.ts";
 import { ProfileMedal } from "./ProfileMedal.tsx";
 import { ShareProfile } from "./ShareProfile.tsx";
 import "./perfil.css";
@@ -21,6 +22,8 @@ export const PROFILE_HOUR = 18.5;
 export const PROFILE_SKY = "#050409";
 /** Las que se ven sin deslizar. */
 const FIRST = 3;
+/** Los colores de su escena: los del evento de la primera insignia. */
+export const profileLook = ({ badges }: Pick<PublicProfile, "badges">): WorldLook => badges[0]?.island?.look ?? RUMBO_LOOK;
 
 function Badge({ badge, t }: { badge: ProfileBadge; t: T }) {
   const href = badge.badgeHref ?? badge.proofHref;
@@ -59,7 +62,7 @@ interface PublicAlbumProps {
 export function PublicAlbum({ profile, href, t, lang, now }: PublicAlbumProps) {
   const { name, community, bio, character, badges, events } = profile;
   const { next, also, later, past } = shelve(events, (event) => event, now);
-  const look = badges[0]?.island?.look ?? RUMBO_LOOK;
+  const look = profileLook(profile);
   const finish = finishOf(character);
   const medal = (badge: ProfileBadge, i: number) => <Badge key={i} badge={badge} t={t} />;
   const others = badges.slice(FIRST);

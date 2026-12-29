@@ -19,6 +19,7 @@ export function componente(path, imports = {}) {
   const react = {
     createContext(value) { const context = { value }; context.Provider = ({ value: now, children }) => { context.value = now; return { type: "Fragment", props: { children } }; }; return context; },
     useContext: (context) => context.value,
+    cache: (read) => read,
     useDeferredValue: (value) => value,
     useLayoutEffect: (...effect) => react.useEffect(...effect),
     useActionState(action, initial) { const i = index++; slots[i] ??= { state: initial }; return [slots[i].state, async (data) => { slots[i].state = await action(slots[i].state, data); }]; },

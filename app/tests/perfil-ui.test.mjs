@@ -82,16 +82,54 @@ test("donde se arma se ve como va a quedar: la misma persona, con el mismo acaba
   assert.equal(drawn(""), drawn("Sol"));
 });
 
-test("apagado o sin lectura pública se responde igual que si no existiera", async () => {
+/** La página, y la imagen que sale al pegar su enlace, con lo que conteste la base. */
+const served = (file, readPublic) =>
+  componente(`app/perfil/[id]/${file}.tsx`, {
+    "next/navigation": { notFound() { throw Error("404"); } },
+    "next/og": { ImageResponse: class { constructor(picture, options) { Object.assign(this, { picture, options }); } } },
+    "@/server/repo.ts": { getRepo: () => ({}) },
+    "@/server/perfil/service.ts": { readPublic },
+    "@/i18n/server.ts": { getT: () => t, getLang: () => lang },
+    "@/components/perfil/PublicAlbum.tsx": { PublicAlbum: "Album", PROFILE_HOUR: 18.5, profileLook: () => LOOK },
+    "@/components/perfil/share-picture.tsx": { sharePicture: ({ profile }) => profile.name },
+    "@/components/world/cover/ShareLogo.tsx": { ShareLogo: "ShareLogo" },
+    "@/components/world/cover/share-image.tsx": { SHARE_SIZE: { width: 1200, height: 630 } },
+    "@/lib/og/fonts.ts": { ogFonts: async () => [] },
+  });
+const params = Promise.resolve({ id: "opaco" });
+const LOOK = { theme: "orbit", accent: "orange", emblem: "code", logoUrl: null };
+
+test("apagado o sin lectura pública se responde igual que si no existiera, y la vista previa de su enlace no dice nada de nadie", async () => {
   for (const readPublic of [async () => null, async () => { throw Error("privado"); }]) {
-    const page = componente("app/perfil/[id]/page.tsx", {
-      "next/navigation": { notFound() { throw Error("404"); } },
-      "@/server/repo.ts": { getRepo: () => ({}) },
-      "@/server/perfil/service.ts": { readPublic },
-      "@/i18n/server.ts": { getT: () => t, getLang: () => lang },
-      "@/components/perfil/PublicAlbum.tsx": { PublicAlbum: "Album" },
-    });
-    await assert.rejects(page.render("default", { params: Promise.resolve({ id: "opaco" }) }), /404/);
+    const page = served("page", readPublic);
+    await assert.rejects(page.render("default", { params }), /404/);
+    assert.deepEqual(await page.exports.generateMetadata({ params }), { robots: { index: false, follow: false }, referrer: "no-referrer" });
+    await assert.rejects(served("opengraph-image", readPublic).render("default", { params }), /404/);
+  }
+});
+
+test("pegado en un chat, el enlace lleva su nombre y su figura; no se indexa, y la imagen no queda guardada en el camino", async () => {
+  const metadata = await served("page", async () => profile).exports.generateMetadata({ params });
+  assert.deepEqual([metadata.title, metadata.openGraph.title, metadata.description, metadata.robots.index], ["Sol", "Sol", "Club del Sol. Me gustan las islas", false]);
+  const bare = await served("page", async () => ({ ...profile, community: "", bio: "" })).exports.generateMetadata({ params });
+  assert.equal(bare.description, undefined, "sin nada escrito, la frase de siempre");
+  const { picture, options } = await served("opengraph-image", async () => profile).render("default", { params });
+  assert.deepEqual([picture, options.headers], ["Sol", { "Cache-Control": "no-store" }]);
+});
+
+test("la imagen de su enlace dibuja a la misma persona que su página, con cada color ya escrito: ahí no hay hoja de estilos", async () => {
+  const { LIGHTS, sharePicture } = await import("../src/components/perfil/share-picture.tsx");
+  const { styleOf } = styleSheet("components/pass/wardrobe/hero-stage.css");
+  const clean = (style) => Object.fromEntries(Object.entries(style).filter(([name]) => name.startsWith("--") && !["--tile", "--plate"].includes(name)));
+  for (const [finish, character] of [["black", "2644010300"], ["color", "2321185021"], ["chrome", "2264106932"]]) {
+    const css = { ...clean(styleOf([".hero-light", `.hero-light[data-finish="${finish}"]`], {})), ...clean(styleOf([".hero-stage .hero", `.hero-light[data-finish="${finish}"] .hero-stage .hero`], {})) };
+    assert.deepEqual(LIGHTS[finish], css, `${finish}: hero-stage.css cambió, y la imagen no`);
+    const html = dibujar(() => sharePicture({ profile: { name: "Ana Lucía Roca", community: "Stellar Bolivia", character }, look: LOOK, hour: 18.5, logo: null }), {});
+    assert.doesNotMatch(html, /var\(|undefined|class=|fill="none" stroke="none"/, finish);
+    assert.ok(html.includes("Stellar Bolivia") && ["Ana", "Roca"].every((word) => html.includes(word)));
+    // La cara y la ropa, trazo por trazo, son las de su página
+    const face = /<svg class="hero".*?<\/svg>/s.exec(publicPage({ name: "Ana Lucía Roca", character }))[0].match(/ d="[^"]+"/g);
+    assert.ok(face.length > 60 && face.every((path) => html.includes(path)), finish);
   }
 });
 

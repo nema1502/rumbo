@@ -33,13 +33,7 @@ export function HeroStage({ name, code, finish, className = "", figure, pulse, c
     <div className={`hero-stage ${className}`}>
       <i className="hero-halo" />
       <svg className="hero-sun" viewBox="-200 -200 400 400" aria-hidden="true">
-        <path d={LIT} fill="var(--ray)" />
-        <path d={DIM} fill="var(--ray-dim)" />
-        <circle r={BASE + 1} fill="var(--wall)" stroke="var(--ray)" strokeWidth="3" />
-        <circle r={BASE - 8} fill="none" stroke="var(--ray)" strokeWidth="6" strokeDasharray="1.6 9.57" opacity=".7" />
-        <g key={finish} className="hero-disc">
-          <Disc finish={finish} />
-        </g>
+        <Rose finish={finish} />
       </svg>
       <i ref={pulse} className="hero-pulse" />
       <Floor />
@@ -66,6 +60,19 @@ const facets = (side: 1 | -1): string =>
     return `M${at(turn, tallOf(i))}L${at(turn + (side * Math.PI) / POINTS, BASE)}L${at(turn, BASE)}Z`;
   }).join("");
 const [LIT, DIM] = [facets(-1), facets(1)];
+
+/** Con el centro en 0, 0. La usa también la imagen que sale al compartir su perfil (perfil/share-picture.tsx). */
+export const Rose = ({ finish }: { finish: FinishId }) => (
+  <>
+    <path d={LIT} fill="var(--ray)" />
+    <path d={DIM} fill="var(--ray-dim)" />
+    <circle r={BASE + 1} fill="var(--wall)" stroke="var(--ray)" strokeWidth="3" />
+    <circle r={BASE - 8} fill="none" stroke="var(--ray)" strokeWidth="6" strokeDasharray="1.6 9.57" opacity=".7" />
+    <g key={finish} className="hero-disc">
+      <Disc finish={finish} />
+    </g>
+  </>
+);
 
 // ---------- El disco ----------
 
