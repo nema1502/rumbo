@@ -9,10 +9,19 @@
 import { join } from "node:path";
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
 
+import { assertRehearsalTarget, rehearsalConfigured } from "../src/server/base/ensayo.ts";
+
 process.chdir(APP_DIR);
-loadEnv();
+// No completar un ensayo a medias con las variables de otra base.
+if (!rehearsalConfigured()) loadEnv();
 
 const url = process.env.DATABASE_URL;
+try {
+  assertRehearsalTarget(url);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 if (!url) {
   console.error("Falta DATABASE_URL: la cadena del pooler de Supabase en modo transacción (puerto 6543). Ver app/MANUAL.md, \"En producción\".");
   process.exit(1);
