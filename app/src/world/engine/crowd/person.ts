@@ -78,6 +78,8 @@ export interface Person extends Point3 {
   readonly bouncy: boolean;
   /** Cuánto le queda del saludo, y con qué mano. */
   waving: number;
+  /** Cuánto le queda de tener los dos brazos arriba. */
+  cheering: number;
   readonly waveSide: 1 | -1;
 }
 
@@ -129,6 +131,7 @@ export function createPerson(role: Role, look: Look, at: Entrance, random: Rando
     sway: between(0.7, 1.35, random),
     bouncy: random() < 0.16,
     waving: 0,
+    cheering: 0,
     waveSide: random() < 0.5 ? 1 : -1,
   };
 }
@@ -148,6 +151,12 @@ export function wave(person: Person): void {
   person.waving = 1;
 }
 
+/** Salta con los brazos arriba. */
+export function cheer(person: Person, force: number): void {
+  hop(person, force);
+  person.cheering = 1;
+}
+
 /** La manda por un camino. Al llegar corre `onArrive`, si no la mandaron antes a otro lado. */
 export function sendAlong(person: Person, route: Point[], onArrive: (() => void) | null = null): void {
   person.route = route;
@@ -162,6 +171,7 @@ export function movePerson(person: Person, dt: number): void {
   person.motion = Math.min(1, person.speed / WALKING_SPEED);
   person.gait += dt * person.pace * (person.motion > 0.05 ? 8.2 * (0.6 + person.motion * 0.45) : 1.9);
   person.waving = Math.max(0, person.waving - dt * 0.55);
+  person.cheering = Math.max(0, person.cheering - dt * 0.7);
   if (person.gear > 0 && hasLanded(person)) person.gear = Math.max(0, person.gear - dt / GEAR_SECONDS);
   if (person.role !== "waiting") person.hover -= person.hover * approach(5, dt);
   bounce(person, dt);

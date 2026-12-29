@@ -2,6 +2,7 @@
 // del evento y sus nubes, y tiene dos luces: día y noche. Lo que hay entre las dos lo pinta esto encima, y de paso tapa el
 // momento en que una cambia por la otra.
 import { Color, Mesh, PlaneGeometry, ShaderMaterial } from "three";
+import { lerp } from "../kit/math.ts";
 import type { ThemeLight } from "../themes/theme.ts";
 import { colorAt, numberAt } from "./daylight.ts";
 
@@ -13,6 +14,11 @@ void main() {
   gl_Position = vec4(position.xy, 1.0, 1.0);
 }
 `;
+
+/** La noche dorada: negra, con un resplandor tibio atrás de la isla que crece con cada fuego. */
+const GOLDEN = { center: new Color("#070301"), lit: new Color("#1B0C02"), edge: new Color("#000000") };
+/** El último minuto del año: el cielo se va al negro, y queda la isla con la cuenta. */
+const BLACK = { center: new Color("#060A18"), edge: new Color("#000000") };
 
 const FRAGMENT = /* glsl */ `
 varying vec2 vScreen;
@@ -26,6 +32,8 @@ void main() {
   #include <colorspace_fragment>
 }
 `;
+
+const warm = new Color();
 
 export class Sky {
   readonly mesh: Mesh;
@@ -48,10 +56,12 @@ export class Sky {
     this.mesh.renderOrder = -1;
   }
 
-  light(moment: number): void {
-    colorAt(this.look.skyCenter, moment, this.center.value);
-    colorAt(this.look.skyEdge, moment, this.edge.value);
-    this.amount.value = numberAt(this.look.skyGlow, moment);
+  /** `gold`, `glow` y `black`: cuánto lleva de la noche dorada de fin de año, de la luz de los fuegos y del negro de antes, de 0 a 1. */
+  light(moment: number, gold = 0, glow = 0, black = 0): void {
+    warm.copy(GOLDEN.center).lerp(GOLDEN.lit, glow);
+    colorAt(this.look.skyCenter, moment, this.center.value).lerp(BLACK.center, black).lerp(warm, gold);
+    colorAt(this.look.skyEdge, moment, this.edge.value).lerp(BLACK.edge, black).lerp(GOLDEN.edge, gold);
+    this.amount.value = lerp(numberAt(this.look.skyGlow, moment), 1, Math.max(gold, black));
     this.mesh.visible = this.amount.value > 0;
   }
 }

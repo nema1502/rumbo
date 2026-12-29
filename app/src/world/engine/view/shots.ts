@@ -77,6 +77,42 @@ export const resultsShot = (room: Room): Shot => ({
   tilt: 0.5,
 });
 
+/** La medianoche de fin de año: la isla abajo y el cielo arriba, que es donde pasa todo. */
+export const midnightShot = (room: Room): Shot => ({
+  discs: [{ ...CENTER, radius: isPhone(room) ? 13.4 : 18.5 }, { x: 0, y: 21, z: 0, radius: 1 }],
+  target: { ...CENTER, y: 5 },
+  tilt: 0.3,
+  turn: LIVE_TURN,
+});
+
+/** Quienes llegaron juntos, saltando en la plaza. Abajo queda lugar para decir cuántos son. */
+export const peopleShot = (room: Room): Shot => ({
+  discs: [{ ...CENTER, radius: isPhone(room) ? 5.4 : 5.6 }, { ...CENTER, y: -2.6, radius: 1 }],
+  target: { ...CENTER, y: 1 },
+  tilt: 0.42,
+  turn: LIVE_TURN,
+});
+
+/** Mientras cae la cascada, un paso atrás: se la tiene que ver caer. */
+export const cascadeShot = (room: Room): Shot => {
+  const { discs, ...shot } = midnightShot(room);
+  return { ...shot, tilt: 0.24, discs: [...discs, { ...CENTER, y: -7, radius: isPhone(room) ? 13.4 : 20 }] };
+};
+
+/** La noche dorada: la isla entera, como en cualquier noche, y atrás el año prendido sobre el aro. */
+export const goldenShot = (room: Room, tilt = 0.6, turn?: number): Shot => {
+  const { discs, ...shot } = liveShot(room, tilt, turn);
+  return { ...shot, discs: [...discs, { ...polar(LIVE_TURN + Math.PI, RIM_RADIUS), y: 8.6, radius: 0.5 }] };
+};
+
+/** Los últimos diez segundos: la plaza de cerca, con quienes entraron. */
+export const countdownShot = (room: Room): Shot => ({
+  discs: [{ ...CENTER, radius: isPhone(room) ? 6 : 8.5 }],
+  target: CENTER,
+  tilt: 0.5,
+  turn: LIVE_TURN,
+});
+
 /** Un lugar de cerca y de frente, con lo suyo alrededor. `from` es desde dónde se está mirando ahora. */
 export const placeShot = (id: PlaceId, from: number): Shot => aroundPlace(id, id === "food" ? 4.6 : 5.9, 0.5, from);
 

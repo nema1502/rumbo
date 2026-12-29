@@ -2,9 +2,9 @@
 // espera. Un muñeco no es nadie en particular: es una de las personas que entraron.
 import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
 import { wayAcross } from "../crowd/paths.ts";
-import { createPerson, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
+import { cheer, createPerson, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
 import { chosenLook, randomLook } from "../crowd/wardrobe.ts";
-import { distance, type Point } from "../kit/math.ts";
+import { angleOf, distance, polar, radians, TAU, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
 import type { DayStage } from "./stage.ts";
 
@@ -24,6 +24,11 @@ const CARRYING = {
   food: { item: "plate", min: 16, max: 30 },
   coffee: { item: "cup", min: 12, max: 24 },
 } as const;
+/**
+ * La ronda alrededor de la brújula: a cuánto del centro va cada fila, cuánta gente entra en una, y desde qué ángulo se reparten. Ahí
+ * está el poste de la guirnalda que queda adelante: así cae entre dos personas, y no tapa a ninguna.
+ */
+const ROUND = { rows: [4.15, 3.5, 2.8], perRow: 34, from: radians(22.5) };
 /** Cuántas personas se ven comiendo al abrir la pantalla: las demás ya terminaron. */
 const STILL_EATING = 14;
 
@@ -127,8 +132,39 @@ export class Cast {
     for (const person of this.stage.crowd.people) person.served.delete(table);
   }
 
+  /**
+   * Falta un minuto para el año nuevo: quien no está haciendo nada va a la plaza, y hacen una ronda alrededor de la brújula. Con
+   * `atOnce` ya están ahí: la pantalla se abrió después.
+   */
+  gather(atOnce: boolean): void {
+    const { crowd, spots, still } = this.stage;
+    const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND.rows.length * ROUND.perRow);
+    const rows = Math.ceil(free.length / ROUND.perRow);
+    const around = (person: Person): number => (angleOf(person) - ROUND.from + TAU) % TAU;
+    // Cada quien va hacia su lado: así nadie cruza la plaza.
+    free.sort((a, b) => around(a) - around(b)).forEach((person, i) => {
+      const seat = polar(ROUND.from + ((i + 0.5) / free.length) * TAU, ROUND.rows[i % rows]!);
+      const spot = spots.takeNear(person, seat);
+      const lookAtTheNeedle = () => (person.watching = { x: 0, z: 0 });
+      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), lookAtTheNeedle);
+      Object.assign(person, spot, { route: [], onArrive: null });
+      lookAtTheNeedle();
+    });
+  }
+
+  /** Cambió el año: salta toda la gente que entró, y nadie más, de cara a quien mira. Con todo quieto se la ve con los brazos arriba. */
+  private rejoice(dt: number, joy: number): void {
+    const { crowd, viewer, still } = this.stage;
+    for (const person of crowd.only("inside")) {
+      person.watching = { x: viewer.x + person.lane * 30, z: viewer.z - person.lane * 30 };
+      if (still) person.cheering = 1;
+      else if (person.lift === 0 && Math.random() < dt * 5 * joy) cheer(person, between(3, 5));
+    }
+  }
+
   /** Quien no está haciendo nada mira, saluda o salta. Al terminar el día, festeja. */
   mingle(dt: number, celebrating: boolean): void {
+    if (this.stage.joy > 0) return this.rejoice(dt, this.stage.joy);
     if (this.stage.still) return;
     for (const person of this.stage.crowd.only("inside")) {
       if (person.route.length > 0) continue;

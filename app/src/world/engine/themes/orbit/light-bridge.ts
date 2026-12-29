@@ -1,6 +1,7 @@
 // El puente de luz: placas que se encienden una tras otra desde el aro, con sus bordes más claros y una baranda finita.
-import { MeshBasicMaterial, type BufferGeometry, type Material } from "three";
+import { MeshBasicMaterial, type BufferGeometry, type IUniform, type Material } from "three";
 import { PLANK_STEP } from "../../compass/bridge.ts";
+import type { Materials } from "../../kit/materials.ts";
 import { patchShader } from "../../kit/shader.ts";
 import { merged, plainBox } from "../../kit/shapes.ts";
 import type { Plank } from "../theme.ts";
@@ -30,9 +31,11 @@ float solid = step(0.945, across) * step(across, 1.05);
 float glow = 0.3 * pow(clamp(2.0 - across, 0.0, 1.0), 2.0) * vOverVoid;
 float isGlow = step(vOnPlank.y, -0.03);
 diffuseColor.a = mix(mix(panel, 0.95, solid), glow, isGlow);
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.48, 0.08), vec3(1.0, 0.86, 0.55), solid), uGolden);
 `;
 
 const VARYINGS = "varying vec3 vOnPlank;\nvarying float vOverVoid;";
+const GOLDEN = "uniform float uGolden;";
 /** Sobre la tierra el resplandor no va, porque se le verían los bordes: entre estas dos distancias del centro aparece. */
 const VOID = { from: 12.6, to: 14.4 };
 
@@ -41,15 +44,15 @@ vOnPlank = position;
 vOverVoid = smoothstep(${VOID.from.toFixed(1)}, ${VOID.to.toFixed(1)}, instanceMatrix[3].z);
 `;
 
-function lightMaterial(): Material {
+function lightMaterial(golden: IUniform<number>): Material {
   const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   patchShader(material, {
     name: "rumbo-light-bridge",
-    uniforms: {},
+    uniforms: { uGolden: golden },
     vertex: { common: VARYINGS, begin_vertex: PLACE_GLSL },
-    fragment: { common: VARYINGS, color_fragment: ALPHA_GLSL },
+    fragment: { common: `${VARYINGS}\n${GOLDEN}`, color_fragment: ALPHA_GLSL },
   });
   return material;
 }
 
-export const createLightPlank = (): Plank => ({ shape: shape(), material: lightMaterial(), curved: true });
+export const createLightPlank = ({ golden }: Materials): Plank => ({ shape: shape(), material: lightMaterial(golden), curved: true });

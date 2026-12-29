@@ -1,6 +1,6 @@
 // El motor de la isla. Esto es lo único que se importa desde afuera, y siempre con import() adentro de un efecto: pesa, y
 // solo lo necesita quien tiene placa de video (World.tsx).
-import { THEME_IDS, type OptionalPlaceId, type PlaceId, type PlaceOptions, type Rect, type Sight, type WorldLook, type WorldNews, type WorldProps, type WorldState } from "../types.ts";
+import { THEME_IDS, type MidnightNotice, type OptionalPlaceId, type PinTarget, type PlaceId, type PlaceOptions, type Rect, type Sight, type WorldLook, type WorldNews, type WorldProps, type WorldState } from "../types.ts";
 import type { Option } from "./day/columns.ts";
 import { Engine } from "./engine.ts";
 import { loadTheme } from "./themes/index.ts";
@@ -22,6 +22,8 @@ export interface WorldSetup {
   still: boolean;
   /** Si se marca lo que todavía se puede sumar. */
   offering: boolean;
+  /** La medianoche de fin de año, si ya se acerca o ya pasó. */
+  midnight: MidnightNotice | null;
 }
 
 /** Lo que la isla avisa. Va todo por una sola vía. */
@@ -65,8 +67,10 @@ export interface WorldEngine {
   setPanels(panels: readonly Rect[]): void;
   /** Un festejo: papelitos sobre la plaza, y toda la gente salta. */
   celebrate(): void;
-  /** Pega un elemento de la página a un lugar, o a una columna del resultado, para que lo siga. Con null lo suelta. */
-  pin(target: PlaceId | number, element: HTMLElement | null): void;
+  /** La medianoche de fin de año: se le avisa cada vez que cambia de momento. Con null, es una noche como cualquiera. */
+  setMidnight(notice: MidnightNotice | null): void;
+  /** Pega un elemento de la página a un lugar, a una columna del resultado o arriba del año, para que lo siga. Con null lo suelta. */
+  pin(target: PinTarget, element: HTMLElement | null): void;
   setStill(still: boolean): void;
   /** El lienzo cambió de tamaño en la página. */
   resize(): void;

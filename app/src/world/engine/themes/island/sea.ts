@@ -20,6 +20,9 @@ const COLORS: Record<SeaColor, ByMoment<string>> = {
   uFoam: ["#FFF6E8", "#FFFFFF", "#FFE9DC", "#D6D8D9", "#9FC6D6"],
 };
 
+/** El agua de la noche dorada de fin de año: negra, con la luz de los fuegos en la espuma. */
+const GOLDEN: Record<SeaColor, string> = { uDeep: "#0A0907", uMiddle: "#17110A", uShallow: "#5A3A12", uFoam: "#FFD590" };
+
 const FOAM_GLSL = /* glsl */ `
 const vec3 LAMP = vec3(1.0, 0.62, 0.28);
 
@@ -97,6 +100,8 @@ export class Sea implements Surroundings {
     uFoam: { value: new Color() },
   };
   private readonly ripples = new Ripples();
+  private moment = 0;
+  private isGolden = false;
 
   constructor(uniforms: WorldUniforms) {
     const material = new MeshLambertMaterial();
@@ -123,6 +128,16 @@ export class Sea implements Surroundings {
   }
 
   light(moment: number): void {
-    for (const name of COLOR_NAMES) colorAt(COLORS[name], moment, this.colors[name].value);
+    this.moment = moment;
+    for (const name of COLOR_NAMES) {
+      if (this.isGolden) this.colors[name].value.set(GOLDEN[name]);
+      else colorAt(COLORS[name], moment, this.colors[name].value);
+    }
+  }
+
+  gild(isGolden: boolean): void {
+    if (isGolden === this.isGolden) return;
+    this.isGolden = isGolden;
+    this.light(this.moment);
   }
 }

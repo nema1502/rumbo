@@ -14,9 +14,11 @@ import type { FlatLight } from "./flat/palette.ts";
 import { buoyBox, placeBox } from "./flat/view.ts";
 import { PlaceSigns, type Sign } from "./PlaceSigns.tsx";
 import { newsBetween, placeCounts } from "./totals.ts";
-import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type Rect, type ThemeId, type WorldProps, type WorldState } from "./types.ts";
+import { PLACE_IDS, type MidnightNotice, type OptionalPlaceId, type PlaceId, type Rect, type ThemeId, type WorldProps, type WorldState } from "./types.ts";
 import type { Pin } from "./usePinned.ts";
 import { useStill, useWorldEngine } from "./useWorldEngine.ts";
+import { FlatFireworks, FlatYear } from "./FlatMidnight.tsx";
+import { Greeting } from "./Greeting.tsx";
 import { VoteColumns } from "./VoteColumns.tsx";
 
 /** El dibujo se rehace solo si cambió algo suyo: escribir el nombre del evento no tiene por qué redibujar la isla. */
@@ -115,8 +117,19 @@ function useDelayed(value: boolean, ms: number): boolean {
 const openingFrom = (frame: Rect | undefined): CSSProperties | undefined =>
   frame && ({ "--world-x": `${frame.x + frame.width / 2}px`, "--world-y": `${frame.y + frame.height / 2}px` } as CSSProperties);
 
+/** Cuánto hace que empezaron los fuegos cuando la página los muestra: quien llega tarde los encuentra donde van. */
+const lateFor = (midnight: MidnightNotice | null): CSSProperties | undefined =>
+  midnight?.phase === "fireworks" ? ({ "--late": `${-Math.max(0, midnight.since())}s` } as CSSProperties) : undefined;
+
+/** Lo que cambia en el dibujo: los focos que quedan mientras se cuenta, o todo prendido desde las doce. */
+function drawnMidnight(midnight: MidnightNotice | null): number | "lit" | null {
+  if (!midnight || midnight.phase === "soon") return null;
+  if (midnight.phase === "fireworks" || midnight.phase === "golden") return "lit";
+  return Math.min(60, Math.ceil(-midnight.since()));
+}
+
 export function World(props: WorldProps) {
-  const { mode, name, template, city, look, places, options, names, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, label, onPlace } = props;
+  const { mode, name, template, city, look, places, options, names, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, midnight = null, label, onPlace } = props;
   const t = useT();
   const building = mode === "build";
   const open = props.open ?? !building;
@@ -125,10 +138,13 @@ export function World(props: WorldProps) {
 
   const { shown, voteOptions, hovered, hear } = useEngineNotes(props);
   const canvasBox = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLDivElement>(null);
+  const drawn = drawnMidnight(midnight);
+  const isLit = drawn === "lit";
   const still = useStill() || props.still === true;
   // Se ofrece lo que falta solo donde se lo puede tocar: mientras se publica, la isla se mira.
   const offering = building && onPlace !== undefined;
-  const setup = { mode, name, city, look, capacity, hour, places, options, open, state, still, offering };
+  const setup = { mode, name, city, look, capacity, hour, places, options, open, state, still, offering, midnight };
   const around = { frame: frame ?? null, panels, selected, party, label, help: t("mundo.motor.teclas") };
   const { engine, isComing } = useWorldEngine(canvasBox, { ...setup, ...around }, hear);
   useNews(props, engine !== null);
@@ -136,6 +152,8 @@ export function World(props: WorldProps) {
 
   // Mientras se abre el motor, los carteles siguen en el dibujo. Después los lleva él.
   const settled = useDelayed(engine !== null, OPENING_MS);
+  // Si el motor se rinde en plena medianoche, el dibujo sigue desde ese segundo.
+  const late = useMemo(() => lateFor(midnight), [midnight, settled]);
   const pin = useMemo<Pin | undefined>(
     () => (engine && settled ? (target, element) => engine.pin(target, element) : undefined),
     [engine, settled],
@@ -156,10 +174,11 @@ export function World(props: WorldProps) {
   const place = selected === "flag" ? null : selected;
 
   return (
-    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined} style={openingFrom(frame)}>
+    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined} data-midnight={midnight?.phase} style={{ ...openingFrom(frame), ...late }}>
       <Backdrop look={look} light={light} />
+      {!settled && midnight && isLit && <FlatFireworks layer="sky" since={midnight.since} still={still} paper={paper} />}
       <div className="world-frame" style={frame && { left: frame.x, top: frame.y, width: frame.width, height: frame.height }}>
-        <div className="world-paper">
+        <div className="world-paper" ref={paper}>
           {!settled && (
             <Drawing
               look={look}
@@ -172,14 +191,19 @@ export function World(props: WorldProps) {
               open={open}
               next={place}
               light={light}
+              midnight={drawn}
               label={label}
             />
           )}
+          {!settled && midnight && isLit && <FlatYear year={midnight.year} />}
+          {!settled && midnight?.phase === "fireworks" && <Greeting since={midnight.since} />}
           <PlaceSigns signs={signs} theme={look.theme} template={template} selected={place} hovered={hovered} pin={pin} onPlace={onPlace} isRepeated={building} />
         </div>
       </div>
+      {!settled && midnight && isLit && <FlatFireworks layer="ring" since={midnight.since} still={still} paper={paper} />}
       <div className="world-canvas" ref={canvasBox} tabIndex={-1} />
       {pin && voteOptions && <VoteColumns options={voteOptions} pin={pin} />}
+      {pin && midnight?.phase === "fireworks" && <Greeting since={midnight.since} pin={pin} />}
     </div>
   );
 }

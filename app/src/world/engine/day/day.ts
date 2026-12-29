@@ -59,6 +59,11 @@ export class Day {
     this.cast.mingle(dt, this.ledger.latest.ended);
   }
 
+  /** Se viene el año nuevo. Con `atOnce` la ronda ya está hecha. */
+  gather(atOnce: boolean): void {
+    this.cast.gather(atOnce);
+  }
+
   /** Pone todo como dicen los totales. Quien ya entró ya está en su lugar: no vuelve a entrar. */
   private start(state: WorldState): void {
     this.ledger = new Ledger(state);

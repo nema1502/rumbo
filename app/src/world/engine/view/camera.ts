@@ -9,7 +9,7 @@ import { FLAT_MAP_VIEW, type Shot } from "./shots.ts";
 const TILT = { min: 0.26, max: 1.42 };
 
 /** Qué tan rápido llega a la toma nueva. */
-export const PACE = { slow: 1.15, calm: 2.6 };
+export const PACE = { slowest: 0.3, slow: 1.15, calm: 2.6 };
 const HAND_PACE = 11;
 /** Cuánto dura la prioridad de la mano, en segundos. */
 const HAND_SECONDS = 1.2;
@@ -87,6 +87,11 @@ export class CameraRig {
   zoom(factor: number): void {
     this.touchedAt = this.now;
     this.goal.distance = clamp(this.goal.distance * factor, DISTANCE.min, DISTANCE.max);
+  }
+
+  /** Un corte, como en el cine: ya está en la toma. */
+  cut(): void {
+    Object.assign(this.view, this.goal);
   }
 
   /** Da la vuelta de a poco, sola. */

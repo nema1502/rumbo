@@ -1,6 +1,7 @@
 // El mundo de un evento, en datos: qué lugares tiene su isla, qué se eligió en cada uno, cómo se ve y qué está pasando.
 // Es lo único que comparten quien lo dibuja (engine/ y FlatMap.tsx), quien lo arma (components/world/build), quien lo
 // proyecta (components/world/live) y el servidor (server/world). Acá no hay textos ni dibujos, solo la forma.
+import type { Phase } from "../lib/medianoche.ts";
 import type { TemplateId } from "../server/kit/plantillas.ts";
 
 // ---------- Los lugares ----------
@@ -130,7 +131,22 @@ export type WorldNews =
   | { kind: "raffleWinner"; pass: number }
   | { kind: "sponsorClosed"; returned: number };
 
+// ---------- La medianoche de fin de año ----------
+
+/** Lo que la isla sabe de la medianoche. Está solo mientras hay algo para mostrar: desde diez minutos antes. */
+export interface MidnightNotice {
+  /** En qué momento va. Con cada uno llega un aviso nuevo. */
+  phase: Phase;
+  /** El año que se prende. */
+  year: number;
+  /** Cuántos segundos pasaron desde las doce, en este instante y con decimales. Antes es negativo. */
+  since(): number;
+}
+
 // ---------- El componente ----------
+
+/** A qué se le pega algo de la página: a un lugar, a una columna del resultado (su número) o al año escrito en luces. */
+export type PinTarget = PlaceId | number | "year";
 
 /** Un rectángulo de la pantalla, en píxeles. */
 export interface Rect {
@@ -170,6 +186,8 @@ export interface WorldProps {
   still?: boolean;
   /** Mientras es verdad, se festeja: papelitos, y toda la gente salta. */
   party?: boolean;
+  /** La medianoche de fin de año, si este evento la cruza y ya se acerca. */
+  midnight?: MidnightNotice | null;
   /** Lo que dice el lector de pantalla del dibujo entero. */
   label: string;
   onPlace?(id: PlaceId): void;

@@ -1,15 +1,18 @@
 // El motor de una isla en pantalla: junta la isla con la cámara, las manos de quien mira y el reloj. Lo que se le puede
 // pedir y lo que avisa está contado en index.ts.
-import type { OptionalPlaceId, PlaceId, PlaceOptions, Rect, Sight, WorldLook, WorldNews, WorldState } from "../types.ts";
+import type { MidnightNotice, OptionalPlaceId, PinTarget, PlaceId, PlaceOptions, Rect, Sight, WorldLook, WorldNews, WorldState } from "../types.ts";
+import { displayFont, displayFontReady } from "../display-font.ts";
+import { letter } from "../midnight-letters.ts";
+import { stillSecond, viewAt, type ShowView } from "../midnight-show.ts";
 import { Builder } from "./builder.ts";
 import { IslandStage } from "./day-stage.ts";
 import { MAX_FIGURES } from "./day/cast.ts";
 import { Day } from "./day/day.ts";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
 import { Island } from "./island.ts";
-import { signFontReady } from "./kit/board.ts";
 import { dressFor, Logos } from "./kit/dress.ts";
 import { angleOf } from "./kit/math.ts";
+import { NewYear } from "./midnight/new-year.ts";
 import type { WorldTheme } from "./themes/theme.ts";
 import { CameraRig } from "./view/camera.ts";
 import { momentAt, roughMomentAt } from "./view/daylight.ts";
@@ -39,6 +42,10 @@ export class Engine implements WorldEngine {
   private readonly logos = new Logos(() => this.repaintCloth());
   private worn: { name: string; look: WorldLook };
   private day: Day | null = null;
+  private midnight: MidnightNotice | null = null;
+  private newYear: NewYear | null = null;
+  /** Lo que se está mirando de la medianoche. */
+  private showView: ShowView | null = null;
   private opened = false;
   private closed = false;
   /** El reloj de los vaivenes. */
@@ -74,16 +81,22 @@ export class Engine implements WorldEngine {
     const phone = matchMedia("(pointer: coarse)").matches && this.screen.size.width < 900;
     this.watch = new QualityWatch(phone ? 1 : 0);
     this.furnish(setup);
-    void signFontReady().then(() => this.repaintCloth());
+    void displayFontReady().then(() => this.repaintCloth());
   }
 
   /** Prepara la placa y dibuja el primer cuadro. */
   async start(): Promise<void> {
     this.applyQuality();
     this.resize();
+    // Quien abre la pantalla en plena medianoche no ve viajar a la cámara: ya está donde tiene que estar.
+    if (this.midnight) {
+      this.stepMidnight();
+      this.rig.cut();
+    }
     this.rig.step(0, false);
     await this.screen.warmUp(this.island.scene, this.rig.camera);
     if (this.closed) return;
+    this.rehearseMidnight();
     this.draw();
     if (!this.island.still) this.screen.start();
   }
@@ -169,10 +182,24 @@ export class Engine implements WorldEngine {
     this.refresh();
   }
 
-  pin(target: PlaceId | number, element: HTMLElement | null): void {
+  setMidnight(notice: MidnightNotice | null): void {
+    this.midnight = notice;
+    if (notice && !this.newYear) this.prepareMidnight(notice.year);
+    if (!notice) this.newYear?.leave();
+    if (this.newYear) this.newYear.object.visible = notice !== null;
+    if (!notice) {
+      this.showView = null;
+      this.director.watchMidnight(null);
+    }
+    this.refresh();
+  }
+
+  pin(target: PinTarget, element: HTMLElement | null): void {
     const { island, rig, labels } = this;
     if (typeof target === "number") {
-      labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), true);
+      labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), "below");
+    } else if (target === "year") {
+      labels.pin(target, element, () => ({ ...rig.project(this.newYear?.yearTop ?? { x: 0, y: 0, z: 0 }), visible: this.newYear !== null }), "alone");
     } else {
       labels.pin(target, element, () => ({ ...rig.project(island.topOf(target)), visible: island.isShown(target) }));
     }
@@ -193,6 +220,7 @@ export class Engine implements WorldEngine {
     this.director.resize(width, height);
     this.labels.resize(width, height);
     this.island.bubbles.scale = this.director.isNarrow ? 1.35 : 1.1;
+    this.newYear?.fit(width / height);
     this.refresh();
   }
 
@@ -218,6 +246,7 @@ export class Engine implements WorldEngine {
   private advance(dt: number, elapsed: number): void {
     const { still, lighting } = this.island;
     if (!still) this.time += dt;
+    this.stepMidnight();
     this.day?.step(dt, elapsed);
     this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.viewpoint);
     this.director.step(dt, still, (id) => this.island.site(id).placed);
@@ -254,11 +283,51 @@ export class Engine implements WorldEngine {
     const { quality } = this.watch;
     this.screen.setQuality(quality);
     this.island.lighting.setShadowSize(quality.shadowSize);
+    this.newYear?.setShare(quality.sparks);
   }
 
   private giveUp(): void {
     this.screen.stop();
     this.emit({ kind: "gaveUp" });
+  }
+
+  // ---------- La medianoche de fin de año ----------
+
+  /** Se arma recién cuando se acerca, y la placa la prepara antes de que haga falta: a las doce no puede haber un tirón. */
+  private prepareMidnight(year: number): void {
+    this.newYear = new NewYear(this.island, letter(year, displayFont), () => this.rig.shake(0.7));
+    const { width, height } = this.screen.size;
+    this.newYear.fit(width / height);
+    this.newYear.setShare(this.watch.quality.sparks);
+    this.island.scene.add(this.newYear.object);
+    if (this.frames === 0) return;
+    void this.screen.warmUp(this.island.scene, this.rig.camera).then(() => this.rehearseMidnight());
+  }
+
+  private rehearseMidnight(): void {
+    if (!this.newYear || this.closed) return;
+    this.newYear.showAll();
+    this.screen.rehearse(this.island.scene, this.rig.camera);
+    this.stepMidnight();
+  }
+
+  private stepMidnight(): void {
+    if (!this.midnight || !this.newYear) return;
+    const now = this.midnight.since();
+    const since = this.island.still ? stillSecond(now) : now;
+    this.newYear.step(since, this.rig.turn);
+    const hasPeople = this.island.crowd.only("inside").length > 0;
+    const view = viewAt(since, hasPeople);
+    this.gather(this.showView, view);
+    this.showView = view;
+    this.director.watchMidnight(view, since > -1 && since < 1);
+  }
+
+  /** La ronda se arma cuando empieza la cuenta. A oscuras, donde nadie lo ve, se acomoda quien llegó después. */
+  private gather(before: ShowView | null, view: ShowView | null): void {
+    if (!view || view === "night") return;
+    const isUnseen = this.frames === 0 || (before === "plaza" && view === "sky");
+    if (isUnseen || before === null) this.day?.gather(isUnseen);
   }
 
   // ---------- Por dentro ----------
@@ -294,6 +363,7 @@ export class Engine implements WorldEngine {
       this.island.bridge.lay(true);
     }
     if (setup.open) this.open();
+    if (setup.midnight) this.setMidnight(setup.midnight);
     this.settle();
     if (setup.state) this.receive(setup.state);
   }

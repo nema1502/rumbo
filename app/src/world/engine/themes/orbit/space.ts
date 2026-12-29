@@ -9,7 +9,7 @@ import { Ripples } from "../ripples.ts";
 import type { Surroundings } from "../theme.ts";
 import { Backdrop } from "./backdrop.ts";
 import { createBelly } from "./belly.ts";
-import { createDust } from "./dust.ts";
+import { createDust, type Dust } from "./dust.ts";
 import { Debris } from "./rocks.ts";
 import { Waves } from "./waves.ts";
 
@@ -23,15 +23,18 @@ export class Space implements Surroundings {
   private readonly ripples = new Ripples();
   private readonly waves = new Waves(this.ripples);
 
+  private readonly dust: Dust;
+
   constructor(uniforms: WorldUniforms, materials: Materials) {
     this.backdrop = new Backdrop(materials.accent);
+    this.dust = createDust(uniforms, this.ripples);
     this.debris = new Debris(materials);
     this.object.add(
       this.backdrop.object,
       createBelly(uniforms),
       this.debris.mesh,
       this.waves.mesh,
-      createDust(uniforms, this.ripples),
+      this.dust.points,
     );
   }
 
@@ -49,4 +52,9 @@ export class Space implements Surroundings {
 
   /** Allá arriba siempre es de noche: no hay nada que cambiar con la hora. */
   light(): void {}
+
+  gild(isGolden: boolean): void {
+    this.dust.gild(isGolden);
+    this.backdrop.gild(isGolden);
+  }
 }

@@ -205,12 +205,56 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
   .world-columns li { max-width: 18cqw; padding: 4px 6px; border-radius: 12px; font-size: 0.68rem; line-height: 1.1; }
 }
 
+/* ---------- La medianoche de fin de año ---------- */
+
+/* Del último minuto a los fuegos, la isla se mira y no se lee. */
+.world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"], [data-midnight="fireworks"]) :is(.world-signs, .world-columns) { opacity: 0; }
+.world-signs { transition: opacity 0.5s; }
+/* El saludo se apoya sobre el año. */
+.world-greeting {
+  position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap; text-shadow: 0 0 0.5em #000;
+  font: 800 min(11vh, 12.5vw)/0.9 var(--display); letter-spacing: -0.03em;
+}
+.world-greeting span { display: block; }
+.world-paper .world-greeting {
+  left: 50%; top: auto; bottom: 129%; translate: -50% 0; font-size: calc(min(100cqw, 100cqh * 444 / 338) * 0.105);
+}
+
+/* La isla dibujada. Desde las doce atrás va el negro, y el oro lo ponen sus luces. */
+.world[data-midnight]:not([data-midnight="soon"]) { background: radial-gradient(ellipse at 50% 60%, #140b03, #000 62%); }
+.world .flat-sky { transition: opacity 1.5s; }
+.world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"]) .flat-sky { opacity: 0.22; }
+.world:is([data-midnight="fireworks"], [data-midnight="golden"]) .flat-sky { opacity: 0; transition: none; }
+/* Mientras se cuenta y durante los fuegos la isla baja, para hacerle lugar al cielo. */
+.world:is([data-midnight="lastMinute"], [data-midnight="fireworks"]):not([data-engine="on"]) .world-paper { transform: translateY(24%) scale(0.74); }
+.world[data-midnight="lastTen"]:not([data-engine="on"]) .world-paper { transform: scale(1.12); }
+.flat-year { position: absolute; left: 50%; top: 0.4%; width: 25%; transform: translateX(-50%); overflow: visible; }
+.world[data-midnight="fireworks"] .flat-year { top: -27%; width: 70%; }
+.flat-fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.flat .flat-needle { transform: rotate(0deg); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .world-paper { transition: transform 1.2s var(--suave); }
+  .world[data-midnight="fireworks"] .world-paper { transition: none; animation: flat-closer 4.9s calc(8.9s + var(--late, 0s)) var(--suave); }
+  .world[data-midnight="golden"] .flat-year { transition: top 1.4s var(--suave), width 1.4s var(--suave); }
+  .world[data-midnight="fireworks"] .flat-year g { animation: flat-lit 0.5s calc(var(--at) + var(--late, 0s)) steps(5, end) backwards; }
+  .world[data-midnight="fireworks"] .flat-needle { animation: flat-spin 7.9s var(--late, 0s) cubic-bezier(0.1, 0.55, 0.25, 1.02) backwards; }
+  .world[data-midnight="fireworks"] .flat-inside { animation: flat-jump 0.31s cubic-bezier(0.2, 0.6, 0.4, 1) infinite alternate; }
+  .flat-standing:nth-child(3n) .flat-inside { animation-duration: 0.35s; animation-delay: -0.12s; }
+  .flat-standing:nth-child(3n + 1) .flat-inside { animation-duration: 0.28s; animation-delay: -0.2s; }
+  .world[data-midnight="fireworks"] .flat-lamps { animation: flat-lit 0.7s var(--late, 0s) ease-out backwards; }
+  .world-greeting span { animation: world-greet 0.8s calc(2s + var(--late, 0s)) var(--suave) backwards; }
   .world[data-engine="arriving"] { transition: --world-opens 0.7s cubic-bezier(0.55, 0, 0.25, 1); }
   .flat-viewer { animation: flat-hop 1.6s var(--suave) infinite alternate; }
   .flat-next { animation: flat-glow 1.4s ease-in-out infinite alternate; }
   .world .flat-traveller { animation: flat-drift 7s ease-in-out infinite alternate; }
 }
+/* A quienes llegaron juntos se los mira de cerca, un rato (PEOPLE, en midnight-show.ts). */
+@keyframes flat-closer { 20%, 82% { transform: translateY(2%) scale(2.1); } }
+@keyframes flat-lit { from { opacity: 0; } }
+@keyframes flat-spin { from { transform: rotate(-2520deg); } }
+@keyframes flat-jump { to { transform: translateY(-7px); } }
+@keyframes world-greet { from { opacity: 0; translate: 0 0.3em; scale: 0.9; } }
 @keyframes flat-hop { to { transform: translateY(-5px); } }
 @keyframes flat-glow { from { opacity: 0.55; } }
 @keyframes flat-drift { from { transform: translate(-5px, 1px); } to { transform: translate(6px, -2px); } }

@@ -49,6 +49,8 @@ export interface Surroundings {
   ripple(at: Point, reach: number): void;
   /** Los colores de esa hora. */
   light(moment: number): void;
+  /** La noche dorada de fin de año: lo que rodea a la isla se pinta de negro y oro, o vuelve a lo suyo. */
+  gild(isGolden: boolean): void;
 }
 
 /** Lo que anda por el aro: trae la plata de quien auspicia y se lleva lo que sobra. En la isla, el barco. */

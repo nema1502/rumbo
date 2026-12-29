@@ -1,5 +1,6 @@
 // Lo que se dibuja en un lienzo y se pone en la isla: el letrero de la puerta, la pantalla, la bandera, las burbujas.
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { displayFont } from "../../display-font.ts";
 
 export type Painter = (context: CanvasRenderingContext2D, width: number, height: number) => void;
 
@@ -42,21 +43,6 @@ export function strokeIcon(context: CanvasRenderingContext2D, path: string, x: n
   context.lineJoin = "round";
   context.stroke(new Path2D(path));
   context.restore();
-}
-
-/** La letra de los títulos de la app (docs/marca.md), en ese tamaño. */
-function signFont(size: number): string {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--display");
-  return `800 ${size}px ${family || "system-ui, sans-serif"}`;
-}
-
-/** Un lienzo no espera a la tipografía: si todavía no llegó, escribe con otra. Esto la pide, y después hay que repintar. */
-export async function signFontReady(): Promise<void> {
-  try {
-    await document.fonts.load(signFont(48));
-  } catch {
-    // Sin conexión a la tipografía queda la del sistema.
-  }
 }
 
 /** Las palabras cortas no cierran un renglón: "Hackatón Nacional de" queda mejor sin el "de". */
@@ -105,11 +91,11 @@ function layOut(words: readonly string[], width: (line: string) => number, maxWi
 /** Escribe un nombre centrado en ese punto. */
 export function writeCentered(context: CanvasRenderingContext2D, text: string, { x, y, ...room }: Room & { x: number; y: number }): void {
   const measure: Measure = (line, letter) => {
-    context.font = signFont(letter);
+    context.font = displayFont(letter);
     return context.measureText(line).width;
   };
   const { lines, letter } = signLines(text, measure, room);
-  context.font = signFont(letter);
+  context.font = displayFont(letter);
   context.textAlign = "center";
   context.textBaseline = "middle";
   const lineHeight = letter * 1.04;

@@ -115,7 +115,7 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
 
 /** Le pasa al motor lo que cambió, y nada más. */
 function useUpdates(engine: WorldEngine | null, host: RefObject<HTMLElement | null>, inputs: EngineInputs): void {
-  const { name, look, city, capacity, hour, places, options, open, state, still, frame, panels, selected, party, label, help } = inputs;
+  const { name, look, city, capacity, hour, places, options, open, state, still, frame, panels, selected, party, midnight, label, help } = inputs;
   useEffect(() => engine?.setPlaces(places), [engine, places]);
   useEffect(() => engine?.setOptions(options), [engine, options]);
   useEffect(() => engine?.dress(name, look), [engine, name, look]);
@@ -134,6 +134,7 @@ function useUpdates(engine: WorldEngine | null, host: RefObject<HTMLElement | nu
   useEffect(() => {
     if (party) engine?.celebrate();
   }, [engine, party]);
+  useEffect(() => engine?.setMidnight(midnight), [engine, midnight]);
   useEffect(() => {
     const canvas = host.current?.querySelector("canvas");
     canvas?.setAttribute("aria-label", label);

@@ -84,9 +84,21 @@ void main() {
 }
 `;
 
+/** Los colores del polvo: los de siempre, y los de la noche dorada de fin de año. */
+const COLORS = {
+  usual: { uCold: new Color("#A9C6FF"), uGold: new Color("#FFD890"), uHaze: new Color("#7FA0FF") },
+  golden: { uCold: new Color("#FFC971"), uGold: new Color("#FFF0C8"), uHaze: new Color("#C9781C") },
+};
+
+export interface Dust {
+  points: Points;
+  gild(isGolden: boolean): void;
+}
+
 /** `ripples` son las ondas que lo encienden al pasar. */
-export function createDust(uniforms: WorldUniforms, ripples: Ripples): Points {
+export function createDust(uniforms: WorldUniforms, ripples: Ripples): Dust {
   const pixels = { value: 1 };
+  const colors = { uCold: { value: COLORS.usual.uCold }, uGold: { value: COLORS.usual.uGold }, uHaze: { value: COLORS.usual.uHaze } };
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -94,9 +106,7 @@ export function createDust(uniforms: WorldUniforms, ripples: Ripples): Points {
       ...uniforms,
       uRipples: ripples.uniform,
       uPixels: pixels,
-      uCold: { value: new Color("#A9C6FF") },
-      uGold: { value: new Color("#FFD890") },
-      uHaze: { value: new Color("#7FA0FF") },
+      ...colors,
     },
     ...GLOW,
   });
@@ -107,7 +117,13 @@ export function createDust(uniforms: WorldUniforms, ripples: Ripples): Points {
   dust.onBeforeRender = (renderer: WebGLRenderer) => {
     pixels.value = renderer.getDrawingBufferSize(size).y / 2;
   };
-  return dust;
+  const gild = (isGolden: boolean): void => {
+    const { uCold, uGold, uHaze } = isGolden ? COLORS.golden : COLORS.usual;
+    colors.uCold.value = uCold;
+    colors.uGold.value = uGold;
+    colors.uHaze.value = uHaze;
+  };
+  return { points: dust, gild };
 }
 
 /** A qué altura y a cuánto del centro va un granito, y su tamaño. */

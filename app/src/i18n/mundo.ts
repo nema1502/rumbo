@@ -10,6 +10,16 @@ export const mundo = {
     "mundo.cartel.poner": "Poner: {lugar}",
     "mundo.motor.teclas": "Con las flechas la girás, y con más y menos te acercás o te alejás. Todo lo que se toca en la isla está también en los botones.",
 
+    // La medianoche de fin de año. El año va al lado, escrito en luces
+    "mundo.anio.feliz": "Feliz",
+    "mundo.anio.llegamos": "Llegamos {n}",
+    "mundo.anio.llego": "Llegó {n} persona",
+    "mundo.anio.ensayo": "Ensayo",
+    // Lo que escucha quien usa un lector de pantalla
+    "mundo.anio.falta": "Para el año nuevo: {tiempo}",
+    "mundo.anio.empieza": "Ya casi es {anio}",
+    "mundo.anio.dicho": "Feliz {anio}",
+
     // Los lugares: su nombre, el corto de los carteles, y cómo funciona (atrás del signo de pregunta de su ficha)
     "mundo.lugar.gate.nombre": "La puerta",
     "mundo.lugar.gate.corto": "Puerta",
@@ -123,6 +133,14 @@ export const mundo = {
     "mundo.cartel.cuenta": "{lugar}: {n}",
     "mundo.cartel.poner": "Add: {lugar}",
     "mundo.motor.teclas": "Arrow keys turn it, plus and minus move closer or away. Everything you can tap on the island is also in the buttons.",
+
+    "mundo.anio.feliz": "Happy",
+    "mundo.anio.llegamos": "{n} of us made it",
+    "mundo.anio.llego": "{n} person made it",
+    "mundo.anio.ensayo": "Rehearsal",
+    "mundo.anio.falta": "Until the new year: {tiempo}",
+    "mundo.anio.empieza": "It is almost {anio}",
+    "mundo.anio.dicho": "Happy {anio}",
 
     "mundo.lugar.gate.nombre": "The gate",
     "mundo.lugar.gate.corto": "Gate",

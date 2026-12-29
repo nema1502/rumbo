@@ -9,14 +9,16 @@ export interface Quality {
   shadowEvery: number;
   /** Cada cuántos cuadros se rehace la tierra mientras crece. */
   terrainEvery: number;
+  /** Qué parte de las chispas de los fuegos se dibuja. */
+  sparks: number;
 }
 
 export const QUALITY_LEVELS: readonly Quality[] = [
-  { pixelRatio: 2, shadowSize: 2048, shadowEvery: 1, terrainEvery: 1 },
-  { pixelRatio: 1.5, shadowSize: 1024, shadowEvery: 2, terrainEvery: 2 },
-  { pixelRatio: 1.25, shadowSize: 1024, shadowEvery: 2, terrainEvery: 2 },
-  { pixelRatio: 1.1, shadowSize: 1024, shadowEvery: 3, terrainEvery: 2 },
-  { pixelRatio: 0.9, shadowSize: 1024, shadowEvery: 4, terrainEvery: 2 },
+  { pixelRatio: 2, shadowSize: 2048, shadowEvery: 1, terrainEvery: 1, sparks: 1 },
+  { pixelRatio: 1.5, shadowSize: 1024, shadowEvery: 2, terrainEvery: 2, sparks: 0.8 },
+  { pixelRatio: 1.25, shadowSize: 1024, shadowEvery: 2, terrainEvery: 2, sparks: 0.6 },
+  { pixelRatio: 1.1, shadowSize: 1024, shadowEvery: 3, terrainEvery: 2, sparks: 0.45 },
+  { pixelRatio: 0.9, shadowSize: 1024, shadowEvery: 4, terrainEvery: 2, sparks: 0.3 },
 ];
 const LOWEST = QUALITY_LEVELS.length - 1;
 
