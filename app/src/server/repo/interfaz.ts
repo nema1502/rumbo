@@ -6,6 +6,7 @@ import type {
   CheckIn,
   DevAccount,
   EventAction,
+  EventActionKind,
   EventPatch,
   EventRecord,
   EventStats,
@@ -224,6 +225,8 @@ export interface Repo {
   recordEventAction(input: NewEventAction): Promise<void>;
   /** Las últimas acciones del evento, de la más nueva a la más vieja. */
   listEventActions(eventId: string, limit?: number): Promise<EventAction[]>;
+  /** Si eso ya quedó anotado en el evento. */
+  hasEventAction(eventId: string, action: EventActionKind): Promise<boolean>;
 
   // El informe
   getEventStats(eventId: string): Promise<EventStats>;

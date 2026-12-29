@@ -8,8 +8,8 @@ import { sponsorshipState, type SponsorshipState } from "./pozo-evento.ts";
 import { getEventGate, getEventPool, isOpen } from "./tablas.ts";
 
 const TOO_EARLY = 205;
-/** justClosed: lo cerró este pedido, y no uno anterior. */
-export type CloseResult = { ok: true; state: SponsorshipState; justClosed: boolean } | { ok: false; error: "no_gate" | "no_pool" | "sponsor" | "busy" | "too_early" | "network" };
+const ALREADY_CLOSED = 206;
+export type CloseResult = { ok: true; state: SponsorshipState } | { ok: false; error: "no_gate" | "no_pool" | "sponsor" | "busy" | "too_early" | "network" };
 
 export async function closeTestPool(eventId: string): Promise<CloseResult> {
   try {
@@ -19,6 +19,9 @@ export async function closeTestPool(eventId: string): Promise<CloseResult> {
     return { ok: false, error: "network" };
   }
 }
+
+/** Si esa transacción entró bien. False si no, o si la red no contesta. */
+const landed = (hash: string): Promise<boolean> => phoneNetwork().outcome(hash).then(({ status }) => status === "success", () => false);
 
 async function closeLocked(eventId: string): Promise<CloseResult> {
   const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
@@ -32,12 +35,16 @@ async function closeLocked(eventId: string): Promise<CloseResult> {
     // La red cuenta segundos enteros.
     const now = Math.floor(Date.now() / 1000) * 1000;
     if (!(now > Date.parse(gate.closesAt) && now > Date.parse(view.closesAt))) return { ok: false, error: "too_early" };
+    let sent = null as string | null;
     try {
-      await phoneNetwork().close(gate.poolContract, pool.poolId);
+      await phoneNetwork().close(gate.poolContract, pool.poolId, { onSubmitted: (hash) => void (sent = hash) });
       closed = true;
     } catch (error) {
-      if (error instanceof ContractError && error.rawCode === TOO_EARLY) return { ok: false, error: "too_early" };
-      // Alguien pudo cerrarlo a la vez (206), o perderse la respuesta. Lo decide la lectura de abajo.
+      const code = error instanceof ContractError ? error.rawCode : null;
+      if (code === TOO_EARLY) return { ok: false, error: "too_early" };
+      // El contrato dice que ya estaba cerrado: la lectura de arriba la contestó un nodo atrasado. Si se perdió la respuesta, lo dice la
+      // transacción. Y si tampoco se sabe por ella, la lectura de abajo.
+      closed = code === ALREADY_CLOSED || (sent !== null && (await landed(sent)));
     }
   }
   const state = await sponsorshipState(eventId);
@@ -45,5 +52,5 @@ async function closeLocked(eventId: string): Promise<CloseResult> {
   if (!state || !(closed || numbers?.closed)) return { ok: false, error: "network" };
   // Los nodos no van a la par, y el que contesta puede mostrarlo abierto todavía: ya se sabe que lo pendiente se pagó.
   if (numbers && !numbers.closed) state.numbers = { ...numbers, released: numbers.released + numbers.pending, pending: 0, closed: true };
-  return { ok: true, state, justClosed: !view.closed };
+  return { ok: true, state };
 }

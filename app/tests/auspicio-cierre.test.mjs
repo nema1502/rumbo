@@ -133,28 +133,60 @@ test("cierra el pozo del evento una sola vez, paga lo pendiente y devuelve el re
   }
 });
 
+/** Los nodos públicos no van a la par: las próximas `viejas` veces, el que contesta todavía muestra el pozo como está ahora. */
+function nodoAtrasado({ chain, red }) {
+  const leer = chain.read.read, { people, released, refunded } = red.pozos[0], nodo = { viejas: 0 };
+  chain.read.read = async (contract, method, params) => {
+    const ahora = await leer(contract, method, params);
+    return method === "pool" && nodo.viejas-- > 0 ? { ...ahora, people, released, refunded, closed: false } : ahora;
+  };
+  return nodo;
+}
+const FINALES = { people: 2, maxPeople: 5, released: 2, pending: 0, refund: 3, closed: true };
+
 test("aunque un nodo venga atrasado, contesta que cerró y con los números finales", async () => {
   const a = await ejemplo();
-  // Los nodos públicos no van a la par: después del cierre, el que contesta todavía muestra el pozo abierto.
-  const leer = a.chain.read.read;
-  let atrasado = false;
-  const cerrarEnLaRed = a.chain.phone.close;
-  a.chain.phone.close = async (...args) => {
-    const [antes] = a.red.pozos.map((p) => ({ ...p }));
-    const tx = await cerrarEnLaRed(...args);
-    atrasado = true;
-    a.chain.read.read = async (contract, method, params) => {
-      const ahora = await leer(contract, method, params);
-      return atrasado && method === "pool" ? { ...ahora, people: antes.people, released: antes.released, refunded: antes.refunded, closed: false } : ahora;
-    };
-    return tx;
-  };
-  const finales = { people: 2, maxPeople: 5, released: 2, pending: 0, refund: 3, closed: true };
+  const nodo = nodoAtrasado(a);
+  nodo.viejas = 2;
   const [status, { state }] = await a.cerrar();
-  assert.deepEqual([status, state.numbers, a.saldos()], [200, finales, [0, 2, 3]]);
-  atrasado = false;
-  assert.deepEqual((await a.cerrar())[1].state.numbers, finales);
+  assert.deepEqual([status, state.numbers, a.saldos()], [200, FINALES, [0, 2, 3]]);
+  nodo.viejas = 0;
+  assert.deepEqual((await a.cerrar())[1].state.numbers, FINALES);
   assert.deepEqual(a.red.pedidos, ["close"]);
+});
+
+for (const viejas of [1, 2]) {
+  test(`si ya lo cerró otra persona y el nodo viene atrasado (${viejas}), dice que está cerrado y el registro no suma a quien tocó después`, async () => {
+    const a = await ejemplo();
+    const nodo = nodoAtrasado(a);
+    assert.equal((await a.cerrar())[0], 200);
+    // Esa lectura lo muestra abierto: se manda a cerrar otra vez, y el contrato dice que ya estaba.
+    nodo.viejas = viejas;
+    const [status, { state }] = await a.cerrar();
+    assert.deepEqual([status, state?.numbers, a.saldos()], [200, FINALES, [0, 2, 3]]);
+    assert.deepEqual([a.red.pedidos, await a.registro()], [["close", "close"], ["pool_closed"]]);
+  });
+}
+
+test("si se pierde la respuesta y además el nodo viene atrasado, la transacción dice que cerró, y queda en el registro", async () => {
+  const a = await ejemplo();
+  nodoAtrasado(a).viejas = 2;
+  a.red.corta.add("close");
+  const [status, { state }] = await a.cerrar();
+  assert.deepEqual([status, state?.numbers, a.saldos()], [200, FINALES, [0, 2, 3]]);
+  assert.deepEqual(await a.registro(), ["pool_closed"]);
+});
+
+test("un cierre que no se pudo confirmar queda en el registro cuando alguien vuelve a tocar, una sola vez", async () => {
+  const a = await ejemplo();
+  nodoAtrasado(a).viejas = 2;
+  a.red.corta.add("close");
+  const { outcome } = a.chain.phone;
+  a.chain.phone.outcome = async () => { throw new Error("sin red"); };
+  assert.deepEqual([await a.cerrar(), await a.registro()], [[502, { error: "network" }], []], "no dice lo que no sabe");
+  a.chain.phone.outcome = outcome;
+  for (let i = 0; i < 2; i++) assert.deepEqual([(await a.cerrar())[0], await a.registro()], [200, ["pool_closed"]]);
+  assert.deepEqual([a.red.pedidos, a.saldos()], [["close"], [0, 2, 3]]);
 });
 
 test("el cierre queda en el registro del panel, una sola vez y a nombre de quien lo hizo", async () => {

@@ -23,7 +23,7 @@ import { authorizeScanner, discardScanner, retireScanner, type ScannerResult } f
 import { countAfterReply, resumeCounting } from "@/server/presencia/despues.ts";
 import { openEventPool, sponsorshipState, type OpenPoolResult } from "@/server/presencia/pozo-evento.ts";
 import { getEventGate, getEventPool, isOpen } from "@/server/presencia/tablas.ts";
-import type { EventActionKind, EventRecord } from "@/server/repo.ts";
+import { getRepo, type EventActionKind, type EventRecord } from "@/server/repo.ts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -68,8 +68,9 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (action === "close") {
     const result = await closeTestPool(event.id);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: STATUS[result.error], headers: NO_STORE });
-    // El panel de otra persona tarda unos segundos en enterarse: quien toca Cerrar en ese rato no fue quien lo cerró.
-    if (result.justClosed) await recordPanelAction(event, auth, DONE.close!);
+    // Una sola vez por evento: quien toca Cerrar cuando ya estaba cerrado no fue quien lo cerró. Y si el primer pedido no llegó a saber que
+    // había cerrado, lo anota el que lo confirma.
+    if (!(await getRepo().hasEventAction(event.id, DONE.close!))) await recordPanelAction(event, auth, DONE.close!);
     return NextResponse.json({ state: result.state }, { headers: NO_STORE });
   }
 
