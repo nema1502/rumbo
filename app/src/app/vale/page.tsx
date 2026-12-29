@@ -13,9 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: vales[await getLang()].title.replaceAll("\n", " "), robots: { index: false, follow: false } };
 }
 
-/** Sin un evento publicado con esa dirección, o si no se pudo leer su isla, va la de Rumbo. */
+/** Sin un evento publicado con esa dirección, o si no se lo pudo leer, va la isla de Rumbo: la página abre igual, y el premio espera. */
 async function eventOf(slug: unknown): Promise<VoucherEvent | undefined> {
-  const event = typeof slug === "string" ? await getRepo().getEventBySlug(slug) : null;
+  const event = typeof slug === "string" ? await getRepo().getEventBySlug(slug).catch(() => null) : null;
   if (!event?.published) return undefined;
   const island = (await eventIslands([event])).get(event.id);
   return island && { name: event.name, look: island.look, places: island.places };

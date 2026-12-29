@@ -12,12 +12,15 @@ const { POST: stand } = await import("../src/app/api/stand/[codigo]/vales/route.
 const { POST: claim } = await import("../src/app/api/vales/route.ts");
 const { default: pagina } = await import("../src/app/vale/page.tsx");
 
-test("la página del vale lee la isla del evento que dice el enlace, y de uno sin publicar no cuenta nada", async () => {
+test("la página del vale lee la isla del evento que dice el enlace, y de uno sin publicar no cuenta nada", async (t) => {
   const repo = getRepo();
   const { event } = await eventoDePrueba(repo);
   const abrir = async (e) => (await pagina({ searchParams: Promise.resolve({ e }) })).props.event;
   const { name, look, places } = await abrir(event.slug);
   assert.deepEqual([name, look.accent, places], [event.name, "orange", ["food"]]);
+  const lee = t.mock.method(repo, "getEventBySlug", async () => { throw new Error("la base no contesta"); });
+  assert.equal(await abrir(event.slug), undefined, "abre igual");
+  lee.mock.restore();
   await repo.updateEvent(event.id, { published: false });
   for (const e of [event.slug, "no-existe", undefined, [event.slug, "otro"]]) assert.equal(await abrir(e), undefined);
 });
