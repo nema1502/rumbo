@@ -107,7 +107,7 @@ const SYNC_EVERY_MS = 5000;
 const REFRESH_EVERY_MS = 60000;
 /** En un stand se mira más seguido, para enterarse enseguida de quién aceptó compartir su contacto. */
 const STAND_REFRESH_EVERY_MS = 10000;
-/** Y un celular que espera autorización, para que la línea que lo dice se vaya apenas lo autorizan. */
+/** Y un celular que espera autorización, para que la línea que lo dice se vaya apenas lo autorizan. También una mesa a la que le están cambiando el nombre. */
 const WAITING_REFRESH_EVERY_MS = 10000;
 /** Cuánto espera abrir un puesto a que baje la librería de respaldo de firmas antes de seguir sin ella. */
 const RESPALDO_ESPERA_MS = 5000;
@@ -176,6 +176,19 @@ function guardarOpcion(s: ScanSession, id: string, dia: string): void {
   } catch {
     /* sin localStorage, la elección solo vale en esta sesión */
   }
+}
+
+/**
+ * Qué se entrega al abrir una mesa: lo último que se eligió hoy en este celular. La primera vez, el primer canje, pero solo hasta el día
+ * en que empieza el evento: desde el segundo, el primero de la lista es la comida de ayer. Null: que elijan.
+ */
+function opcionAlAbrir(s: ScanSession, dia: string): string | null {
+  const { event, station, generatedAt } = s.snapshot;
+  const guardada = opcionesGuardadas()[event.id]?.[station.id];
+  const primeraVez = !guardada && dia === diaMesa(s, Date.parse(generatedAt)) && (!event.startsAt || dia <= diaMesa(s, Date.parse(event.startsAt)));
+  // Una elección guardada sin fecha no dice de qué día es: también se elige.
+  const id = primeraVez ? station.options?.[0]?.id : typeof guardada === "object" && guardada.dia === dia ? guardada.id : null;
+  return (station.tableChanged ? undefined : station.options?.find((o) => o.id === id))?.id ?? null;
 }
 
 /**
@@ -289,6 +302,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [eleccion, setEleccion] = useState<string | null>(null);
   const eleccionRef = useRef<string | null>(null);
   const diaRef = useRef("");
+  /** Cuándo dijo el servidor que la mesa cambió, con su hora: una foto de antes, que venía en camino, no la vuelve a abrir. */
+  const mesaCambioRef = useRef(0);
   const [leyendoMesa, setLeyendoMesa] = useState(false);
 
   const puedeSincronizar = online && !simularOffline;
@@ -302,6 +317,16 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     const [cuentas, uso] = await Promise.all([c.counts(s.snapshot.event.id), c.usage(s.snapshot.event.id)]);
     setConteo(cuentas);
     setUsoLocal(uso);
+  }, []);
+
+  /** Deja puesto lo que toca entregar en esa mesa, o nada si hay que elegir. En los demás puestos no hay qué elegir. */
+  const ponerOpcion = useCallback((s: ScanSession) => {
+    const dia = diaMesa(s);
+    const id = s.snapshot.station.kind === "mesa" ? opcionAlAbrir(s, dia) : null;
+    if (id) guardarOpcion(s, id, dia);
+    diaRef.current = dia;
+    eleccionRef.current = id;
+    setEleccion(id);
   }, []);
 
   /** false si la sesión no sirve: una guardada por una versión anterior no trae la clave pública del evento, o no trae la ficha de sesión. */
@@ -328,26 +353,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // En un puesto recién abierto no se leyó nada: el veredicto del anterior (en el evento de muestra) se va con él.
       setVeredicto(null);
       setSesion(nueva);
-      if (nueva.snapshot.station.kind === "mesa") {
-        const mesa = nueva.snapshot.station;
-        const dia = diaMesa(nueva);
-        const guardada = opcionesGuardadas()[nueva.snapshot.event.id]?.[mesa.id];
-        // Solo la primera apertura tiene opción inicial. Una elección sin fecha también exige elegir.
-        const inicial = !guardada && dia === diaMesa(nueva, Date.parse(nueva.snapshot.generatedAt));
-        const id = inicial ? mesa.options?.[0]?.id : typeof guardada === "object" && guardada?.dia === dia ? guardada.id : null;
-        const opcionId = !mesa.tableChanged && id && mesa.options?.some((o) => o.id === id) ? id : null;
-        diaRef.current = dia;
-        if (inicial && opcionId) guardarOpcion(nueva, opcionId, dia);
-        eleccionRef.current = opcionId;
-        setEleccion(opcionId);
-      } else {
-        eleccionRef.current = null;
-        setEleccion(null);
-      }
+      ponerOpcion(nueva);
       await refrescarLocal();
       return true;
     },
-    [refrescarLocal],
+    [ponerOpcion, refrescarLocal],
   );
 
   /**
@@ -429,6 +439,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     const s = sesionRef.current;
     if (detenidoRef.current || !s || s.code !== code || s.snapshot.station.kind !== "mesa" || s.snapshot.station.tableChanged) return;
     borrarEleccion();
+    mesaCambioRef.current = Date.now() + (s.clockOffsetMs ?? 0);
     // La cola sigue trabajando con su ficha. Ni siquiera al recargar sin señal se vuelve a leer.
     const nueva = { ...s, snapshot: { ...s.snapshot, passes: [], station: { ...s.snapshot.station, tableChanged: true as const } } };
     sesionRef.current = nueva;
@@ -446,13 +457,18 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
     const s = sesionRef.current;
     if (tokenOrigen && s?.token !== tokenOrigen) return;
-    if (detenidoRef.current || !s || s.snapshot.station.tableChanged || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    if (detenidoRef.current || !s || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    // Los canjes se editan de a uno: al renombrar la mesa, entre un cambio y el otro el grupo se desarma. Con los dos hechos es el mismo
+    // de antes, con el mismo código, y el servidor vuelve a mandar su lista: la mesa sigue.
+    const volvio = Boolean(s.snapshot.station.tableChanged);
+    if (volvio && Date.parse(foto.generatedAt) <= mesaCambioRef.current) return;
     llaveRef.current = llave;
     const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
     sesionRef.current = nueva;
     setSesion(nueva);
+    if (volvio) ponerOpcion(nueva);
     await colaRef.current?.saveSession(nueva);
-  }, []);
+  }, [ponerOpcion]);
 
   /**
    * La ficha venció: este celular pide otra con el código que ya tiene (escaner-ficha.ts), sin apagar la cámara ni molestar a quien
@@ -500,7 +516,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       };
       const grupos = await listos();
       const esStand = s.snapshot.station.kind === "stand";
-      const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : waitingLetters(s.snapshot.gate, llaveRef.current) ? WAITING_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
+      const esperaAlgo = s.snapshot.station.tableChanged || waitingLetters(s.snapshot.gate, llaveRef.current) !== null;
+      const cadaCuanto = esStand ? STAND_REFRESH_EVERY_MS : esperaAlgo ? WAITING_REFRESH_EVERY_MS : REFRESH_EVERY_MS;
       const necesitaRefresh = forzarRefresh || Date.now() - ultimoRefreshRef.current > cadaCuanto;
       if (grupos.length === 0 && !necesitaRefresh) return;
       sincronizandoRef.current = true;

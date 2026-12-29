@@ -740,6 +740,92 @@ test("día local: recuerda al reabrir, al cambiar de día frena cámara y texto 
   } finally { s.close(); }
 });
 
+test("un celular que abre la mesa por primera vez: hasta el día 1 arranca en el primer canje, y desde el día 2 pide elegir", async (t) => {
+  let now;
+  t.mock.method(Date, "now", () => now);
+  for (const [when, choice] of [["2026-12-04T22:00:00-04:00", station.id], ["2026-12-05T08:00:00-04:00", station.id], ["2026-12-06T08:00:00-04:00", ""], ["2026-12-07T00:30:00-04:00", ""]]) {
+    now = Date.parse(when);
+    const photo = sharedPhoto();
+    // El sábado es el día 1. El primer canje de la mesa es el desayuno de ese día.
+    Object.assign(photo.event, { startsAt: "2026-12-05T08:30:00-04:00" });
+    const s = await scanner({ photo: { ...photo, generatedAt: new Date(now).toISOString() }, online: false });
+    try {
+      assert.deepEqual([selectMeal(s).value, camera(s).activa], [choice, choice !== ""], when);
+      if (choice) continue;
+      camera(s).onLectura("QR");
+      await tick();
+      assert.deepEqual([s.verified, await s.queue.list("event")], [[], []], "no anota el desayuno de ayer");
+    } finally { s.close(); }
+  }
+});
+
+test("al renombrar la mesa en sus dos canjes, el celular que la tenía abierta vuelve solo, con lo que estaba entregando", async (t) => {
+  const saved = new Map();
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v) } });
+  t.after(() => old ? Object.defineProperty(globalThis, "localStorage", old) : delete globalThis.localStorage);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { getRepo } = await import("../src/server/repo.ts");
+  const { ensureStationCodes } = await import("../src/server/panel.ts");
+  const routes = {
+    "/api/scan/open": (await import("../src/app/api/scan/open/route.ts")).POST,
+    "/api/scan/sync": (await import("../src/app/api/scan/sync/route.ts")).POST,
+  };
+  const transport = async (url, body) => {
+    const response = await routes[url](new Request(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) }));
+    return { status: response.status, data: await response.json() };
+  };
+  const repo = getRepo();
+  const d = await eventoDePrueba(repo, { beneficio: false });
+  const meals = [];
+  for (const name of ["Desayuno", "Almuerzo"]) meals.push(await repo.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Mesa 1" }));
+  const { code } = (await ensureStationCodes(d.event, repo)).find((c) => c.kind === "mesa");
+  const { data: photo } = await transport("/api/scan/open", { code, scannerId: "phone" });
+  const s = await scanner({ photo, code, token: photo.session.token, transport });
+  const refresh = async (seconds) => { t.mock.timers.tick(seconds * 1000); await s.fire(s.intervals.find((timer) => timer.active)); };
+  try {
+    selectMeal(s).onChange({ target: { value: meals[1].id } });
+    await repo.updateBenefit(meals[0].id, { station: "Patio" });
+    await refresh(61);
+    assert.deepEqual([selectMeal(s).disabled, camera(s).activa], [true, false], "a mitad del cambio no se entrega nada");
+    await repo.updateBenefit(meals[1].id, { station: "Patio" });
+    await ensureStationCodes(d.event, repo);
+    await refresh(5);
+    assert.deepEqual([selectMeal(s).disabled, selectMeal(s).value, camera(s).activa], [false, meals[1].id, true], "en la vuelta siguiente, sin esperar el minuto");
+    assert.ok(!nodes(s.render()).some((n) => n.props?.children === escaner.es["escaner.mesaCambio"]));
+    assert.equal((await s.queue.getSession()).snapshot.station.name, "Patio");
+  } finally { s.close(); }
+});
+
+test("una lista pedida antes de que la mesa cambiara, y que llega después, no la vuelve a abrir", async (t) => {
+  const photo = sharedPhoto();
+  const enCamino = Promise.withResolvers();
+  let espera = false;
+  const s = await scanner({ photo,
+    transport: async (_url, { items }) => {
+      if (espera) await enCamino.promise;
+      return { status: 200, data: { results: items.map(({ clientId }) => ({ clientId, status: "synced", txHash: "tx", error: null })), snapshot: espera ? { ...photo, generatedAt: new Date(Date.now() - 1000).toISOString() } : null } };
+    },
+    noteReply: async () => ({ status: 409, data: { error: "table_regrouping" } }),
+  });
+  const vueltas = async () => { for (let i = 0; i < 20; i++) await tick(); };
+  try {
+    await s.queue.add(colaLib.nuevaEntrada({ eventId: "event", stationId: photo.station.id, code: "MESAMESAMESA", token: "session", scannerId: "phone", passId: "BBBBBBBB", action: "redeem", benefitId: station.id, qr: "QR" }));
+    // Más de un minuto después, esa vuelta pide también la lista.
+    t.mock.method(Date, "now", () => performance.timeOrigin + performance.now() + 61_000);
+    espera = true;
+    s.intervals.find((timer) => timer.active).fn();
+    await vueltas();
+    camera(s).onLectura("QR");
+    await vueltas();
+    assert.equal(selectMeal(s).disabled, true);
+    enCamino.resolve();
+    await vueltas();
+    assert.equal((await s.queue.list("event"))[0].status, "synced", "la respuesta llegó");
+    assert.deepEqual([selectMeal(s).disabled, camera(s).activa], [true, false]);
+  } finally { s.close(); }
+});
+
 for (const source of ["sync", "anotar"]) test(`mesa cambiada por ${source}: avisa y no da verde`, async () => {
   const s = await scanner({ photo: sharedPhoto(),
     transport: async () => ({ status: 200, data: { results: [], snapshot: null, tableChanged: source === "sync" } }),
