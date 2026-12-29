@@ -514,6 +514,17 @@ test("el sombrero que se elige es el que queda en todos lados: de palma, y el co
   assert.equal(seen.size, 5);
 });
 
+test("la ropa negra y dorada tiene el forro de oro en las tres figuras y con los tres acabados, como en su muestra", async () => {
+  const { GOLDEN } = await import("../src/components/scene/person/hero/kit.tsx");
+  const drawn = (own, finish) => dibujar(GlowPerson, { seed: "", code: encodeCharacter({ ...characterOf("Beto Mejía"), vivid: true, ...own }), finish });
+  for (const figure of [0, 1, 2]) for (const finish of ["black", "color", "chrome"]) for (const wheelchair of [false, true]) {
+    const [black, purple] = [10, 8].map((outfit) => drawn({ figure, wheelchair, outfit }, finish));
+    assert.ok(black.includes(`fill="${GOLDEN.mid}"`), `figura ${figure}, ${finish}`);
+    // En la negra ese oro ya es el forro de siempre del abrigo: con otra ropa elegida, no
+    assert.ok(!purple.includes(`fill="${GOLDEN.mid}"`));
+  }
+});
+
 test("la figura grande viene dibujada con cada página: quien solo muestra su QR no baja sus trazos", () => {
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   for (const path of ["app/p/[passId]/page.tsx", "components/evento/CredencialGuardada.tsx"]) assert.match(read(path), /<Credencial [^\n]*figure=\{<GlowPerson /, path);

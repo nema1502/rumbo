@@ -5,7 +5,7 @@
 // después del resplandor y encima la tela, un poco más chica. Lo que asoma es el filo, más ancho donde más pega.
 import type { ReactNode } from "react";
 import { shade, type HairStyle, type PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, GOLDEN, Hoops, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 // ---------------------------------------------------------------------------------------------------------------- Cuentas
 
@@ -154,8 +154,8 @@ export function streetShape(look: PersonLook): string[] {
 
 // ------------------------------------------------------------------------------------------------------------------ Piezas
 
-/** El forro es del color de su ropa de siempre. */
-const innerOf = ({ top }: PersonLook, paint: Paint) => dusk(seen(top, 0.34), paint.lining);
+/** El forro es del color de su ropa de siempre. El de la negra, de oro. */
+const innerOf = (look: PersonLook, paint: Paint) => (liningOf(look) === GOLDEN ? GOLDEN.mid : dusk(seen(look.top, 0.34), paint.lining));
 /** Con la ropa que eligió va más encendido, y el pantalón del color de abajo. */
 function paintOf(look: PersonLook, finish: HeroFinish): Paint {
   const [paint, lining, trousers] = [PAINT[finish], liningOf(look), trousersOf(look)];

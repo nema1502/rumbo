@@ -3,7 +3,7 @@
 // pocos planos cortados a cuchillo. Se mira a 115 px de ancho, así que manda la silueta.
 import type { ReactNode } from "react";
 import { shade, type HairStyle, type PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, GOLDEN, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 /** El filo: la luz de la hora en que llegó. Afuera la más encendida, adentro la más clara. */
 const [RIM_OUT, RIM_IN] = ["var(--sky-3, #ff8a3c)", "var(--sky-4, #ffd9a0)"];
@@ -19,7 +19,7 @@ interface Cloth {
 }
 const CLOTHS: Record<HeroFinish, Cloth> = {
   black: {
-    coat: "#0E0B11", coatLit: "#2B222B", coatDark: "#050406", lining: "#D8952B", liningLit: "#FFE09A", liningDark: "#7A3F10",
+    coat: "#0E0B11", coatLit: "#2B222B", coatDark: "#050406", lining: GOLDEN.mid, liningLit: GOLDEN.lit, liningDark: GOLDEN.dark,
     legs: "#0B090D", legsLit: "#2A212A", boots: "#070609", bootsLit: "#332830", trim: GOLD, trimDark: "#A8701C",
   },
   color: {

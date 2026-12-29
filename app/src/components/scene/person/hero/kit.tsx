@@ -83,12 +83,16 @@ export interface Fabric {
 }
 /** Más oscura que esto es negra, y lo negro va siempre con oro. */
 const BLACK = 0.1;
-/** El forro y el pantalón de quien eligió su ropa. Null si le tocó por su nombre, o si es la negra: ahí van los de siempre, que son de oro y de noche. */
+/** La tela de oro: la que lleva de forro el abrigo, y también la capa y la campera de quien eligió la ropa negra. */
+export const GOLDEN: Fabric = { mid: "#D8952B", lit: "#FFE09A", dark: "#7A3F10" };
+/** El forro de quien eligió su ropa. Null si le tocó por su nombre: ahí va el de siempre. */
 export function liningOf({ vivid, top }: PersonLook): Fabric | null {
-  if (!vivid || brightness(top) < BLACK) return null;
+  if (!vivid) return null;
+  if (brightness(top) < BLACK) return GOLDEN;
   const cloth = seen(top, 0.36);
   return { mid: dusk(cloth, 0.9), lit: lift(cloth, 0.32), dark: dusk(cloth, 0.43) };
 }
+/** Y su pantalón. El negro es el de siempre, que es de noche. */
 export const trousersOf = ({ vivid, bottom }: PersonLook): Fabric | null => (vivid && brightness(bottom) > BLACK ? { mid: dusk(bottom, 0.62), lit: dusk(bottom, 0.96), dark: dusk(bottom, 0.32) } : null);
 
 /** Las piezas de pelo de cada figura suben hasta la coronilla. Debajo de un sombrero o de un gorro terminan escondidas en el ala. */
