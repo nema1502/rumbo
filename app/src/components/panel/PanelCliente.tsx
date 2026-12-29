@@ -15,6 +15,7 @@ import { isManualScannerId } from "@/lib/escaner-api.ts";
 import { formatStationCode, stationCodesExpired } from "@/lib/station-code.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import type { ChainSyncSummary, PanelAction, PanelBenefitRow, PanelDuplicate, PanelPass, PanelRaffle, PanelState, PanelTicketTypeRow } from "@/server/panel.ts";
+import type { Gift } from "@/server/vales.ts";
 import type { EventTeam } from "@/server/coorganizar.ts";
 import type { PanelVia } from "@/server/panel-sesion.ts";
 import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
@@ -516,7 +517,7 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} benefits={state.benefits} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} gifts={state.gifts ?? []} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
@@ -758,9 +759,10 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, benefits, slug, evento, elegida, onElegir, onVencida }: {
-  benefits: PanelBenefitRow[];
+function FilaPase({ pass, gifts, slug, evento, elegida, onElegir, onVencida }: {
   pass: PanelPass;
+  /** Lo que hoy se puede dar en el evento. A cada quien se le ofrece lo de su tipo de credencial que todavía no tiene. */
+  gifts: Gift[];
   slug: string;
   evento: string;
   elegida: boolean;
@@ -769,7 +771,7 @@ function FilaPase({ pass, benefits, slug, evento, elegida, onElegir, onVencida }
 }) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
-  const disponibles = benefits.filter(b => b.remaining !== 0 && !pass.benefits.some(pb => pb.benefitId === b.id));
+  const porDar = gifts.filter((gift) => gift.ticketTypeIds.includes(pass.ticketTypeId) && !pass.benefits.some((b) => b.benefitId === gift.id));
   const pedirEnlace = () => requestPersonLink(slug, pass.id, onVencida);
 
   async function darDeBaja() {
@@ -837,9 +839,7 @@ function FilaPase({ pass, benefits, slug, evento, elegida, onElegir, onVencida }
           )}
         </span>
       )}
-      {pass.status !== "pending" && !pass.revokedAt && baja !== "hecha" && disponibles.length > 0 && (
-        <DarVale slug={slug} passId={pass.id} benefits={disponibles} />
-      )}
+      {pass.status !== "pending" && pass.onChain && !pass.revokedAt && baja !== "hecha" && porDar.length > 0 && <DarVale slug={slug} pass={pass} gifts={porDar} onVencida={onVencida} />}
     </li>
   );
 }

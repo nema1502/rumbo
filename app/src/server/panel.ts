@@ -44,6 +44,7 @@ import { pollarRejected } from "./kit/publicar.ts";
 import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
 import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
+import { availableGifts, type Gift } from "./vales.ts";
 
 // ---------- La base ----------
 // Las tablas del panel (003-panel.sql) viven en la base de siempre (src/server/base), con el resto.
@@ -483,6 +484,8 @@ export interface PanelState {
   syncDelayed: boolean;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
+  /** Lo que ahora mismo se puede dar a mano con un vale, y a qué tipos de credencial. Vacío si no hay nada. */
+  gifts: Gift[];
   passes: PanelPass[];
   duplicates: PanelDuplicate[];
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
@@ -757,6 +760,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     syncDelayed: pending.some((row) => Boolean(row.error)),
     ticketTypes: ticketTypeRows,
     benefits: benefitRows,
+    gifts: await availableGifts(event),
     passes: panelPasses,
     duplicates,
     stations,

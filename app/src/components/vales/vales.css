@@ -1,0 +1,3 @@
+/* Recibir un premio (VoucherScene.tsx): la tapa de una isla, como en el álbum */
+.voucher-problem { color: var(--alerta); }
+.voucher .boton[disabled] { background: var(--acento); color: var(--sobre-color); }
