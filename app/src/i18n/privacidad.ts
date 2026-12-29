@@ -38,7 +38,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       seen: [
         "Quién más lo ve",
-        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Quien organiza puede abrir cualquier puesto.",
+        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Si una mesa entrega varias comidas, ve qué retirás en esa mesa. Quien organiza puede abrir cualquier puesto.",
         "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
         "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
         "Quien tenga tu certificado puede comprobar que fuiste.",
@@ -92,7 +92,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       seen: [
         "Who else sees it",
-        "The gate and the tables also see your team and which pass you have. The organizer can open any station.",
+        "The gate and the tables also see your team and which pass you have. If a table serves several meals, it sees what you pick up at that table. The organizer can open any station.",
         "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
         "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
         "Whoever has your certificate can check that you were there.",
