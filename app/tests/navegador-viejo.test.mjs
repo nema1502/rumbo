@@ -8,6 +8,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const { besideName } = await import("../src/components/pass/beside.ts");
+const { measureClockOffset } = await import("../src/lib/reloj.ts");
+const { roundBox } = await import("../src/lib/round-box.ts");
+const { timeLimit } = await import("../src/lib/time-limit.ts");
 const { mealName } = await import("../src/world/tables.ts");
 
 /** Le saca al navegador lo que uno viejo no trae, hasta que termina la prueba. */
@@ -20,7 +23,7 @@ function without(t, ...missing) {
 }
 
 /** Lo que llegó en 2022 o después, y Next no agrega. */
-const NEW = /\.(findLast|findLastIndex|toSorted|toReversed|toSpliced)\(|\b(structuredClone)\(|\b(?:Object|Map)\.(groupBy)\(|\bPromise\.(withResolvers|try)\(|\bArray\.(fromAsync)\(/g;
+const NEW = /\.(findLast|findLastIndex|toSorted|toReversed|toSpliced)\(|\b(structuredClone)\(|\bAbortSignal\.(timeout|any)\(|\b(?:Object|Map)\.(groupBy)\(|\bPromise\.(withResolvers|try)\(|\bArray\.(fromAsync)\(/g;
 
 test("lo que corre en el navegador no usa funciones que un celular de 2021 no trae, o pregunta antes si están", () => {
   const root = fileURLToPath(new URL("../src/", import.meta.url));
@@ -35,9 +38,41 @@ test("lo que corre en el navegador no usa funciones que un celular de 2021 no tr
   }
 });
 
-test("sin esas funciones la credencial se mide y la pared sabe qué se está sirviendo", (t) => {
-  without(t, [Array.prototype, "findLast"], [Array.prototype, "findLastIndex"]);
+test("sin esas funciones la credencial se mide, la pared sabe qué se está sirviendo y la hora se corrige", async (t) => {
+  without(t, [Array.prototype, "findLast"], [Array.prototype, "findLastIndex"], [AbortSignal, "timeout"]);
   assert.equal(besideName("María Fernanda Quispe Mamani")["data-long"], "2");
   const meal = (name, delivered) => ({ id: name, name, kind: "lunch", templateKey: null, delivered });
   assert.equal(mealName([meal("Desayuno", 40), meal("Almuerzo", 3), meal("Cena", 0)]), "Almuerzo");
+  // El QR cambia con la hora del servidor: sin la medida, un celular atrasado mostraba uno vencido
+  const server = async () => ({ ok: true, json: async () => ({ now: 1_800_000_000_000 }) });
+  assert.equal(await measureClockOffset(server, () => 1_800_000_000_000 - 600_000), 600_000);
+});
+
+test("un pedido colgado se corta igual, con lo que trae el navegador o con un reloj", async (t) => {
+  /** El reloj de AbortSignal.timeout no mantiene vivo al proceso: acá lo mantiene este. */
+  const alive = setInterval(() => {}, 1000);
+  t.after(() => clearInterval(alive));
+  const isCut = (signal) => new Promise((done) => signal.addEventListener("abort", () => done(true)));
+  assert.equal(await isCut(timeLimit(20)), true);
+  without(t, [AbortSignal, "timeout"]);
+  const limit = timeLimit(20);
+  assert.equal(limit.aborted, false);
+  assert.equal(await isCut(limit), true);
+});
+
+test("las puntas redondas salen iguales donde el lienzo no las sabe hacer", () => {
+  const pen = (extra) => {
+    const calls = [];
+    const note = (name) => (...args) => void calls.push([name, ...args]);
+    return { calls, moveTo: note("moveTo"), arcTo: note("arcTo"), closePath: note("closePath"), ...extra?.(note) };
+  };
+  const modern = pen((note) => ({ roundRect: note("roundRect") }));
+  roundBox(modern, 10, 20, 100, 60, 12);
+  assert.deepEqual(modern.calls, [["roundRect", 10, 20, 100, 60, 12]]);
+  const old = pen();
+  roundBox(old, 10, 20, 100, 60, 12);
+  assert.deepEqual(old.calls, [["moveTo", 22, 20], ["arcTo", 110, 20, 110, 80, 12], ["arcTo", 110, 80, 10, 80, 12], ["arcTo", 10, 80, 10, 20, 12], ["arcTo", 10, 20, 110, 20, 12], ["closePath"]]);
+  const low = pen();
+  roundBox(low, 0, 0, 100, 20, 17);
+  assert.deepEqual(low.calls[1], ["arcTo", 100, 0, 100, 20, 10], "una punta no pasa de la mitad del alto");
 });
