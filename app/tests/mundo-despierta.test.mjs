@@ -23,7 +23,7 @@ test("sin que llegue ningún archivo se ve qué se está por armar, su isla y do
       const html = dibujar(NewEvent, { template, organizer: "", settings: SETTINGS, create() {} }, lang);
       const name = makeT(lang)(TEMPLATES[template].nameKey);
       assert.match(html, /<h1>[^<]{5,}<\/h1>/, `${lang} ${template}: no dice qué es`);
-      assert.ok(html.includes(`<p data-dato="true">${name.replace("'", "&#x27;")}</p>`), `${lang}: ${name}`);
+      assert.ok(html.includes(`<p data-dato="true">${name.replaceAll("'", "&#x27;")}</p>`), `${lang}: ${name}`);
       assert.match(html, /class="flat "[\s\S]*class="flat-standing"/, "la isla, con su puerta");
       // Probar otra vez, y el formulario de ese mismo tipo de evento
       assert.deepEqual(links(html), [`/admin/nuevo?plantilla=${template}`, `/admin/nuevo?plantilla=${template}&detalle=1`]);

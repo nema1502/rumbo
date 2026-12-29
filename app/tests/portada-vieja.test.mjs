@@ -126,7 +126,7 @@ test("se cambia de idioma y vuelve: los enlaces y los nombres van con él", () =
 
 test("lo que hace andar la página está escrito para un navegador de 2018, y ningún guion usa lo que uno de 2021 no trae", () => {
   // Una sola de estas formas, y el guion entero no corre: no es que falte un adorno
-  const inline = /<script>([\s\S]*?)<\/script>/.exec(read("index.html"))[1].replace(/\/\/.*/g, "");
+  const inline = read("index.html").split("<script>")[1].split("</script>")[0].replace(/\/\/.*/g, "");
   for (const text of [code("rumbo.js"), inline]) assert.doesNotMatch(text, /\?\?|\?\.(?!\d)|\.replaceAll\(|\.at\(/);
   for (const name of ["rumbo.js", "isla.js", "viaje.js"]) assert.doesNotMatch(code(name), /\.at\(|submitter|\?\?=|:is\(/, name);
   // Un selector que no se conoce es un error, y no un "no": se pregunta con cuidado

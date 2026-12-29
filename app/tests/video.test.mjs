@@ -84,12 +84,12 @@ test("lo que se le pregunta a una página lleva los datos aparte: uno con comill
   const answers = { "Runtime.evaluate": { objectId: "la página" }, "Runtime.callFunctionOn": { value: ["#050508"] } };
   const chrome = { density: 2, send: async (method, params) => (sent.push({ method, ...params }), { result: answers[method] }) };
   const page = new Page(chrome, { name: "guest", view: {}, session: "s", target: "t" });
-  const tricky = '.glow"); fetch("https://example.com';
+  const tricky = '.glow"); alert("de afuera';
   assert.deepEqual(await page.call(skyOf, tricky), ["#050508"]);
   const { functionDeclaration, objectId, arguments: data } = sent.at(-1);
   assert.deepEqual([functionDeclaration, objectId, data], [String(skyOf), "la página", [{ value: tricky }]]);
   await page.box(tricky);
-  for (const { expression = "", functionDeclaration: code = "" } of sent) assert.ok(!`${expression}${code}`.includes("example.com"), "el dato quedó escrito en el código");
+  for (const { expression = "", functionDeclaration: code = "" } of sent) assert.ok(!`${expression}${code}`.includes("de afuera"), "el dato quedó escrito en el código");
 });
 
 test("del cielo de la página se leen los colores que tiene, y de lo demás el fondo y la tinta", (t) => {
