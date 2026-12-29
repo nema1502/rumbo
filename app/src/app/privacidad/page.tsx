@@ -17,6 +17,7 @@ const UPDATED = "2026-12-28";
 const PARTS = [
   ["keeps", "list"],
   ["seen", "people"],
+  ["profile", "people"],
   ["record", "observatory"],
   ["partners", "tools"],
   ["phone", "pass"],
