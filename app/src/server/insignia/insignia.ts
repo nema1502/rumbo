@@ -107,6 +107,12 @@ export type GiveResult = BadgeAnswer | { state: "off" | "outside" };
  */
 export async function giveBadge(view: PassView): Promise<GiveResult> {
   if (!(await badgesReady())) return { state: "off" };
+  const saved = await badgeRecord(view.pass.id);
+  if (saved && saved.burnState !== "pending") {
+    if (saved.burnState === "burned") return { state: "off" };
+    return { state: "ready", badge: await shown(view, saved), isNew: false };
+  }
+  // Mientras esperamos el turno, otra instancia puede haberla emitido o terminado de borrar.
   return badgeTurn<GiveResult>(view.pass.id, async () => {
     let badge = await badgeRecord(view.pass.id);
     const isNew = badge === null;

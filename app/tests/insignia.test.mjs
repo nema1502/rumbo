@@ -11,13 +11,13 @@ import { redDeInsignia } from "./lib/red-de-insignia.mjs";
 
 entornoDePrueba();
 process.env.NEXT_PUBLIC_BASE_URL = "https://rumbo.example";
-const { getDb } = await import("../src/server/base/index.ts");
+const { dataEngine, getDb } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { ContractError } = await import("../src/server/stellar.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { BADGE_WASM, badgeArgs, collectionAddress, rumboBadge } = await import("../src/server/insignia/contrato.ts");
 const { ensureCollection, giveBadge, publicBadge } = await import("../src/server/insignia/insignia.ts");
-const { findBadge } = await import("../src/server/insignia/tabla.ts");
+const { beginBurn, findBadge, saveBurn } = await import("../src/server/insignia/tabla.ts");
 const { POST: pedir } = await import("../src/app/api/pase/[passId]/insignia/route.ts");
 const { POST: llevar } = await import("../src/app/api/pase/[passId]/insignia/billetera/route.ts");
 const { GET: leerFicha } = await import("../src/app/api/insignia/[contract]/[id]/route.ts");
@@ -60,6 +60,52 @@ async function borra({ id, k }, extra = {}, headers = {}) {
   return contesta(respuesta);
 }
 const veces = (paso) => red.pedidos.filter((p) => p === paso).length;
+
+// En SQLite no hay turnos en la base. En Postgres observamos las dos escrituras reales, sin sustituirlas.
+function observarTurno(t, id, alTomar) {
+  const db = getDb();
+  const pasos = [];
+  const { one, run } = db;
+  t.mock.method(db, "one", async (sql, params) => {
+    const row = await one.call(db, sql, params);
+    if (params?.[0] === id && /FROM badges WHERE pass_id/.test(sql)) pasos.push("leer");
+    if (params?.[0] === `badge:${id}` && sql.startsWith("INSERT INTO leases")) {
+      pasos.push("tomar");
+      if (row) await alTomar?.();
+    }
+    return row;
+  });
+  t.mock.method(db, "run", async (sql, params) => {
+    if (params?.[0] === `badge:${id}` && sql.startsWith("DELETE FROM leases")) pasos.push("soltar");
+    return run.call(db, sql, params);
+  });
+  return pasos;
+}
+
+test("turno de insignia: abrir una resuelta no pide ni suelta el turno", async (t) => {
+  const ana = await alguien(await unEvento());
+  const primera = await pide(ana);
+  const pasos = observarTurno(t, ana.id);
+  assert.deepEqual(await pide(ana), { ...primera, isNew: false });
+  assert.deepEqual(pasos, ["leer"]);
+  assert.equal(veces("claim"), 1);
+});
+
+test("turno de insignia: si estaba pendiente, vuelve a leer bajo el turno antes de mostrarla", async (t) => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  const badge = await findBadge(ana.id);
+  await beginBurn(badge);
+  // Otra instancia termina el borrado mientras se espera el turno. El nodo aún devuelve la dueña anterior.
+  const pasos = observarTurno(t, ana.id, () => saveBurn(badge));
+  if (dataEngine() === "sqlite") await saveBurn(badge);
+  assert.equal((await pide(ana)).status, 404);
+  assert.deepEqual(pasos, dataEngine() === "sqlite" ? ["leer"] : ["leer", "tomar", "leer", "soltar"]);
+  pasos.length = 0;
+  assert.equal((await pide(ana)).status, 404);
+  assert.deepEqual(pasos, ["leer"]);
+  assert.deepEqual([veces("claim"), veces("badge")], [1, 0]);
+});
 
 test("la recibe quien entró, una sola vez, y con el número de su credencial", async () => {
   const evento = await unEvento();
