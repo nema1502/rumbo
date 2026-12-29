@@ -119,7 +119,7 @@ async function prepareEvent(sample) {
     const gate = await getEventGate(event.id);
     if ((gate && !gate.autoAuthorize) || (!gate && (event.published || (await repo.listTicketTypes(event.id)).length > 0))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     if (stationCodesExpired(event)) throw new Error(`/e/${event.slug} is already over. Create another one with --slug`);
-    if (!(await repo.resumeSample(event.id, { guided: true }))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
+    await resumeOwnSample(repo, event, { guided: true });
     console.log(`Exists    The event: ${event.name} (/e/${event.slug})`);
   }
   await chooseGate(event.id, { autoAuthorize: true });

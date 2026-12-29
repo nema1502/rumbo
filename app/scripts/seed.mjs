@@ -12,6 +12,7 @@
 // Con RUMBO_CHAIN=solana no hay despliegue compartido: cada entrada crea siempre su propio registro en Solana (como
 // con --contratos-propios), y la persona de ejemplo se inscribe ahí. Si la cuenta del servidor no tiene saldo, lo dice.
 import { APP_DIR, loadEnv } from "./lib/env.mjs";
+import { resumeOwnSample } from "./lib/muestra.mjs";
 
 process.chdir(APP_DIR);
 loadEnv();
@@ -75,7 +76,7 @@ if (!event) {
   await saveWorld(event.id, { look: defaultLook("hackaton"), booths: null, topic: null, perPerson: null }, "remove");
   console.log(`Created   The sample event: ${event.name} (/e/${event.slug})`);
 } else {
-  if (!(await repo.resumeSample(event.id, { seedContract: freeContract }))) throw new Error(`/e/${SLUG} is another event. The sample was not updated`);
+  await resumeOwnSample(repo, event, { seedContract: freeContract });
   const patch = {};
   if ((!event.contractId || refresh) && freeContract && event.contractId !== freeContract) patch.contractId = freeContract;
   if (!event.organizerAccount && organizerAccount) patch.organizerAccount = organizerAccount;

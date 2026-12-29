@@ -9,6 +9,9 @@ const { getMetrics } = await import("../src/server/metricas.ts");
 const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
 const { chooseGate } = await import("../src/server/presencia/tablas.ts");
 const { createEvent, findEvent } = await import("../scripts/lib/day-event.mjs");
+const { resumeOwnSample } = await import("../scripts/lib/muestra.mjs");
+const { main } = await import("../scripts/metricas-muestras.mjs");
+const { countPublic } = await import("../src/server/contar.ts");
 const repo = getRepo();
 const organizer = { publicKey: () => "organizador-de-muestra" };
 const input = { name: "Taller", organizerName: "Grupo", place: "Sucre", startsAt: "2027-02-01T09:00:00-04:00" };
@@ -99,4 +102,65 @@ test("refresh reconoce la muestra en inglés antes de cambiar el contrato, no ot
   assert.equal((await repo.getEventById(event.id)).contractId, "NEW");
   assert.equal((await repo.getTicketType(free.id)).contractId, "NEW");
   assert.deepEqual(await totals(), before);
+});
+
+test("la muestra de un clon viejo a la que le cambiaron el nombre se sigue usando, con un aviso; un evento con dueña no se toca", async () => {
+  const avisos = [];
+  const seguir = (event, proof) => resumeOwnSample(repo, event, proof, (aviso) => avisos.push(aviso));
+  const conPuerta = await repo.createEvent({ ...input, slug: "muestra-renombrada", name: "Mi muestra", capacity: 500 });
+  await chooseGate(conPuerta.id, { autoAuthorize: true });
+  const before = await totals();
+  await seguir(conPuerta, { guided: true });
+  assert.deepEqual([avisos.length, /\/e\/muestra-renombrada\b.*works the same/.test(avisos[0])], [1, true]);
+  assert.deepEqual(await totals(), before, "sin reconocerla no se la saca");
+  const conocida = await repo.createEvent({ ...input, slug: "otro-dia-igual", organizerAccount: organizer.publicKey() });
+  await seguir(conocida, { organizerAccount: organizer.publicKey() });
+  assert.equal(avisos.length, 1);
+  assert.deepEqual(await totals(), before);
+  const { id: organizerId } = await repo.upsertOrganizer({ publicKey: "organiza-de-verdad", provider: "pollar" });
+  const ajeno = await repo.createEvent({ ...input, slug: "de-otra-persona", organizerId });
+  await assert.rejects(seguir(ajeno, { guided: true }), /\/e\/de-otra-persona is another event/);
+});
+
+/** El guion con la base de la prueba: con qué sale, y lo que dice. */
+async function guion(...args) {
+  const dice = [], reclama = [];
+  const sale = await main(args, { open: async () => ({ db: getDb(), close: async () => {} }), say: (linea) => dice.push(linea), complain: (linea) => reclama.push(linea) });
+  return { sale, dice: dice.join("\n"), reclama: reclama.join("\n") };
+}
+
+test("el guion muestra los eventos sin cuenta dueña que suman, y recién con --aplicar los saca, con sus visitas", async () => {
+  const { id: organizerId } = await repo.upsertOrganizer({ publicKey: "organiza-la-feria", provider: "pollar" });
+  const real = await repo.createEvent({ ...input, slug: "feria-de-verdad", organizerId });
+  const muestra = await repo.createEvent({ ...input, slug: "muestra-de-antes", name: "Una muestra" });
+  const sinCuenta = await repo.createEvent({ ...input, slug: "real-sin-cuenta" });
+  for (const { slug } of [real, muestra, sinCuenta]) assert.equal(await countPublic({ tipo: "visita", pagina: "/e/[slug]", evento: slug }), 204);
+  const visitas = async () => (await getDb().all("SELECT e.slug FROM metric_counts c JOIN events e ON e.id = c.event_id ORDER BY e.slug")).map(({ slug }) => slug);
+  const before = await totals();
+
+  const lista = await guion();
+  assert.equal(lista.sale, 0);
+  assert.match(lista.dice, /\/e\/muestra-de-antes {2}"Una muestra", published, 0 passes, created \d{4}-\d\d-\d\d/);
+  assert.match(lista.dice, /Nothing was changed/);
+  assert.doesNotMatch(lista.dice, /feria-de-verdad/);
+  for (const args of [["--aplicar", "--menos=no-existe"], ["--borrar"], ["--menos="]]) assert.equal((await guion(...args)).sale, 2, args.join(" "));
+  assert.deepEqual(await totals(), before);
+  assert.deepEqual(await visitas(), ["feria-de-verdad", "muestra-de-antes", "real-sin-cuenta"]);
+
+  const hecho = await guion("--aplicar", "--menos=real-sin-cuenta");
+  assert.equal(hecho.sale, 0);
+  assert.match(hecho.dice, /\/e\/real-sin-cuenta .*\(stays\)/);
+  assert.deepEqual(await visitas(), ["feria-de-verdad", "real-sin-cuenta"]);
+  const quedan = await getDb().all("SELECT slug FROM events WHERE counts_in_metrics AND organizer_id IS NULL");
+  assert.deepEqual(quedan.map(({ slug }) => slug), ["real-sin-cuenta"]);
+  assert.equal((await guion("--aplicar")).sale, 0);
+  assert.match((await guion()).dice, /No event without an owner account/);
+  assert.deepEqual(await visitas(), ["feria-de-verdad"]);
+});
+
+test("sin las migraciones de las métricas, el guion dice cuáles faltan", async () => {
+  const reclama = [];
+  const db = { engine: "sqlite", all: async () => { throw new Error("no such column: e.counts_in_metrics"); } };
+  assert.equal(await main([], { open: async () => ({ db, close: async () => {} }), say() {}, complain: (linea) => reclama.push(linea) }), 2);
+  assert.match(reclama[0], /038 and 039/);
 });
