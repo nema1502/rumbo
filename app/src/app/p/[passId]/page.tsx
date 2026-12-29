@@ -16,7 +16,6 @@ import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { LogoRumbo } from "@/components/marca/LogoRumbo.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
-import { finishOf } from "@/components/pass/glow/finish.ts";
 import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
@@ -91,7 +90,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const deNoche = view.checkedIn && isNightCookie(light);
 
   return (
-    <Credencial view={shown} figure={<GlowPerson seed={person.name} code={view.character} finish={finishOf(view.character)} />} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} figure={<GlowPerson seed={person.name} code={view.character} />} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>

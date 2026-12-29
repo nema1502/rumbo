@@ -1,9 +1,9 @@
-// Dónde está parada la persona, para que la cámara se meta en ella al abrir el ropero y vuelva a ella al cerrarlo. La figura de siempre y la
-// grande se dibujan en el mismo papel (PAPER, en scene/person/Figure.tsx): por eso una queda justo encima de la otra.
+// Dónde está parada la persona, para que la cámara se meta en ella al abrir el ropero y vuelva a ella al cerrarlo. Es el mismo dibujo en los dos
+// lados, en el mismo papel (PAPER, en scene/person/Figure.tsx): por eso una queda justo encima de la otra.
 import type { Box } from "@/components/scene/camera.ts";
 import { PAPER } from "@/components/scene/person/Figure.tsx";
 
-export const personIn = (place: Element): Element | null => place.querySelector("svg.person, svg.hero");
+export const personIn = (place: Element): Element | null => place.querySelector("svg.hero");
 export const heroIn = (page: ParentNode): Element | null => page.querySelector(".wardrobe .hero-who svg.hero");
 
 /**

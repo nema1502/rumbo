@@ -116,8 +116,7 @@
 .esc-lente .esc-mira { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Mientras se abre, la aguja busca con el mismo aro que va a tener la mira */
 .esc-lente .dial { --dial: calc(var(--lente) * 0.96); position: absolute; inset: 2%; margin: 0; }
-/* Los colores son los del evento de muestra (world/templates.ts) */
-.esc-lente-vista { --event: #e8541e; --event-light: #ff9265; position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 78%, var(--ring-1) 34%, var(--ring-2) 34.4% 58%, var(--ring-3) 58.4%); }
+.esc-lente-vista { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 78%, var(--ring-1) 34%, var(--ring-2) 34.4% 58%, var(--ring-3) 58.4%); }
 .esc-lente-vista .own-person { position: absolute; left: 50%; top: 6%; width: 96%; transform: translateX(-50%); }
 .esc-en-mano {
   position: absolute; left: 50%; top: 50%; width: 35%; padding: 6px 6px 5px; border-radius: 17px; transform: translateX(-50%) rotate(-5deg);
