@@ -6,7 +6,7 @@
 // (la clave pública del evento, su puesto y los pases con lo que traen y lo que ya usaron) y la
 // sincronización de la cola: cada entrada y cada canje al contrato, firmados por la cuenta de
 // puerta, con su espejo en la base. Lo usan las rutas de /api/scan.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { ScanProof } from "../lib/presencia-lectura.ts";
 import type { NoteResult, NoteStatus, ScanEvent, ScanItem, ScanItemResult, ScanItemStatus, ScanPassInfo, ScanSnapshot, ScanStation, ScanVia } from "../lib/escaner-api.ts";
 import { GATE_STATION, MANUAL_SCANNER_PREFIX, STOCK_EXCEEDED, accountTag, manualScannerId, revocationTag } from "../lib/escaner-api.ts";
@@ -17,7 +17,7 @@ import { BUSY, LeaseLost, tryExclusive } from "./compartido.ts";
 import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
-import { resolveStationCode, type StationAccess } from "./panel.ts";
+import { lookupScanStation, type StationAccess } from "./panel.ts";
 import { eventCharacters } from "./personaje.ts";
 import { noteReading } from "./presencia/contar.ts";
 import { presenceChain } from "./presencia/contrato.ts";
@@ -25,7 +25,8 @@ import { sampleStations } from "./presencia/muestra.ts";
 import { registerScanner, scanGate } from "./presencia/puerta.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
-import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
+import { getDb } from "./base/index.ts";
+import { SCAN_SESSION_TTL_MS, issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
 import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
@@ -42,8 +43,9 @@ import {
 // ---------- El puesto y lo que baja el escáner ----------
 
 /**
- * El puesto que abre un código: la puerta, la mesa de su beneficio o el stand de quien auspicia. Un código de mesa
- * o de stand cuyo beneficio o stand no está no cae a la puerta: falla cerrado (resolveStationCode ya lo da por
+ * El puesto que abre un código: la puerta, la mesa de su beneficio o el stand de quien auspicia, o la mesa
+ * entera con sus opciones (los canjes que en el panel tienen la misma mesa). Un código de mesa, de canje o de
+ * stand cuyo beneficio, mesa o stand no está no cae a la puerta: falla cerrado (lookupScanStation ya lo da por
  * inexistente; esto es la última puerta, por si llega igual).
  */
 export function stationOf(access: StationAccess): ScanStation {
@@ -51,11 +53,29 @@ export function stationOf(access: StationAccess): ScanStation {
     if (!access.stand) throw new Error("El código es de un stand que ya no existe");
     return { id: access.stand.id, kind: "stand", name: access.stand.name, place: null };
   }
+  if (access.kind === "mesa") {
+    if (!access.mesaKey || access.mesaBenefits.length === 0) throw new Error("El código es de una mesa sin beneficios");
+    return mesaDeEstacion(access.mesaKey, access.mesaBenefits);
+  }
   if (access.kind === "benefit") {
     if (!access.benefit) throw new Error("El código es de una mesa cuyo beneficio ya no existe");
     return { id: access.benefit.id, kind: "benefit", name: access.benefit.name, place: access.benefit.station, food: isFoodBenefit(access.benefit) };
   }
+  if (access.kind !== "gate") throw new Error("Tipo de puesto desconocido");
   return { ...GATE_STATION };
+}
+
+/** La mesa entera de unos canjes: el selector del escáner elige entre ellos cuál va a entregar. */
+function mesaDeEstacion(key: string, benefits: StationAccess["mesaBenefits"]): ScanStation {
+  const mesa = String(benefits[0].station);
+  return {
+    id: `mesa:${key}`,
+    kind: "mesa",
+    name: mesa,
+    place: mesa,
+    food: benefits.some(isFoodBenefit),
+    options: benefits.map((b) => ({ id: b.id, name: b.name, ...(isFoodBenefit(b) ? { food: true } : {}) })),
+  };
 }
 
 // Un puesto de comida (almuerzo, refrigerio, cena: isFoodBenefit, en kit/plantillas.ts) es el único que recibe la
@@ -131,7 +151,9 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
   // Cada puesto baja de cada pase solo lo que necesita para decidir: la puerta, si entró; una mesa, si trae su
   // beneficio y si ya lo canjeó. Ni los demás beneficios (quién ganó un sorteo), ni los demás canjes con su hora,
   // ni la dieta de quien no come en esa mesa viajan a un celular que no los necesita.
-  const mesa = station.kind === "benefit" ? station.id : null;
+  const options = station.kind === "mesa" ? access.mesaBenefits : access.benefit ? [access.benefit] : [];
+  const here = new Set(options.map((b) => b.id));
+  const food = new Set(options.filter(isFoodBenefit).map((b) => b.id));
   const infos: ScanPassInfo[] = [];
   for (const { pass, person } of passes) {
     if (pass.revokedAt) {
@@ -142,9 +164,9 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
     }
     if (pass.status === "pending") continue;
     const granted = (benefitsOf.get(pass.id) ?? []).map((b) => b.id);
-    const benefits = mesa ? granted.filter((id) => id === mesa) : [];
+    const benefits = granted.filter((id) => here.has(id));
     const redeemedAll = redeemed.get(pass.id) ?? {};
-    const redeemedHere = mesa && redeemedAll[mesa] ? { [mesa]: redeemedAll[mesa] } : {};
+    const redeemedHere = Object.fromEntries(Object.entries(redeemedAll).filter(([id]) => here.has(id)));
     const characterCode = characters?.get(pass.id);
     infos.push({
       ...(characterCode ? { characterCode } : {}),
@@ -157,17 +179,21 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
       credential: kindOfType.get(pass.ticketTypeId) ?? "attendee",
       team: teamOf.get(pass.id) ?? null,
       // La dieta solo baja a un puesto de comida, y solo de quien come en esa mesa.
-      diet: mesa && station.food && benefits.length > 0 ? pass.diet : null,
+      diet: benefits.some((id) => food.has(id)) ? pass.diet : null,
       ...(pass.account && gated.has(pass.ticketTypeId) ? { accountTag: accountTag(pass.account) } : {}),
     });
   }
 
   // Si el beneficio del puesto tiene tope (150 poleras): cuántas quedan, según lo que algún escáner ya subió, y
   // por cuántas se pasó si dos mesas sin red entregaron de más (el tope no se recorta a cero en silencio).
-  let stock: ScanSnapshot["stock"] = null;
-  if (station.kind === "benefit" && access.benefit?.stock != null) {
-    const used = new Set(redemptions.filter((r) => r.benefitId === station.id && !r.duplicate).map((r) => r.passId));
-    stock = { total: access.benefit.stock, left: Math.max(0, access.benefit.stock - used.size), over: Math.max(0, used.size - access.benefit.stock) };
+  const stockOf = (id: string, total: number | null): ScanSnapshot["stock"] => {
+    if (total == null) return null;
+    const used = new Set(redemptions.filter((r) => r.benefitId === id && !r.duplicate).map((r) => r.passId));
+    return { total, left: Math.max(0, total - used.size), over: Math.max(0, used.size - total) };
+  };
+  const stock = access.benefit ? stockOf(station.id, access.benefit.stock) : null;
+  for (const option of station.options ?? []) {
+    option.stock = stockOf(option.id, options.find((b) => b.id === option.id)?.stock ?? null);
   }
 
   return { event: toScanEvent(event, stations), station, publicKey: access.publicKey, passes: infos, generatedAt: new Date().toISOString(), stock, ...(gate ? { gate } : {}), ...(gate?.sample ? { sampleStations: await sampleStations(event.id, access.benefits) } : {}) };
@@ -285,7 +311,7 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
  * Lleva al contrato lo que el escáner registró, en orden: primero las entradas, después los canjes,
  * cada grupo por hora de lectura. Cada registro es una transacción firmada por la puerta y pagada
  * por el servidor; su espejo queda en la base con el clientId, así reintentar no duplica.
- * Un código de puerta solo registra entradas y el de una mesa solo canjes de su beneficio: lo demás
+ * Un código de puerta solo registra entradas y el de una mesa solo canjes de sus opciones: lo demás
  * se rechaza.
  *
  * Salen hasta `lanes` a la vez (sendingLanes en stellar.ts); con una, de a uno, en ese mismo orden. Lo de una misma
@@ -294,7 +320,7 @@ async function previousAttempt(row: CheckIn, chain: ScanChain): Promise<"none" |
 export async function processScanItems(
   repo: Repo,
   event: EventRecord,
-  station: ScanStation,
+  station: SyncStation,
   items: ScanItem[],
   chain: ScanChain = networkChain,
   lanes = 1,
@@ -327,6 +353,8 @@ export async function processScanItems(
 function belongsToStation(station: ScanStation, item: ScanItem): boolean {
   if (station.kind === "gate") return item.action === "checkin" || item.action === "presence";
   if (station.kind === "stand") return item.action === "visit";
+  // En una mesa entera vale un canje de cualquiera de sus opciones (el escáner elige cuál entrega); nada más.
+  if (station.kind === "mesa") return item.action === "redeem" && item.benefitId !== null && (station.options ?? []).some((o) => o.id === item.benefitId);
   return item.action === "redeem" && item.benefitId === station.id;
 }
 
@@ -347,7 +375,7 @@ export function isScannedAtInRange(scannedAt: string, event: Pick<EventRecord, "
   return Number.isFinite(at) && at >= floor && at <= now + SCANNED_AT_FUTURE_MS;
 }
 
-async function processOne(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
+async function processOne(repo: Repo, event: EventRecord, station: SyncStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
   const result = (status: ScanItemStatus, txHash: string | null = null, error: string | null = null): ScanItemResult => ({
     clientId: item.clientId,
     status,
@@ -369,7 +397,7 @@ async function processOne(repo: Repo, event: EventRecord, station: ScanStation, 
   }
 }
 
-async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
+async function syncItem(repo: Repo, event: EventRecord, station: SyncStation, item: ScanItem, chain: ScanChain): Promise<ScanItemResult> {
   const result = (status: ScanItemStatus, txHash: string | null = null, error: string | null = null): ScanItemResult => ({
     clientId: item.clientId,
     status,
@@ -387,6 +415,7 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     const view = await repo.getPassView(item.passId);
     // Un mismo mensaje para un pase que no existe, uno de otro evento y uno sin activar: la respuesta no distingue.
     if (!view || view.event.id !== event.id || view.pass.status === "pending") return result("rejected", null, UNKNOWN_PASS);
+    if (station.permitsQueued && !station.permitsQueued(item, view)) return result("rejected", null, UNKNOWN_PASS);
     // El premio de la ruta también vive en la base.
     if (item.action === "redeem" && item.benefitId && (await isRoutePrize(event.id, item.benefitId))) return await syncRoutePrize(repo, event, item, view, read);
     if (!view.pass.account) return result("rejected", null, UNKNOWN_PASS);
@@ -736,10 +765,60 @@ async function admitRedeem(repo: Repo, event: EventRecord, item: ScanItem, view:
 
 const MAX_ITEMS_PER_SYNC = 20;
 
+type SyncStation = ScanStation & { permitsQueued?: (item: ScanItem, view: PassView) => boolean };
+
+const snapshotKey = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Solo una foto autorizada de open o sync amplía el conjunto. Cada ficha tiene su propia
+ * lista, aunque el mismo celular vuelva a abrir la mesa. Solo se guardan ids de pase y beneficio. */
+export async function rememberMesaSnapshot(access: StationAccess, snapshot: ScanSnapshot, token: string, expiresAt: number): Promise<void> {
+  if (!access.storesMesaSnapshots || snapshot.station.kind !== "mesa") return;
+  const grants = new Map<string, string[]>();
+  for (const pass of snapshot.passes) {
+    for (const id of pass.benefits) {
+      if (!grants.has(id)) grants.set(id, []);
+      grants.get(id)!.push(pass.id);
+    }
+  }
+  const db = getDb();
+  await db.run("DELETE FROM mesa_snapshots WHERE expires_at <= ?", [Date.now()]);
+  await db.run(`INSERT INTO mesa_snapshots (session_hash, event_id, expires_at, grants_by_benefit)
+    VALUES (?, ?, ?, ?) ON CONFLICT (session_hash) DO UPDATE SET grants_by_benefit = excluded.grants_by_benefit`,
+    [snapshotKey(token), access.event.id, expiresAt, JSON.stringify([...grants])]);
+}
+
+/** Una sesión de mesa desactualizada solo puede subir pases y canjes que ya conocía.
+ * La hora del cliente no acredita ni la existencia del pase ni el beneficio. */
+export async function stationForSync(auth: Extract<ScanAuth, { ok: true }>): Promise<SyncStation> {
+  const station = stationOf(auth.access);
+  if (!auth.tableChanged) return station;
+  const db = getDb();
+  const row = auth.access.storesMesaSnapshots && await db.one(
+    "SELECT grants_by_benefit FROM mesa_snapshots WHERE session_hash = ? AND event_id = ?",
+    [snapshotKey(String(auth.body.token)), auth.access.event.id],
+  );
+  if (row) {
+    const pairs: [string, string[]][] = JSON.parse(String(row.grants_by_benefit));
+    const grants = new Map(pairs.map(([id, passes]) => [id, new Set(passes)]));
+    return { ...station, permitsQueued: (item) => !!item.benefitId && !!grants.get(item.benefitId)?.has(item.passId) };
+  }
+  // Fichas anteriores a 050: solo hay evidencia hasta la emisión firmada. La activación
+  // y la entrega del beneficio deben ser anteriores según el servidor, nunca scannedAt.
+  const issued = (auth.session?.expiresAt ?? 0) - SCAN_SESSION_TTL_MS;
+  return {
+    ...station,
+    permitsQueued: (item, { pass, benefits }) => {
+      const grant = benefits.find((b) => b.id === item.benefitId);
+      return !!grant && !!pass.activatedAt && [pass.createdAt, pass.activatedAt, grant.grantedAt].every((at) => Date.parse(at) < issued);
+    },
+  };
+}
+
 export type ScanAuth =
   | {
       ok: true;
       access: StationAccess;
+      tableChanged?: true;
       body: Record<string, unknown>;
       /** La sesión con que vino el pedido, o null si vino con el código. */
       session: ScanSessionClaims | null;
@@ -752,6 +831,7 @@ export type ScanAuth =
   | { ok: false; response: Response };
 
 const badRequest = (): ScanAuth => ({ ok: false, response: Response.json({ error: "bad_request" }, { status: 400 }) });
+const regrouping = (): ScanAuth => ({ ok: false, response: Response.json({ error: "table_regrouping" }, { status: 409 }) });
 const unauthorized = (error: string): ScanAuth => ({ ok: false, response: Response.json({ error }, { status: 401 }) });
 
 /**
@@ -761,7 +841,7 @@ const unauthorized = (error: string): ScanAuth => ({ ok: false, response: Respon
  * y la cola de una versión anterior) los equivocados se cuentan por la IP que pone la plataforma (no la que
  * dice x-forwarded-for) y en total, con una espera que crece: ver scannerStationCodeAttempts en limites.ts.
  */
-export async function authorizeScanRequest(repo: Repo, request: Request): Promise<ScanAuth> {
+export async function authorizeScanRequest(repo: Repo, request: Request, mode?: "sync"): Promise<ScanAuth> {
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;
@@ -778,11 +858,11 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
       // Una ficha legítima vale menos que los códigos: si además el evento ya terminó, se dice eso y no "volvé a
       // abrir", que no se puede. Así el celular suelta la lista en vez de guardarla para siempre.
       const vieja = await readScanSession(token, 0);
-      const puesto = vieja ? await resolveStationCode(vieja.code, repo) : null;
+      const puesto = vieja ? await lookupScanStation(vieja.code, repo) : null;
       const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
       return unauthorized(termino ? "expired" : "session_expired");
     }
-    const access = await resolveStationCode(session.code, repo);
+    const access = await lookupScanStation(session.code, repo, mode === "sync" ? body.mesaIds : undefined);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.
     if (!access || access.event.id !== session.eventId) return unauthorized("wrong_code");
     if (stationCodesExpired(access.event)) return unauthorized("expired");
@@ -790,6 +870,11 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
     // distinto de una ficha vencida y de un código cambiado, así el celular sabe que le sacaron sin cambiar el código
     // a los demás. Con cada trabajo con la ficha queda anotada la última vista; la de un sacado no se toca.
     if (session.scannerId && !(await markScannerSeen(session.eventId, session.code, session.scannerId))) return unauthorized("session_revoked");
+    if (access.kind === "regrouping") {
+      // Solo la cola de una sesión ya abierta, nunca el código solo ni otra foto.
+      if (mode !== "sync" || !session.scannerId || !access.original) return regrouping();
+      return { ok: true, access: access.original, tableChanged: true, body, session, principal: sessionFingerprint(session.code) };
+    }
     return { ok: true, access, body, session, principal: sessionFingerprint(session.code) };
   }
 
@@ -804,13 +889,14 @@ export async function authorizeScanRequest(repo: Repo, request: Request): Promis
   }
   const code = typeof body.code === "string" ? body.code : "";
   if (!code) return badRequest();
-  const access = await resolveStationCode(code, repo);
+  const access = await lookupScanStation(code, repo);
   if (!access) {
     await noteStationGateFailure(key, "scanner");
     return unauthorized("wrong_code");
   }
   // Los códigos vencen un día después del evento: el código es bueno, así que no cuenta como intento, pero no abre.
   if (stationCodesExpired(access.event)) return unauthorized("expired");
+  if (access.kind === "regrouping") return regrouping();
   return { ok: true, access, body, session: null, principal: sessionFingerprint(normalizeStationCode(code)) };
 }
 

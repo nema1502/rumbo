@@ -40,6 +40,10 @@ async function persona() {
   rumboPass.status = async () => ({ has_pass: true, number: 1, checked_in: false, redeemed: [] });
 
   const { event, ticket } = await eventoDePrueba(repo);
+  for (const [index, name] of ["Desayuno", "Merienda"].entries()) {
+    const meal = await repo.createBenefit({ eventId: event.id, name, kind: "lunch", station: "Mesa compartida" });
+    await repo.linkBenefit(ticket.id, meal.id, index + 1);
+  }
   const { pass } = await publicRegistration({ slug: event.slug, ticketTypeId: ticket.id, name: datos.name, email: datos.email, diet: datos.diet, lang: "es" });
   const passId = pass.id;
   const stand = await createStand(event, { name: "Acme" }, repo);
@@ -69,6 +73,7 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
     record: queVe(aLaRed),
   };
   assert.deepEqual(quienVeQue, WHO_SEES);
+  assert.deepEqual(queVe(await enElPuesto("mesa")), WHO_SEES.food);
   assert.equal(aLaRed.length, 3, "la inscripción, la entrada y el canje");
 
   // "Quién sos, solo si querés", y al arrepentirse sale de su lista.
@@ -79,8 +84,10 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
 });
 
 test("cada tipo de puesto del escáner tiene quien lo cuente en la página", () => {
+  assert.match(privacidad.es.parts.seen.join(" "), /mesa entrega varias comidas/);
+  assert.match(privacidad.en.parts.seen.join(" "), /table serves several meals/);
   const tipos = leer("lib/escaner-api.ts").match(/export type StationKind = ([^;]+);/)[1];
-  assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "stand"], "si se suma otro, que la página diga qué ve");
+  assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "mesa", "stand"], "si se suma otro, que la página diga qué ve");
 });
 
 test("el control de visitas detecta el contador público y la portada, sin otros rastreadores", () => {

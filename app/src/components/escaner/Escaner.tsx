@@ -31,6 +31,7 @@ import {
   STOCK_EXCEEDED,
   SYNC_BATCH_SIZE,
   decideVerdict,
+  estacionDeOpcion,
   isRevoked,
   nextBatchSize,
   whoIs,
@@ -59,7 +60,7 @@ import { stationCount } from "@/lib/escaner-conteo.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
-import { avisoDeSincronizacion, estadoDeSincronizacion, fueSacado, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
+import { avisoDeSincronizacion, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { DeviceKey } from "@/lib/presencia-lectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, RequestTimeout, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
@@ -95,6 +96,8 @@ async function loadSample({ event, station }: ScanSnapshot, from: PassLink | nul
 }
 
 const SCANNER_ID_KEY = "rumbo.escaner";
+/** Qué canje se eligió entregar la última vez en cada mesa de cada evento, para al volver a abrir quedar en el elegido. */
+const MESA_CLAVE = "rumbo.escaner.mesa";
 /** Cada cuánto se intenta vaciar la cola cuando hay red. */
 const SYNC_EVERY_MS = 5000;
 /** Cada cuánto se vuelve a pedir la foto del evento aunque no haya nada pendiente (lo que registraron otros puestos). */
@@ -144,6 +147,34 @@ function vibrar(kind: Verdict["kind"]): void {
   }
 }
 
+function esCambioDeMesa(status: number, data: unknown): boolean {
+  return status === 409 && (data as { error?: unknown } | null)?.error === "table_regrouping";
+}
+
+function diaMesa(s: ScanSession, at = Date.now() + (s.clockOffsetMs ?? 0)): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: s.snapshot.event.timezone }).format(at);
+}
+
+type OpcionGuardada = { id: string; dia: string };
+function opcionesGuardadas(): Record<string, Record<string, OpcionGuardada | string>> {
+  try {
+    return JSON.parse(localStorage.getItem(MESA_CLAVE) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarOpcion(s: ScanSession, id: string, dia: string): void {
+  try {
+    const todo = opcionesGuardadas();
+    const evento = s.snapshot.event.id;
+    todo[evento] = { ...todo[evento], [s.snapshot.station.id]: { id, dia } };
+    localStorage.setItem(MESA_CLAVE, JSON.stringify(todo));
+  } catch {
+    /* sin localStorage, la elección solo vale en esta sesión */
+  }
+}
+
 /**
  * Registra el service worker con alcance /scan y le pasa todo lo que la página ya cargó (la lista
  * de recursos del navegador: scripts, estilos, fuentes), para que la próxima vez abra sin red.
@@ -168,12 +199,14 @@ function registrarServiceWorker(): void {
 }
 
 /** El registro de una lectura, armado antes de guardarlo: el mismo clientId va a la pregunta de la mesa y a la cola. */
-function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number): QueueEntry {
+function armarLectura(s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number, stationId: string): QueueEntry {
   return nuevaEntrada({
     eventId: s.snapshot.event.id,
-    stationId: s.snapshot.station.id,
+    stationId,
     code: s.code,
-    token: s.token,
+    // /open puede haber renovado la foto durante la lectura. Esa ficha, no la que
+    // estaba abierta al empezar, acredita el pase tanto al anotar como al sincronizar.
+    token: s.snapshot.session?.token ?? s.token,
     action: resultado.action,
     passId: resultado.passId,
     benefitId: s.snapshot.station.kind === "benefit" ? s.snapshot.station.id : null,
@@ -218,7 +251,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const [conQrDeLuma, setConQrDeLuma] = useState(false);
   const [usoLocal, setUsoLocal] = useState<Map<string, LocalUsage>>(new Map());
   /** El servidor avisó que con lo que esta mesa (u otra) entregó se pasó el tope del beneficio. */
-  const [topePasado, setTopePasado] = useState(false);
+  const [topesPasados, setTopesPasados] = useState<Set<string>>(new Set());
   /** Por qué se cerró solo el puesto (la clave del texto), para decirlo en la pantalla del código. */
   const [avisoCierre, setAvisoCierre] = useState<ClosedNotice | null>(null);
 
@@ -239,7 +272,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const porLoteRef = useRef(SYNC_BATCH_SIZE);
   const procesandoRef = useRef(false);
   // Conserva el QR y la hora que se verificaron, no lo que la cámara vea al confirmar.
-  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; desdeCamara: boolean } | null>(null);
+  const canjePendienteRef = useRef<{ verification: QrVerification; qr: string; at: number; eventId: string; stationId: string; opcionId: string; desdeCamara: boolean } | null>(null);
   const relecturasRef = useRef<ReturnType<typeof crearFiltroDeRelecturas> | null>(null);
   const ultimoRefreshRef = useRef(0);
   /** La foto fresca que pide una lectura: una sola en vuelo por puesto y no más de una cada pocos segundos. */
@@ -248,6 +281,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const consultaCanjeRef = useRef(consultaDeCanje());
   /** Tras un "ya no vale" del servidor no se vuelve a intentar solo: reintentar cada cinco segundos con una sesión muerta no sirve de nada. */
   const detenidoRef = useRef(false);
+  /** Qué canje de la mesa se entrega ahora (el selector). Las lecturas leen eleccionRef, no el estado, para no quedar viejas dentro de su callback. */
+  const [eleccion, setEleccion] = useState<string | null>(null);
+  const eleccionRef = useRef<string | null>(null);
+  const diaRef = useRef("");
+  const [leyendoMesa, setLeyendoMesa] = useState(false);
 
   const puedeSincronizar = online && !simularOffline;
   enLineaRef.current = puedeSincronizar;
@@ -286,6 +324,22 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // En un puesto recién abierto no se leyó nada: el veredicto del anterior (en el evento de muestra) se va con él.
       setVeredicto(null);
       setSesion(nueva);
+      if (nueva.snapshot.station.kind === "mesa") {
+        const mesa = nueva.snapshot.station;
+        const dia = diaMesa(nueva);
+        const guardada = opcionesGuardadas()[nueva.snapshot.event.id]?.[mesa.id];
+        // Solo la primera apertura tiene opción inicial. Una elección sin fecha también exige elegir.
+        const inicial = !guardada && dia === diaMesa(nueva, Date.parse(nueva.snapshot.generatedAt));
+        const id = inicial ? mesa.options?.[0]?.id : typeof guardada === "object" && guardada?.dia === dia ? guardada.id : null;
+        const opcionId = !mesa.tableChanged && id && mesa.options?.some((o) => o.id === id) ? id : null;
+        diaRef.current = dia;
+        if (inicial && opcionId) guardarOpcion(nueva, opcionId, dia);
+        eleccionRef.current = opcionId;
+        setEleccion(opcionId);
+      } else {
+        eleccionRef.current = null;
+        setEleccion(null);
+      }
       await refrescarLocal();
       return true;
     },
@@ -309,7 +363,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     setVeredicto(null);
     setPuertaManual(false);
     setSesionInvalida(null);
-    setTopePasado(false);
+    setTopesPasados(new Set());
     setCodigo("");
     setAvisoCierre(aviso);
     setFase(codigoEnlaceRef.current ? "abriendo" : "elegir");
@@ -339,7 +393,44 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     await colaRef.current?.saveSession(nueva);
   }, []);
 
-  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot) => {
+  const borrarEleccion = useCallback(() => {
+    eleccionRef.current = null;
+    setEleccion(null);
+    canjePendienteRef.current = null;
+    setVeredicto(null);
+    setTextoCredencial("");
+  }, []);
+
+  // El servidor negó el acceso: a diferencia de un corte de red, la foto deja de
+  // autorizar lecturas, incluso al recargar. La cola tiene sus propias fichas.
+  const detenerSesion = useCallback(async (s: ScanSession, estado: Exclude<SesionInvalida, "sacado">) => {
+    if (sesionRef.current?.code !== s.code) return;
+    detenidoRef.current = true;
+    setSesionInvalida(estado);
+    borrarEleccion();
+    await colaRef.current?.clearSession();
+  }, [borrarEleccion]);
+
+  const puedeLeerMesa = useCallback(() => {
+    if (detenidoRef.current) return false;
+    const s = sesionRef.current;
+    if (!s || s.snapshot.station.kind !== "mesa") return true;
+    if (eleccionRef.current && diaRef.current !== diaMesa(s)) borrarEleccion();
+    return Boolean(eleccionRef.current) && !s.snapshot.station.tableChanged;
+  }, [borrarEleccion]);
+
+  const mesaCambio = useCallback(async (code: string) => {
+    const s = sesionRef.current;
+    if (detenidoRef.current || !s || s.code !== code || s.snapshot.station.kind !== "mesa" || s.snapshot.station.tableChanged) return;
+    borrarEleccion();
+    // La cola sigue trabajando con su ficha. Ni siquiera al recargar sin señal se vuelve a leer.
+    const nueva = { ...s, snapshot: { ...s.snapshot, passes: [], station: { ...s.snapshot.station, tableChanged: true as const } } };
+    sesionRef.current = nueva;
+    setSesion(nueva);
+    await colaRef.current?.saveSession(nueva);
+  }, [borrarEleccion]);
+
+  const actualizarSnapshot = useCallback(async (snapshot: ScanSnapshot, tokenOrigen?: string) => {
     if (!sesionRef.current) return;
     // La foto acaba de llegar del servidor: hay red, y es el momento de volver a medir el reloj. Si vino de abrir
     // el puesto, trae una ficha de sesión nueva (vale otras treinta y seis horas); si no, queda la de antes.
@@ -348,7 +439,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     const llave = llaveRef.current ?? (await scannerKeyFor(foto));
     // Mientras se medía, el puesto se pudo cerrar o cambiar: esa foto ya no es de nadie.
     const s = sesionRef.current;
-    if (!s || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
+    if (tokenOrigen && s?.token !== tokenOrigen) return;
+    if (detenidoRef.current || !s || s.snapshot.station.tableChanged || s.snapshot.event.id !== foto.event.id || s.snapshot.station.id !== foto.station.id) return;
     llaveRef.current = llave;
     const nueva: ScanSession = { ...s, snapshot: foto, token: session?.token ?? s.token, savedAt: new Date().toISOString(), clockOffsetMs };
     sesionRef.current = nueva;
@@ -397,20 +489,29 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
        * evento terminó y ya no se puede abrir ningún puesto con ese código. "sacado": quien organiza
        * sacó a este celular del puesto (los demás siguen); lo suyo espera a que lo vuelva a abrir.
        */
-      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | SesionInvalida> => {
+      const enviar = async (grupo: Pick<GrupoParaSincronizar, "code" | "token">, lote: QueueEntry[], conFoto: boolean): Promise<"ok" | "reagrupando" | SesionInvalida> => {
+        const mesaIds = lote[0]?.mesaIds ?? (grupo.code === s.code ? s.snapshot.station.options?.map((o) => o.id) : undefined);
         const { status, data } = await postJson<SyncResponse & { error?: string }>(
           "/api/scan/sync",
           {
             ...(grupo.token ? { token: grupo.token } : { code: grupo.code }),
             snapshot: conFoto,
+            ...(mesaIds ? { mesaIds } : {}),
             ...scannerKeyField(grupo.code === sesionActual.code ? llaveRef.current : null),
             items: lote.map(({ clientId, action, passId, benefitId, scannedAt, scannerId, qr, via, proof }) => ({ clientId, action, passId, benefitId, scannedAt, scannerId, ...(qr ? { qr } : {}), ...(via ? { via } : {}), ...(proof ? { proof } : {}) })),
           },
           SYNC_TIMEOUT_MS,
         );
+        // El grupo de canjes no coincide mientras lo editan. No hay acceso ni rechazo
+        // definitivo: probar de nuevo en la próxima vuelta, sin frenar los demás puestos.
+        if (esCambioDeMesa(status, data)) {
+          await mesaCambio(grupo.code);
+          return "reagrupando";
+        }
         const invalida = estadoDeSincronizacion(status, data?.error);
         if (invalida) return invalida;
         if (!data || status !== 200) throw new Error(`HTTP ${status}`);
+        if (data.tableChanged) await mesaCambio(grupo.code);
         porLoteRef.current = nextBatchSize(porLoteRef.current, data);
         for (const result of data.results) {
           hechos.add(result.clientId);
@@ -422,10 +523,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           } else {
             await c.update(result.clientId, { status: result.status, txHash: result.txHash, lastError: result.error });
           }
-          if (result.error === STOCK_EXCEEDED) setTopePasado(true);
+          if (result.error === STOCK_EXCEEDED) {
+            const id = lote.find((e) => e.clientId === result.clientId)?.benefitId;
+            if (id) setTopesPasados((prev) => new Set(prev).add(id));
+          }
         }
         if (conFoto && data.snapshot) {
-          await actualizarSnapshot(data.snapshot);
+          await actualizarSnapshot(data.snapshot, s.token);
           ultimoRefreshRef.current = Date.now();
         }
         return "ok";
@@ -438,6 +542,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let terminado = false;
         do {
           const estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
+          if (estado === "reagrupando") break;
           if (estado !== "ok") {
             // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
             // puede salir cuando se vuelva a abrir este puesto.
@@ -446,15 +551,19 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               if (sesionRef.current?.token === s.token) await cortarPorSacado();
               break;
             }
-            setSesionInvalida(estado);
-            detenidoRef.current = true;
-            if (estado === "eventoVencido") {
+            if (sesionRef.current?.code !== s.code) break;
+            if (estado !== "eventoVencido") await detenerSesion(s, estado);
+            else {
+              detenidoRef.current = true;
+              setSesionInvalida(estado);
+              borrarEleccion();
               await rechazarVencidos((g) => g.actual);
               await vaciarLista();
               terminado = true;
             }
             break;
           }
+          if (detenidoRef.current) break;
           conFoto = esStand;
           setSesionInvalida(null);
           await refrescarLocal();
@@ -463,23 +572,38 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
         // Lo que quedó de otros puestos, cada cosa con la ficha (o el código) del suyo.
         for (const grupo of (await listos()).filter((g) => !g.actual)) {
+          const mismoGrupo = (g: GrupoParaSincronizar) => !g.actual && g.code === grupo.code && g.token === grupo.token;
           let pendientes = grupo.entries;
           while (pendientes.length > 0 && enLineaRef.current) {
             const estado = await enviar(grupo, pendientes.slice(0, porLoteRef.current), false);
             if (estado === "eventoVencido") {
-              await rechazarVencidos((g) => !g.actual && g.code === grupo.code);
+              await rechazarVencidos(mismoGrupo);
               break;
             }
             if (estado === "cerrado") {
               // Ese código ya no es de ningún puesto (se cambió, o el puesto no existe) y este celular tiene abierto
               // otro: con ese código lo suyo no va a entrar nunca, y queda a la vista para revisar. Si el puesto
               // sigue existiendo, abrirlo acá con su código nuevo antes que otro lo habría mandado.
-              for (const e of grupo.entries) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
+              for (const e of pendientes) await c.update(e.clientId, { status: "rejected", lastError: "puesto cerrado" });
               break;
             }
-            // La ficha de ese puesto venció (o lo sacaron): lo suyo espera a que se vuelva a abrir ese puesto.
-            if (estado === "vencida" || estado === "sacado") break;
-            pendientes = (await listos()).find((g) => g.code === grupo.code)?.entries ?? [];
+            // Única excepción para una ficha anterior del mismo código: venció y ya
+            // reabrimos la mesa con una foto que incluye ese pase y ese canje. Si lo
+            // sacaron, no se cambia la ficha. El servidor vuelve a comprobar cada QR.
+            if (estado === "vencida" && grupo.code === s.code && s.token && !detenidoRef.current) {
+              const foto = sesionRef.current?.token === s.token ? sesionRef.current.snapshot : null;
+              if (foto?.station.kind === "mesa" && !foto.station.tableChanged) {
+                for (const e of pendientes) {
+                  if (e.eventId !== foto.event.id || e.stationId !== foto.station.id || e.scannerId !== s.scannerId) continue;
+                  if (foto.passes.some((p) => p.id === e.passId && e.benefitId && p.benefits.includes(e.benefitId))) {
+                    await c.update(e.clientId, { token: s.token });
+                  }
+                }
+              }
+            }
+            // Lo de otro puesto espera a que se vuelva a abrir.
+            if (estado !== "ok") break;
+            pendientes = (await listos()).find(mismoGrupo)?.entries ?? [];
           }
         }
         // El evento terminó: si en este celular no queda nada por mandar ni por revisar, el puesto se cierra solo. Con
@@ -498,7 +622,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         await refrescarLocal();
       }
     },
-    [actualizarSnapshot, cortarPorSacado, refrescarLocal, soltarPuesto, vaciarLista],
+    [actualizarSnapshot, borrarEleccion, cortarPorSacado, detenerSesion, mesaCambio, refrescarLocal, soltarPuesto, vaciarLista],
   );
 
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
@@ -569,6 +693,13 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     return () => { soltar(); dejarDeRecuperar(); };
   }, [fase]);
 
+  useEffect(() => {
+    if (sesion?.snapshot.station.kind !== "mesa" || !eleccion) return;
+    const id = setInterval(puedeLeerMesa, SYNC_EVERY_MS);
+    const dejar = mientrasVisible(() => { puedeLeerMesa(); });
+    return () => { clearInterval(id); dejar(); };
+  }, [sesion, eleccion, puedeLeerMesa]);
+
   const abrirCodigo = useCallback(async (codigo: string) => {
     if (abriendoRef.current || !codigo.trim()) return;
     abriendoRef.current = true;
@@ -580,6 +711,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       // La hora se pide a la vez que el puesto: así se espera un solo viaje.
       const midiendo = measureClockOffset();
       const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
+      if (esCambioDeMesa(status, data)) return setErrorAbrir(t("escaner.mesaCambio"));
       if (status === 401) return setErrorAbrir(t(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal"));
       if (status === 429) return setErrorAbrir(t("escaner.demasiadosIntentos"));
       if (!data || status !== 200 || !data.session?.token) return setErrorAbrir(t("escaner.errorRed"));
@@ -621,7 +753,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     canjePendienteRef.current = null;
     relecturasRef.current = null;
     setPuertaManual(false);
-    setTopePasado(false);
+    setTopesPasados(new Set());
     await abrirCodigo(code);
     // Si no se pudo abrir, el motivo está abajo del veredicto.
     setVeredicto(null);
@@ -650,6 +782,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const guardarLectura = useCallback(async (entrada: QueueEntry) => {
     const c = colaRef.current;
     if (!c) return;
+    const mesa = sesionRef.current?.snapshot.station;
+    if (mesa?.kind === "mesa" && mesa.id === entrada.stationId) entrada.mesaIds = mesa.options?.map((o) => o.id);
     await c.add(entrada);
     avisarEntrada(entrada);
     await refrescarLocal();
@@ -657,7 +791,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   }, [avisarEntrada, refrescarLocal, sincronizar]);
 
   const registrarLectura = useCallback(
-    async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number) => guardarLectura(armarLectura(s, resultado, qr, at)),
+    async (s: ScanSession, resultado: Extract<Verdict, { kind: "ok" }>, qr: string, at: number, stationId: string) => guardarLectura(armarLectura(s, resultado, qr, at, stationId)),
     [guardarLectura],
   );
 
@@ -673,7 +807,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         const fresca = await frenoRefrescoRef.current.run(`${event.id}:${station.id}`, () =>
           postJson<ScanSnapshot>("/api/scan/open", { token: s.token, scannerId: s.scannerId, ...scannerKeyField(llaveRef.current) }, READ_REFRESH_TIMEOUT_MS),
         );
-        if (fresca && fueSacado(fresca.status, fresca.data)) return "sacado";
+        if (fresca && esCambioDeMesa(fresca.status, fresca.data)) await mesaCambio(s.code);
+        if (fresca) {
+          const estado = estadoDeSincronizacion(fresca.status, (fresca.data as { error?: string } | null)?.error);
+          if (estado === "sacado") return "sacado";
+          if (estado) await detenerSesion(s, estado);
+        }
         if (fresca?.status !== 200 || !fresca.data) return null;
         await actualizarSnapshot(fresca.data);
         ultimoRefreshRef.current = Date.now();
@@ -682,7 +821,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         return null;
       }
     },
-    [actualizarSnapshot],
+    [actualizarSnapshot, detenerSesion, mesaCambio],
   );
 
   /**
@@ -695,9 +834,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       const c = colaRef.current;
       const key = claveRef.current;
       const limpio = texto.trim();
-      if (!s || !c || !key || !limpio || procesandoRef.current || canjePendienteRef.current) return;
+      if (!s || !c || !key || !limpio || !puedeLeerMesa() || procesandoRef.current || canjePendienteRef.current) return;
       const relecturas = (relecturasRef.current ??= crearFiltroDeRelecturas());
       procesandoRef.current = true;
+      const esMesa = s.snapshot.station.kind === "mesa";
+      if (esMesa) setLeyendoMesa(true);
       try {
         // El QR que manda Luma no dice quién es. En la puerta se abre la búsqueda por nombre, que anda también sin conexión.
         if (isLumaCode(limpio)) {
@@ -732,7 +873,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         // En una mesa de canje, un pase que no trae el beneficio puede haberlo ganado hace un rato (el premio
         // de la ruta), o su entrada puede estar llegando desde la puerta: se mira una sola vez antes del aviso.
         const previo = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
-        const faltaAlgo = !pass || (snapshot.station.kind === "benefit" && (!pass.benefits.includes(snapshot.station.id) || !(pass.checkedInAt ?? previo?.checkedInAt)));
+        const elegido = snapshot.station.kind === "mesa" ? estacionDeOpcion(snapshot.station, eleccionRef.current) : snapshot.station;
+        const faltaAlgo = !pass || (elegido?.kind === "benefit" && (!pass.benefits.includes(elegido.id) || !(pass.checkedInAt ?? previo?.checkedInAt)));
         if (verification.ok && faltaAlgo && snapshot.station.kind !== "stand" && enLineaRef.current) {
           // Un pase que no estaba al abrir el puesto: con red, se pide la foto fresca una vez. Si no llega, se decide
           // con lo que hay (en la puerta alcanza la firma).
@@ -746,22 +888,31 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         }
         // Si se cerró o cambió el puesto durante la lectura, no se registra en otra sesión.
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
-        const station = snapshot.station;
+        // Con la elección actual: en una mesa entera, el puesto de canje del canje que se está entregando (su
+        // nombre en grande arriba); en la puerta y en un puesto de canje, el mismo de la foto. El veredicto y el
+        // registro se deciden igual que siempre; en la cola el puesto es la mesa, porque su código abre juntos
+        // los canjes de ella, y el canje viaja con el id del beneficio elegido.
+        if (!puedeLeerMesa()) return;
+        const cruda = snapshot.station;
+        const station = cruda.kind === "mesa" ? estacionDeOpcion(cruda, eleccionRef.current) : cruda;
+        if (!station) return;
+        const opcionDeMesa = cruda.kind === "mesa" ? (cruda.options ?? []).find((o) => o.id === station.id)?.stock ?? null : undefined;
+        const foto = station === cruda ? snapshot : { ...snapshot, station, stock: opcionDeMesa };
         // Con el QR que firma el celular, falta que el pase sea de esa cuenta: el número va sin firmar.
         const lecturas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
         if (claimsAnotherPass(verification, snapshot, lecturas)) verification = { ok: false, reason: "bad_signature" };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
-        const pendiente = canjeSinEntrada(verification, snapshot, local);
+        const pendiente = canjeSinEntrada(verification, foto, local);
         if (pendiente?.kind === "already") resultado = pendiente;
-        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: station.id, desdeCamara };
+        else if (pendiente?.kind === "ok") canjePendienteRef.current = { verification, qr: limpio, at, eventId: snapshot.event.id, stationId: cruda.id, opcionId: station.id, desdeCamara };
         // Un beneficio con tope (150 poleras): quedan las que el servidor contaba al abrir menos las que este
         // escáner ya entregó sin subir. Si no queda ninguna, no corresponde, y no se anota nada.
-        if (resultado.kind === "ok" && station.kind === "benefit" && snapshot.stock) {
-          const usos = await c.usage(snapshot.event.id);
+        if (resultado.kind === "ok" && station.kind === "benefit" && foto.stock) {
+          const usos = await c.usage(foto.event.id);
           let propios = 0;
           for (const [id, uso] of usos) if (uso.redeemed[station.id] && !isRevoked(station, id) && !snapshot.passes.find((p) => p.id === id)?.redeemed[station.id]) propios++;
-          const quedan = Math.max(0, snapshot.stock.left - propios);
+          const quedan = Math.max(0, foto.stock.left - propios);
           resultado =
             quedan === 0
               ? { kind: "no", reason: "sold_out", passId: resultado.passId, name: resultado.name, credential: resultado.credential, team: resultado.team, diet: null }
@@ -770,17 +921,27 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let nota: SponsorNote | null = null;
         if (resultado.kind === "already" && resultado.action === "checkin") {
           const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, lecturas);
-          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== station.id) return;
+          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
           if (lectura) await guardarLectura(lectura);
         } else if (resultado.kind === "ok") {
           const signed = verification.ok ? verification.signed : undefined;
-          const entrada = await withProof(armarLectura({ ...s, snapshot }, resultado, limpio, at), snapshot.gate, signed, llaveRef.current);
+          const entrada = await withProof(armarLectura({ ...s, snapshot: foto }, resultado, limpio, at, cruda.id), snapshot.gate, signed, llaveRef.current);
           nota = sponsorNote(snapshot.gate, signed, entrada);
           // Con señal, un canje en verde se pregunta al servidor antes de mostrarlo, con el registro ya armado. Si no
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
-          const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, postJson) : { kind: "seguir" as const };
+          const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, async <T,>(url: string, body: unknown, ms: number) => {
+            const reply = await postJson<T>(url, body, ms);
+            if (esCambioDeMesa(reply.status, reply.data)) await mesaCambio(s.code);
+            return reply;
+          }) : { kind: "seguir" as const };
           if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
           if (servidor.kind === "sacado") return await cortarPorSacado();
+          if (servidor.kind === "invalida") return await detenerSesion(s, servidor.estado);
+          if (!puedeLeerMesa()) {
+            // Si la mesa se cerró durante la consulta, no perder una admisión ya escrita.
+            if (servidor.kind === "ok") await guardarLectura(entrada);
+            return;
+          }
           if (servidor.kind === "revoked") {
             resultado = { kind: "no", reason: "revoked", passId: resultado.passId, name: null, credential: null, team: null, diet: null };
           } else if (servidor.kind === "already") {
@@ -792,6 +953,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
             await guardarLectura(entrada);
           }
         }
+        if (!puedeLeerMesa()) return;
         // Solo verde o amarillo; el "No corresponde" con "Entregar igual" se anota recién si se confirma.
         if (resultado.kind !== "no") {
           relecturas.registrar(resultado.passId, resultado.kind, desdeCamara, performance.now());
@@ -802,9 +964,10 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         setUltima({ puesto: station.id, kind: resultado.kind });
       } finally {
         procesandoRef.current = false;
+        if (esMesa) setLeyendoMesa(false);
       }
     },
-    [cortarPorSacado, guardarLectura, pedirFoto],
+    [cortarPorSacado, detenerSesion, guardarLectura, mesaCambio, pedirFoto, puedeLeerMesa],
   );
 
   const entregarIgual = useCallback(async () => {
@@ -817,17 +980,28 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       const local = (await c.usage(lectura.eventId)).get(lectura.verification.ok ? lectura.verification.passId : "");
       // Si la foto se renovó mientras tanto, se revalida con la de ahora en vez de ignorar el toque.
       s = sesionRef.current;
-      if (canjePendienteRef.current !== lectura || !s || s.snapshot.event.id !== lectura.eventId || s.snapshot.station.id !== lectura.stationId) return;
-      // Revalida inclusión, cupo y uso con la foto actual; nunca confirma un beneficio ahora limitado.
-      if (s.snapshot.station.kind !== "benefit" || s.snapshot.stock !== null) {
+      if (!puedeLeerMesa() || canjePendienteRef.current !== lectura || !s || s.snapshot.event.id !== lectura.eventId || s.snapshot.station.id !== lectura.stationId) return;
+      // Revalida inclusión, tope y uso con la foto actual y la opción de la lectura (incluso si el selector cambió
+      // mientras tanto); nunca confirma un canje ahora limitado.
+      const crudaConfirmar = s.snapshot.station;
+      const stationConfirmar = crudaConfirmar.kind === "mesa" ? estacionDeOpcion(crudaConfirmar, lectura.opcionId) : crudaConfirmar.kind === "benefit" ? crudaConfirmar : null;
+      if (!stationConfirmar) {
         canjePendienteRef.current = null;
         setVeredicto(null);
         return;
       }
-      const pass = s.snapshot.passes.find((p) => lectura.verification.ok && p.id === lectura.verification.passId);
-      const resultado = canjeSinEntrada(lectura.verification, s.snapshot, local) ?? decideVerdict(lectura.verification, s.snapshot.station, pass, local);
-      if (resultado.kind === "ok") await registrarLectura(s, resultado, lectura.qr, lectura.at);
+      const stockConfirmar = crudaConfirmar.kind === "mesa" ? (crudaConfirmar.options ?? []).find((o) => o.id === stationConfirmar.id)?.stock ?? null : s.snapshot.stock ?? null;
+      const fotoConfirmar = stationConfirmar === crudaConfirmar ? s.snapshot : { ...s.snapshot, station: stationConfirmar, stock: stockConfirmar };
+      if (stationConfirmar.kind !== "benefit" || fotoConfirmar.stock !== null) {
+        canjePendienteRef.current = null;
+        setVeredicto(null);
+        return;
+      }
+      const pass = fotoConfirmar.passes.find((p) => lectura.verification.ok && p.id === lectura.verification.passId);
+      const resultado = canjeSinEntrada(lectura.verification, fotoConfirmar, local) ?? decideVerdict(lectura.verification, stationConfirmar, pass, local);
+      if (resultado.kind === "ok") await registrarLectura({ ...s, snapshot: fotoConfirmar }, resultado, lectura.qr, lectura.at, s.snapshot.station.id);
       canjePendienteRef.current = null;
+      if (!puedeLeerMesa()) return;
       if (resultado.kind !== "no") {
         (relecturasRef.current ??= crearFiltroDeRelecturas()).registrar(resultado.passId, resultado.kind, lectura.desdeCamara, performance.now());
       }
@@ -836,7 +1010,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     } finally {
       procesandoRef.current = false;
     }
-  }, [registrarLectura]);
+  }, [puedeLeerMesa, registrarLectura]);
 
   const cerrarVeredicto = useCallback(() => {
     if (procesandoRef.current) return;
@@ -947,7 +1121,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   }
 
   const { snapshot } = sesion;
-  const puesto = snapshot.station;
+  // En una mesa entera, el puesto en pantalla es el del canje elegido en el selector (su nombre en grande:
+  // lo que se está entregando ahora). La mesa queda como el lugar, debajo.
+  const mesaCruda = snapshot.station.kind === "mesa" ? snapshot.station : null;
+  const faltaOpcion = Boolean(mesaCruda && !eleccion);
+  const sinLecturas = Boolean(sesionInvalida) || faltaOpcion;
+  const puesto = (mesaCruda && eleccion ? estacionDeOpcion(mesaCruda, eleccion) : null) ?? snapshot.station;
   const buscando = puertaManual && puesto.kind === "gate";
   const sinPrender = sample !== null && hayAbierta && !conCamara;
   /** Un solo aparato: por la mira se ve la credencial abierta en este navegador, y la cámara queda guardada en el menú. */
@@ -955,8 +1134,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const sinCamara = camara !== "ok" && !soloAbierta;
   const escribiendo = (modoTexto || sinCamara) && !buscando;
   const letras = waitingLetters(snapshot.gate, llaveRef.current);
-  const sobreTope = puesto.kind === "benefit" && (topePasado || (snapshot.stock?.over ?? 0) > 0);
-  const cuenta = stationCount(snapshot, usoLocal);
+  const stockElegida = mesaCruda ? mesaCruda.options?.find((o) => o.id === puesto.id)?.stock : snapshot.stock;
+  const sobreTope = puesto.kind === "benefit" && (topesPasados.has(puesto.id) || (stockElegida?.over ?? 0) > 0);
+  const cuenta = stationCount(snapshot, usoLocal, eleccion ?? "");
   const pasoDeMuestra: SampleMoveProps = {
     snapshot,
     last: ultima?.puesto === puesto.id ? ultima.kind : null,
@@ -976,7 +1156,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       {/* Mientras el veredicto espera una decisión, lo de atrás no se toca ni se lee. */}
       <section className="esc-pantalla" data-light="night" data-puesto={puesto.kind} inert={Boolean(veredicto && (paso || onEntregar))}>
         {!escribiendo && !buscando && !soloAbierta && (
-          <Camara activa={!veredicto} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={fallaCamara} />
+          <Camara activa={!veredicto && !sinLecturas} etiqueta={t("escaner.apunta")} onLectura={(texto) => void procesarLectura(texto, true)} onError={fallaCamara} />
         )}
         <ScanTop
           event={snapshot.event.name}
@@ -1019,6 +1199,34 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         </ScanTop>
 
         <div className="esc-cuerpo">
+          {mesaCruda?.tableChanged && <Aviso tono="alerta">{t("escaner.mesaCambio")}</Aviso>}
+          {mesaCruda && (
+            <Campo id="esc-mesa-opcion" etiqueta={t("escaner.mesaEntrega")}>
+              <select
+                id="esc-mesa-opcion"
+                value={eleccion ?? ""}
+                disabled={Boolean(sesionInvalida) || mesaCruda.tableChanged || leyendoMesa || Boolean(canjePendienteRef.current)}
+                onChange={(e) => {
+                  // También cubre el toque que llega antes de que se dibuje el selector deshabilitado.
+                  if (procesandoRef.current || canjePendienteRef.current) return;
+                  const s = sesionRef.current;
+                  if (detenidoRef.current || !s || s.snapshot.station.tableChanged || s.snapshot.station.id !== mesaCruda.id || !mesaCruda.options?.some((o) => o.id === e.target.value)) return;
+                  cerrarVeredicto();
+                  diaRef.current = diaMesa(s);
+                  eleccionRef.current = e.target.value;
+                  setEleccion(e.target.value);
+                  guardarOpcion(s, e.target.value, diaRef.current);
+                }}
+              >
+                {faltaOpcion && <option value="" disabled>{t("escaner.mesaElegir")}</option>}
+                {(mesaCruda.options ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+          )}
           {sesionInvalida && (
             <Aviso tono="alerta">
               {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
@@ -1064,7 +1272,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
                 autoComplete="off"
                 spellCheck={false}
               />
-              <Boton type="submit" grande disabled={!textoCredencial.trim()}>
+              <Boton type="submit" grande disabled={sinLecturas || !textoCredencial.trim()}>
                 {t("escaner.verificar")}
               </Boton>
               {sinCamara && (
