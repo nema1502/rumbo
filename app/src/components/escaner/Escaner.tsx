@@ -46,6 +46,7 @@ import {
   claimsAnotherPass,
   consultaDeCanje,
   needsNewerGate,
+  rereadPrinted,
   scannerKeyField,
   scannerKeyFor,
   sponsorNote,
@@ -747,7 +748,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
         const station = snapshot.station;
         // Con el QR que firma el celular, falta que el pase sea de esa cuenta: el número va sin firmar.
-        if (verification.ok && verification.signed && claimsAnotherPass(verification, snapshot, await c.list(snapshot.event.id))) verification = { ok: false, reason: "bad_signature" };
+        const lecturas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
+        if (claimsAnotherPass(verification, snapshot, lecturas)) verification = { ok: false, reason: "bad_signature" };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
         const pendiente = canjeSinEntrada(verification, snapshot, local);
@@ -766,7 +768,11 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               : { ...resultado, left: quedan - 1 };
         }
         let nota: SponsorNote | null = null;
-        if (resultado.kind === "ok") {
+        if (resultado.kind === "already" && resultado.action === "checkin") {
+          const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, lecturas);
+          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== station.id) return;
+          if (lectura) await guardarLectura(lectura);
+        } else if (resultado.kind === "ok") {
           const signed = verification.ok ? verification.signed : undefined;
           const entrada = await withProof(armarLectura({ ...s, snapshot }, resultado, limpio, at), snapshot.gate, signed, llaveRef.current);
           nota = sponsorNote(snapshot.gate, signed, entrada);

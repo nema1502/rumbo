@@ -181,7 +181,7 @@ pnpm demo:sponsor   # the same event with fourteen sample people, or to finish i
 4. The person gets in with the server's signature, as always, and at once. Counting them comes after and never delays anyone: the readings wait until the sponsor authorizes that phone on theirs, comparing six letters. The sponsor's phone works those letters out from the key that it is about to authorize, so our server cannot show the letters of one phone and have another one signed. Then the server sends them in batches of ten, and the pool pays.
 5. The pass tells the person that their visit counted. The page of the pool names the event, updates by itself and links to the last payment.
 
-Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count.
+Whoever shows a printed pass, is marked by hand, or uses a browser that cannot keep a key gets in anyway and does not count on that reading. After printed admission, scan the signed QR from the same pass at the door with an authorized phone. The scanner still shows the previous admission. Only the sponsorship proof is queued; the admission time stays the same.
 
 `pnpm door` publishes an event, opens a pool of 5 test USDC with the test account and registers three people. A phone at the door reads them without a connection: two with both signatures and one with the printed pass. All three get in. Two count, and only after that phone is authorized. Then it plays the game and sponsors another event with a key of its own, and checks that the key is in no request. It compares the app, the contract and the balances along the way, and makes fourteen attempts to cheat, each of which has to fail for its own reason. Three go out to the network. Twice, our server's own account tries to authorize a phone at the sponsor's station, and the transaction fails. Once, it sends somebody who never came, and the contract answers 102 and counts nobody. The contract turns down two more when it is asked, and the app the other nine: those leave no transaction. If `pnpm demo` is running it uses that app; if not, it starts one with new accounts. The phones are keys inside the script, running the code of the real ones. We also did the journey by clicking in Chrome, with both phones offline.
 
@@ -206,7 +206,6 @@ Not done yet:
 
 - That the sponsor signs with a wallet they already have, instead of a key made in their browser, so that losing the browser does not lose the key. We have not tested whether wallets can sign those calls.
 - More than one pool per event, and counting at the booths and not only at the door.
-- Reading again someone who came in with a printed pass, so that they count.
 - A test of the new QR with real phones: low brightness, reflections and broken glass. It has 333 letters instead of 274, and we have only read it from a clean picture, in Chrome.
 
 The bytes that each phone signs are the same in the contract and in TypeScript. They are in [`presencia-mensajes.ts`](../app/src/lib/presencia-mensajes.ts), and both sides are tested against [the same file](../contracts/rumbo-gate/vectors.json).

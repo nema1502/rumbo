@@ -51,18 +51,21 @@ const warn = (what: string, eventId: string, error: unknown) => console.warn(`[p
  * Guarda una lectura para contarla, si el evento tiene un pozo abierto y las firmas son de ese puesto. `signed` es lo que
  * dijo verifyQrSignature, y quien llama ya comparó su cuenta y su contrato con los del pase. Nunca lanza.
  */
-export async function noteReading(eventId: string, item: Pick<ScanItem, "clientId" | "passId" | "scannedAt" | "scannerId" | "proof">, signed: SignedPresence): Promise<void> {
-  if (!item.proof) return;
+export async function noteReading(eventId: string, item: Pick<ScanItem, "action" | "clientId" | "passId" | "scannedAt" | "scannerId" | "proof">, signed: SignedPresence): Promise<"synced" | "rejected" | "retry"> {
+  if (!item.proof) return "rejected";
   try {
     const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
-    if (!gate?.contractId || !isOpen(pool) || signed.station !== pool.station) return;
+    if (!gate?.contractId || !isOpen(pool) || signed.station !== pool.station) return "rejected";
     const reading = await checkProof({ networkPassphrase: NETWORK_PASSPHRASE, gate: gate.contractId }, signed, item.scannedAt, item.proof);
-    if (!reading) return;
+    if (!reading) return "rejected";
+    if (item.action === "presence" && await hasCounted(eventId, item.passId)) return "synced";
     // Un celular nuevo por credencial, como mucho: en el evento de muestra cada uno le cuesta una transacción al servidor.
     if (!(await hasReading(eventId, item.passId))) await noteScannerKey(eventId, reading.scanner, item.scannerId);
     await savePresence(eventId, { clientId: item.clientId, passId: item.passId, scannerKey: reading.scanner, reading });
+    return "synced";
   } catch (error) {
     warn("No se pudo guardar una lectura", eventId, error);
+    return "retry";
   }
 }
 
