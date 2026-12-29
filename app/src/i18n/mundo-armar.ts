@@ -74,6 +74,7 @@ export const mundoArmar = {
     "mundo.armar.look.otro": "Cambiar tu logo",
     "mundo.armar.look.logo": "Tu logo",
     "mundo.armar.look.noSirve": "Esa imagen no sirve. Probá otra.",
+    "mundo.armar.look.muyGrande": "Esa imagen es enorme. Probá una más chica.",
 
     // La credencial de muestra
     "mundo.armar.pase.titulo": "Lo que ve quien asiste",
@@ -185,6 +186,7 @@ export const mundoArmar = {
     "mundo.armar.look.otro": "Change your logo",
     "mundo.armar.look.logo": "Your logo",
     "mundo.armar.look.noSirve": "That picture didn't work. Try another one.",
+    "mundo.armar.look.muyGrande": "That picture is huge. Try a smaller one.",
 
     "mundo.armar.pase.titulo": "What attendees see",
     "mundo.armar.pase.ver": "See the pass",

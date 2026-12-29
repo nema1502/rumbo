@@ -1,9 +1,11 @@
 "use client";
 // Subir el logo propio. Se achica en el navegador: el archivo original no sale del aparato.
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
-import { readLogo, type ReadyLogo } from "../logo-file.ts";
+import { readLogo, type LogoProblem, type ReadyLogo } from "../logo-file.ts";
+
+const PROBLEMS: Record<LogoProblem, string> = { tooBig: "mundo.armar.look.muyGrande", notAnImage: "mundo.armar.look.noSirve" };
 
 interface LogoUploadProps {
   /** Si ya hay uno: entonces es para cambiarlo, y alcanza con el dibujo. */
@@ -13,17 +15,23 @@ interface LogoUploadProps {
 
 export function LogoUpload({ isChange, onLogo }: LogoUploadProps) {
   const t = useT();
-  const [status, setStatus] = useState<"idle" | "working" | "failed">("idle");
+  const [status, setStatus] = useState<"idle" | "working" | LogoProblem>("idle");
+  const turn = useRef<AbortController>(null);
   const label = t(isChange ? "mundo.armar.look.otro" : "mundo.armar.look.subir");
   const upload = async ({ target }: ChangeEvent<HTMLInputElement>) => {
     const file = target.files?.[0];
     // Elegir otra vez el mismo archivo tiene que volver a probar.
     target.value = "";
     if (!file) return;
+    // Si se elige otro mientras tanto vale el último: el anterior deja de trabajar, y no llega después a pisarlo.
+    turn.current?.abort();
+    const { signal } = (turn.current = new AbortController());
     setStatus("working");
-    const logo = await readLogo(file);
-    setStatus(logo ? "idle" : "failed");
-    if (logo) onLogo(logo);
+    const answer = await readLogo(file, signal);
+    if (signal.aborted) return;
+    const isProblem = typeof answer === "string";
+    setStatus(isProblem ? answer : "idle");
+    if (!isProblem) onLogo(answer);
   };
   return (
     <>
@@ -33,7 +41,7 @@ export function LogoUpload({ isChange, onLogo }: LogoUploadProps) {
         {!isChange && <span>{t(status === "working" ? "mundo.armar.unMomento" : "mundo.armar.look.subir")}</span>}
       </label>
       <p className="build-upload-problem" role="status">
-        {status === "failed" && t("mundo.armar.look.noSirve")}
+        {status !== "idle" && status !== "working" && t(PROBLEMS[status])}
       </p>
     </>
   );

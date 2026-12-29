@@ -1,12 +1,17 @@
 // El logo propio, achicado en el navegador antes de viajar: hasta 256 píxeles y menos de 40 KB, que es lo que el servidor
 // acepta. Sea el archivo que sea (también un SVG), lo que sale es un PNG o un JPG: son los que sabe dibujar la imagen que se
 // ve al compartir el enlace (server/evento/tapa.ts). De paso se mira de qué color es.
+//
+// Suele ser la foto que se acaba de sacar, y abierta son doce millones de puntos: la abre y la achica el navegador en otro hilo, una
+// sola vez, y de la chica salen los demás tamaños. Así la página sigue contestando.
 import type { AccentId } from "../../../world/types.ts";
 import { LOGO_MAX_BYTES } from "../../../world/saving.ts";
 import { accentOf } from "./logo-color.ts";
 
 /** Un archivo más grande que esto no es un logo, y abrirlo puede trabar un celular. */
 const FILE_MAX_BYTES = 15 * 1024 * 1024;
+/** Cada punto ocupa cuatro bytes al abrirla. Las fotos de siempre, de 12 y de 24 millones, entran; una de 50 llena la memoria. */
+const MAX_POINTS = 30_000_000;
 
 export interface Attempt {
   /** El lado más largo, en píxeles. */
@@ -15,8 +20,10 @@ export interface Attempt {
   quality?: number;
 }
 
+const SIDES = [256, 192, 144, 104, 72] as const;
+
 /** De lo mejor a lo más liviano. Un JPG pesa mucho menos en una foto, y no guarda la transparencia: va donde no hay. */
-export const ATTEMPTS: readonly Attempt[] = [256, 192, 144, 104, 72].flatMap((side): Attempt[] => [
+export const ATTEMPTS: readonly Attempt[] = SIDES.flatMap((side): Attempt[] => [
   { side, type: "image/png" },
   { side, type: "image/jpeg", quality: 0.9 },
   { side, type: "image/jpeg", quality: 0.75 },
@@ -44,32 +51,43 @@ export function isOpaque(pixels: Uint8ClampedArray): boolean {
   return true;
 }
 
-/** Abre la imagen con lo que el navegador ya sabe hacer. Adentro de un <img>, un SVG no puede correr nada. */
-async function open(file: File): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(file);
-  try {
+/** Hasta acá la imagen no está abierta: el navegador leyó cuánto mide, ya derecha si la cámara la giró, y sus puntos esperan. */
+function load(url: string): Promise<HTMLImageElement> {
+  return new Promise((done, fail) => {
     const image = new Image();
+    image.onload = () => done(image);
+    image.onerror = () => fail(new Error("no es una imagen"));
     image.src = url;
-    await image.decode();
-    return image;
-  } finally {
-    URL.revokeObjectURL(url);
+  });
+}
+
+/**
+ * La imagen ya chica, hecha en otro hilo. Null si este navegador no sabe, o si es un SVG, que no se abre así. Se le pide el ancho y nada
+ * más: si el alto no es el que tiene que ser, no la enderezó.
+ */
+async function shrunk(file: File, { width, height }: { width: number; height: number }): Promise<ImageBitmap | null> {
+  try {
+    const small = await createImageBitmap(file, { resizeWidth: width, resizeQuality: "high" });
+    if (Math.abs(small.width - width) <= 1 && Math.abs(small.height - height) <= 1) return small;
+    small.close();
+  } catch {
+    /* se la abre como siempre */
   }
+  return null;
 }
 
-function draw(image: HTMLImageElement, side: number): { canvas: HTMLCanvasElement; pixels: Uint8ClampedArray } {
-  const canvas = document.createElement("canvas");
-  Object.assign(canvas, fitted(image.naturalWidth, image.naturalHeight, side));
-  const context = canvas.getContext("2d");
-  context?.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return { canvas, pixels: context?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray() };
+/** Son chicas y se les leen los puntos: sin la placa de video, que tarda más en arrancar que en dibujarlas. */
+const penOf = (canvas: HTMLCanvasElement) => canvas.getContext("2d", { willReadFrequently: true })!;
+
+function draw(image: CanvasImageSource, size: { width: number; height: number }): HTMLCanvasElement {
+  const canvas = Object.assign(document.createElement("canvas"), size);
+  const pen = penOf(canvas);
+  pen.imageSmoothingQuality = "high";
+  pen.drawImage(image, 0, 0, size.width, size.height);
+  return canvas;
 }
 
-function encode(image: HTMLImageElement, { side, type, quality }: Attempt): Promise<Blob | null> {
-  const { canvas, pixels } = draw(image, side);
-  if (type === "image/jpeg" && !isOpaque(pixels)) return Promise.resolve(null);
-  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-}
+const pixelsOf = (canvas: HTMLCanvasElement): Uint8ClampedArray => penOf(canvas).getImageData(0, 0, canvas.width, canvas.height).data;
 
 function asDataUrl(image: Blob): Promise<string | null> {
   return new Promise((resolve) => {
@@ -86,20 +104,43 @@ export interface ReadyLogo {
   /** De los colores que puede llevar una isla, el más parecido al suyo. Null si es blanco, negro o gris. */
   accent: AccentId | null;
 }
+/** Por qué no se pudo: es enorme, o no es una imagen que sirva. */
+export type LogoProblem = "tooBig" | "notAnImage";
 
 /** Con esto alcanza para saber de qué color es. */
 const COLOR_SIDE = 48;
 
-/** El logo listo para la bandera, o null si el archivo no es una imagen que sirva. */
-export async function readLogo(file: File): Promise<ReadyLogo | null> {
-  if (file.size > FILE_MAX_BYTES) return null;
+/** El logo listo para la bandera, o por qué no. Si se eligió otro en el medio (`signal`), deja de trabajar y lo que devuelve no vale. */
+export async function readLogo(file: File, signal?: AbortSignal): Promise<ReadyLogo | LogoProblem> {
+  if (file.size > FILE_MAX_BYTES) return "tooBig";
+  const url = URL.createObjectURL(file);
   try {
-    const image = await open(file);
-    const small = await firstThatFits((attempt) => encode(image, attempt));
-    const logoUrl = small && (await asDataUrl(small));
-    return logoUrl ? { logoUrl, accent: accentOf(draw(image, COLOR_SIDE).pixels) } : null;
+    const image = await load(url);
+    const { naturalWidth, naturalHeight } = image;
+    if (naturalWidth * naturalHeight > MAX_POINTS) return "tooBig";
+    const size = fitted(naturalWidth, naturalHeight, SIDES[0]);
+    const small = signal?.aborted ? null : await shrunk(file, size);
+    if (signal?.aborted) return "notAnImage";
+    if (!small) await image.decode();
+    const sheet = draw(small ?? image, size);
+    small?.close();
+
+    const pixels = pixelsOf(sheet);
+    const canBeJpg = isOpaque(pixels);
+    let drawn = { side: SIDES[0] as number, canvas: sheet };
+    const encode = async ({ side, type, quality }: Attempt): Promise<Blob | null> => {
+      if (signal?.aborted || (type === "image/jpeg" && !canBeJpg)) return null;
+      if (drawn.side !== side) drawn = { side, canvas: draw(sheet, fitted(size.width, size.height, side)) };
+      return new Promise((resolve) => drawn.canvas.toBlob(resolve, type, quality));
+    };
+    const light = await firstThatFits(encode);
+    const logoUrl = light && (await asDataUrl(light));
+    if (!logoUrl) return "notAnImage";
+    return { logoUrl, accent: accentOf(pixelsOf(draw(sheet, fitted(size.width, size.height, COLOR_SIDE)))) };
   } catch {
     // No es una imagen, o el navegador no la sabe abrir.
-    return null;
+    return "notAnImage";
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
