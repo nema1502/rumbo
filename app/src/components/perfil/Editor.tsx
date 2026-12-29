@@ -1,7 +1,7 @@
 "use client";
 // Donde cada quien arma su perfil público (/cuenta/perfil), y se ve como lo va a ver el resto: ella en grande, que se toca para vestirla, su
 // nombre, y sus insignias, que se prenden de a una. Empieza apagado, y para publicar hay que decir que sí. Al deslizar, lo opcional y apagarlo.
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { finishOf } from "@/components/pass/glow/finish.ts";
 import { HeroStage, heroLight } from "@/components/pass/wardrobe/HeroStage.tsx";
 import { OwnCharacter, useOwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
@@ -9,6 +9,7 @@ import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
+import { emWidth } from "@/lib/em-width.ts";
 import type { ProfileEditor, ProfileInput } from "@/lib/perfil.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { ProfileMedal } from "./ProfileMedal.tsx";
@@ -181,7 +182,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
           <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-edit" action={action}>
             <h1 className="oculto-visual">{t("perfil.titulo")}</h1>
             <Self name={initial.holder} />
-            <label className="perfil-name">
+            <label className="perfil-name" style={{ "--wide": Math.max(1, 1.04 * emWidth(input.name)) } as CSSProperties}>
               <span className="oculto-visual">{t("perfil.name")}</span>
               <input required maxLength={60} disabled={busy} placeholder={t("perfil.name.ejemplo")} value={input.name} onChange={(event) => change({ name: event.target.value })} />
             </label>

@@ -8,6 +8,7 @@ import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.s
 import { createElement } from "react";
 import { componente, nodes } from "./lib/componente.mjs";
 import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
+import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
 register("./lib/alias.mjs", import.meta.url);
 const { makeT } = await import("../src/i18n/index.ts");
@@ -113,6 +114,36 @@ for (const lang of ["es", "en"]) test(`la primera pantalla entra en veinte palab
   // Quien no tiene nada no lee que no tiene nada
   const bare = draw({ ...editor, passes: [], events: [] });
   assert.ok(!bare.includes("<fieldset") && wordsOf(bare) <= wordsOf(fresh));
+});
+
+test("el nombre se lee entero mientras se lo escribe: la letra se achica con él, y sigue siendo grande si es corto", async () => {
+  const { emWidth } = await import("../src/lib/em-width.ts");
+  const { styleOf, pixels } = styleSheet("components/perfil/perfil.css");
+  const letter = (name, screen) => {
+    const wide = /<label class="perfil-name" style="--wide:([\d.]+)"/.exec(page(Editor, { account: "x", initial: { ...editor, name } }))[1];
+    const vars = { ...styleOf([".perfil-name"], screen), "--gap": "20px", "--wide": wide };
+    return pixels(styleOf([".perfil-name input"], screen)["font-size"], vars, screen, 0);
+  };
+  for (const width of [320, 360, 390, 430]) {
+    const screen = { width, height: 844 };
+    assert.ok(letter("Beto Mejía", screen) >= 0.095 * width || letter("Beto Mejía", screen) >= 36, "uno corto va grande");
+    for (const name of ["", "María Fernanda Rojas", "Sebastián Omar Paz Montaño", "Carlos Alberto Suárez", "José Luis Alejandro Gutiérrez Vaca"]) {
+      const size = letter(name, screen);
+      // Los 16 son para que un iPhone no acerque la pantalla al escribir
+      assert.ok(size >= 16 && size * emWidth(name) * 1.07 <= width - 56, `${width}, ${name}: ${size}`);
+    }
+  }
+});
+
+test("la etiqueta que dice que se la puede vestir entra en un celular angosto, también en inglés", () => {
+  const { styleOf, pixels } = styleSheet("components/perfil/perfil.css");
+  for (const width of [320, 360, 390]) {
+    const screen = { width, height: 640 };
+    const button = pixels(styleOf([".perfil-dress"], screen).width, {}, screen, width);
+    const left = width / 2 - button / 2 + pixels(styleOf([".perfil-dress > span:first-child"], screen).left, {}, screen, button);
+    // "Make it yours" mide 122
+    assert.ok(left + 122 <= width - 8, `${width}: termina en ${left + 122}`);
+  }
 });
 
 const asked = [];

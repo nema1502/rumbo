@@ -152,9 +152,11 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
       <BrowserTint day="#050409" night="#050409" />
       <div className="wardrobe-all">
         <HeroStage name={name} code={shown} finish={finish} figure={figure} pulse={pulse}>
-          <p className="wardrobe-name" data-dato>
-            {name}
-          </p>
+          {name && (
+            <p className="wardrobe-name" data-dato>
+              <span>{name}</span>
+            </p>
+          )}
           <form method="dialog" className="wardrobe-close" onSubmit={leave}>
             <button className="wardrobe-round" aria-label={t("pase.cerrar")}>
               <Icon name="close" />

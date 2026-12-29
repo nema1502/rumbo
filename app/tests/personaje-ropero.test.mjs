@@ -79,6 +79,15 @@ test("anteojos, flor, aros y pestañas están a la vista en el celular más ango
   }
 });
 
+test("un nombre largo va en dos renglones enteros: se corta adentro de su papel, y no deja asomar medio renglón", () => {
+  const { styleOf } = styleSheet("components/pass/wardrobe/wardrobe.css");
+  const screen = { width: 390, height: 844 };
+  assert.match(dibujar(Wardrobe, { ...PROPS, name: "María Fernanda Guadalupe Rojas Villavicencio" }), /<p class="wardrobe-name" data-dato="true"><span>María[^<]*<\/span><\/p>/);
+  const [paper, text] = [".wardrobe-name", ".wardrobe-name span"].map((selector) => styleOf([selector], screen));
+  assert.deepEqual([paper.overflow, text.overflow, text["-webkit-line-clamp"], text.padding], [undefined, "hidden", "2", undefined]);
+  assert.ok(!dibujar(Wardrobe, { ...PROPS, name: "" }).includes("wardrobe-name"));
+});
+
 test("nada de lo que rodea a la figura se queda con el dedo: su luz se sale de la escena y pasa por encima de las tiras", () => {
   const { styleOf } = styleSheet("components/pass/wardrobe/hero-stage.css");
   const { props } = HeroStage({ name: "Beto Mejía", finish: "black" });

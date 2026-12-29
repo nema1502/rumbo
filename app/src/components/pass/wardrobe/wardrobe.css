@@ -13,9 +13,10 @@
 /* Su nombre, en un papel como el de la credencial */
 .wardrobe-name {
   left: 50%; bottom: 0; transform: translateX(-50%); max-width: calc(100% - 150px); padding: 7px 16px 8px; border-radius: 15px; background: #0a0a0e; box-shadow: 0 0 0 1.5px var(--ray); color: var(--plate);
-  font: 800 1.12rem/1.05 var(--display); letter-spacing: -0.02em; text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font: 800 1.12rem/1.05 var(--display); letter-spacing: -0.02em; text-align: center;
 }
-.wardrobe-name:empty { display: none; }
+/* Hasta dos renglones. Se corta acá adentro: en el papel, que tiene aire, asomaba la mitad del tercero */
+.wardrobe-name span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 .wardrobe-round { display: grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--tile); color: var(--cream); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .wardrobe-round:disabled { opacity: 0.38; cursor: default; }

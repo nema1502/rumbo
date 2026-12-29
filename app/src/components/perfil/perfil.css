@@ -40,15 +40,16 @@ body:has(.perfil) > .pie { display: none; }
 
 /* ---------- Donde lo arma ---------- */
 
-/* La etiqueta que dice que se la puede tocar, a la altura del hombro. El botón es ella entera */
+/* La etiqueta que dice que se la puede tocar, a la altura del hombro, y que en un celular angosto no llega al borde. El botón es ella entera */
 .perfil-dress { left: 50%; bottom: 40px; width: min(46%, 200px); height: 78%; transform: translateX(-50%); padding: 0; border: 0; border-radius: 26px; background: none; cursor: pointer; }
 .perfil-dress > span:first-child {
-  position: absolute; left: 88%; top: 26%; padding: 7px 14px 8px; border-radius: 999px; background: #0a0a0e; box-shadow: 0 0 0 1.5px var(--ray); color: var(--plate); font: 800 1rem/1.1 var(--display); letter-spacing: -0.01em; white-space: nowrap;
+  position: absolute; left: min(80%, calc(50% + 50vw - 132px)); top: 26%; padding: 7px 14px 8px; border-radius: 999px; background: #0a0a0e; box-shadow: 0 0 0 1.5px var(--ray); color: var(--plate); font: 800 1rem/1.1 var(--display); letter-spacing: -0.01em; white-space: nowrap;
 }
-.perfil-name { position: relative; z-index: 1; display: block; margin-top: -8px; }
+/* La letra se achica con el nombre, para que se lea entero: --wide es lo que mide (lib/em-width.ts), y --room, el lugar que hay */
+.perfil-name { --room: calc(100vw - 2 * var(--gap) - 32px); --most: min(2.3rem, 9.6vw); position: relative; z-index: 1; display: block; margin-top: -8px; }
 .perfil-name input {
   width: 100%; height: 58px; padding: 0 8px; border: 0; border-bottom: 3px solid color-mix(in srgb, var(--plate) 34%, transparent); border-radius: 0; background: none; color: var(--tinta); text-align: center; outline: none;
-  font: 800 min(2.3rem, 9.6vw)/1 var(--display); letter-spacing: -0.04em;
+  font: 800 1em/1 var(--display); font-size: max(16px, min(var(--most), calc(var(--room) / var(--wide)))); letter-spacing: -0.045em;
 }
 .perfil-name input::placeholder { color: var(--tinta); opacity: 0.4; }
 .perfil-name input:focus { border-bottom-color: var(--ray); }
@@ -96,7 +97,8 @@ label.perfil-medal { position: relative; cursor: pointer; touch-action: manipula
   .perfil-scene .scene-stage > .perfil-medals { grid-row: 3; justify-content: flex-start; }
   .perfil-scene .scene-stage > .perfil-notice { grid-row: 4; text-align: left; }
   .perfil-who { justify-items: start; text-align: left; }
-  .perfil-name input { text-align: left; padding: 0; height: 80px; font-size: 3.4rem; }
+  .perfil-name { --room: calc((min(1240px, 90vw) - 4vw) / 2.1); --most: 3.4rem; }
+  .perfil-name input { text-align: left; padding: 0; height: 80px; }
   .perfil-medal { flex-basis: 150px; max-width: 150px; }
   .perfil-all { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   /* El botón, debajo de sus datos */
