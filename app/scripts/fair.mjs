@@ -158,16 +158,18 @@ async function main() {
       answers.push(await pay(code, cents, ana));
       const receipts = new Set(answers.map(({ data }) => data.receipt?.url));
       expect("different receipts", receipts.size, 1);
-      sold.push({ booth: 0, buyer: ana, code, cents, hash: [...receipts][0].split("/").at(-1) });
-      return "six answers, one receipt, one transfer";
+      const hash = [...receipts][0].split("/").at(-1);
+      sold.push({ booth: 0, buyer: ana, code, cents, hash });
+      return ["six answers, one receipt, one transfer", net.explorer("tx", hash)];
     }],
     ["Two people pay the same bill at the same instant", async () => {
       const { code, cents } = await charge(booth, one);
       const answers = await Promise.all([pay(code, cents, ana), pay(code, cents, beto)]);
       const [winner] = answers.filter(({ data }) => data.receipt);
       expect("the other answer", answers.filter(({ data }) => !data.receipt).map(({ status, data }) => `${status} ${data.error}`).join(), "409 taken");
-      sold.push({ booth: 0, buyer: answers.indexOf(winner) === 0 ? ana : beto, code, cents, hash: winner.data.receipt.url.split("/").at(-1) });
-      return "one pays, and the other is told that it is already taken";
+      const hash = winner.data.receipt.url.split("/").at(-1);
+      sold.push({ booth: 0, buyer: answers.indexOf(winner) === 0 ? ana : beto, code, cents, hash });
+      return ["one pays, and the other is told that it is already taken", net.explorer("tx", hash)];
     }],
     ["The booth's phone asks for a different amount than its own prices", async () => {
       const { status, data } = await ask(booth.till, { action: "charge", clientId: randomUUID(), lines: [{ id: booth.products[0].id, qty: 1 }], looseCents: 0, cents: 1 });
@@ -201,7 +203,7 @@ async function main() {
   for (const [text, attempt] of attempts) {
     const why = await attempt();
     say(`OK  ${text}`);
-    note(why);
+    [why].flat().forEach(note);
   }
 
   // ---------- 6. Las cuentas ----------
