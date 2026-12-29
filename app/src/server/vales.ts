@@ -1,77 +1,114 @@
+// Los vales: un premio que quien organiza le da a alguien con un QR de un solo uso. Sale desde la fila de esa persona en el panel, ella lo
+// confirma en /vale, y recién ahí el premio pasa a su credencial para retirarlo en la mesa como cualquier canje. Va siempre a la
+// credencial elegida, abra quien abra el enlace, y de lo que lleva el QR se guarda solo la huella.
 import { createHash, randomBytes } from "node:crypto";
-import { getDb, type Db } from "./base/index.ts";
+import { getDb, type Db, type Row, type SqlValue } from "./base/index.ts";
 import { isRafflePrize } from "./evento/incluye.ts";
+import { PRIZES_TAKEN } from "./evento/premios.ts";
 import { CONTRACT_BENEFIT_SLOTS } from "./kit/publicar.ts";
+import type { Benefit, EventRecord } from "./repo.ts";
 import { lockPassForScan, SqlRepo } from "./repo/sql.ts";
 import { hasEnded } from "./vivo/isla.ts";
 
-const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+/** Un premio que se puede dar a mano, y los tipos de credencial que lo pueden recibir. */
+export interface Gift {
+  id: string;
+  name: string;
+  ticketTypeIds: string[];
+}
 
-// La misma autorización al emitir y al confirmar. En Postgres tomamos primero el evento,
-// luego pase y beneficio como el escáner. En SQLite BEGIN IMMEDIATE ya tomó el turno.
-async function assignment(tx: Db, eventId: string, passId: string, benefitId: string, standId: string | null, issuing: boolean) {
+const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+const isOpen = (event: EventRecord | null) => event !== null && event.published && !hasEnded(event);
+
+/**
+ * Lo que se da a mano, una fila por premio y tipo de credencial: ni el premio del sorteo ni el de la ruta de stands, con su lugar en el
+ * contrato de ese tipo, y mientras quede alguno. El panel ofrece con la misma consulta con la que el vale sale y se confirma, así que lo
+ * que se ofrece se puede dar. El lugar se toma al confirmar: un QR que nadie confirmó no guarda ninguno.
+ */
+function givable(db: Db, eventId: string, rest: string, params: readonly SqlValue[] = []): Promise<Row[]> {
+  return db.all(
+    `SELECT b.id, b.name, b.stock, t.id AS ticket_type_id, COALESCE(t.contract_id, e.contract_id) AS contract_id, l.chain_index
+     FROM benefits b JOIN events e ON e.id = b.event_id
+     JOIN ticket_type_benefits l ON l.benefit_id = b.id
+     JOIN ticket_types t ON t.id = l.ticket_type_id AND t.event_id = b.event_id
+     WHERE b.event_id = ? AND b.kind = 'prize' AND b.template_key IS NULL
+       AND NOT EXISTS (SELECT 1 FROM route_goals g WHERE g.prize_benefit_id = b.id)
+       AND l.chain_index >= 0 AND l.chain_index < ? AND COALESCE(t.contract_id, e.contract_id) <> ''
+       AND (b.stock IS NULL OR b.stock > ${PRIZES_TAKEN})
+     ${rest}`,
+    [eventId, CONTRACT_BENEFIT_SLOTS, ...params],
+  );
+}
+
+/**
+ * Lo que el panel ofrece dar en este momento. `catalog` son los canjes del evento, que el panel ya leyó: si no se sumó ningún premio a mano,
+ * que es lo de casi siempre, no se pregunta nada más.
+ */
+export async function availableGifts(event: EventRecord, catalog: readonly Benefit[]): Promise<Gift[]> {
+  if (!isOpen(event) || !catalog.some((benefit) => benefit.kind === "prize" && !isRafflePrize(benefit))) return [];
+  const gifts = new Map<string, Gift>();
+  for (const row of await givable(getDb(), event.id, "ORDER BY b.sort_order, b.name, t.sort_order, t.id")) {
+    const gift = gifts.get(String(row.id)) ?? { id: String(row.id), name: String(row.name), ticketTypeIds: [] };
+    gift.ticketTypeIds.push(String(row.ticket_type_id));
+    gifts.set(gift.id, gift);
+  }
+  return [...gifts.values()];
+}
+
+/**
+ * Si ese premio se le puede dar a esa credencial, y con qué número de qué contrato lo va a retirar. Lo mismo al hacer el vale y al
+ * confirmarlo. En Postgres se toma primero el evento, y después el pase y el beneficio, como el escáner; en SQLite, BEGIN IMMEDIATE ya
+ * tomó el turno.
+ */
+async function assignment(tx: Db, eventId: string, passId: string, benefitId: string, standId: string | null) {
   const pg = tx.dialect === "postgres";
   if (pg) await tx.one("SELECT id FROM events WHERE id = ? FOR SHARE", [eventId]);
   if (await lockPassForScan(tx, passId, eventId) !== "allowed") return null;
   if (pg) await tx.one("SELECT id FROM benefits WHERE id = ? AND event_id = ? FOR UPDATE", [benefitId, eventId]);
-  const repo = new SqlRepo(tx);
-  const benefit = await repo.getBenefit(benefitId);
-  if (!benefit || benefit.eventId !== eventId || isRafflePrize(benefit)) return null;
-  const event = await repo.getEventById(eventId);
-  if (!event?.published || hasEnded(event)) return null;
-  const slot = await tx.one(
-    `SELECT t.id AS ticket_type_id, t.contract_id, l.chain_index FROM passes p
-     JOIN ticket_types t ON t.id = p.ticket_type_id AND t.event_id = p.event_id
-     JOIN ticket_type_benefits l ON l.ticket_type_id = t.id
-     WHERE p.id = ? AND p.status != 'pending' AND p.account IS NOT NULL AND p.account != ''
-       AND l.benefit_id = ? AND l.chain_index >= 0 AND l.chain_index < ?
-       AND NOT EXISTS (SELECT 1 FROM route_goals WHERE prize_benefit_id = l.benefit_id)
-       AND NOT EXISTS (SELECT 1 FROM pass_benefits WHERE pass_id = p.id AND benefit_id = l.benefit_id)
-     ${pg ? "FOR SHARE OF t, l" : ""}`, [passId, benefitId, CONTRACT_BENEFIT_SLOTS]);
-  const contract = slot?.contract_id ?? event.contractId;
-  if (!slot || !contract) return null;
-  if (standId !== null) {
-    if (benefit.stock === null || !await tx.one(
-      `SELECT s.id FROM stands s JOIN stand_visits v ON v.stand_id = s.id AND v.event_id = s.event_id
-       WHERE s.id = ? AND s.event_id = ? AND s.benefit_id = ? AND v.pass_id = ?${pg ? " FOR SHARE" : ""}`,
-      [standId, eventId, benefitId, passId])) return null;
-  }
-  if (benefit.stock !== null) {
-    // UNION cuenta una vez al pase que recibió el mismo premio por otra vía.
-    // Al confirmar ya hay reserva: comprobamos si quedan unidades tras otras entregas o un cambio de tope.
-    const used = await tx.one(`SELECT COUNT(*) AS n FROM (
-      SELECT pass_id FROM pass_benefits WHERE benefit_id = ?
-      ${issuing ? "UNION SELECT pass_id FROM vouchers WHERE benefit_id = ? AND claimed_at IS NULL" : ""}
-    ) AS occupied`, issuing ? [benefitId, benefitId] : [benefitId]);
-    if (Number(used?.n) >= Number(benefit.stock)) return null;
-  }
-  return { type: String(slot.ticket_type_id), contract: String(contract), index: Number(slot.chain_index) };
+  if (!isOpen(await new SqlRepo(tx).getEventById(eventId))) return null;
+  const [slot] = await givable(tx, eventId,
+    `AND b.id = ? AND EXISTS (SELECT 1 FROM passes p WHERE p.id = ? AND p.ticket_type_id = t.id AND p.status <> 'pending' AND p.account <> '')
+     AND NOT EXISTS (SELECT 1 FROM pass_benefits own WHERE own.pass_id = ? AND own.benefit_id = b.id)
+     ${pg ? "FOR SHARE OF t, l" : ""}`,
+    [benefitId, passId, passId]);
+  if (!slot) return null;
+  // Desde un stand, solo lo suyo, con tope y a quien ya pasó por ahí.
+  if (standId !== null && (slot.stock === null || !await tx.one(
+    `SELECT s.id FROM stands s JOIN stand_visits v ON v.stand_id = s.id AND v.event_id = s.event_id
+     WHERE s.id = ? AND s.event_id = ? AND s.benefit_id = ? AND v.pass_id = ?${pg ? " FOR SHARE" : ""}`,
+    [standId, eventId, benefitId, passId]))) return null;
+  return { benefit: String(slot.name), type: String(slot.ticket_type_id), contract: String(slot.contract_id), index: Number(slot.chain_index) };
 }
 
+/** Hace el vale y devuelve lo que va en su QR, o null si no se puede dar. Uno nuevo anula al anterior de esa persona, si no lo confirmó. */
 export async function issueVoucher(eventId: string, passId: string, benefitId: string, standId?: string): Promise<string | null> {
   return getDb().transaction(async (tx) => {
-    const slot = await assignment(tx, eventId, passId, benefitId, standId ?? null, true);
+    const slot = await assignment(tx, eventId, passId, benefitId, standId ?? null);
     if (!slot) return null;
     const token = randomBytes(32).toString("base64url");
     const saved = await tx.run(
       `INSERT INTO vouchers (token_hash, event_id, pass_id, benefit_id, stand_id, ticket_type_id, contract_id, chain_index)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (benefit_id, pass_id) DO UPDATE SET token_hash = excluded.token_hash, stand_id = excluded.stand_id,
+         ticket_type_id = excluded.ticket_type_id, contract_id = excluded.contract_id, chain_index = excluded.chain_index
+       WHERE vouchers.claimed_at IS NULL`,
       [digest(token), eventId, passId, benefitId, standId ?? null, slot.type, slot.contract, slot.index]);
     return saved === 1 ? token : null;
   });
 }
 
-export async function claimVoucher(token: string): Promise<boolean> {
-  if (!/^[\w-]{43}$/.test(token)) return false;
+/** Confirma el vale: el premio pasa a la credencial, sin retirarlo todavía. Devuelve cómo se llama, o null si ese vale ya no sirve. */
+export async function claimVoucher(token: string): Promise<string | null> {
+  if (!/^[\w-]{43}$/.test(token)) return null;
   const hash = digest(token);
   return getDb().transaction(async (tx) => {
     const v = await tx.one("SELECT * FROM vouchers WHERE token_hash = ? AND claimed_at IS NULL", [hash]);
-    if (!v) return false;
+    if (!v) return null;
     const pass = String(v.pass_id), benefit = String(v.benefit_id);
-    const slot = await assignment(tx, String(v.event_id), pass, benefit, v.stand_id === null ? null : String(v.stand_id), false);
-    if (!slot || slot.type !== v.ticket_type_id || slot.contract !== v.contract_id || slot.index !== v.chain_index) return false;
-    if (!await tx.run("UPDATE vouchers SET claimed_at = ? WHERE token_hash = ? AND claimed_at IS NULL", [new Date().toISOString(), hash])) return false;
+    const slot = await assignment(tx, String(v.event_id), pass, benefit, v.stand_id === null ? null : String(v.stand_id));
+    if (!slot || slot.type !== v.ticket_type_id || slot.contract !== v.contract_id || slot.index !== v.chain_index) return null;
+    if (!await tx.run("UPDATE vouchers SET claimed_at = ? WHERE token_hash = ? AND claimed_at IS NULL", [new Date().toISOString(), hash])) return null;
     await new SqlRepo(tx).grantBenefit(pass, benefit, "manual");
-    return true;
+    return slot.benefit;
   });
 }

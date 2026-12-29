@@ -1,65 +1,84 @@
 "use client";
-import { useState, type FormEvent } from "react";
+// Darle un premio a alguien desde su fila del panel: se toca cuál, y sale un QR de un solo uso para que lo lea con su celular. Cerrarlo no
+// pierde nada: se toca otra vez, y el de antes deja de servir. Cuando la persona lo confirma, el panel se lo suma y el QR se va solo.
+import { useState } from "react";
+import { Boton } from "@/components/ui.tsx";
 import { useLang } from "@/i18n/client.tsx";
-import { drawQr, type QrDrawing } from "@/lib/qr-svg.ts";
+import { fill } from "@/i18n/format.ts";
+import { vales } from "@/i18n/vales.ts";
+import { postJson } from "@/lib/http.ts";
+import { drawQr } from "@/lib/qr-svg.ts";
 
-type Props = { slug: string; passId: string; benefits: { id: string; name: string }[] } | { codigo: string; benefit: string };
+const TIMEOUT_MS = 15_000;
 
-export function DarVale(props: Props) {
-  const es = useLang() === "es";
-  const [value, setValue] = useState("");
-  const [state, setState] = useState<"ready" | "busy" | "error" | QrDrawing>("ready");
-  const busy = state === "busy";
-  const admin = "slug" in props;
-  const valid = admin ? props.benefits.some(b => b.id === value) : !!value.trim();
-  const label = es ? "Dar este canje" : "Give this benefit";
+interface Prize {
+  id: string;
+  name: string;
+}
 
-  async function issue(e: FormEvent) {
-    e.preventDefault();
-    if (!valid || busy) return;
-    setState("busy");
+interface DarValeProps {
+  slug: string;
+  pass: { id: string; name: string };
+  /** Lo que se le puede dar a esa persona ahora. Con otra cosa no se muestra. */
+  gifts: readonly Prize[];
+  onVencida: () => void;
+}
+
+export function DarVale({ slug, pass, gifts, onVencida }: DarValeProps) {
+  const t = vales[useLang()];
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [voucher, setVoucher] = useState<{ prize: Prize; url: string } | null>(null);
+
+  async function give(prize: Prize) {
+    if (asking) return;
+    setAsking(true);
+    setProblem(null);
     try {
-      const path = admin ? `admin/${encodeURIComponent(props.slug)}` : `stand/${encodeURIComponent(props.codigo)}`;
-      const res = await fetch(`/api/${path}/vales`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify(admin ? { passId: props.passId, benefitId: value } : { passId: value.trim() }),
-      });
-      const token = res.ok && (await res.json()).token;
-      if (typeof token !== "string" || !token) throw new Error();
-      setState(drawQr(`${location.origin}/vale#${token}`, "Byte"));
+      const { status, data } = await postJson<{ token?: string }>(`/api/admin/${encodeURIComponent(slug)}/vales`, { passId: pass.id, benefitId: prize.id }, TIMEOUT_MS);
+      if (status === 401) onVencida();
+      // La dirección del evento va a la vista, para recibirlo en su isla. La ficha, después del #: no llega al servidor hasta que se lo confirma.
+      if (data?.token) setVoucher({ prize, url: `${location.origin}/vale?e=${encodeURIComponent(slug)}#${data.token}` });
+      else setProblem(status === 409 ? t.gone : t.failed);
     } catch {
-      setState("error");
+      setProblem(t.failed);
+    } finally {
+      setAsking(false);
     }
   }
 
-  if (typeof state === "object") return (
-    <div style={{ gridColumn: "1 / -1" }}>
-      <p>{es ? "Mostrá este QR una sola vez" : "Show this QR once"}: {admin ? props.passId : value.trim()}</p>
-      <svg role="img" aria-label={es ? "Vale" : "Voucher"} width="240" viewBox={`0 0 ${state.size} ${state.size}`} style={{ background: "white", display: "block", maxWidth: "100%" }} shapeRendering="crispEdges">
-        <path fill="black" d={state.path} />
-      </svg>
-      <button type="button" className="boton boton-secundario boton-chico" onClick={() => { setValue(""); setState("ready"); }}>
-        {es ? "Cerrar" : "Close"}
-      </button>
-    </div>
-  );
+  // Al confirmarlo, ese premio ya no está entre lo que se le puede dar.
+  if (voucher && gifts.some(({ id }) => id === voucher.prize.id)) {
+    const { size, path } = drawQr(voucher.url, "Byte");
+    return (
+      <div className="pase-vale">
+        <strong>{voucher.prize.name}</strong>
+        <svg className="pase-vale-qr" role="img" aria-label={fill(t.giveTo, { premio: voucher.prize.name, nombre: pass.name })} viewBox={`0 0 ${size} ${size}`} shapeRendering="crispEdges">
+          <path fill="#000" d={path} />
+        </svg>
+        <p className="chico">{fill(t.scan, { nombre: pass.name })}</p>
+        <div className="pase-vale-lista">
+          <Boton variante="secundario" className="boton-chico" onClick={() => setVoucher(null)}>
+            {t.close}
+          </Boton>
+          <a className="enlace" href={voucher.url} target="_blank" rel="noopener">
+            {t.openHere}
+          </a>
+        </div>
+      </div>
+    );
+  }
   return (
-    <details style={{ gridColumn: "1 / -1" }}>
-      <summary className="enlace">{label}{!admin && `: ${props.benefit}`}</summary>
-      <form className="campo" onSubmit={issue}>
-        {admin ? (
-          <select aria-label={label} disabled={busy} value={value} onChange={e => setValue(e.target.value)}>
-            <option value="">{es ? "Elegí un canje" : "Choose a benefit"}</option>
-            {props.benefits.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        ) : (
-          <label>{es ? "Código de la credencial" : "Pass ID"}
-            <input autoComplete="off" disabled={busy} value={value} onChange={e => setValue(e.target.value)} />
-          </label>
-        )}
-        <button className="boton boton-chico" disabled={busy || !valid}>{es ? "Crear QR del vale" : "Create voucher QR"}</button>
-        {state === "error" && <p role="alert">{es ? "No se pudo crear el vale. Revisá la credencial y el cupo." : "Could not issue voucher. Check the pass and stock."}</p>}
-      </form>
+    <details className="pase-vale">
+      <summary className="enlace">{t.give}</summary>
+      <div className="pase-vale-lista">
+        {gifts.map((prize) => (
+          <Boton key={prize.id} variante="secundario" className="boton-chico" onClick={() => void give(prize)} aria-disabled={asking || undefined} aria-label={fill(t.giveTo, { premio: prize.name, nombre: pass.name })}>
+            {prize.name}
+          </Boton>
+        ))}
+      </div>
+      {problem && <p role="alert">{problem}</p>}
     </details>
   );
 }

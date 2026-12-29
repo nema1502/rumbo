@@ -1,4 +1,4 @@
-// Los correos: el enlace personal, el recordatorio, el resultado del sorteo.
+// Los correos: el enlace personal, el recordatorio y el aviso de que se van a borrar datos.
 // Nunca llaves ni contraseñas en un correo. Quien manda un correo recibe un resultado honesto: "sent" si de
 // verdad salió, "not_configured" si en este servidor todavía no hay con qué mandarlo (y entonces el enlace se
 // muestra en pantalla, o quien organiza lo baja en CSV). DevMailer escribe cada correo en data/correos/ en
@@ -202,6 +202,13 @@ export async function sendGuarded(
     await db.transaction(tx => release(tx, reservation));
     return "not_configured";
   }
+}
+
+/** Olvida una dirección: si la confirmaron y cuántos correos recibió. Es su huella, y con el correo a mano se podría reconocer. */
+export async function forgetRecipient(tx: Db, email: string): Promise<void> {
+  const recipient = recipientKey(email);
+  await tx.run("DELETE FROM mail_recipients WHERE recipient = ?", [recipient]);
+  await tx.run("DELETE FROM mail_daily WHERE bucket = ?", [`recipient:${recipient}`]);
 }
 
 /** Solo el POST explícito consume la ficha. La fila confirmada no conserva datos del pase. */

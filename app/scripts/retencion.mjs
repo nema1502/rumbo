@@ -4,6 +4,8 @@ const ayuda = `node scripts/retencion.mjs --dry-run | --run
 node scripts/retencion.mjs --request SLUG PASS_ID | --keep-name SLUG PASS_ID | --hide-name SLUG PASS_ID
 Simulá sin enviar ni borrar. Para ejecutar o registrar una solicitud verificada: RUMBO_RETENTION=enabled.
 Preview without mail or erasure. To run or record a verified request: RUMBO_RETENTION=enabled.`;
+const otraCuenta = `Esa credencial no se hizo con una cuenta. Si la persona entró después con la suya, ahí quedan su nombre, su personaje y su perfil. Qué hacer: docs/attendee-data.md
+That pass was not made with an account. If they signed in later with theirs, it keeps their name, their character and their profile. What to do: docs/attendee-data.md`;
 const pedidos = new Map([["--request", "solicitud"], ["--keep-name", "conservar"], ["--hide-name", "ocultar"]]);
 const [modo, ...args] = process.argv.slice(2);
 const simular = modo === "--dry-run";
@@ -27,7 +29,10 @@ async function ejecutar() {
       const evento = await getDb().one("SELECT id FROM events WHERE slug = ?", [args[0]]);
       if (!evento) throw new Error();
       await registrarPedido(evento.id, args[1], pedidos.get(modo));
-      return console.log("Pedido registrado. / Request recorded.");
+      console.log("Pedido registrado. / Request recorded.");
+      const { conoceSuCuenta } = await import("../src/server/retencion/borrar.ts");
+      if (modo === "--request" && !(await conoceSuCuenta(getDb(), args[1]))) console.log(otraCuenta);
+      return;
     }
     const { recorrerEventos } = await import("../src/server/retencion/tarea.ts");
     const resumen = await recorrerEventos(simular);

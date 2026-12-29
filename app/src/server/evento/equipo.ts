@@ -9,11 +9,14 @@
 // Solo arman equipo las credenciales de participante (no mentoras, jurado, voluntarias ni auspicio), activas, de un
 // evento con inscripción por equipos (la plantilla de hackatón la trae).
 import { createHmac } from "node:crypto";
+import { getDb } from "../base/index.ts";
 import { isRafflePrize } from "./incluye.ts";
+import { prizesLeft } from "./premios.ts";
 import { getEnv } from "../env.ts";
 import { TEAM_MAX_MEMBERS, TEAM_NAME_MAX, TEAM_NAME_MIN } from "../kit/equipos.ts";
 import { teamCodeAttempts } from "../limites.ts";
 import type { EventRecord, Pass, Repo, Team } from "../repo.ts";
+import { lockPassForScan, SqlRepo } from "../repo/sql.ts";
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const TEAM_CODE_LENGTH = 6;
@@ -164,26 +167,32 @@ export async function removeFromTeamByPanel(repo: Repo, event: EventRecord, pass
   return true;
 }
 
-export type PrizeGrantResult = { ok: true; granted: number } | { ok: false; error: "not_found" | "not_prize" };
+export type PrizeGrantResult = { ok: true; granted: number } | { ok: false; error: "not_found" | "not_prize" | "not_enough" };
 
 /**
  * Desde el panel: le da un premio (un canje de tipo premio, sumado para los equipos que ganan) a cada integrante del
  * equipo. Solo a las credenciales activas cuyo tipo tiene lugar para ese premio en su contrato, así cada una lo retira
- * en la mesa como cualquier canje y queda en la red. Darlo dos veces no lo duplica.
+ * en la mesa como cualquier canje y queda en la red. Darlo dos veces no lo duplica. Si no alcanza para todas no se le da a
+ * ninguna: a la que le faltara se enteraría recién en la mesa.
  */
 export async function grantPrizeToTeam(repo: Repo, event: EventRecord, teamId: string, benefitId: string): Promise<PrizeGrantResult> {
   const team = await repo.getTeam(teamId);
   const benefit = await repo.getBenefit(benefitId);
   if (!team || team.eventId !== event.id || !benefit || benefit.eventId !== event.id) return { ok: false, error: "not_found" };
   if (benefit.kind !== "prize" || isRafflePrize(benefit)) return { ok: false, error: "not_prize" };
-  let granted = 0;
-  for (const pass of await repo.listTeamPasses(team.id)) {
-    if (pass.status === "pending") continue;
-    const linked = (await repo.listTicketTypeBenefits(pass.ticketTypeId)).some((b) => b.id === benefit.id);
-    if (!linked) continue;
-    if ((await repo.listPassBenefits(pass.id)).some((b) => b.id === benefit.id)) continue;
-    await repo.grantBenefit(pass.id, benefit.id, "manual");
-    granted++;
-  }
-  return { ok: true, granted };
+  return getDb().transaction(async (tx): Promise<PrizeGrantResult> => {
+    const own = new SqlRepo(tx);
+    const winners: string[] = [];
+    // En el mismo orden que un vale (server/vales.ts), para que ninguno espere al otro: primero las credenciales, y después el premio.
+    for (const { id, status, ticketTypeId } of (await own.listTeamPasses(team.id)).sort((a, b) => a.id.localeCompare(b.id))) {
+      if (status === "pending" || (await lockPassForScan(tx, id, event.id)) !== "allowed") continue;
+      const linked = (await own.listTicketTypeBenefits(ticketTypeId)).some((b) => b.id === benefit.id);
+      if (linked && !(await own.listPassBenefits(id)).some((b) => b.id === benefit.id)) winners.push(id);
+    }
+    if (tx.dialect === "postgres") await tx.one("SELECT id FROM benefits WHERE id = ? FOR UPDATE", [benefit.id]);
+    const left = await prizesLeft(tx, benefit.id);
+    if (left !== null && left < winners.length) return { ok: false, error: "not_enough" };
+    for (const id of winners) await own.grantBenefit(id, benefit.id, "manual");
+    return { ok: true, granted: winners.length };
+  });
 }
