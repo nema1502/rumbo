@@ -62,7 +62,8 @@ test("una edición inválida no publica ni reemplaza los datos anteriores", asyn
     { name: " " }, { name: "x".repeat(61) }, { community: "x".repeat(81) }, { bio: "x".repeat(141) },
     { bio: "hola\n" }, { community: "Mi correo: yo@example.org" }, { name: "yo@example.org" },
     { bio: "https://premio-stellar.xyz/claim" }, { bio: "Reclamá en premio-stellar.xyz/claim" }, { community: "www.premio.example" }, { bio: "yo＠example.org" },
-    { name: "\u200b\u3164\u2800" }, { name: "\u2800 \u00ad" },
+    { name: "\u200b\u3164\u2800" }, { name: "\u2800 \u00ad" }, { name: "\u0301\u0308\u0301" }, { name: "..." },
+    { bio: "Reclamá tu premio en premio-stellar.xyz" }, { name: "premio-stellar.xyz" }, { community: "Premio-Stellar.COM, entrá" }, { bio: "stellar.com.bo" }, { bio: "premio．app" },
     { organizerId: (await cuenta()).id }, { passIds: ["ajeno"] }, { eventIds: [propio.id, propio.id] }, { passIds: null },
   ]) assert.equal(await saveProfile(repo, persona, { ...perfil, ...cambio }), null);
   assert.equal((await readPublic(repo, id(href))).name, perfil.name);
@@ -73,7 +74,8 @@ test("lo que no se ve no se publica, y una presentación común pasa como se esc
   const read = async (change) => readPublic(repo, id(await saveProfile(repo, persona, { ...perfil, ...change })));
   assert.equal((await read({ name: "Lu\u202ena" })).name, "Lu na");
   assert.equal((await read({ name: "  Ｌuna  Paz " })).name, "Luna Paz");
-  for (const bio of ["Dev de Next.js y Node.js", "@luna en X", "Nací en Sta. Cruz, 1998. ¡Hola!", "Rust / Soroban"]) assert.equal((await read({ bio })).bio, bio);
+  for (const bio of ["Dev de Next.js y Node.js", "@luna en X", "Nací en Sta. Cruz, 1998. ¡Hola!", "Rust / Soroban", "ASP.NET y .NET", "Armo comunidad.Me gusta el mate", "Trabajo en Datos S.A.", "Llegué 1.o"]) assert.equal((await read({ bio })).bio, bio);
+  for (const name of ["李小龍", "Ñ", "7", "🦋", "🇧🇴"]) assert.equal((await read({ name })).name, name);
 });
 
 test("la página y el editor muestran el personaje que armó en su cuenta y, si no eligió ninguno ahí, el de la insignia que muestra", async () => {

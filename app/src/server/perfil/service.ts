@@ -20,20 +20,29 @@ function ids(value: unknown): value is string[] {
     && value.every((id) => line(id, 128) && id.length > 0);
 }
 
-/** Un correo o un enlace, escrito de cualquier manera. "Dev de Next.js" y "@luna en X" no lo son. */
-const CONTACT = /\S@\S|:\/\/|www\.|[^\s.]\.[a-z]{2,}\//iu;
+/**
+ * Un correo o un enlace, escrito de cualquier manera, también un dominio suelto. "Dev de Next.js", "ASP.NET" y "@luna en X" no lo son. Las
+ * terminaciones que también son palabras (.me, .es) no están: hay quien no deja espacio después de un punto.
+ */
+const CONTACT = /\S@\S|:\/\/|www\.|[^\s.]\.[a-z]{2,}\/|[^\s.](?<!\basp)\.(?:com|net|org|xyz|io|app|dev|info|site|online|link|shop|bo)(?![\p{L}\p{N}])/iu;
+/** Algo que se lea: un nombre hecho solo de tildes o de puntos no dice quién es. */
+const LEGIBLE = /[\p{L}\p{N}\p{Extended_Pictographic}\p{Emoji_Presentation}]/u;
 
 /** Lo que queda de un texto sin lo que no se ve: un nombre hecho de espacios invisibles queda vacío, y uno dado vuelta se endereza. Null si lleva un contacto. */
 function readable(value: string, max: number): string | null {
   const text = cleanLine(value.normalize("NFKC"), max);
   return CONTACT.test(text) ? null : text;
 }
+const readableName = (value: string): string | null => {
+  const name = readable(value, 60);
+  return name && LEGIBLE.test(name) ? name : null;
+};
 
 function parse(value: unknown): ProfileInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 5) return null;
   const { name, bio, community, passIds, eventIds } = value as Record<string, unknown>;
   if (!line(name, 60) || !line(bio, 140) || !line(community, 80) || !ids(passIds) || !ids(eventIds)) return null;
-  const shown = { name: readable(name, 60), bio: readable(bio, 140), community: readable(community, 80) };
+  const shown = { name: readableName(name), bio: readable(bio, 140), community: readable(community, 80) };
   if (!shown.name || shown.bio === null || shown.community === null) return null;
   return { name: shown.name, bio: shown.bio, community: shown.community, passIds, eventIds };
 }
@@ -71,7 +80,7 @@ export async function readEditor(repo: Repo, organizer: Organizer): Promise<Prof
       activation: String(row?.generation ?? "new"),
       href: input && row ? href(String(row.public_id)) : null,
       // Viene escrito, para tipear una cosa menos: se publica recién cuando dice que sí
-      name: input?.name ?? (readable(person.name, 60) || ""),
+      name: input?.name ?? readableName(person.name) ?? "",
       bio: input?.bio ?? "",
       community: input?.community ?? "",
       holder: person.name,
