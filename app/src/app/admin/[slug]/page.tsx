@@ -3,6 +3,7 @@
 // organizador que creó el evento (/admin).
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Contar } from "@/components/Contar.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { PanelCliente } from "@/components/panel/PanelCliente.tsx";
 import { admin } from "@/i18n/admin.ts";
@@ -42,6 +43,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
   const guia = admin[await getLang()];
   return (
     <>
+      <Contar page="/admin/[slug]" slug={slug} />
       <PanelCliente
         slug={slug}
         initial={await getPanelState(event, repo)}
