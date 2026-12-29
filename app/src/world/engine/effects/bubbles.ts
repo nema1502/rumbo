@@ -50,6 +50,14 @@ export class Bubbles {
     Object.assign(bubble, { person, seconds: look.seconds, life: 0 });
   }
 
+  /** Se van todas de golpe. */
+  clear(): void {
+    for (const bubble of this.bubbles) {
+      bubble.person = null;
+      bubble.sprite.visible = false;
+    }
+  }
+
   step(dt: number): void {
     for (const bubble of this.bubbles) {
       if (!bubble.person) continue;

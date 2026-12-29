@@ -49,6 +49,7 @@ export class Space implements Surroundings {
 
   gild(isGolden: boolean): void {
     this.dust.gild(isGolden);
+    this.waves.gild(isGolden);
     this.backdrop.gild(isGolden);
   }
 }

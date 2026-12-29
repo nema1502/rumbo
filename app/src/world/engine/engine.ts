@@ -328,6 +328,8 @@ export class Engine implements WorldEngine {
     if (!view || view === "night") return;
     const isUnseen = this.frames === 0 || (before === "plaza" && view === "sky");
     if (isUnseen || before === null) this.day?.gather(isUnseen);
+    // Los tildes de quienes recién llegan son verdes: en los fuegos no hay más que oro.
+    if (isUnseen) this.island.bubbles.clear();
   }
 
   // ---------- Por dentro ----------

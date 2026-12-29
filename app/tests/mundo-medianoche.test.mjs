@@ -11,6 +11,7 @@ const { Day } = await import("../src/world/engine/day/day.ts");
 const { Crowd } = await import("../src/world/engine/crowd/crowd.ts");
 const { Rim } = await import("../src/world/engine/crowd/rim.ts");
 const { Spots } = await import("../src/world/engine/crowd/spots.ts");
+const { Bubbles } = await import("../src/world/engine/effects/bubbles.ts");
 const { Timeline } = await import("../src/world/engine/kit/timeline.ts");
 const { CameraRig } = await import("../src/world/engine/view/camera.ts");
 const { Director } = await import("../src/world/engine/view/director.ts");
@@ -213,14 +214,35 @@ test("a oscuras termina de entrar quien venía por el puente: a las doce están 
   assert.equal(crowd.only("inside").length, 14, "y nadie entra dos veces");
 });
 
+test("a oscuras se van los tildes verdes de quienes recién entraron: en los fuegos no hay más que oro", (t) => {
+  const context = new Proxy({}, { get: () => () => undefined, set: () => true });
+  Object.assign(globalThis, { Path2D: class {}, document: { createElement: () => ({ getContext: () => context }) } });
+  t.after(() => ["Path2D", "document"].forEach((name) => delete globalThis[name]));
+  const { crowd } = plaza(5);
+  const bubbles = new Bubbles();
+  const seen = () => bubbles.objects.filter(({ visible }) => visible).length;
+  for (const person of crowd.people) bubbles.show(person, { icon: "check", background: "#3ddbb0", ink: "#0f1c2e", seconds: 2 });
+  bubbles.step(0.1);
+  assert.equal(seen(), 5);
+  bubbles.clear();
+  assert.equal(seen(), 0);
+  bubbles.step(0.1);
+  assert.equal(seen(), 0, "y no vuelven");
+});
+
 test("a las doce salta toda la gente que entró, y nadie más: en el aro se espera", () => {
   const { stage, crowd, run } = plaza(15, 8);
   stage.joy = show.joyAt(0);
-  const jumped = new Set();
-  // Quien está en silla de ruedas se sacude en el asiento, con los brazos arriba.
-  run(4, () => crowd.people.forEach((person) => (person.lift > 0 || (person.look.wheelchair && person.squash.velocity !== 0)) && jumped.add(person)));
+  const [jumped, raised] = [new Set(), new Set()];
+  run(4, () => {
+    for (const person of crowd.people) {
+      // Quien está en silla de ruedas se sacude en el asiento.
+      if (person.lift > 0 || (person.look.wheelchair && person.squash.velocity !== 0)) jumped.add(person);
+      if (person.cheering > 0) raised.add(person);
+    }
+  });
   assert.deepEqual([...jumped].map(({ role }) => role), Array(15).fill("inside"));
-  assert.ok(crowd.only("inside").every(({ cheering }) => cheering > 0), "con los brazos arriba");
+  assert.deepEqual([...raised].map(({ role }) => role), Array(15).fill("inside"), "con los brazos arriba");
   assert.ok(crowd.only("waiting").every(({ cheering, lift }) => cheering === 0 && lift === 0));
   assert.equal(show.joyAt(-0.1), 0);
   assert.equal(show.joyAt(FIREWORKS_SECONDS + 3), 0, "y después la noche sigue como siempre");
