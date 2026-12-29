@@ -217,7 +217,7 @@ export const chargeNetwork = {
     let isSent = false;
     return withSource(async (source) => {
       // withSource corre esto de nuevo si el número de secuencia era viejo o si la transacción venció, para que se arme otra. Un
-      // pago no: la cuenta ya está tomada con el hash del primero, y se suelta recién cuando `outcome` diga que ese no entra más.
+      // pago no: la cuenta ya está tomada con el hash del primero, y se suelta recién si `outcome` contesta que ese ya no entra.
       if (isSent) return false;
       const tx = await build(source, operations, signers);
       if (!(await claim(signed(tx)))) return false;
