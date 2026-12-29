@@ -10,8 +10,12 @@ import { accentOf } from "./logo-color.ts";
 
 /** Un archivo más grande que esto no es un logo, y abrirlo puede trabar un celular. */
 const FILE_MAX_BYTES = 15 * 1024 * 1024;
-/** Cada punto ocupa cuatro bytes al abrirla. Las fotos de siempre, de 12 y de 24 millones, entran; una de 50 llena la memoria. */
+/**
+ * Cada punto ocupa cuatro bytes al abrirla. Las fotos de siempre, de 12 y de 24 millones, entran; una de 50 llena la memoria. A un SVG no
+ * se le cuentan: no tiene puntos, y se dibuja del tamaño que se le pida aunque diga que mide como una lona.
+ */
 const MAX_POINTS = 30_000_000;
+const DRAWING = "image/svg+xml";
 
 export interface Attempt {
   /** El lado más largo, en píxeles. */
@@ -117,7 +121,7 @@ export async function readLogo(file: File, signal?: AbortSignal): Promise<ReadyL
   try {
     const image = await load(url);
     const { naturalWidth, naturalHeight } = image;
-    if (naturalWidth * naturalHeight > MAX_POINTS) return "tooBig";
+    if (file.type !== DRAWING && naturalWidth * naturalHeight > MAX_POINTS) return "tooBig";
     const size = fitted(naturalWidth, naturalHeight, SIDES[0]);
     const small = signal?.aborted ? null : await shrunk(file, size);
     if (signal?.aborted) return "notAnImage";

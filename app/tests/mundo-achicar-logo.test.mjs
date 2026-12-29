@@ -127,6 +127,13 @@ test("una imagen enorme se rechaza antes de abrirla, y lo que no es una imagen t
   assert.equal(await readLogo(archivo), "notAnImage");
 });
 
+test("un logo dibujado (SVG) entra aunque diga que mide como una lona: no tiene puntos que ocupen memoria", async (t) => {
+  const dibujo = navegador(t, { foto: [11339, 7559], achica: false });
+  assert.equal(typeof (await readLogo({ size: 184, type: "image/svg+xml" })), "object");
+  assert.equal(dibujo.dibujos[0], "256x171");
+  assert.equal(await readLogo({ size: 184, type: "image/png" }), "tooBig", "una foto de esa medida, no");
+});
+
 test("si el navegador no la achica o no la endereza, se la abre como antes, una sola vez", async (t) => {
   const viejo = navegador(t, { achica: false, pesa: ({ width, height }) => Math.max(width, height) * 300 });
   assert.equal(typeof (await readLogo(archivo)), "object");
