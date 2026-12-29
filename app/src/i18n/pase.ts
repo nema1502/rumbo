@@ -29,6 +29,8 @@ export const pase = {
     "pase.conmigo": "Conmigo somos",
     "pase.imagen": "Tu historia para compartir. No lleva tu QR.",
     "pase.guardar": "Guardar",
+    "pase.espera": "Un momento",
+    "pase.video": "Se está armando el video. La imagen ya se puede compartir.",
     "pase.cerrar": "Cerrar",
     // Las fichas para cambiarle el acabado: a la vista no dicen nada, esto lo lee el lector de pantalla
     "pase.acabado": "Acabado de tu credencial",
@@ -81,6 +83,8 @@ export const pase = {
     "pase.conmigo": "With me, we’re",
     "pase.imagen": "Your story to share. Your QR code is not in it.",
     "pase.guardar": "Save",
+    "pase.espera": "One moment",
+    "pase.video": "The video is being made. You can share the image already.",
     "pase.cerrar": "Close",
     "pase.acabado": "Finish of your pass",
     "pase.acabado.black": "Black",

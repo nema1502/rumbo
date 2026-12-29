@@ -32,7 +32,7 @@ interface SealProps {
 export function Seal({ passId, accessKey, event, when, face, own, stage }: SealProps) {
   const t = useT();
   const { badge, isComing, hasFallen, keep } = own;
-  const { isCovered, strike, onKnown, onMove } = stage;
+  const { isCovered, strike, onMove } = stage;
   const root = useRef<HTMLDivElement>(null);
   const show = useRef<HTMLDivElement>(null);
   const medal = useRef<HTMLSpanElement>(null);
@@ -48,11 +48,8 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
   useEffect(() => {
     if (step !== "waits") hasFallen.current = true;
   }, [step, hasFallen]);
-  // La imagen y el video para compartir la llevan, y se arman cuando nada se mueve
+  // Mientras cae, o está por caer, la credencial no da la vuelta: se le movería el lugar
   useEffect(() => onMove(step === "falls" || (isReady && !isDown)), [onMove, step, isReady, isDown]);
-  useEffect(() => {
-    if (hasBadge || !isComing) onKnown(hasBadge);
-  }, [onKnown, hasBadge, isComing]);
 
   useLayoutEffect(() => {
     if (step !== "falls" || !show.current || !root.current) return;
