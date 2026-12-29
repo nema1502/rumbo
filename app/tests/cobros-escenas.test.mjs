@@ -7,7 +7,7 @@ import { entornoDePrueba } from "./lib/entorno.mjs";
 
 entornoDePrueba();
 const { aLaVista, dibujar, palabras } = await import("./lib/dibujar.mjs");
-const { LANGS, makeT } = await import("../src/i18n/index.ts");
+const { LANGS, dictionaries, makeT } = await import("../src/i18n/index.ts");
 const { MAX_PRODUCTS } = await import("../src/lib/cobros/reglas.ts");
 const { defaultLook } = await import("../src/world/templates.ts");
 const { Caja } = await import("../src/components/cobros/Caja.tsx");
@@ -91,6 +91,13 @@ test(`cada escena entra en ${TOPE} palabras, en los dos idiomas`, () => {
     if (palabras(tarda) > TOPE) largas.push(`el QR que tarda (${lang}), ${palabras(tarda)}: ${tarda}`);
   }
   assert.deepEqual(largas, []);
+});
+
+test("ninguna escena muestra la clave de un texto en lugar del texto, ni a la vista ni a un lector de pantalla", () => {
+  const areas = [...new Set(Object.keys(dictionaries.es).map((clave) => clave.split(".")[0]))];
+  assert.ok(areas.includes("cobros") && areas.includes("escena"), `${areas}`);
+  const cruda = new RegExp(`[">\\s](?:${areas.join("|")})\\.[a-z][\\w.]*`, "g");
+  for (const [nombre, armar] of Object.entries(pantallas)) for (const lang of LANGS) assert.deepEqual(armar(lang).match(cruda), null, `${nombre} (${lang})`);
 });
 
 test("donde se cobra, se paga o se muestra un comprobante se dice que la plata es de prueba", () => {

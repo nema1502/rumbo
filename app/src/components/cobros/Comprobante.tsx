@@ -8,7 +8,7 @@ import { Person } from "@/components/scene/Person.tsx";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatDate } from "@/i18n/index.ts";
+import { formatDate } from "@/i18n/format.ts";
 import type { PhonePass } from "@/lib/cobros/este-celular.ts";
 import type { Receipt } from "@/server/cobros/pagar.ts";
 import type { WorldLook } from "@/world/types.ts";

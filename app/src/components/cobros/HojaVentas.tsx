@@ -5,7 +5,7 @@ import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { Why } from "@/components/scene/Why.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatDate, sameDay } from "@/i18n/index.ts";
+import { formatDate, sameDay } from "@/i18n/format.ts";
 import type { Till } from "@/server/cobros/caja.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { Icon } from "@/world/icons.tsx";
