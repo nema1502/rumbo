@@ -45,6 +45,12 @@ const labelled = (selector, said) =>
 const PRIVATE = [/[\w.+-]+@[\w-]+\.\w+/, /[?&]k=/, /\bS[A-Z2-7]{55}\b/, /\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/];
 export const privateIn = (said) => PRIVATE.map((pattern) => pattern.exec(said)?.[0]).find(Boolean) ?? null;
 
+/** El fondo y la tinta de algo. Corre en la página. */
+export function paintOf(selector) {
+  const { backgroundColor, color } = getComputedStyle(document.querySelector(selector));
+  return { back: backgroundColor, ink: color };
+}
+
 /** Una toma mientras se graba: sus cuadros, sus horas y lo que se leyó en pantalla. */
 export class Shoot {
   constructor({ chrome, base, lang, sample, wall, cast, folder }) {
@@ -103,7 +109,7 @@ export class Shoot {
 
   /** De qué color es algo, y lo que va escrito encima: en el montaje, el fondo sigue a la pantalla. */
   async paint(name, page, selector) {
-    this.facts.colors = { ...this.facts.colors, [name]: await page.eval(`(({ backgroundColor, color }) => ({ back: backgroundColor, ink: color }))(getComputedStyle(${find(selector)}))`) };
+    this.facts.colors = { ...this.facts.colors, [name]: await page.call(paintOf, selector) };
   }
 
   /** Que en la pantalla no haya nada privado. */
@@ -420,8 +426,11 @@ async function awaitBadge(guest) {
   }
 }
 
-/** Los colores de un cielo de la app, de afuera hacia adentro. */
-const skyOf = (selector) => `((style) => [0, 1, 2, 3, 4].map((i) => style.getPropertyValue("--sky-" + i).trim()).filter(Boolean))(getComputedStyle(${find(selector)}))`;
+/** Los colores de un cielo de la app, de afuera hacia adentro. Corre en la página. */
+export function skyOf(selector) {
+  const style = getComputedStyle(document.querySelector(selector));
+  return [0, 1, 2, 3, 4].map((i) => style.getPropertyValue(`--sky-${i}`).trim()).filter(Boolean);
+}
 
 /** Lo último del recorrido: ve el informe y, al volver, la credencial se enciende y le cae la medalla. */
 async function badge(shoot) {
@@ -463,7 +472,7 @@ async function badge(shoot) {
   await shoot.markWhen("hit", guest, `${find(".seal-flash")}?.getAnimations().length > 0`, "que la medalla pegue");
   shoot.facts.medal = await guest.box(".seal-big");
   await guest.until(find(".seal-medal[data-down]"), "que la medalla quede en su esquina");
-  shoot.facts.sky = await guest.eval(skyOf(".glow"));
+  shoot.facts.sky = await guest.call(skyOf, ".glow");
   shoot.facts.place = Number(await guest.eval(text(".glow-number")));
   const name = await guest.eval(`[...document.querySelectorAll(".glow-name span")].map((line) => line.textContent.trim()).join(" ")`);
   if (name !== cast.name) throw new Error(`la credencial encendida tenía que decir «${cast.name}» y dice «${name}»`);
@@ -476,7 +485,7 @@ async function badge(shoot) {
   // Su ventana no se filma: de ahí salen el cielo que va atrás de la medalla, y la prueba de que todo lo que dice el video es así
   await guest.tap(".seal-medal");
   await guest.until(find(".badge-window[open]"), "la ventana de la medalla");
-  shoot.facts.deep = await guest.eval(skyOf(".badge-window"));
+  shoot.facts.deep = await guest.call(skyOf, ".badge-window");
   if (shoot.facts.deep.length < 3) throw new Error("la ventana de la medalla no dice de qué color es su cielo");
   await shoot.says(guest, ".badge-head h2", title);
   await shoot.says(guest, ".badge-earned", t("insignia.ventana.ganada"));
