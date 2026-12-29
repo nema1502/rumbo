@@ -7,7 +7,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { ORGANIZER_COOKIE, sessionIdOf } = await import("../src/server/organizador.ts");
 const { getOrCreateAccessKey, newAccessKey } = await import("../src/server/evento/acceso.ts");
 const { POST } = await import("../src/app/api/personaje/route.ts");
-const { accountCharacter, passCharacter, eventCharacters, applyAccountCharacter } = await import("../src/server/personaje.ts");
+const { accountCharacter, passCharacter, eventCharacters, applyAccountCharacter, carryToAccount } = await import("../src/server/personaje.ts");
 const repo = getRepo();
 const code = "2644010302";
 
@@ -86,31 +86,62 @@ test("la clave solo cambia su pase; la sesión no reemplaza una clave incorrecta
 
 const other = "20530a0000";
 
+/** Lo de la cuenta llega después de contestar: se mira hasta que está. */
+async function soon(check) {
+  for (let i = 0; ; i++) {
+    try {
+      return await check();
+    } catch (error) {
+      if (i === 400) throw error;
+      await new Promise((done) => setTimeout(done, 5));
+    }
+  }
+}
+
 test("con la cuenta abierta, lo que se arma en una credencial llega a la cuenta y a las demás que son suyas, y vestir la de otra persona no la toca", async () => {
   globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
   const { organizer, cookie } = await cuenta();
   const mine = [await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey }), await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey })];
   const friend = await paseDePrueba(repo, await eventoDePrueba(repo));
   const auth = async ({ pass }) => ({ passId: pass.id, key: await getOrCreateAccessKey(pass.id) });
+  /** Lo que hay en la cuenta y en sus dos credenciales. */
+  const everywhere = async () => [await accountCharacter(organizer.id), ...(await Promise.all(mine.map(({ pass }) => passCharacter(pass.id))))];
   await post({ ...(await auth(mine[0])), code }, 200, { cookie });
-  assert.equal(await accountCharacter(organizer.id), code);
-  assert.deepEqual(await Promise.all(mine.map(({ pass }) => passCharacter(pass.id))), [code, code]);
+  await soon(async () => assert.deepEqual(await everywhere(), [code, code, code]));
   // Le prestó el celular a alguien: su cuenta sigue abierta, y la credencial es de otra persona
   await post({ ...(await auth(friend)), code: other }, 200, { cookie });
   assert.equal(await passCharacter(friend.pass.id), other);
-  assert.equal(await accountCharacter(organizer.id), code);
+  assert.equal(await carryToAccount(organizer, friend.pass.id), false);
+  assert.deepEqual(await everywhere(), [code, code, code]);
   await post({ ...(await auth(mine[1])), code: null }, 200, { cookie });
-  assert.equal(await accountCharacter(organizer.id), null);
-  assert.deepEqual(await Promise.all(mine.map(({ pass }) => passCharacter(pass.id))), [null, null]);
+  await soon(async () => assert.deepEqual(await everywhere(), [null, null, null]));
+});
+
+test("guardar no espera a que Pollar conteste de quién es la cuenta; y si en el medio se vistió de nuevo, a la cuenta llega lo último", async (t) => {
+  t.after(() => { globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" }); });
+  let answer;
+  const slow = new Promise((done) => (answer = done));
+  globalThis.__rumboPollarPerson = () => slow;
+  const { organizer, cookie } = await cuenta();
+  const { pass } = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
+  const auth = { passId: pass.id, key: await getOrCreateAccessKey(pass.id) };
+  await post({ ...auth, code }, 200, { cookie });
+  await post({ ...auth, code: other }, 200, { cookie });
+  assert.deepEqual([await passCharacter(pass.id), await accountCharacter(organizer.id)], [other, null], "ya contestó, y la cuenta todavía no lo sabe");
+  answer({ kind: "no_email" });
+  await soon(async () => assert.equal(await accountCharacter(organizer.id), other));
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual([await passCharacter(pass.id), await accountCharacter(organizer.id)], [other, other]);
 });
 
 test("si la cuenta no se puede poner al día, lo que armó igual queda en la credencial", async (t) => {
   globalThis.__rumboPollarPerson = async () => { throw new Error("sin respuesta"); };
   t.after(() => { globalThis.__rumboPollarPerson = async () => ({ kind: "unavailable" }); });
-  t.mock.method(console, "warn", () => {});
+  const { mock } = t.mock.method(console, "warn", () => {});
   const { organizer, cookie } = await cuenta();
   const { pass } = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
   await post({ passId: pass.id, key: await getOrCreateAccessKey(pass.id), code }, 200, { cookie });
+  await soon(() => assert.equal(mock.callCount(), 1));
   assert.equal(await passCharacter(pass.id), code);
   assert.equal(await accountCharacter(organizer.id), null);
 });

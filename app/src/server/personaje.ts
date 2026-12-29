@@ -94,12 +94,15 @@ export function saveAccountCharacter(organizer: Organizer, code: string | null):
   return onOwn(organizer, (tx, owned, params) => keep(tx, organizer, code, owned, params));
 }
 
-/** Lo armó en una credencial, con su cuenta abierta: queda también en la cuenta. Falso si esa credencial es de otra persona, y ahí no cambia nada. */
-export function carryToAccount(organizer: Organizer, passId: string, code: string | null): Promise<boolean> {
+/**
+ * Lo armó en una credencial, con su cuenta abierta: queda también en la cuenta. Esto llega un rato después, así que copia lo que la credencial
+ * tiene puesto ahora: si en el medio la vistió de nuevo, vale lo último. Falso si es de otra persona, y ahí no cambia nada.
+ */
+export function carryToAccount(organizer: Organizer, passId: string): Promise<boolean> {
   return onOwn(organizer, async (tx, owned, params) => {
-    const isOwn = await tx.one(`SELECT p.id FROM passes p WHERE p.id = ? AND ${active} AND ${owned}`, [passId, ...params]);
-    if (isOwn) await keep(tx, organizer, code, owned, params);
-    return Boolean(isOwn);
+    const own = await tx.one(`SELECT c.code FROM passes p LEFT JOIN pass_characters c ON c.pass_id = p.id WHERE p.id = ? AND ${active} AND ${owned}`, [passId, ...params]);
+    if (own) await keep(tx, organizer, own.code ? String(own.code) : null, owned, params);
+    return Boolean(own);
   });
 }
 
