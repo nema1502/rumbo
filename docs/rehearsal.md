@@ -29,6 +29,15 @@ If the settings are incomplete, or the destination is another one, nothing conne
 - **Pollar.** Allow only the rehearsal address, with testnet keys of its own, and check its signing policy for the rehearsal contracts. See [the manual](../app/MANUAL.md).
 - **Two separate databases.** From `app/`, `node --test tests/ensayo.test.mjs` creates a made-up event in each of two local databases, and checks that neither shows up in the other. Never test against production.
 
+## Isolated email check
+
+Keep normal rehearsals on `RUMBO_MAILER=dev` without a Resend key. Only after Nicolás verifies the sender domain (SPF and DKIM) and authorizes the test:
+
+1. Use a separate restricted test project, its own base URL and an empty database with the isolation above. No real attendees, imports or bulk reminders. Use only three new test inboxes controlled by the team across two providers.
+2. Only there, set a dedicated send-only `RESEND_API_KEY`, a plain verified address in `RESEND_FROM` and finally `RUMBO_MAILER=resend`.
+3. Register one invented guest per inbox. Check the confirmation, confirm on the test site and verify the second message opens the right pass. Neither should land in spam. Check inboxes, not the neutral screen response.
+4. Even on failure, return to `dev`, remove and revoke the test key and remove the sender. Record provider and outcome only, never addresses or links.
+
 ## Un Rumbo de ensayo
 
 Un segundo Rumbo para ensayar un evento, con su propia base, que no puede tocar el de verdad.
@@ -40,3 +49,12 @@ Va en otro proyecto de Vercel y con otra base Postgres vacía. No copies configu
 3. Desde `app/`, corré `pnpm db:migrate` con esas variables. Si está puesta una de las dos del ensayo, la migración no lee el archivo de entorno local.
 
 Si falta algo o el destino es otro, no se conecta nada. `pnpm db:copia` también lo comprueba, y `pnpm db:restaurar` no corre en un ensayo. **Sin las dos variables del ensayo todo anda como siempre**: por eso nunca se comparte configuración con producción.
+
+## Prueba de correo aislada
+
+El ensayo habitual sigue en `RUMBO_MAILER=dev` sin clave. Solo cuando Nicolás verifique el dominio (SPF y DKIM) y autorice la prueba:
+
+1. Usá otro proyecto de prueba con acceso restringido, base vacía, URL propia y el aislamiento de arriba. Sin asistentes reales, importaciones ni recordatorios masivos. Solo tres buzones nuevos del equipo en dos proveedores.
+2. Solo ahí configurá una `RESEND_API_KEY` exclusiva para enviar, una dirección simple del dominio en `RESEND_FROM` y por último `RUMBO_MAILER=resend`.
+3. Inscribí una persona inventada por buzón. Buscá la confirmación, confirmá en el sitio de prueba y comprobá que el segundo mensaje abra la credencial correcta. Ninguno debe caer en spam. La pantalla responde igual se mande o no.
+4. Aunque falle, volvé a `dev`, quitá y revocá la clave de prueba y retirá el remitente. Registrá solo proveedor y resultado, sin direcciones ni enlaces.

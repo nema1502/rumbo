@@ -90,6 +90,7 @@ export const cuenta = {
     "cuenta.salir.pollarAbierta": "Saliste de Rumbo, pero la cuenta con la que entraste puede seguir abierta en este navegador. Tocá de nuevo para cerrarla.",
 
     "cuenta.form.otraCuenta": "En este navegador hay otra cuenta abierta, o se cerró la tuya. Entrá de nuevo para seguir.",
+    "cuenta.form.sinCuentaConCorreo": "Sin cuenta, guardá el enlace de tu credencial. Si te llega un correo de confirmación, confirmá tu dirección para recibir el enlace.",
     "cuenta.form.sinCuentaNota": "Sin cuenta, tu credencial se abre con su enlace. Guardalo: Rumbo no manda correos.",
     "cuenta.form.correoAyuda": "Entrando con este correo recuperás tu credencial.",
     "cuenta.form.correoConfirmado": "Es el correo de tu cuenta.",
@@ -187,6 +188,7 @@ export const cuenta = {
     "cuenta.salir.pollarAbierta": "You signed out of Rumbo, but the account you signed in with may still be open on this browser. Tap again to close it.",
 
     "cuenta.form.otraCuenta": "Another account is open on this browser, or yours was closed. Sign in again to continue.",
+    "cuenta.form.sinCuentaConCorreo": "Without an account, keep your pass link. If you get a confirmation email, confirm your address to receive the link.",
     "cuenta.form.sinCuentaNota": "Without an account, your pass opens with its link. Keep it: Rumbo does not send emails.",
     "cuenta.form.correoAyuda": "Sign in with this email to recover your pass.",
     "cuenta.form.correoConfirmado": "It is the email of your account.",
