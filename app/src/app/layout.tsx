@@ -16,7 +16,7 @@ import { I18nProvider } from "@/i18n/client.tsx";
 import { dictionaries, makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { ACCOUNT_COOKIE } from "@/lib/cuenta.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 
 // El navegador pide colores literales antes de cargar el CSS: reflejan --papel.
 const papelDia = "#f7f2e8";
@@ -60,8 +60,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SelectorIdioma />
       </Suspense>
       <BotonTema />
-      {/* Sin Pollar no hay cuenta a la que entrar: el botón no sale (tampoco en Solana). */}
-      {pollarEnabled() && <BotonCuenta conSesion={conSesion} />}
+      {accountsEnabled() && <BotonCuenta conSesion={conSesion} />}
     </>
   );
   return (

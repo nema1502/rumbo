@@ -7,7 +7,14 @@ import { Aviso } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion, type Salida } from "@/lib/cerrar-sesion.ts";
 
-export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: string | null; /** A dónde se va después. */ destino?: string }) {
+interface Props {
+  pollarKey: string | null;
+  /** La cuenta de Rumbo no tiene billetera propia. Puede quedar una sesión de otra cuenta. */
+  localOnly?: boolean;
+  destino?: string;
+}
+
+export function CerrarSesion({ pollarKey, localOnly = false, destino = "/admin" }: Props) {
   const t = useT();
   const [cerrando, setCerrando] = useState(false);
   const [fallo, setFallo] = useState<Exclude<Salida, "cerrada"> | null>(null);
@@ -16,7 +23,7 @@ export function CerrarSesion({ pollarKey, destino = "/admin" }: { pollarKey: str
     if (cerrando) return;
     setCerrando(true);
     setFallo(null);
-    const salida = await cerrarSesion(pollarKey);
+    const salida = await cerrarSesion(pollarKey, { localOnly });
     if (salida === "cerrada") {
       window.location.assign(destino);
       return;

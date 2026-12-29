@@ -97,7 +97,7 @@ export interface Repo {
   findPass(eventId: string, personId: string): Promise<Pass | null>;
   findPassByAccount(eventId: string, account: string): Promise<Pass | null>;
   /** Los pases de esa persona, y los que están a nombre de esa cuenta, en todos los eventos. */
-  listPassesOf(owner: { personId: string | null; account: string }): Promise<Pass[]>;
+  listPassesOf(owner: { personId: string | null; account: string | null }): Promise<Pass[]>;
   listPasses(eventId: string): Promise<Pass[]>;
   listRevokedPassIds(eventId: string): Promise<string[]>;
   /** null: la base todavía no tiene la migración 026. */

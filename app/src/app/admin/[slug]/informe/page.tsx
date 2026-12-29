@@ -8,7 +8,7 @@ import { CompartirInforme } from "@/components/panel/CompartirInforme.tsx";
 import { InformeAuspicio } from "@/components/panel/InformeAuspicio.tsx";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { reportPath, reportToken } from "@/server/informe/compartido.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 
@@ -29,7 +29,7 @@ export default async function InformePage({ params, searchParams }: { params: Pa
   const lang = await getLang();
   const t = makeT(lang);
   if (!access) {
-    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="informe" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="informe" conCuenta={accountsEnabled()} />;
   }
 
   const token = await reportToken(event.id);

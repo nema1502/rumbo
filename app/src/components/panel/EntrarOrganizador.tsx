@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useIngresoPollar } from "@/components/evento/IngresoPollar.tsx";
 import { usePollar } from "@/components/evento/usePollar.ts";
+import { PasskeyLogin } from "@/components/login/PasskeyLogin.tsx";
 import { LoginScene } from "@/components/login/LoginScene.tsx";
 import { loginStep } from "@/components/login/step.ts";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -18,7 +19,9 @@ import { FirmaPollarCancelada } from "@/lib/pollar-confirmacion.ts";
 type Paso = "permiso" | "prueba" | "adentro";
 
 interface Props {
-  pollarKey: string;
+  pollarKey: string | null;
+  passkeys?: boolean;
+  previousPollar?: boolean;
   volver?: string | null;
   /** A qué se entra y por qué, si alguien lo mandó acá: el evento de una invitación, y quién invita. */
   titulo?: ReactNode;
@@ -29,7 +32,30 @@ interface Props {
   adentro?: boolean;
 }
 
-export function EntrarOrganizador({ pollarKey, volver = null, titulo, motivo, general = false, adentro = false }: Props) {
+export function EntrarOrganizador(props: Props) {
+  const t = useT();
+  const [legacy, setLegacy] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const { pollarKey, passkeys } = props;
+  // usePollar carga el SDK al montarse. Con llaves, montarlo sólo a pedido.
+  if (passkeys && (!legacy || linking)) {
+    return (
+      <PasskeyLogin
+        title={props.titulo ?? t(props.general ? "cuenta.entrar.titulo" : "cuenta.entrar.panel")}
+        reason={props.motivo}
+        back={props.volver}
+        inside={props.adentro}
+        pollarKey={pollarKey}
+        previousPollar={props.previousPollar}
+        linking={linking}
+        migrate={pollarKey ? () => setLegacy(true) : undefined}
+      />
+    );
+  }
+  return pollarKey && <LegacyLogin {...props} pollarKey={pollarKey} adentro={!passkeys && props.adentro} onVerified={passkeys ? () => setLinking(true) : undefined} />;
+}
+
+function LegacyLogin({ pollarKey, volver = null, titulo, motivo, general = false, adentro = false, onVerified }: Props & { pollarKey: string; onVerified?: () => void }) {
   const t = useT();
   const lang = useLang();
   const router = useRouter();
@@ -70,7 +96,8 @@ export function EntrarOrganizador({ pollarKey, volver = null, titulo, motivo, ge
       // La cookie ya está: de vuelta al panel del que venía, o la página se vuelve a pedir y muestra Mis eventos.
       entro = true;
       setPaso("adentro");
-      if (volver) router.replace(volver);
+      if (onVerified) onVerified();
+      else if (volver) router.replace(volver);
       else router.refresh();
     } catch (err) {
       console.warn("[pollar] No se pudo entrar como organizador", err);

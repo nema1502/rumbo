@@ -5,7 +5,7 @@ import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { AdminStands } from "@/components/stands/AdminStands.tsx";
 import "@/components/stands/stands.css";
 import { getT } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { getRepo } from "@/server/repo.ts";
 import { getAdminStands } from "@/server/stands.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
@@ -27,7 +27,7 @@ export default async function StandsAdminPage({ params, searchParams }: { params
 
   const t = await getT();
   if (!access) {
-    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="stands" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="stands" conCuenta={accountsEnabled()} />;
   }
   return <AdminStands slug={slug} initial={await getAdminStands(event, repo)} />;
 }

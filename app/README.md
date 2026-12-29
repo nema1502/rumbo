@@ -65,6 +65,29 @@ Function names and types are in English. File names and comments are in Spanish,
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
 
+## Passkeys and account recovery
+
+Off by default. Apply the database migrations (051 and 052) before setting
+`RUMBO_PASSKEY_ORIGIN` to the exact HTTPS origin, without a path. Use a stable,
+separate host for rehearsal: a passkey for one host must not work on another.
+Keep the switch off until the mail transport from #270 is configured and tested.
+
+- New accounts can sign in without a wallet. The device verifies the user;
+  Rumbo receives a public credential, not a fingerprint or face image.
+- For an existing account, sign in the original way first, then add a passkey.
+  Creating a separate account does not transfer ownership of events or wallets.
+- Confirm a recovery address while signed in. An email used to receive a pass
+  does not automatically qualify. On a lost device, use the recovery link on
+  the replacement device and keep that browser's data during the 24-hour wait.
+  Cancel an unexpected request with the previous passkey.
+- Before enabling, check registration, sign-in, cancellation and replacement
+  on Android, iPhone and desktop. Verify that old sessions stop working after
+  replacement. Never share recovery links or paste them into support tickets.
+
+Signing in does not sign Stellar transactions. In particular, the existing
+attendance and voting contracts still require authorization from the holder's
+account. Do not substitute a server-held key for an existing wallet.
+
 ## After a testnet reset
 
 The testnet is reset from time to time. The accounts, the contracts and the test USDC disappear, and the database stays: keep it. The accounts come back on their own. Whoever signs up again gets the same one, created again, and the ones that wait ready are replaced. The contracts need these steps:

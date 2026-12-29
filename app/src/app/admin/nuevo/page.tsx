@@ -8,7 +8,7 @@ import { citiesFor } from "@/components/world/build/cities.ts";
 import { sampleQr } from "@/components/world/build/sample-qr.ts";
 import { getT } from "@/i18n/server.ts";
 import { isTemplateId } from "@/lib/plantillas.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { createGate } from "@/server/kit/acceso.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -30,6 +30,7 @@ export default async function NewEventPage({ searchParams }: { searchParams: Sea
   if (query[DETAILS_QUERY] || query.error) return <Formulario query={query} />;
 
   const { plantilla } = query;
+  const hasAccounts = accountsEnabled();
   const { city, organizer } = await usualAnswers(getRepo(), await organizerFromCookies());
   return (
     <NewEvent
@@ -40,8 +41,8 @@ export default async function NewEventPage({ searchParams }: { searchParams: Sea
         cities: citiesFor(city),
         qr: sampleQr(),
         without: missingPlaces(),
-        hasAccounts: pollarEnabled(),
-        takesKey: createGate().needsKey && (query.clave === "1" || !pollarEnabled()),
+        hasAccounts,
+        takesKey: createGate().needsKey && (query.clave === "1" || !hasAccounts),
       }}
       create={publicarMundo}
     />

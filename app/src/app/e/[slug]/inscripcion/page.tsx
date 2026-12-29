@@ -39,7 +39,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 /** De quién es la sesión: su cuenta, y el nombre y el correo que Pollar confirma. Sin el correo, lo escribe la persona. */
 async function openSession(): Promise<OpenSession | null> {
   const organizer = await organizerFromCookies();
-  if (!organizer) return null;
+  if (!organizer || organizer.publicKey.startsWith("passkey:")) return null;
   const person = await pollarPerson(organizer.publicKey);
   return { publicKey: organizer.publicKey, name: (person.kind === "confirmed" && person.name) || organizer.name, email: person.kind === "confirmed" ? person.email : null };
 }

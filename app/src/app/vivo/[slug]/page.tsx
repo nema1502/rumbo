@@ -11,7 +11,7 @@ import "@/components/vivo/vivo.css";
 import "../../admin/panel.css";
 import { getT } from "@/i18n/server.ts";
 import { SCREEN_KEY_QUERY, viewFrom, type ScreenAccess } from "@/lib/pantalla.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
 import { getRepo, type EventRecord } from "@/server/repo.ts";
 import { getOrCreateScreenKey, verifyScreenKey } from "@/server/vivo.ts";
@@ -51,7 +51,7 @@ export default async function VivoPage({ params, searchParams }: { params: Param
   if (!event || !(await panelAccess(event))) {
     if (event?.published && await isSampleScreen(event.id)) return <Screen event={event} acceso={{ kind: "sample" }} query={query} />;
     const t = await getT();
-    return <AccesoPanel slug={slug} eventName={event?.published ? event.name : undefined} t={t} error={query.error === "clave"} next="vivo" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={event?.published ? event.name : undefined} t={t} error={query.error === "clave"} next="vivo" conCuenta={accountsEnabled()} />;
   }
   return <Screen event={event} acceso={{ kind: "organizer", screenKey: await getOrCreateScreenKey(event.id) }} query={query} />;
 }

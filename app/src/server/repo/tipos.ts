@@ -365,8 +365,9 @@ export interface WalletAuthRequest {
 /** Quien organiza, con su cuenta propia (Pollar). Sin correo: solo la clave pública, quién la custodia y el nombre que dio Pollar. */
 export interface Organizer {
   id: string;
+  /** Clave de Stellar para las cuentas anteriores; identificador opaco sin billetera para altas con llave. */
   publicKey: string;
-  provider: WalletProvider;
+  provider: WalletProvider | "passkey";
   name: string;
   createdAt: string;
   lastLoginAt: string;

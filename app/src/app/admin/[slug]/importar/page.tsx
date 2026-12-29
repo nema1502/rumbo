@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Importador } from "@/components/kit/Importador.tsx";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { getT } from "@/i18n/server.ts";
-import { pollarEnabled } from "@/server/accounts.ts";
+import { accountsEnabled } from "@/server/cuentas-habilitadas.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ export default async function ImportPage({ params, searchParams }: { params: Par
 
   const t = await getT();
   if (!access) {
-    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="importar" conCuenta={pollarEnabled()} />;
+    return <AccesoPanel slug={slug} eventName={eventName} t={t} error={query.error === "clave"} next="importar" conCuenta={accountsEnabled()} />;
   }
   if (!event.published) redirect(`/admin/${encodeURIComponent(slug)}/armar`);
 

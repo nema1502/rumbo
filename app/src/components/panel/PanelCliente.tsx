@@ -64,6 +64,7 @@ export function PanelCliente({
   recienSumado = false,
   via = "key",
   pollarKey = null,
+  localOnly = false,
   equipo = null,
   auspicio = null,
   propuesta = null,
@@ -78,6 +79,7 @@ export function PanelCliente({
   via?: PanelVia;
   /** Con la cuenta: la clave publicable de Pollar, para cerrar también su sesión en este navegador. */
   pollarKey?: string | null;
+  localOnly?: boolean;
   /** Para la dueña del evento: su equipo, con lo que hace falta para sumar y sacar personas. Para el resto, null. */
   equipo?: EventTeam | null;
   /** El auspicio que paga por persona, si el evento nació con esa opción. */
@@ -519,7 +521,7 @@ export function PanelCliente({
 
       {/* Con la clave se sale de este panel; con la cuenta se cierra la sesión en este navegador (Mis eventos queda arriba). */}
       {via === "organizer" ? (
-        <CerrarSesion pollarKey={pollarKey} />
+        <CerrarSesion pollarKey={pollarKey} localOnly={localOnly} />
       ) : (
         <form className="panel-salir" method="post" action={`/api/admin/${slug}/salir`}>
           <button type="submit" className="enlace">

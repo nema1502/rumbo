@@ -19,7 +19,9 @@ import { claimAccountGrants, eventRole, type EventRole } from "./coorganizar.ts"
 import { getEnv } from "./env.ts";
 import { checkTemplateInput, createEventFromTemplate, type NewEventFromTemplate } from "./kit/plantillas.ts";
 import { eventCreateAttempts } from "./limites.ts";
-import { getRepo, type EventRecord, type Organizer, type OrganizerSession, type Repo } from "./repo.ts";
+import { getDb } from "./base/index.ts";
+import { passkeyOrigin } from "./passkeys/config.ts";
+import { getRepo, SqlRepo, type EventRecord, type Organizer, type OrganizerSession, type Repo } from "./repo.ts";
 
 export const ORGANIZER_COOKIE = "rumbo.organizador";
 /** Cuánto dura una sesión: treinta días, como la cookie de la clave del panel. */
@@ -63,12 +65,34 @@ export type LoginResult = { ok: true; organizer: Organizer; token: string } | { 
 export async function loginOrganizer(repo: Repo, proof: WalletProof, name?: unknown, now: number = Date.now()): Promise<LoginResult> {
   const check = await verifyWalletProof(repo, proof);
   if (!check.ok) return check;
-  const organizer = await repo.upsertOrganizer({ publicKey: check.publicKey, provider: check.provider, name: cleanOrganizerName(name) });
+  const input = { publicKey: check.publicKey, provider: check.provider, name: cleanOrganizerName(name) };
+  if (passkeyOrigin()) {
+    // El upsert toma la misma fila que la vinculación. Si la llave llegó primero, deshacer también el cambio de nombre.
+    const linked = new Error("Cuenta con llave");
+    try {
+      const result = await getDb().transaction(async (tx) => {
+        const store = new SqlRepo(tx);
+        const organizer = await store.upsertOrganizer(input);
+        if (await tx.one("SELECT 1 FROM passkey_credentials WHERE organizer_id = ?", [organizer.id])) throw linked;
+        return { organizer, token: await openOrganizerSession(store, organizer.id, now) };
+      });
+      await claimAccountGrants(result.organizer);
+      return { ok: true, ...result };
+    } catch (error) {
+      if (error === linked) return { ok: false, why: "signature" };
+      throw error;
+    }
+  }
+  const organizer = await repo.upsertOrganizer(input);
   // Si alguna dueña autorizó esta cuenta en su evento, entrar la suma a ese equipo.
   await claimAccountGrants(organizer);
+  return { ok: true, organizer, token: await openOrganizerSession(repo, organizer.id, now) };
+}
+
+export async function openOrganizerSession(repo: Repo, organizerId: string, now = Date.now()): Promise<string> {
   const token = randomBytes(16).toString("base64url");
-  await repo.createOrganizerSession({ id: sessionIdOf(token), organizerId: organizer.id, expiresAt: new Date(now + SESSION_TTL_MS).toISOString() });
-  return { ok: true, organizer, token };
+  await repo.createOrganizerSession({ id: sessionIdOf(token), organizerId, expiresAt: new Date(now + SESSION_TTL_MS).toISOString() });
+  return token;
 }
 
 export interface OrganizerAccess {
@@ -83,6 +107,11 @@ export async function resolveOrganizerSession(repo: Repo, token: string | null |
   if (!session || Date.parse(session.expiresAt) <= now) return null;
   const organizer = await repo.getOrganizerById(session.organizerId);
   if (!organizer) return null;
+  // Incluso si se volvió a habilitar el ingreso después de un despliegue sin llaves.
+  if (passkeyOrigin() && await getDb().one(
+    `SELECT 1 FROM passkey_credentials WHERE organizer_id = ? AND NOT EXISTS (SELECT 1 FROM passkey_sessions WHERE session_id = ?)`,
+    [organizer.id, session.id],
+  )) return null;
   if (now - Date.parse(session.lastSeenAt) >= TOUCH_EVERY_MS) {
     const at = new Date(now).toISOString();
     await repo.touchOrganizerSession(session.id, at);
@@ -102,19 +131,20 @@ export async function organizerFromRequest(request: NextRequest, repo: Repo = ge
 }
 
 export function setOrganizerCookie(response: NextResponse, request: NextRequest, token: string): void {
+  const secure = passkeyOrigin()?.startsWith("https:") || request.nextUrl.protocol === "https:";
   response.cookies.set(ORGANIZER_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
-    secure: request.nextUrl.protocol === "https:",
+    secure,
   });
   response.cookies.set(ACCOUNT_COOKIE, "1", {
     httpOnly: false,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,
-    secure: request.nextUrl.protocol === "https:",
+    secure,
   });
 }
 
