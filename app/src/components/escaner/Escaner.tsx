@@ -421,7 +421,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   // autorizar lecturas, incluso al recargar. La cola tiene sus propias fichas.
   // La puerta con la ficha vencida es la excepción: avisa y sigue leyendo.
   const detenerSesion = useCallback(async (s: ScanSession, estado: Exclude<SesionInvalida, "sacado">) => {
-    if (sesionRef.current?.code !== s.code) return;
+    const actual = sesionRef.current;
+    // Lo que venció puede ser una ficha de antes: con otra ya puesta, el puesto anda.
+    if (actual?.code !== s.code || (estado === "vencida" && actual.token !== s.token)) return;
     setSesionInvalida(estado);
     if (!dejaDeLeer(estado, s.snapshot.station.kind)) return;
     detenidoRef.current = true;
@@ -485,6 +487,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       await actualizarSnapshot(nueva, s.token);
       ultimoRefreshRef.current = Date.now();
       setSesionInvalida(null);
+      // Tampoco queda el motivo de un toque que no salió: el puesto ya anda.
+      setErrorAbrir(null);
       return nueva;
     },
     [actualizarSnapshot],
@@ -754,16 +758,22 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     abriendoRef.current = true;
     setAbriendo(true);
     setErrorAbrir(null);
+    const code = normalizeStationCode(codigo);
+    /** El que ya está abierto acá, si es ese mismo: venció su ficha y tocaron para volver a abrirlo. */
+    const abierto = sesionRef.current?.code === code ? sesionRef.current : null;
+    const noSeAbrio = (motivo: string) => {
+      // Si mientras tanto este celular consiguió otra ficha solo, el puesto ya anda y no hay nada que avisar.
+      if (!abierto || sesionRef.current?.token === abierto.token) setErrorAbrir(t(motivo));
+    };
     try {
-      const code = normalizeStationCode(codigo);
       const scannerId = deviceId();
       // La hora se pide a la vez que el puesto: así se espera un solo viaje.
       const midiendo = measureClockOffset();
       const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
-      if (esCambioDeMesa(status, data)) return setErrorAbrir(t("escaner.mesaCambio"));
-      if (status === 401) return setErrorAbrir(t(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal"));
-      if (status === 429) return setErrorAbrir(t("escaner.demasiadosIntentos"));
-      if (!data || status !== 200 || !data.session?.token) return setErrorAbrir(t("escaner.errorRed"));
+      if (esCambioDeMesa(status, data)) return noSeAbrio("escaner.mesaCambio");
+      if (status === 401) return noSeAbrio(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal");
+      if (status === 429) return noSeAbrio("escaner.demasiadosIntentos");
+      if (!data || status !== 200 || !data.session?.token) return noSeAbrio("escaner.errorRed");
       const { session, ...foto } = data;
       const nueva: ScanSession = {
         code,
@@ -774,14 +784,14 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         clockOffsetMs: await medirDesfase(data.generatedAt, midiendo),
       };
       await colaRef.current?.saveSession(nueva);
-      if (!(await adoptarSesion(nueva))) return setErrorAbrir(t("escaner.errorRed"));
+      if (!(await adoptarSesion(nueva))) return noSeAbrio("escaner.errorRed");
       ultimoRefreshRef.current = Date.now();
       detenidoRef.current = false;
       setSesionInvalida(null);
       setAvisoCierre(null);
       setFase("escanear");
     } catch {
-      setErrorAbrir(t("escaner.errorRed"));
+      noSeAbrio("escaner.errorRed");
     } finally {
       abriendoRef.current = false;
       setAbriendo(false);

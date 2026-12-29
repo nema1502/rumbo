@@ -85,6 +85,27 @@ test("si no consigue otra ficha, la puerta sigue leyendo como sin señal, y se a
   } finally { s.close(); }
 });
 
+for (const [motivo, contesta] of [
+  ["escaner.demasiadosIntentos", async () => ({ status: 429, data: { error: "too_many_attempts" } })],
+  ["escaner.errorRed", async () => { throw new Error("sin red"); }],
+]) {
+  test(`si el toque de volver a abrir no salió (${motivo}), el aviso se va cuando el celular consigue la ficha solo`, async (t) => {
+    let frenado = true;
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const { s, avisos, camara, qr } = await fichaVencida(t, { transport: (url, body) => (frenado && body.code ? contesta() : servidor(url, body)) });
+    try {
+      volverAAbrir(s).props.onClick();
+      for (let i = 0; i < 20; i++) await tick();
+      assert.deepEqual([avisos(), camara().activa], [[escaner.es["escaner.sesionVencidaPuerta"], escaner.es[motivo]], true]);
+      frenado = false;
+      t.mock.timers.tick(RENEW_QUIET_MS);
+      await vuelta(s);
+      assert.deepEqual([avisos(), volverAAbrir(s)], [[], undefined], "ya anda: no queda nada en rojo");
+      assert.equal((await s.scan(qr)).veredicto.kind, "ok");
+    } finally { s.close(); }
+  });
+}
+
 test("si quien organiza cambió el código o sacó a ese celular, la ficha vencida no lo deja volver solo", async (t) => {
   const cambiado = await fichaVencida(t, { antes: ({ d, code }) => regenerateStationCode(d.event, code, repo) });
   try {
@@ -113,10 +134,64 @@ function unaFichaPorVez(photo, { cortado = false } = {}) {
   return red;
 }
 const ana = { id: "AAAAAAAA", name: "Ana Prueba", benefits: ["d"], checkedInAt: null, redeemed: {} };
+const puerta = { id: "gate", kind: "gate", name: "", place: null };
 const foto = (station, passes) => ({ event: { id: "event", timezone: "UTC" }, station, passes, publicKey: "test", generatedAt: new Date().toISOString(), stock: null });
+const vueltas = async () => { for (let i = 0; i < 20; i++) await tick(); };
+
+test("si el celular consigue la ficha solo mientras un toque espera, y ese toque no sale, no queda ningún aviso", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const red = unaFichaPorVez(foto(puerta, [ana]), { cortado: true });
+  const toque = Promise.withResolvers();
+  let tocado = false;
+  const s = await scanner({ photo: red.photo, noteReply: red.noteReply, transport: (url, body) => (tocado && body.code ? (tocado = false, toque.promise) : red.transport(url, body)) });
+  const avisos = () => nodes(s.render()).filter((n) => n.type === "Aviso").map((n) => [n.props.children].flat(Infinity)[0]).filter((texto) => texto !== escaner.es["escaner.sinPersistencia"]);
+  const otraVuelta = async () => { s.intervals.find((timer) => timer.active).fn(); await vueltas(); };
+  try {
+    red.viva = "vencida";
+    assert.equal((await s.scan()).veredicto.kind, "ok");
+    s.verdict().onCerrar();
+    await otraVuelta();
+    assert.deepEqual(avisos(), [escaner.es["escaner.sesionVencidaPuerta"]]);
+    tocado = true;
+    volverAAbrir(s).props.onClick();
+    await vueltas();
+    red.cortado = false;
+    t.mock.timers.tick(RENEW_QUIET_MS);
+    await otraVuelta();
+    assert.deepEqual([avisos(), volverAAbrir(s)], [[], undefined], "la ficha llegó sola");
+    toque.reject(new Error("sin red"));
+    await vueltas();
+    assert.deepEqual(avisos(), []);
+  } finally { s.close(); }
+});
+
+test("si el toque abrió el puesto y el pedido que el celular había hecho solo falla después, no vuelve a decir que venció", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const red = unaFichaPorVez(foto(puerta, [ana]), { cortado: true });
+  const colgado = Promise.withResolvers();
+  let cuelga = false;
+  const s = await scanner({ photo: red.photo, noteReply: red.noteReply, transport: (url, body) => (cuelga && body.code ? (cuelga = false, colgado.promise) : red.transport(url, body)) });
+  const avisos = () => nodes(s.render()).filter((n) => n.type === "Aviso").map((n) => [n.props.children].flat(Infinity)[0]).filter((texto) => texto !== escaner.es["escaner.sinPersistencia"]);
+  const otraVuelta = async () => { s.intervals.find((timer) => timer.active).fn(); await vueltas(); };
+  try {
+    red.viva = "vencida";
+    assert.equal((await s.scan()).veredicto.kind, "ok");
+    s.verdict().onCerrar();
+    await otraVuelta();
+    t.mock.timers.tick(RENEW_QUIET_MS);
+    cuelga = true;
+    await otraVuelta();
+    red.cortado = false;
+    volverAAbrir(s).props.onClick();
+    await vueltas();
+    assert.deepEqual(avisos(), [], "el toque salió");
+    colgado.reject(new Error("sin red"));
+    await vueltas();
+    assert.deepEqual(avisos(), []);
+  } finally { s.close(); }
+});
 
 test("si la ficha vence justo al leer a alguien que no estaba en la lista, igual entra y con su nombre", async () => {
-  const puerta = { id: "gate", kind: "gate", name: "", place: null };
   const red = unaFichaPorVez(foto(puerta, []));
   const s = await scanner({ photo: red.photo, transport: red.transport, noteReply: red.noteReply });
   try {
