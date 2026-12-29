@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { Socket } from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,6 +15,48 @@ import { openPglite } from "../src/server/base/pglite.ts";
 import { openPostgres } from "../src/server/base/postgres.ts";
 import { plainSecrets } from "../src/server/base/cifrado.ts";
 import { getRepo } from "../src/server/repo.ts";
+
+function copiaAislada(t) {
+  const root = mkdtempSync(join(tmpdir(), "rumbo-ensayo-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = join(root, "app");
+  const script = join(app, "scripts/copiar-despliegue.mjs");
+  mkdirSync(join(app, "scripts"), { recursive: true });
+  copyFileSync(join(APP_DIR, "scripts/copiar-despliegue.mjs"), script);
+  const pases = join(root, "contracts/rumbo-pass/deploy");
+  mkdirSync(pases, { recursive: true });
+  writeFileSync(join(pases, "testnet.json"), "habitual");
+  writeFileSync(join(pases, "ensayo.json"), "ensayo");
+  function copiar(env, status, stdout, stderr = "") {
+    const result = spawnSync(process.execPath, [script], { cwd: root, env, encoding: "utf8" });
+    assert.deepEqual([result.status, result.stdout, result.stderr], [status, stdout, stderr]);
+    return readFileSync(join(app, "deploy/testnet.json"), "utf8");
+  }
+  return { copiar, pases };
+}
+
+test("copiar-despliegue: el origen alternativo es relativo a app y conserva el destino", (t) => {
+  const { copiar } = copiaAislada(t);
+  const env = { RUMBO_DEPLOY_SOURCE: "../contracts/rumbo-pass/deploy/ensayo.json" };
+  assert.equal(copiar(env, 0, "deploy/testnet.json copiado del contrato\n"), "ensayo");
+});
+
+test("copiar-despliegue: sin variable usa el original o conserva la copia", (t) => {
+  const { copiar, pases } = copiaAislada(t);
+  assert.equal(copiar({}, 0, "deploy/testnet.json copiado del contrato\n"), "habitual");
+  rmSync(join(pases, "testnet.json"));
+  assert.equal(copiar({}, 0, "deploy/testnet.json: se usa la copia que ya había\n"), "habitual");
+});
+
+test("copiar-despliegue: si falta el origen explícito no usa otra puerta ni altera la copia", (t) => {
+  const { copiar } = copiaAislada(t);
+  assert.equal(copiar({}, 0, "deploy/testnet.json copiado del contrato\n"), "habitual");
+  for (const source of ["falta.json", " "]) {
+    const env = { RUMBO_DEPLOY_SOURCE: source };
+    assert.equal(copiar(env, 1, "", "No se encontró el archivo de RUMBO_DEPLOY_SOURCE.\n"), "habitual");
+    assert.equal(copiar({ ...env, RUMBO_CHAIN: "solana" }, 0, "deploy/testnet.json: no hace falta con RUMBO_CHAIN=solana\n"), "habitual");
+  }
+});
 
 const normal = { RUMBO_REPO: "postgres", RUMBO_DATA_KEY: Buffer.alloc(32, 1).toString("base64") };
 const ensayo = {
