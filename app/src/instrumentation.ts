@@ -20,5 +20,9 @@ export async function register(): Promise<void> {
         console.warn(`[solana] ${error.message} El servidor arranca igual, y no opera hasta comprobarlo.`);
       });
     }
+    if (process.env.RUMBO_RETENTION === "enabled") {
+      const { programarRetencion } = await import("./server/retencion/tarea.ts");
+      programarRetencion();
+    }
   }
 }
