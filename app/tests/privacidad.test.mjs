@@ -2,10 +2,12 @@
 // quien, y tiene que dar lo mismo que la tabla con la que se dibuja la escena. Y que se lea como lo demás: poco a la vista, en los dos
 // idiomas, y al alcance de quien se inscribe.
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { componente, nodes, SCENE_PARTS } from "./lib/componente.mjs";
 import { entornoDePrueba, eventoDePrueba, qrImpreso } from "./lib/entorno.mjs";
+import { redDeCobros } from "./lib/red-de-cobros.mjs";
 
 entornoDePrueba();
 await import("next/dist/server/node-environment-baseline.js");
@@ -20,6 +22,13 @@ const { publicRegistration } = await import("../src/server/evento/inscripcion.ts
 const { buildSnapshot, processScanItems, stationOf } = await import("../src/server/escaner.ts");
 const { buildPassesCsv, buildRedemptionsCsv, ensureStationCodes, getPanelState, resolveStationCode } = await import("../src/server/panel.ts");
 const { answerConsent, buildContactsCsv, createStand, getStandPanel, recordVisit } = await import("../src/server/stands.ts");
+const { createCharge, tillOf } = await import("../src/server/cobros/caja.ts");
+const { payCharge } = await import("../src/server/cobros/pagar.ts");
+const { chargeNetwork } = await import("../src/server/cobros/red.ts");
+const { buildSalesCsv, eventSales } = await import("../src/server/cobros/ventas.ts");
+const { provePay } = await import("../src/lib/cobros/firma.ts");
+const { buildLiveGrant } = await import("../src/server/qr.ts");
+const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
 const { SOMEONE, VIEWERS, WHO_SEES } = await import("../src/components/privacy/who-sees.ts");
 const { privacidad } = await import("../src/i18n/privacidad.ts");
 const { LANG_HEADER } = await import("../src/i18n/types.ts");
@@ -29,7 +38,7 @@ const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 
 
 // ---------- Quién ve qué ----------
 
-/** Alguien que entró, almorzó y pasó por un stand, y lo que se le mandó a la red mientras tanto. */
+/** Alguien que entró, almorzó, pasó por un stand y le compró algo, y lo que se le mandó a la red mientras tanto. */
 async function persona() {
   const datos = { name: "Ana Quispe Rojas", email: "ana.quispe@example.com", diet: "sin maní ni gluten", account: "GCUENTADEANA" };
   const aLaRed = [];
@@ -57,16 +66,22 @@ async function persona() {
     assert.equal((await processScanItems(repo, event, donde, [lectura], red))[0].status, "synced");
   }
   await recordVisit({ standId: stand.id, passId }, repo);
+  const { transferencias } = redDeCobros(chargeNetwork);
+  const { code } = await createCharge(stand, event, { clientId: randomUUID(), lines: [], looseCents: 1250, cents: 1250 });
+  const { seed } = buildLiveGrant(passId, await getEventQrKeys(event.id));
+  assert.equal((await payCharge(code, await provePay({ passId, seed }, code, 1250))).ok, true);
   const queVe = (...partes) => Object.keys(datos).filter((dato) => partes.some((parte) => (typeof parte === "string" ? parte : JSON.stringify(parte)).includes(datos[dato])));
   const enElPuesto = async (tipo) => buildSnapshot(repo, await puesto(tipo));
-  return { event, stand, passId, aLaRed, queVe, enElPuesto };
+  return { event, stand, passId, aLaRed, transferencias, queVe, enElPuesto };
 }
 
 test("la tabla con la que se dibuja la página es lo que el servidor le manda a cada quien", async () => {
-  const { event, stand, passId, aLaRed, queVe, enElPuesto } = await persona();
-  const elStand = async () => queVe(await enElPuesto("stand"), await getStandPanel(stand.id, repo), await buildContactsCsv(stand.id, "es", repo));
+  const { event, stand, passId, aLaRed, transferencias, queVe, enElPuesto } = await persona();
+  const caja = await tillOf(stand, event);
+  assert.deepEqual([caja.all, transferencias.length], [{ count: 1, cents: 1250 }, 1]);
+  const elStand = async () => queVe(await enElPuesto("stand"), await getStandPanel(stand.id, repo), await buildContactsCsv(stand.id, "es", repo), caja, await buildSalesCsv(stand, event, "es"));
   const quienVeQue = {
-    organizer: queVe(await getPanelState(event, repo), await buildPassesCsv(event, "es"), await buildRedemptionsCsv(event, "es")),
+    organizer: queVe(await getPanelState(event, repo), await buildPassesCsv(event, "es"), await buildRedemptionsCsv(event, "es"), await eventSales(event)),
     gate: queVe(await enElPuesto("gate")),
     food: queVe(await enElPuesto("benefit")),
     booth: await elStand(),
@@ -75,6 +90,9 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
   assert.deepEqual(quienVeQue, WHO_SEES);
   assert.deepEqual(queVe(await enElPuesto("mesa")), WHO_SEES.food);
   assert.equal(aLaRed.length, 3, "la inscripción, la entrada y el canje");
+  // Lo que compró: quien organiza conoce su cuenta, así que no puede salir de ahí. Y la caja no dice de qué credencial fue.
+  assert.deepEqual([queVe(transferencias), queVe(await eventSales(event))], [[], []]);
+  assert.ok(!JSON.stringify([caja, await eventSales(event), transferencias]).includes(passId));
 
   // "Quién sos, solo si querés", y al arrepentirse sale de su lista.
   await answerConsent(passId, stand.id, "granted");

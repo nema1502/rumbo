@@ -35,12 +35,14 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Qué guarda Rumbo",
         "Tu nombre, tu correo y tu entrada. Si nos lo contás, tu equipo, lo que no comés y si la comunidad te puede escribir. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
         "Si no te anotaste vos, te sumó quien organiza, con su lista o en la puerta.",
+        "Si comprás en un stand, qué fue y cuánto salió, con una marca en lugar de tu nombre. Con esa marca volvés a abrir tu comprobante.",
         "De quien organiza, su cuenta, su nombre y lo que carga de su evento.",
       ],
       seen: [
         "Quién más lo ve",
         "La puerta y las mesas ven también tu equipo y qué credencial tenés. Si una mesa entrega varias comidas, ve qué retirás en esa mesa. Quien organiza puede abrir cualquier puesto.",
         "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
+        "Cuando comprás, el stand ve qué vendió y no a quién. Quien organiza ve cuánto vendió cada uno, y tampoco a quién.",
         "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
         "Quien tenga tu certificado puede comprobar que fuiste.",
         "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
@@ -55,6 +57,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Qué queda a la vista",
         "Stellar es un registro público: cualquiera lo puede leer, y ni vos ni Rumbo lo pueden borrar. Quedan tu cuenta, tu entrada, lo que retiraste, tu insignia y en qué votaciones te anotaste. Nunca tu nombre ni tu correo.",
         "Tu voto se cuenta sin decir de quién es. Pero quien sepa cuál es tu cuenta puede ver a qué eventos fuiste. Si te llevás la insignia a otra cuenta tuya, esa también queda a la vista.",
+        "Lo que pagás en los stands sale de otra cuenta, que tu credencial usa solo para eso. Cualquiera ve cuánto fue y a qué stand, sin saber de quién es.",
       ],
       partners: [
         "Con quién trabajamos",
@@ -71,6 +74,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       time: [
         "Por cuánto tiempo",
         "El borrado automático está apagado por defecto. Cuando está activo, contamos desde el fin del evento. A los 7 días borramos lo que no comés. A los 90 días borramos tu nombre, tu correo y el contacto que compartiste con los stands.",
+        "Con eso se va también la marca de lo que compraste. Al stand le queda la venta, tu comprobante ya no se abre, y con esa credencial no se compra más.",
         "Si aceptaste que la comunidad te escriba, guardamos tu nombre y tu correo hasta que pidas salir. Eso no cambia los plazos para la comida ni para los stands.",
         "En cualquier momento podés pedirle a quien organiza que borremos tus datos antes. Con el borrado activo podemos atenderlo incluso antes de que termine el evento.",
         "Antes de borrar, esperamos al menos 24 horas desde que se confirma el envío del aviso a quien organiza para que pueda bajar su planilla.",
@@ -99,12 +103,14 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "What Rumbo keeps",
         "Your name, your email and your ticket. If you tell us, your team, what you don't eat and whether the community can email you. And what you do at the event: when you come in, what you pick up and which booths you visit.",
         "If you didn't register yourself, the organizer added you, from their own list or at the gate.",
+        "If you buy at a booth, what it was and how much it cost, with a mark instead of your name. That mark is how you open your receipt again.",
         "From organizers: their account, their name and what they add to their event.",
       ],
       seen: [
         "Who else sees it",
         "The gate and the tables also see your team and which pass you have. If a table serves several meals, it sees what you pick up at that table. The organizer can open any station.",
         "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
+        "When you buy, the booth sees what it sold and not to whom. The organizer sees how much each one sold, and not to whom either.",
         "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
         "Whoever has your certificate can check that you were there.",
         "The people who make Rumbo can see everything it keeps.",
@@ -119,6 +125,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "What stays in sight",
         "Stellar is a public record: anyone can read it, and neither you nor Rumbo can erase it. It has your account, your check-in, what you picked up, your badge and which votes you joined. Never your name or your email.",
         "Your vote counts without saying whose it is. But whoever knows which account is yours can see which events you went to. If you take the badge to another account of yours, that one is in sight too.",
+        "What you pay at the booths comes from another account, that your pass uses only for that. Anyone can see how much it was and to which booth, but not whose it is.",
       ],
       partners: [
         "Who we work with",
@@ -135,6 +142,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       time: [
         "For how long",
         "Automatic deletion is off by default. When it's on, we count from the end of the event. After 7 days we erase what you don't eat. After 90 days we erase your name, your email and the contact details you shared with booths.",
+        "The mark on what you bought goes with them. The booth keeps the sale, your receipt no longer opens, and that pass can't buy anymore.",
         "If you let the community email you, we keep your name and email until you ask to leave. That doesn't extend the time we keep food or booth details.",
         "You can ask for early deletion at any time through the organizer. When deletion is enabled we can process it even before the event ends.",
         "Before erasing anything, we wait at least 24 hours after we confirm we sent the notice to the organizer so they can download their spreadsheet.",

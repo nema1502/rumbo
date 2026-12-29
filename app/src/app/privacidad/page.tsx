@@ -13,7 +13,7 @@ import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 
 /** El día en que los textos se compararon con el código por última vez. */
-const UPDATED = "2026-12-28";
+const UPDATED = "2026-12-29";
 
 const PARTS = [
   ["keeps", "list"],
