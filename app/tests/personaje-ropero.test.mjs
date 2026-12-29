@@ -1,6 +1,7 @@
 // El ropero (components/pass/wardrobe): se elige mirando y casi sin leer, cada toque cambia una cosa, se guarda recién con el botón, y si algo
 // falla no se pierde lo que se armó. Y la puerta: se toca a la persona, y donde no se la puede cambiar no se la toca.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
 import { componente, nodes } from "./lib/componente.mjs";
@@ -56,6 +57,15 @@ test("el pulgar alcanza todo: cada cosa que se toca mide 44 o más de lado en un
   }
 });
 
+test("cuál está puesta se ve también en un celular viejo, donde el navegador no entiende :has() ni color-mix()", () => {
+  const css = readFileSync(new URL("../src/components/pass/wardrobe/wardrobe.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /:has\(/);
+  for (const rail of ["samples", "figures", "skins"]) {
+    const marks = [...css.matchAll(new RegExp(`\\.rail-${rail} :checked[^{]*\\{[^}]*box-shadow:([^;]+);`, "g"))].map(([, mark]) => mark);
+    assert.ok(marks.length === 1 && marks[0].includes("var(--ray)") && !marks[0].includes("color-mix"), rail);
+  }
+});
+
 // ---------- Tocar, y guardar ----------
 
 function open(props = {}, lang = "es") {
@@ -76,6 +86,14 @@ function open(props = {}, lang = "es") {
     leaves: () => leaves,
     breaks: (now) => (isBroken = now),
     press: (name) => button(name).props.onClick(),
+    /** La cruz es el botón de un formulario de ventana, como en las demás: la cierra la cámara, no el navegador. */
+    cross() {
+      const form = draw().find(({ type, props: own }) => type === "form" && own.method === "dialog");
+      assert.ok(nodes(form).some(({ type, props: own }) => type === "button" && own["aria-label"] === "Cerrar"));
+      let isHeld = false;
+      form.props.onSubmit({ preventDefault: () => (isHeld = true) });
+      assert.ok(isHeld);
+    },
     pick: (name) => draw().find(({ type, props: own }) => type === "input" && own["aria-label"] === name).props.onChange(),
   };
 }
@@ -146,12 +164,12 @@ test("mientras se guarda no se cierra ni se manda dos veces", async () => {
   room.press("Anteojos");
   const saving = room.press("Guardar");
   room.press("Guardando…");
-  room.press("Cerrar");
+  room.cross();
   assert.deepEqual([calls.length, room.leaves()], [1, 0]);
   finish();
   await saving;
   const other = open();
-  other.press("Cerrar");
+  other.cross();
   assert.equal(other.leaves(), 1);
 });
 

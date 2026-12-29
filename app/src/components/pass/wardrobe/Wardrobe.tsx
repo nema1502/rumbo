@@ -9,6 +9,7 @@ import { Dice } from "@/components/scene/Dice.tsx";
 import { HEADS, OUTFITS, SKINS, colorOn, decodeCharacter, encodeCharacter, paintOf, recolored, withHead, type Character } from "@/components/scene/person/character.ts";
 import { characterOf, rollCharacter } from "@/components/scene/person/look.ts";
 import { useT } from "@/i18n/client.tsx";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 import type { WorldLook } from "@/world/types.ts";
 import { FINISHES, type FinishId } from "../glow/finish.ts";
@@ -74,7 +75,7 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
 
   // Antes de que se pinte: así la cámara, que viene desde la persona de la escena, ya la encuentra acá
   useLayoutEffect(() => {
-    dialog.current?.showModal();
+    openDialog(dialog.current);
     figure.current?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
@@ -134,9 +135,11 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
           <p className="wardrobe-name" data-dato>
             {name}
           </p>
-          <button type="button" className="wardrobe-round wardrobe-close" aria-label={t("pase.cerrar")} onClick={leave}>
-            <Icon name="close" />
-          </button>
+          <form method="dialog" className="wardrobe-close" onSubmit={leave}>
+            <button className="wardrobe-round" aria-label={t("pase.cerrar")}>
+              <Icon name="close" />
+            </button>
+          </form>
           <Dice
             turn={rolls}
             label={t("personaje.dado")}

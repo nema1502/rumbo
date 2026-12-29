@@ -17,7 +17,6 @@
 }
 .wardrobe-name:empty { display: none; }
 
-
 .wardrobe-round { display: grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--tile); color: var(--cream); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .wardrobe-round:disabled { opacity: 0.38; cursor: default; }
 .wardrobe-close { left: 12px; top: 12px; }
@@ -41,16 +40,16 @@
 .rail-one input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: inherit; cursor: inherit; }
 .rail-samples .rail-one { width: 58px; height: 58px; border-radius: 18px; background: var(--tile); }
 .rail-samples svg { width: 100%; height: 100%; border-radius: inherit; }
-/* La elegida queda en su marco de oro, con la luz prendida */
-.rail-samples .rail-one:has(:checked) { box-shadow: 0 0 0 2px #0a0a0e, 0 0 0 4.5px var(--ray), 0 0 16px 5px color-mix(in srgb, var(--ray) 55%, transparent); background: color-mix(in srgb, var(--ray) 24%, var(--tile)); }
-.rail-one:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }
-.rail-one input:focus-visible { outline: none; }
+/* La elegida queda en su marco de oro, con la luz prendida. El marco es del botón, que ocupa la muestra entera: se ve en cualquier navegador */
+.rail-samples :checked { box-shadow: 0 0 0 2px #0a0a0e, 0 0 0 4.5px var(--ray), 0 0 18px 6px var(--ray-dim); }
+.rail-samples :checked + svg { background: color-mix(in srgb, var(--ray) 24%, var(--tile)); }
+.rail-one input:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
 
 .rail-figures { display: grid; gap: 6px; }
 .rail-figures .rail-one { width: 48px; height: 56px; border-radius: 16px; background: var(--tile); }
 .rail-figures svg { width: 38px; height: 48px; overflow: visible; }
 .rail-figures path { fill: var(--ray-dim); }
-.rail-figures .rail-one:has(:checked) { box-shadow: 0 0 0 2px var(--ray), 0 0 14px 2px color-mix(in srgb, var(--ray) 45%, transparent); }
+.rail-figures :checked { box-shadow: 0 0 0 2px var(--ray), 0 0 14px 3px var(--ray-dim); }
 .rail-figures :checked + svg path { fill: var(--ray); }
 
 .rail-skins { flex: none; gap: 0; }
