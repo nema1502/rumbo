@@ -23,7 +23,7 @@ export interface AccountAlbumProps {
   t: T;
   lang: Lang;
   now: number;
-  /** El nombre de quien entró, o vacío si no se sabe. */
+  /** Cómo se llama quien entró, o vacío si no se sabe: el nombre de la credencial de la tapa o, sin ninguna, el de su cuenta. */
   name: string;
   /** El personaje que armó, si armó uno. */
   character: string | null;
@@ -59,7 +59,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
   ].filter(({ tiles }) => tiles.length > 0);
 
   return (
-    <OwnCharacter name={cover?.holder ?? name} saved={character} look={(cover && islands.get(cover.event.id)?.look) ?? RUMBO_LOOK}>
+    <OwnCharacter name={name} saved={character} look={(cover && islands.get(cover.event.id)?.look) ?? RUMBO_LOOK}>
       {cover ? (
         <IslandCover
           title={t("album.titulo")}
@@ -67,7 +67,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
           when={lineOf(cover)}
           island={islands.get(cover.event.id)}
           hour={hourOf(cover)}
-          stamp={<OwnPerson className="cover-person" seed={cover.holder} pose={cover.arrivedAt ? "wave" : "stand"} glow={cover.arrivedAt ? 1 : 0} />}
+          stamp={<OwnPerson className="cover-person" seed={name} pose={cover.arrivedAt ? "wave" : "stand"} glow={cover.arrivedAt ? 1 : 0} />}
           action={
             <BotonEnlace href={cover.href} grande prefetch={false}>
               {t(mine.next ? "album.abrirQr" : "album.recuerdo")}

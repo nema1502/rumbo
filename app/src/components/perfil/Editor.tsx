@@ -51,7 +51,7 @@ function Self({ name }: { name: string }) {
 export function Editor({ initial, account }: { initial: ProfileEditor | null; account: string }) {
   const t = useT();
   const [input, setInput] = useState<ProfileInput>(() => {
-    if (!initial?.enabled) return empty;
+    if (!initial) return empty;
     const { name, bio, community, passIds, eventIds } = initial;
     return { name, bio, community, passIds, eventIds };
   });
@@ -174,12 +174,13 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     </>
   );
   return (
-    <OwnCharacter name={input.name.trim()} saved={initial.character ?? null} look={look}>
+    // El personaje sale del nombre de sus credenciales, y no del que escribe acá: si no, vestirla en su perfil la cambiaría por otra en todas
+    <OwnCharacter name={initial.holder} saved={initial.character ?? null} look={look}>
       <Lit look={look}>
         <form autoComplete="off" onSubmit={publish}>
           <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-edit" action={action}>
             <h1 className="oculto-visual">{t("perfil.titulo")}</h1>
-            <Self name={input.name.trim()} />
+            <Self name={initial.holder} />
             <label className="perfil-name">
               <span className="oculto-visual">{t("perfil.name")}</span>
               <input required maxLength={60} disabled={busy} placeholder={t("perfil.name.ejemplo")} value={input.name} onChange={(event) => change({ name: event.target.value })} />

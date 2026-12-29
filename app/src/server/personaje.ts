@@ -103,6 +103,11 @@ export function carryToAccount(organizer: Organizer, passId: string, code: strin
   });
 }
 
+/** Publicó su perfil con el que había armado en una credencial, sin entrar: desde ahora es también el de la cuenta. Si ya eligió uno ahí, manda ese. */
+export async function settleCharacter(organizer: Organizer, code: string): Promise<void> {
+  await getDb().run("INSERT INTO account_characters (organizer_id, code) VALUES (?, ?) ON CONFLICT (organizer_id) DO NOTHING", [organizer.id, code]);
+}
+
 /** Se inscribió con su cuenta: la credencial nueva sale con su personaje. */
 export async function applyAccountCharacter(organizer: Organizer, passId: string): Promise<void> {
   if (!(await characterToInherit(organizer))) return;

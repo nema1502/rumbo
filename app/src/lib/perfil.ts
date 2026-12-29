@@ -12,7 +12,9 @@ export interface ProfileEditor extends ProfileInput {
   enabled: boolean;
   activation: string;
   href: string | null;
-  /** El personaje que armó. Sin él, el de su nombre. */
+  /** Cómo se llama en Mi cuenta. De ahí sale su personaje mientras no arme ninguno, y no del nombre que publica. */
+  holder: string;
+  /** El personaje que armó. */
   character?: string;
   passes: { id: string; name: string; island?: EventIsland }[];
   events: { id: string; name: string }[];

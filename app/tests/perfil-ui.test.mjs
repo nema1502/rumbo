@@ -75,6 +75,10 @@ test("donde se arma se ve como va a quedar: la misma persona, con el mismo acaba
     const live = page(Editor, { account: "x", initial: { ...editor, enabled: true, href: "/perfil/opaco", character } });
     assert.deepEqual(stage(live), stage(publicPage({ character })), character);
   }
+  // Escribir otro nombre no la cambia: sigue siendo la de sus credenciales
+  const drawn = (name) => stage(page(Editor, { account: "x", initial: { ...editor, name } }))[1];
+  assert.equal(drawn("Otro"), drawn("Sol"));
+  assert.equal(drawn(""), drawn("Sol"));
 });
 
 test("apagado o sin lectura pública se responde igual que si no existiera", async () => {
@@ -93,7 +97,7 @@ test("apagado o sin lectura pública se responde igual que si no existiera", asy
 // ---------- Donde se arma ----------
 
 const editor = {
-  name: "Sol", bio: "", community: "", enabled: false, href: null, activation: "new", passIds: [], eventIds: [],
+  name: "Sol", holder: "Sol", bio: "", community: "", enabled: false, href: null, activation: "new", passIds: [], eventIds: [],
   passes: [{ id: "p", name: "Uno" }], events: [{ id: "e", name: "Dos" }],
 };
 
@@ -145,8 +149,7 @@ test("publicar envía solo lo marcado, para esta cuenta; un cambio borra el éxi
   assert.equal(checks().length, 3);
   assert.ok(checks().every(({ props }) => !props.checked));
   const name = () => ver().find(({ type, props }) => type === "input" && props.maxLength === 60);
-  assert.equal(name().props.value, "", "apagado no guarda nada: se escribe de nuevo");
-  name().props.onChange({ target: { value: "Sol" } });
+  assert.equal(name().props.value, "Sol", "el suyo ya viene escrito");
   badge().props.onChange({ target: { checked: true } });
   assert.equal(consent().props.required, true);
   await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });

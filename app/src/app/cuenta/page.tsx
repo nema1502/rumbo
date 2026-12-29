@@ -11,12 +11,11 @@ import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
-import { myCredentials, myEvents } from "@/server/cuenta.ts";
+import { myCredentials, myEvents, shownAs } from "@/server/cuenta.ts";
 import { eventIslands } from "@/server/evento/tapa.ts";
 import { OwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
 import { DressButton } from "@/components/pass/wardrobe/OwnPerson.tsx";
 import { organizerFromCookies } from "@/server/organizador.ts";
-import { accountCharacter } from "@/server/personaje.ts";
 import { samplePath } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 
@@ -36,15 +35,14 @@ export default async function AccountPage() {
   if (!organizer) redirect(loginHref(ACCOUNT_PATH));
 
   const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
-  const [chosen, islands, sample] = await Promise.all([
-    accountCharacter(organizer.id),
+  const now = Date.now();
+  const [{ name, character }, islands, sample] = await Promise.all([
+    shownAs(organizer, credentials, now),
     eventIslands([...credentials, ...events].map(({ event }) => event)),
     credentials.length === 0 && events.length === 0 ? samplePath(t) : "/eventos",
   ]);
-  // Si nunca eligió uno en la cuenta, el que armó con el enlace de una de sus credenciales
-  const character = chosen ?? credentials.find((credential) => credential.character)?.character ?? null;
   const missing = MISSING[person.kind];
-  const album = { t, lang, now: Date.now(), events, islands };
+  const album = { t, lang, now, events, islands };
   const notice = missing && (
     <div className="album-notice">
       {t("cuenta.faltan")}
@@ -65,11 +63,11 @@ export default async function AccountPage() {
     <>
       <AvisarSesion abierta />
       {onlyOrganizes ? (
-        <OwnCharacter name={organizer.name} saved={character} look={RUMBO_LOOK}>
+        <OwnCharacter name={name} saved={character} look={RUMBO_LOOK}>
           <OrganizerAlbum {...album} account={<>{notice}{account}</>} />
         </OwnCharacter>
       ) : (
-        <AccountAlbum {...album} name={organizer.name} character={character} credentials={credentials} samplePath={sample} notice={notice} account={account} />
+        <AccountAlbum {...album} name={name} character={character} credentials={credentials} samplePath={sample} notice={notice} account={account} />
       )}
     </>
   );
