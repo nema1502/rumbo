@@ -18,7 +18,7 @@ interface GuestSignUpProps extends SignUpProps {
   signIn?: { href: string; problem: string | null };
 }
 
-export function GuestSignUp({ siteKey, action, slug, tone, look, event, isle, asleep, ticket, hasFood, community, signIn }: GuestSignUpProps) {
+export function GuestSignUp({ siteKey, mailEnabled, action, slug, tone, look, event, isle, asleep, ticket, hasFood, community, signIn }: GuestSignUpProps) {
   const t = useT();
   const [state, register, isPending] = useActionState<FormState, FormData>(orSay(action, t("evento.error.red")), {});
   const [answers, setAnswers] = useState<Answers>(NOTHING_YET);
@@ -40,11 +40,12 @@ export function GuestSignUp({ siteKey, action, slug, tone, look, event, isle, as
     leave(asked, () => setGone(true));
     startTransition(() => register(form));
   };
+  const guestNote = mailEnabled ? "cuenta.form.sinCuentaConCorreo" : "cuenta.form.sinCuentaNota";
   const why = [
     t(signIn ? "cuenta.form.correoAyuda" : "evento.form.correoAyuda"),
     t("evento.form.contactoAyuda"),
     ...(ticket.amount === null ? [] : [t("evento.form.pagoNota")]),
-    t(signIn ? "cuenta.form.sinCuentaNota" : "cuenta.modoPrueba"),
+    t(signIn ? guestNote : "cuenta.modoPrueba"),
   ];
   return (
     <SignUpScene

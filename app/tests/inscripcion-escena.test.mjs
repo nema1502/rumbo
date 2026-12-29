@@ -39,6 +39,18 @@ function open(file, name, props) {
   };
 }
 
+test("la ayuda sin cuenta distingue la capacidad de envío, no el resultado de un correo", () => {
+  for (const mailEnabled of [false, true]) {
+    const guest = open("GuestSignUp.tsx", "GuestSignUp", {
+      mailEnabled, slug: "feria", event: "Feria", ticket: { name: "General", amount: null },
+      action: async () => ({}), signIn: { href: "/cuenta", problem: null },
+    });
+    const why = guest.render().props.note("email", {}).props.why;
+    assert.deepEqual(why, ["cuenta.form.correoAyuda", "evento.form.contactoAyuda",
+      mailEnabled ? "cuenta.form.sinCuentaConCorreo" : "cuenta.form.sinCuentaNota"]);
+  }
+});
+
 const openSample = (action, siteKey = null) =>
   open("SampleScene.tsx", "SampleScene", {
     siteKey, eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
