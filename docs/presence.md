@@ -198,7 +198,7 @@ In the sample event, any phone that opens the door counts without being authoriz
 - An authorized phone counts anyone it reads. The six letters are 30 bits: enough to compare by eye, and the sponsor has to trust whoever holds that phone.
 - When the sponsor holds the key, removing a phone from the door does not retire it: they have to do it. With the test account, the panel does both. Changing the code of the door retires nobody.
 - A retired phone stops counting whoever it reads from then on. For ten minutes more it can still send what it read before, and nobody can tell if that is true. If it was offline for longer, those people do not count. In an event published before 28 December 2026 it is a day instead of ten minutes.
-- The money of a pool cannot be changed once it is open. After the event the sponsor asks for the rest from their page. A pool opened with the test account has no button for that: anyone can ask the contract to close it.
+- The money of a pool cannot be changed once it is open. After the event the sponsor asks for the rest from their page. For a pool opened with the test account, the organizer can choose **Close test pool** in the event panel after the gate expires. If the contract still accepts late readings, try again after the grace period. Closing pays what is owed and returns the rest to the test account. Repeating the request does not pay twice.
 
 ## What is missing
 
@@ -206,7 +206,6 @@ Not done yet:
 
 - That the sponsor signs with a wallet they already have, instead of a key made in their browser, so that losing the browser does not lose the key. We have not tested whether wallets can sign those calls.
 - More than one pool per event, and counting at the booths and not only at the door.
-- Closing from the app a pool that was opened with the test account.
 - Reading again someone who came in with a printed pass, so that they count.
 - A test of the new QR with real phones: low brightness, reflections and broken glass. It has 333 letters instead of 274, and we have only read it from a clean picture, in Chrome.
 
