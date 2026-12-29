@@ -100,11 +100,11 @@ test("si quien organiza cambió el código o sacó a ese celular, la ficha venci
   } finally { sacado.s.close(); }
 });
 
-/** Un servidor en el que la ficha `viva` es la única que vale. Con el código da otra. */
-function unaFichaPorVez(photo, { sinCodigo = false } = {}) {
-  const red = { viva: "session", photo };
+/** Un servidor en el que la ficha `viva` es la única que vale. Con el código da otra, salvo que esté `cortado`. */
+function unaFichaPorVez(photo, { cortado = false } = {}) {
+  const red = { viva: "session", photo, cortado };
   red.transport = async (url, body) => {
-    if (body.code && sinCodigo) throw new Error("sin red");
+    if (body.code && red.cortado) throw new Error("sin red");
     if (body.code) return { status: 200, data: { ...red.photo, session: { token: (red.viva = "otra"), expiresAt: "" } } };
     if (body.token !== red.viva) return { status: 401, data: { error: "session_expired" } };
     return { status: 200, data: url.endsWith("open") ? { ...red.photo, session: { token: red.viva, expiresAt: "" } } : { results: (body.items ?? []).map(({ clientId }) => ({ clientId, status: "synced", txHash: "tx", error: null })), snapshot: null } };
@@ -127,26 +127,27 @@ test("si la ficha vence justo al leer a alguien que no estaba en la lista, igual
   } finally { s.close(); }
 });
 
-for (const [que, sinCodigo] of [["y con otra ficha sigue", false], ["y si no consigue otra, vuelve con un toque y sin escribir el código", true]]) {
+for (const [que, cortado] of [["y con otra ficha sigue", false], ["y si no consigue otra, vuelve con un toque y sin escribir el código", true]]) {
   test(`si la ficha vence justo al entregar, la mesa pregunta de nuevo antes de decir Canjeado, ${que}`, async () => {
     const mesa = { id: "d", kind: "benefit", name: "Desayuno", place: null };
-    const red = unaFichaPorVez(foto(mesa, [{ ...ana, checkedInAt: "2026-01-01T09:00:00Z" }]), { sinCodigo });
+    const red = unaFichaPorVez(foto(mesa, [{ ...ana, checkedInAt: "2026-01-01T09:00:00Z" }]), { cortado });
     const s = await scanner({ photo: red.photo, transport: red.transport, noteReply: red.noteReply });
     try {
       red.viva = "vencida";
-      if (!sinCodigo) {
+      if (!cortado) {
         assert.equal((await s.scan()).veredicto.kind, "ok");
         assert.deepEqual(s.requests.filter((r) => r.url.endsWith("anotar")).map((r) => r.body.token), ["session", "otra"]);
         return;
       }
       assert.equal(await s.ignored("QR"), undefined, "sin que el servidor lo admita, la mesa no entrega");
       assert.deepEqual(await s.queue.list("event"), []);
-      const boton = volverAAbrir(s);
-      assert.ok(boton);
-      red.transport = unaFichaPorVez(red.photo).transport;
-      boton.props.onClick();
+      const camara = () => nodes(s.render()).find((n) => n.type === "Camara").props;
+      assert.equal(camara().activa, false);
+      red.cortado = false;
+      volverAAbrir(s).props.onClick();
       for (let i = 0; i < 20; i++) await tick();
-      assert.ok(s.requests.some((r) => r.body.code === "MESAMESAMESA"));
+      assert.deepEqual([camara().activa, volverAAbrir(s)], [true, undefined]);
+      assert.equal((await s.scan()).veredicto.kind, "ok");
     } finally { s.close(); }
   });
 }
