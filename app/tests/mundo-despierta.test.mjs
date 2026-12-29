@@ -47,17 +47,65 @@ test("las salidas asoman solas si la espera se hace larga, sin ningún guion, y 
   assert.match(css, /@keyframes waking-shows \{ from \{ opacity: 0; pointer-events: none; \} \}/, "lo que no se ve no se toca, y al terminar queda a la vista");
 });
 
-test("si lo que falló es un archivo que no llegó, «Probar de nuevo» recarga: volver a dibujar no lo pide otra vez", async (t) => {
+// ---------- La página se rompió (app/error.tsx) ----------
+
+const settle = () => new Promise((done) => setImmediate(done));
+const missing = Object.assign(new Error("Loading chunk 4912 failed."), { name: "ChunkLoadError" });
+
+/** La página rota por ese error, y su botón. */
+async function broken(error, reset) {
   const { componente, nodes } = await import("./lib/componente.mjs");
-  const { exports, render } = componente("app/error.tsx", { "@/components/lost/LostScene.tsx": { LostScene: ({ action }) => action }, "@/components/ui.tsx": { Boton: "Boton" }, "@/i18n/client.tsx": { useT: () => (key) => key } });
-  assert.ok(exports.default);
+  const { render } = componente("app/error.tsx", { "@/components/lost/LostScene.tsx": { LostScene: ({ action }) => action }, "@/components/ui.tsx": { Boton: "Boton" }, "@/i18n/client.tsx": { useT: () => (key) => key } });
+  return () => nodes(render("default", { error, reset })).find((node) => node.type === "Boton").props;
+}
+
+test("si lo que falló es un archivo que no llegó, «Probar de nuevo» recarga solo si el servidor contesta; si no, vuelve a lo que estaba abierto", async (t) => {
+  const [done, asked] = [[], []];
+  let answer;
   t.mock.method(console, "error", () => {});
-  const done = [];
-  globalThis.location = { reload: () => done.push("recarga") };
+  t.mock.method(globalThis, "fetch", (url, { method, cache }) => (asked.push([url, method, cache]), answer()));
+  globalThis.location = { href: "https://rumbo.test/p/AAAAAAAA?k=clave", reload: () => done.push("recarga") };
   t.after(() => delete globalThis.location);
-  const missing = Object.assign(new Error("Loading chunk 4912 failed."), { name: "ChunkLoadError" });
-  for (const error of [missing, new TypeError("Failed to fetch dynamically imported module: /_next/x.js"), new Error("otra cosa")]) {
-    nodes(render("default", { error, reset: () => done.push("dibuja") })).find((node) => node.type === "Boton").props.onClick();
+  /** Toca el botón. Dice qué pasó, y si mientras tanto el botón esperaba. */
+  const tap = async (error) => {
+    done.length = 0;
+    const button = await broken(error, () => done.push("vuelve"));
+    button().onClick();
+    const isWaiting = button().disabled;
+    await settle();
+    return [...done, isWaiting];
+  };
+
+  answer = async () => ({ ok: true });
+  for (const error of [missing, new TypeError("Failed to fetch dynamically imported module: /_next/x.js")]) assert.deepEqual(await tap(error), ["recarga", true]);
+  assert.deepEqual(asked[0], ["https://rumbo.test/p/AAAAAAAA?k=clave", "HEAD", "no-store"], "pregunta por esta misma página, y no vale una copia");
+  // Sin señal, o con el servidor caído, recargar dejaba la página del navegador, y sin el QR
+  for (const down of [() => Promise.reject(new TypeError("Failed to fetch")), async () => ({ ok: false })]) {
+    answer = down;
+    assert.deepEqual(await tap(missing), ["vuelve", true]);
   }
-  assert.deepEqual(done, ["recarga", "recarga", "dibuja"]);
+  asked.length = 0;
+  assert.deepEqual(await tap(new Error("otra cosa")), ["vuelve", false]);
+  assert.equal(asked.length, 0, "lo que no es un archivo que falta se vuelve a dibujar, sin preguntarle a nadie");
+});
+
+test("con un wifi conectado que no tiene salida, «Probar de nuevo» no espera para siempre", async (t) => {
+  // El reloj es el de un navegador que no trae AbortSignal.timeout (lib/time-limit.ts): ese se puede adelantar
+  const own = AbortSignal.timeout;
+  delete AbortSignal.timeout;
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", (_, { signal }) => new Promise((_, fail) => signal.addEventListener("abort", () => fail(signal.reason))));
+  const done = [];
+  globalThis.location = { href: "https://rumbo.test/p/AAAAAAAA", reload: () => done.push("recarga") };
+  t.after(() => {
+    AbortSignal.timeout = own;
+    delete globalThis.location;
+  });
+  (await broken(missing, () => done.push("vuelve")))().onClick();
+  for (const [ms, expected] of [[4000, []], [3000, ["vuelve"]]]) {
+    t.mock.timers.tick(ms);
+    await settle();
+    assert.deepEqual(done, expected, "un servidor que recién despierta tarda hasta cuatro segundos, y se lo espera");
+  }
 });
