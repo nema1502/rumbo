@@ -55,6 +55,8 @@ Apply migration 053 before enabling publication. From `/cuenta/perfil`, choose a
 a short introduction and a community. Select each badge and each event you organize separately.
 Nothing is selected by default. Review the privacy notice before sharing: a public Stellar proof
 can be correlated with other transactions. Disabling the page invalidates its link, not ledger history.
+The page draws the character the person made or, without one, the drawing that comes from their name.
+Links, emails and names made of characters nobody can see are rejected.
 
 The editor sends JSON to `PUT /api/cuenta/perfil` (see `ProfileInput` in `src/lib/perfil.ts`).
 `DELETE /api/cuenta/perfil` disables publication without needing to load the album.

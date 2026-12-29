@@ -1,12 +1,116 @@
-.perfil, .perfil form { display: grid; gap: 28px; overflow-wrap: anywhere; }
-.perfil > *, .perfil form > *, .perfil .campo { min-width: 0; }
-.perfil-header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-bottom: 1px solid var(--linea); padding-bottom: 20px; }
-.perfil-header > div { flex: 1 1 180px; min-width: 0; display: grid; gap: 6px; }
-.perfil .perfil-person { width: clamp(72px, 16vw, 128px); height: auto; }
-.perfil-pending { display: grid; }
-.perfil-editor { max-width: 38rem; margin-inline: auto; gap: 16px; }
-.perfil-editor fieldset { margin: 0; padding: 0; border: 0; }
-.perfil-editor legend { font: 800 1.3rem/1.2 var(--display); margin-bottom: 8px; }
-.perfil-choice { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 8px; border-bottom: 1px solid var(--linea); cursor: pointer; }
-.perfil-choice input { flex: none; width: 24px; height: 24px; accent-color: var(--acento); }
-.perfil-choice:has(:checked) { font-weight: 700; }
+/* El perfil de una persona: su página (PublicAlbum.tsx) y donde lo arma (Editor.tsx). Las dos son la misma escena de noche, con ella en grande
+   (pass/wardrobe/hero-stage.css) y sus insignias como medallas. */
+.perfil { background: var(--wall); }
+.scene.perfil-scene { background: var(--wall); }
+.perfil-scene > .flat-sky { display: none; }
+.perfil-scene .scene-stage { padding-top: 14px; }
+.perfil-scene .boton-primario { background: #fff7ec; color: #0f1c2e; }
+.perfil-scene :is(.hero-stage, .perfil-self) { flex: 1; min-height: 246px; margin-inline: calc(-1 * var(--gap)); }
+.perfil-self { display: flex; }
+.perfil-self .hero-stage { margin: 0; }
+
+/* ---------- Quién es ---------- */
+
+.perfil-who { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; margin-top: -10px; text-align: center; }
+.perfil-who strong { color: var(--plate); font: 800 1.15rem/1.15 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.perfil-who p { max-width: 32em; font: 500 1rem/1.35 var(--texto); text-wrap: balance; overflow-wrap: anywhere; }
+
+/* Si no se pudo leer, no hay a quién mostrar: queda lo que se puede hacer, en el medio */
+.perfil-shut .scene-stage { display: flex; justify-content: center; }
+
+/* ---------- Las insignias ---------- */
+
+.perfil-medals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; margin: 0; padding: 16px 0 0; border: 0; list-style: none; }
+.perfil-medal { flex: 0 1 31%; max-width: 124px; min-width: 88px; }
+.perfil-medal > :is(a, div), label.perfil-medal { display: grid; justify-items: center; align-content: start; gap: 4px; border-radius: 22px; color: inherit; text-align: center; text-decoration: none; }
+.perfil-medal strong { font: 700 0.92rem/1.15 var(--texto); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.perfil-medal small { font: 600 0.85rem/1.2 var(--texto); color: var(--apagado); }
+.perfil-coin { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.perfil-coin .medal { display: block; width: 100%; height: 100%; overflow: visible; }
+/* La que falta: su lugar vacío, con la aguja que la busca */
+.perfil-coin:not([data-lit]) { opacity: 0.78; }
+.perfil-coin i { position: absolute; left: 40.5%; top: 21%; width: 19%; height: 58%; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: linear-gradient(90deg, transparent 50%, rgba(8, 15, 27, 0.2) 50%), linear-gradient(#ff7a45 50%, #fff7ec 50%); transform: rotate(35deg); }
+/* Las demás, al deslizar, en una grilla. Lo que está fuera de la vista no se dibuja */
+.perfil-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 10px; padding: 0; }
+.perfil-all .perfil-medal { content-visibility: auto; contain-intrinsic-size: auto 160px; min-width: 0; }
+
+.perfil-more { background: #0d0c10; color: var(--tinta); box-shadow: 0 -1px 0 #c2831d; }
+.perfil-more::before { background: #c2831d; opacity: 1; }
+body:has(.perfil) > .pie { display: none; }
+
+/* ---------- Donde lo arma ---------- */
+
+/* La etiqueta que dice que se la puede tocar, a la altura del hombro. El botón es ella entera */
+.perfil-dress { left: 50%; bottom: 40px; width: min(46%, 200px); height: 78%; transform: translateX(-50%); padding: 0; border: 0; border-radius: 26px; background: none; cursor: pointer; }
+.perfil-dress > span:first-child {
+  position: absolute; left: 88%; top: 26%; padding: 7px 14px 8px; border-radius: 999px; background: #0a0a0e; box-shadow: 0 0 0 1.5px var(--ray); color: var(--plate); font: 800 1rem/1.1 var(--display); letter-spacing: -0.01em; white-space: nowrap;
+}
+.perfil-name { position: relative; z-index: 1; display: block; margin-top: -8px; }
+.perfil-name input {
+  width: 100%; height: 58px; padding: 0 8px; border: 0; border-bottom: 3px solid color-mix(in srgb, var(--plate) 34%, transparent); border-radius: 0; background: none; color: var(--tinta); text-align: center; outline: none;
+  font: 800 min(2.3rem, 9.6vw)/1 var(--display); letter-spacing: -0.04em;
+}
+.perfil-name input::placeholder { color: var(--tinta); opacity: 0.4; }
+.perfil-name input:focus { border-bottom-color: var(--ray); }
+
+label.perfil-medal { position: relative; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.perfil-medal input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: inherit; cursor: inherit; z-index: 1; }
+.perfil-medal:has(:focus-visible) { outline: 3px solid var(--foco); outline-offset: 3px; }
+.perfil-medal input:focus-visible { outline: none; }
+.perfil-notice { padding-top: 12px; text-align: center; font: 600 0.95rem/1.3 var(--texto); text-wrap: balance; }
+
+.perfil-status { justify-self: center; text-align: center; font: 700 1.05rem/1.25 var(--texto); }
+.perfil-status:empty { display: none; }
+.perfil-status[data-wrong] { padding: 9px 18px 10px; border-radius: 22px; background: #fff7ec; color: #a51d17; }
+.perfil-consent { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.perfil-consent label { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; font: 700 1rem/1.2 var(--texto); }
+.perfil-consent input { position: absolute; opacity: 0; }
+/* Un interruptor: apagado de entrada, y se prende a mano */
+.perfil-consent label > i { flex: none; position: relative; width: 52px; height: 32px; border-radius: 16px; background: color-mix(in srgb, var(--tinta) 24%, transparent); }
+.perfil-consent label > i::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff7ec; }
+.perfil-consent :checked + i { background: var(--ray); }
+.perfil-consent :checked + i::after { transform: translateX(20px); }
+.perfil-consent :focus-visible + i { outline: 3px solid var(--foco); outline-offset: 3px; }
+.perfil-links { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.perfil-links .boton { width: auto; min-height: 48px; padding-inline: 20px; font-size: 1.05rem; border-color: var(--plate); background: none; color: var(--plate); }
+
+.perfil-fold { display: grid; }
+.perfil-fold > summary { min-height: 52px; display: flex; align-items: center; gap: 10px; cursor: pointer; font: 800 1.35rem/1.1 var(--display); letter-spacing: -0.03em; list-style: none; }
+.perfil-fold > summary::-webkit-details-marker { display: none; }
+.perfil-fold > summary::after { content: ""; width: 9px; height: 9px; margin: -4px 4px 0 auto; border: solid var(--apagado); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.perfil-fold[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.perfil-fold .campo { padding-top: 12px; }
+.perfil-events { display: grid; gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
+.perfil-events legend { padding: 0; font: 800 1.35rem/1.15 var(--display); letter-spacing: -0.03em; text-wrap: balance; }
+.perfil-choice { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--linea); cursor: pointer; overflow-wrap: anywhere; }
+.perfil-choice input { flex: none; width: 24px; height: 24px; accent-color: #f5c451; }
+.perfil-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--linea); }
+
+/* En una pantalla ancha: ella a un lado, y sus datos y sus medallas al otro */
+@media (min-width: 900px) {
+  .perfil-scene { --name-scale: 1.35; }
+  .perfil-scene .scene-stage { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: 4vw; width: min(1240px, 90%); padding: 24px 0; }
+  .perfil-scene :is(.scene-stage > .hero-stage, .perfil-self) { grid-area: 1 / 1 / -1 / 2; min-height: 72vh; }
+  .perfil-scene .scene-stage > :not(.hero-stage, .perfil-self, .oculto-visual) { grid-column: 2; }
+  .perfil-scene .scene-stage > :is(.perfil-who, .perfil-name) { grid-row: 2; margin-top: 0; }
+  .perfil-scene .scene-stage > .perfil-medals { grid-row: 3; justify-content: flex-start; }
+  .perfil-scene .scene-stage > .perfil-notice { grid-row: 4; text-align: left; }
+  .perfil-who { justify-items: start; text-align: left; }
+  .perfil-name input { text-align: left; padding: 0; height: 80px; font-size: 3.4rem; }
+  .perfil-medal { flex-basis: 150px; max-width: 150px; }
+  .perfil-all { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* El botón, debajo de sus datos */
+  .perfil-scene .scene-action { width: min(1240px, 90%); padding: 0 0 9vh calc(min(1240px, 90%) * 0.524 + 1.9vw); }
+  .perfil-scene .scene-action > * { max-width: 440px; }
+  .perfil-scene :is(.perfil-consent, .perfil-links) { justify-content: flex-start; }
+  .perfil-scene .perfil-status { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .perfil-medal .perfil-coin { transition: transform var(--t-suelta) var(--c-aguja); }
+  .perfil-medal:active .perfil-coin { transform: scale(var(--hunde)); }
+  /* Se marca y cae la medalla en su lugar */
+  label.perfil-medal .perfil-coin[data-lit] .medal { animation: perfil-lands 480ms var(--c-aguja) backwards; }
+  .perfil-consent label > i::after { transition: transform var(--t-suelta) var(--c-aguja); }
+}
+@keyframes perfil-lands { from { opacity: 0; transform: scale(1.5) rotate(-14deg); } 14% { opacity: 1; } }

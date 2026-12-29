@@ -2,20 +2,18 @@
 // El ropero: cada quien arma su personaje a su gusto, a pantalla entera y de noche. En el medio, la figura grande de la credencial encendida
 // con su luz y su acabado puesto, que contesta a cada toque; abajo, donde llega el pulgar, las tiras para elegir. No se escribe nada y casi no
 // se lee: todo se ve. Se guarda recién al tocar el botón, y cerrar deja todo como estaba.
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { BrowserTint } from "@/components/scene/BrowserTint.tsx";
 import { isStill, tick } from "@/components/scene/camera.ts";
 import { Dice } from "@/components/scene/Dice.tsx";
-import { eventColors } from "@/components/scene/event-colors.ts";
 import { HEADS, OUTFITS, SKINS, colorOn, decodeCharacter, encodeCharacter, paintOf, recolored, withHead, type Character } from "@/components/scene/person/character.ts";
 import { characterOf, rollCharacter } from "@/components/scene/person/look.ts";
 import { useT } from "@/i18n/client.tsx";
 import { Icon } from "@/world/icons.tsx";
 import type { WorldLook } from "@/world/types.ts";
-import { FINISHES, dressOf, type FinishId } from "../glow/finish.ts";
+import { FINISHES, type FinishId } from "../glow/finish.ts";
 import { FinishPicker } from "../glow/FinishPicker.tsx";
-import { GlowPerson } from "../glow/GlowPerson.tsx";
-import { Floor, Rose } from "./Backdrop.tsx";
+import { HeroStage, heroLight } from "./HeroStage.tsx";
 import { Rail } from "./Rail.tsx";
 import { DETAILS, FIGURES, Paint, figureSamples, headSamples, outfitSamples } from "./samples.tsx";
 import "./wardrobe.css";
@@ -73,7 +71,6 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
   const now = draft ?? named;
   const shown = encodeCharacter({ ...now, finish: FINISHES.indexOf(finish) });
   const isNamed = encodeCharacter({ ...now, finish: 0 }) === encodeCharacter(named);
-  const dress = dressOf(finish, hour, look.accent);
 
   // Antes de que se pinte: así la cámara, que viene desde la persona de la escena, ya la encuentra acá
   useLayoutEffect(() => {
@@ -129,23 +126,11 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
   /** El pañuelo tapa las orejas y el pelo. */
   const isWrapped = HEADS[now.head]![0] === "headscarf";
   const paint = paintOf(now);
-  const { sky } = dress;
-  const style = { ...eventColors(look), ...Object.fromEntries(sky.map((shade, i) => [`--sky-${i}`, shade])) } as CSSProperties;
   return (
-    <dialog ref={dialog} className="wardrobe" data-finish={finish} style={style} aria-label={t("personaje.abrir")} onCancel={leave} onClose={() => onLeave()}>
+    <dialog ref={dialog} className="wardrobe hero-light" data-finish={finish} style={heroLight(look, hour, finish)} aria-label={t("personaje.abrir")} onCancel={leave} onClose={() => onLeave()}>
       <BrowserTint day="#050409" night="#050409" />
       <div className="wardrobe-all">
-        <div className="wardrobe-stage" inert={isSaving}>
-          <i className="wardrobe-halo" />
-          <div className="wardrobe-sun">
-            <Rose />
-            <i key={finish} className="wardrobe-disc" />
-            <i ref={pulse} className="wardrobe-pulse" />
-          </div>
-          <Floor />
-          <div ref={figure} className="wardrobe-who" tabIndex={-1}>
-            <GlowPerson seed={name} code={shown} finish={finish} />
-          </div>
+        <HeroStage name={name} code={shown} finish={finish} figure={figure} pulse={pulse}>
           <p className="wardrobe-name" data-dato>
             {name}
           </p>
@@ -169,7 +154,7 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
             {detail("wheelchair", "personaje.silla")}
           </div>
           <FinishPicker group="ropero-acabado" picked={finish} accent={look.accent} hour={hour} onPick={(next) => (setFinish(next), answer("turn"))} />
-        </div>
+        </HeroStage>
 
         <div className="wardrobe-rails" inert={isSaving}>
           <div className="wardrobe-row">

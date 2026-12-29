@@ -1,0 +1,34 @@
+/* La persona en grande, de noche (HeroStage.tsx). Todo se acomoda al lugar que le den, sea del alto que sea: los dibujos entran enteros y la
+   figura pisa abajo. Los colores son de quien la contiene: la clase hero-light, con su data-finish, y lo que pone heroLight() en su estilo. */
+.hero-light {
+  --wall: #050409;
+  --halo: var(--sky-2);
+  --edge: var(--sky-4);
+  --ray: #f5c451;
+  --ray-dim: #7a4a10;
+  --tile: #16141d;
+  --plate: #ffe9ae;
+}
+.hero-light[data-finish="color"] { --halo: var(--event); --edge: var(--event-light); }
+.hero-light[data-finish="chrome"] { --wall: #070a16; --halo: #6f86c9; --edge: #ffffff; --ray: #dfe5f6; --ray-dim: #55628f; --tile: #161b2c; --plate: #ffffff; }
+
+.hero-stage { position: relative; isolation: isolate; }
+.hero-stage > * { position: absolute; }
+/* La luz sale de atrás de la persona y se apaga antes de llegar a los bordes */
+.hero-halo { z-index: -2; inset: -10% -20% -30%; background: radial-gradient(closest-side at 50% 46%, color-mix(in srgb, var(--halo) 88%, transparent) 34%, color-mix(in srgb, var(--halo) 34%, transparent) 62%, transparent); }
+.hero-sun { z-index: -1; left: -9%; top: -9%; width: 118%; height: 112%; max-width: none; overflow: visible; }
+.hero-pulse { left: 22%; top: 47%; width: 56%; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; border: 10px solid var(--edge); opacity: 0; }
+.hero-floor { z-index: -1; left: 50%; bottom: 8px; width: 84%; max-width: 520px; transform: translateX(-50%); overflow: visible; }
+.hero-who { inset: 20px 11% 38px; outline: none; transform-origin: 50% 96%; pointer-events: none; }
+.hero-stage .hero { width: 100%; height: 100%; }
+
+/* El resplandor de la figura, como en la credencial (glow.css) */
+.hero-stage .hero { --glow-1: var(--sky-4); --glow-2: var(--sky-3); }
+.hero-light[data-finish="color"] .hero-stage .hero { --glow-1: #fff7ec; --glow-2: var(--event-light); }
+.hero-light[data-finish="color"] .hero-dusk { fill: #3a0d10; stroke: #3a0d10; fill-opacity: 0.7; stroke-opacity: 0.7; }
+.hero-light[data-finish="chrome"] .hero-stage .hero { --glow-1: #ffffff; --glow-2: #ffffff; }
+.hero-light[data-finish="chrome"] .hero-dusk { fill: #2b3560; stroke: #2b3560; fill-opacity: 0.4; stroke-opacity: 0.4; }
+
+@media (prefers-reduced-motion: no-preference) { .hero-disc { animation: hero-disc-flips 520ms var(--c-asiento) backwards; } }
+/* El disco se da vuelta, como la credencial, y queda con el acabado nuevo */
+@keyframes hero-disc-flips { from { transform: scaleX(-0.96); } }

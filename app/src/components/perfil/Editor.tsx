@@ -1,15 +1,42 @@
 "use client";
-
-import { useState } from "react";
-import { Person } from "@/components/scene/Person.tsx";
+// Donde cada quien arma su perfil público (/cuenta/perfil), y se ve como lo va a ver el resto: ella en grande, que se toca para vestirla, su
+// nombre, y sus insignias, que se prenden de a una. Empieza apagado, y para publicar hay que decir que sí. Al deslizar, lo opcional y apagarlo.
+import { useRef, useState, type FormEvent } from "react";
+import { FINISHES } from "@/components/pass/glow/finish.ts";
+import { HeroStage, heroLight } from "@/components/pass/wardrobe/HeroStage.tsx";
+import { OwnCharacter, useOwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
+import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
+import { decodeCharacter } from "@/components/scene/person/character.ts";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { ProfileEditor, ProfileInput } from "@/lib/perfil.ts";
+import { ProfileMedal } from "./ProfileMedal.tsx";
+import { PROFILE_HOUR, PROFILE_SKY } from "./PublicAlbum.tsx";
+import { ShareProfile } from "./ShareProfile.tsx";
 import "./perfil.css";
 
-const fields = [["name", 60], ["bio", 140], ["community", 80]] as const;
 const empty: ProfileInput = { name: "", bio: "", community: "", passIds: [], eventIds: [] };
 
 type Status = "cargando" | "guardado" | "apagado" | "invalido" | "error" | null;
+
+/** La persona en la escena del editor. Es lo que se va a ver, y se la toca para cambiarla. */
+function Self({ name }: { name: string }) {
+  const t = useT();
+  const own = useOwnCharacter();
+  const place = useRef<HTMLDivElement>(null);
+  const code = own?.code;
+  return (
+    <div ref={place} className="perfil-self">
+      <HeroStage name={name} code={code} finish={FINISHES[decodeCharacter(code)?.finish ?? 0]!}>
+        <button type="button" className="perfil-dress" aria-haspopup="dialog" onPointerEnter={own?.warm} onClick={() => own?.open(place.current!)}>
+          <span>{t("personaje.titulo")}</span>
+          <span className="oculto-visual">{t("personaje.abrir")}</span>
+        </button>
+      </HeroStage>
+    </div>
+  );
+}
 
 export function Editor({ initial, account }: { initial: ProfileEditor | null; account: string }) {
   const t = useT();
@@ -21,7 +48,6 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
   const [href, setHref] = useState(initial?.enabled ? initial.href : null);
   const [activation, setActivation] = useState(initial?.activation ?? "new");
   const [consent, setConsent] = useState(false);
-  const [disabling, setDisabling] = useState(false);
   const [status, setStatus] = useState<Status>(null);
   const busy = status === "cargando";
   const error = status === "error" || status === "invalido";
@@ -33,7 +59,6 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
 
   async function send(method: "PUT" | "DELETE") {
     if (busy || (method === "PUT" && !href && !consent)) return;
-    setDisabling(method === "DELETE");
     setStatus("cargando");
     const publish = method === "PUT";
     try {
@@ -66,76 +91,129 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     }
   }
 
-  function choices(field: "passIds" | "eventIds", items: ProfileEditor["events"]) {
-    const selected = input[field];
+  const toggled = (field: "passIds" | "eventIds", id: string, isOn: boolean) => change({ [field]: isOn ? [...input[field], id] : input[field].filter((value) => value !== id) });
+  const option = (field: "passIds" | "eventIds", id: string) => (
+    <input type="checkbox" disabled={busy} checked={input[field].includes(id)} onChange={(event) => toggled(field, id, event.target.checked)} />
+  );
+  const text = (field: "bio" | "community", limit: number) => (
+    <label className="campo">
+      <span className="campo-etiqueta">{t(`perfil.${field}`)}</span>
+      <input maxLength={limit} disabled={busy} value={input[field]} onChange={(event) => change({ [field]: event.target.value })} />
+    </label>
+  );
+
+  const canDisable = href || (!initial && status !== "apagado") || status === "error";
+  const off = canDisable && (
+    // Se lleva el texto y lo marcado, y el enlace que ya compartió no vuelve: se pregunta antes
+    <button type="button" className="boton boton-secundario" disabled={busy} onClick={() => (window.confirm(t("perfil.confirmar")) ? send("DELETE") : undefined)}>
+      {t("perfil.apagar")}
+    </button>
+  );
+  const feedback = (
+    <p className="perfil-status" role="status" data-wrong={error || undefined}>
+      {status && t(`perfil.${status}`)}
+    </p>
+  );
+  const look = initial?.passes.find(({ id }) => input.passIds.includes(id))?.island?.look ?? RUMBO_LOOK;
+  const light = { className: "perfil hero-light", "data-finish": "black", style: heroLight(look, PROFILE_HOUR, "black") };
+
+  if (!initial) {
     return (
-      <fieldset disabled={busy}>
-        <legend>{t(field === "passIds" ? "perfil.insignias" : "perfil.organizados")}</legend>
-        {!items.length && <p>{t(field === "passIds" ? "perfil.sinInsignias" : "perfil.sinEventos")}</p>}
-        {items.map(({ id, name }) => (
-          <label key={id} className="perfil-choice">
-            <input
-              type="checkbox"
-              checked={selected.includes(id)}
-              onChange={(e) => change({ [field]: e.target.checked ? [...selected, id] : selected.filter((value) => value !== id) })}
-            />
-            <span data-dato>{name}</span>
-          </label>
-        ))}
-      </fieldset>
+      <div {...light}>
+        <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-shut" action={<>{feedback}{off}</>}>
+          <div className="perfil-who">
+            <h1>{t("perfil.titulo")}</h1>
+            {status !== "apagado" && <p>{t("perfil.noDisponible")}</p>}
+            <a className="enlace" href="/cuenta/perfil">{t("perfil.recargar")}</a>
+          </div>
+        </Scene>
+      </div>
     );
   }
 
-  const feedback = status && t(`perfil.${status}`);
-  const feedbackClass = error ? "campo-error" : undefined;
-  return (
-    <article className="perfil perfil-editor">
-      <header className="perfil-header">
-        <div>
-          <a className="enlace" href="/cuenta">{t("nav.cuenta")}</a>
-          <h1>{t("perfil.titulo")}</h1>
+  const publish = (event: FormEvent) => {
+    event.preventDefault();
+    return send("PUT");
+  };
+  const action = (
+    <>
+      {feedback}
+      {!href && (
+        <div className="perfil-consent">
+          <label>
+            <input type="checkbox" role="switch" required disabled={busy} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+            <i aria-hidden="true" />
+            {t("perfil.acepto")}
+          </label>
+          <Why title={t("perfil.porque")}>
+            <p>{t("perfil.aviso")}</p>
+            <p>{t("perfil.prueba")}</p>
+            <p>{t("perfil.privado")}</p>
+            <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a>
+          </Why>
         </div>
-        {input.name.trim() && <Person className="perfil-person" seed={input.name.trim()} pose="wave" />}
-      </header>
-      <p>{t("perfil.aviso")}</p>
-      <p>{t("perfil.privado")} <a className="enlace" href="/privacidad" target="_blank" rel="noopener">{t("nav.privacidad")}</a></p>
-      {!initial && <p>{t("perfil.noDisponible")} <a className="enlace" href="/cuenta/perfil">{t("perfil.recargar")}</a></p>}
-      <div className="fila">
-        {initial && !href && !status && <strong>{t("perfil.apagado")}</strong>}
-        {href && <a className="enlace" href={href}>{t("perfil.ver")}</a>}
-        {(href || (!initial && status !== "apagado") || status === "error") && (
-          <button type="button" className="boton boton-secundario" disabled={busy} onClick={() => send("DELETE")}>{t("perfil.apagar")}</button>
-        )}
-      </div>
-      <div role="status" className={feedbackClass}>{disabling && feedback}</div>
-      {initial && (
-        <form autoComplete="off" onSubmit={(e) => { e.preventDefault(); return send("PUT"); }}>
-          {fields.map(([field, limit]) => (
-            <label key={field} className="campo">
-              <span className="campo-etiqueta">{t(`perfil.${field}`)}</span>
-              <input
-                required={field === "name"} maxLength={limit} disabled={busy}
-                value={input[field]} onChange={(e) => change({ [field]: e.target.value })}
-              />
-            </label>
-          ))}
-          {choices("passIds", initial.passes)}
-          {choices("eventIds", initial.events)}
-          {!href && (
-            <label className="perfil-choice">
-              <input type="checkbox" required disabled={busy} checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-              {t("perfil.acepto")}
-            </label>
-          )}
-          <button className="boton boton-primario boton-grande" disabled={busy} type="submit">
-            {t(href ? "perfil.actualizar" : "perfil.publicar")}
-          </button>
-        </form>
       )}
-      <div className="fila">
-        <span role="status" className={feedbackClass}>{!disabling && feedback}</span>
-        {status === "guardado" && href && <a className="enlace" href={href}>{t("perfil.ver")}</a>}
+      <button className="boton boton-primario" disabled={busy} type="submit">
+        {t(href ? "perfil.actualizar" : "perfil.publicar")}
+      </button>
+      {href && (
+        <div className="perfil-links">
+          <ShareProfile href={href} />
+          <a className="enlace" href={href}>{t("perfil.ver")}</a>
+        </div>
+      )}
+    </>
+  );
+  return (
+    <OwnCharacter name={input.name.trim()} saved={initial.character ?? null} look={look}>
+      <div {...light}>
+        <form autoComplete="off" onSubmit={publish}>
+          <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-edit" action={action}>
+            <h1 className="oculto-visual">{t("perfil.titulo")}</h1>
+            <Self name={input.name.trim()} />
+            <label className="perfil-name">
+              <span className="oculto-visual">{t("perfil.name")}</span>
+              <input required maxLength={60} disabled={busy} placeholder={t("perfil.name.ejemplo")} value={input.name} onChange={(event) => change({ name: event.target.value })} />
+            </label>
+            {initial.passes.length > 0 && (
+              <fieldset className="perfil-medals">
+                <legend className="oculto-visual">{t("perfil.insignias")}</legend>
+                {initial.passes.map(({ id, name, island }) => (
+                  <label key={id} className="perfil-medal">
+                    {option("passIds", id)}
+                    <ProfileMedal name={name} island={island} isLit={input.passIds.includes(id)} />
+                    <strong data-dato>{name}</strong>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {/* Aparece cuando importa: una casilla por evento hace pensar que lo que no se marca no se ve */}
+            {input.passIds.length > 0 && <p className="perfil-notice">{t("perfil.cuenta")}</p>}
+          </Scene>
+        </form>
+        <SceneMore className="perfil-more" isNight>
+          <details className="perfil-fold">
+            <summary>{t("perfil.mas")}</summary>
+            {text("bio", 140)}
+            {text("community", 80)}
+          </details>
+          {initial.events.length > 0 && (
+            <fieldset className="perfil-events">
+              <legend>{t("perfil.organizados")}</legend>
+              {initial.events.map(({ id, name }) => (
+                <label key={id} className="perfil-choice">
+                  {option("eventIds", id)}
+                  <span data-dato>{name}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <div className="perfil-foot">
+            <a className="enlace" href="/cuenta">{t("nav.cuenta")}</a>
+            {off}
+          </div>
+        </SceneMore>
       </div>
-    </article>
+    </OwnCharacter>
   );
 }

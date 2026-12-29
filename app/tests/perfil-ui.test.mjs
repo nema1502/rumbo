@@ -1,40 +1,72 @@
+// El perfil público en la pantalla: su página muestra solo lo que la persona marcó, con el personaje que armó y sus insignias como medallas; y
+// donde lo arma se entiende de un vistazo, empieza apagado, avisa lo que se va a ver y pregunta antes de borrar.
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
+import { createElement } from "react";
 import { componente, nodes } from "./lib/componente.mjs";
-import { dibujar } from "./lib/dibujar.mjs";
-import { makeT } from "../src/i18n/index.ts";
+import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
 
 register("./lib/alias.mjs", import.meta.url);
+const { makeT } = await import("../src/i18n/index.ts");
+const { PublicAlbum } = await import("../src/components/perfil/PublicAlbum.tsx");
+const { Editor } = await import("../src/components/perfil/Editor.tsx");
 const lang = "es", t = makeT(lang);
+const MOST_WORDS = 20;
+
+/** Una pantalla entera, sin el menú ni lo que está plegado. La marca, arriba, es un nombre: no cuenta. */
+const page = (component, props, lang) => {
+  const routed = createElement(AppRouterContext, { value: { refresh() {} } }, createElement(component, props));
+  return dibujar(SearchParamsContext, { value: new URLSearchParams(), children: routed }, lang).replace(/<details.*?<\/details>/gs, "");
+};
+/** Lo que se ve sin deslizar: la escena, sin la hoja que asoma. */
+const firstScreen = (html) => html.split('<div class="scene-more')[0];
+const wordsOf = (html) => palabras(html) - 1;
+
 const profile = {
   name: "Sol", bio: "Me gustan las islas", community: "Club del Sol", organizerId: "dato-privado",
   badges: [
     { name: "Uno", badgeHref: "/insignia/uno", proofHref: "https://example.org/uno", passId: "dato-privado" },
     { name: "Dos", proofHref: "https://example.org/dos" },
     { name: "Tres" },
+    { name: "Cuatro", badgeHref: "/insignia/cuatro" },
   ],
   events: [
     { name: "Ayer", href: "/e/ayer", timezone: "UTC", startsAt: "2026-01-01T09:00Z", endsAt: "2026-01-01T11:00Z", entered: 17 },
     { name: "Mañana", href: "/e/manana", timezone: "UTC", startsAt: "2026-01-03T09:00Z", endsAt: "2026-01-03T11:00Z", entered: 0 },
   ],
 };
+const publicPage = (more = {}, lang = "es") => page(PublicAlbum, { profile: { ...profile, ...more }, href: "/perfil/opaco", t: makeT(lang), lang, now: Date.parse("2026-01-02T00:00Z") }, lang);
 
-test("el álbum público muestra solo los datos elegidos, con isla aun sin tapa, prueba o espera y entradas por evento", async () => {
-  const { PublicAlbum } = await import("../src/components/perfil/PublicAlbum.tsx");
-  for (const lang of ["es", "en"]) {
-    const t = makeT(lang);
-    const html = dibujar(PublicAlbum, { profile, t, lang, now: Date.parse("2026-01-02T00:00Z") }, lang);
-    assert.doesNotMatch(html, /dato-privado|example.org\/uno|perfil\./);
-    assert.equal(html.match(/class="island-view island-small"/g).length, 5);
-    for (const value of [profile.name, profile.bio, profile.community, 'href="/insignia/uno"', 'href="https://example.org/dos"', t("perfil.pendiente")]) assert.ok(html.includes(value), value);
-    const order = [t("perfil.proximos"), "Mañana", t("perfil.entradas", { n: 0 }), t("perfil.pasados"), "Ayer", t("perfil.entradas", { n: 17 })];
-    let position = -1;
-    for (const item of order) {
-      position = html.indexOf(item, position + 1);
-      assert.notEqual(position, -1, item);
-    }
+// ---------- La página ----------
+
+for (const lang of ["es", "en"]) test(`la página muestra solo lo elegido: cada insignia con prueba es una medalla que lleva a ella, y la que falta, su lugar vacío (${lang})`, () => {
+  const t = makeT(lang);
+  const html = publicPage({}, lang);
+  assert.doesNotMatch(html, /dato-privado|example.org\/uno|perfil\./);
+  assert.equal(html.match(/class="perfil-coin" data-lit/g).length, 3);
+  assert.equal(html.match(/class="perfil-coin"/g).length, 4);
+  assert.equal(html.match(/class="island-view island-small"/g).length, 2, "una isla por evento");
+  for (const value of [profile.name, profile.bio, profile.community, 'href="/insignia/uno"', 'href="https://example.org/dos"', t("perfil.pendiente")]) assert.ok(html.includes(value), value);
+  const order = ["Uno", "Dos", "Tres", t("perfil.insignias"), "Cuatro", t("perfil.proximos"), "Mañana", t("perfil.pasados"), "Ayer", t("perfil.entradas", { n: 17 })];
+  let position = -1;
+  for (const item of order) {
+    position = html.indexOf(`>${item}`, position + 1);
+    assert.notEqual(position, -1, item);
   }
+  assert.ok(!html.includes(t("perfil.entradas", { n: 0 })), "antes de que empiece, un cero no cuenta nada");
+  assert.ok(wordsOf(firstScreen(html)) <= MOST_WORDS, aLaVista(firstScreen(html)).join(" | "));
+});
+
+test("la persona de la página es la que armó, con su acabado; sin personaje, la de su nombre; y sin nada para mostrar la página está igual", () => {
+  const [named, chosen] = [publicPage(), publicPage({ character: "26440c1322" })];
+  assert.notEqual(named, chosen);
+  assert.match(named, /class="perfil hero-light" data-finish="black"/);
+  assert.match(chosen, /class="perfil hero-light" data-finish="chrome"/);
+  const empty = publicPage({ badges: [], events: [], bio: "", community: "" });
+  assert.ok(empty.includes('class="hero"') && !empty.includes("perfil-medals") && !empty.includes("scene-more"));
 });
 
 test("apagado o sin lectura pública se responde igual que si no existiera", async () => {
@@ -50,45 +82,93 @@ test("apagado o sin lectura pública se responde igual que si no existiera", asy
   }
 });
 
+// ---------- Donde se arma ----------
+
 const editor = {
-  name: "Sol", bio: "", community: "", enabled: false, href: null, passIds: [], eventIds: [],
+  name: "Sol", bio: "", community: "", enabled: false, href: null, activation: "new", passIds: [], eventIds: [],
   passes: [{ id: "p", name: "Uno" }], events: [{ id: "e", name: "Dos" }],
 };
-function editar(initial) {
+
+for (const lang of ["es", "en"]) test(`la primera pantalla entra en veinte palabras, y nada viene prendido (${lang})`, () => {
+  const t = makeT(lang);
+  const draw = (initial) => firstScreen(page(Editor, { account: "x", initial }, lang));
+  const fresh = draw(editor);
+  assert.ok(wordsOf(fresh) <= MOST_WORDS, `${wordsOf(fresh)}: ${aLaVista(fresh).join(" | ")}`);
+  assert.ok(!fresh.includes('checked=""') && !fresh.includes(t("perfil.apagado")) && !fresh.includes(t("perfil.cuenta")));
+  const live = draw({ ...editor, enabled: true, href: "/perfil/opaco", passIds: ["p"] });
+  assert.ok(wordsOf(live) <= MOST_WORDS, `${wordsOf(live)}: ${aLaVista(live).join(" | ")}`);
+  assert.ok(live.includes(t("perfil.cuenta")), "con una insignia marcada avisa lo que se va a ver");
+  // Quien no tiene nada no lee que no tiene nada
+  const bare = draw({ ...editor, passes: [], events: [] });
+  assert.ok(!bare.includes("<fieldset") && wordsOf(bare) <= wordsOf(fresh));
+});
+
+const asked = [];
+const real = globalThis.window;
+afterEach(() => {
+  asked.length = 0;
+  globalThis.window = real;
+});
+/** `says`: lo que contesta la persona cuando se le pregunta. */
+function editar(initial, says = true) {
+  globalThis.window = { confirm: (question) => (asked.push(question), says) };
   const vista = componente("components/perfil/Editor.tsx", {
     "@/i18n/client.tsx": { useT: () => t },
-    "@/components/scene/Person.tsx": { Person: "Person" },
+    "@/components/scene/Scene.tsx": { Scene: ({ action, children }) => ({ type: "Scene", props: { children: [children, action] } }), SceneMore: "SceneMore" },
+    "@/components/scene/Why.tsx": { Why: "Why" },
+    "@/components/pass/wardrobe/OwnCharacter.tsx": { OwnCharacter: "OwnCharacter", useOwnCharacter: () => null },
+    "@/components/pass/wardrobe/HeroStage.tsx": { HeroStage: "HeroStage", heroLight: () => ({}) },
+    "./ShareProfile.tsx": { ShareProfile: "ShareProfile" },
+    "./ProfileMedal.tsx": { ProfileMedal: "ProfileMedal" },
   });
-  return () => nodes(vista.render("Editor", { initial, account: "cuenta-sintetica" }));
+  return () => [...new Set(nodes(vista.render("Editor", { initial, account: "cuenta-sintetica" })))];
 }
+const says = (ver, key) => ver().some(({ props }) => props?.children === t(key));
+const press = (ver, key) => ver().find(({ type, props }) => type === "button" && props.children === t(key)).props.onClick();
 
 test("publicar envía solo lo marcado, para esta cuenta; un cambio borra el éxito anterior", async (ctx) => {
   const fetch = ctx.mock.method(globalThis, "fetch", async () => Response.json({ ok: true, href: "/perfil/opaco" }));
   const ver = editar(editor);
-  const canDisable = () => ver().some(({ props }) => props.children === t("perfil.apagar"));
-  assert.equal(canDisable(), false);
-  const checks = () => ver().filter(({ props }) => props.type === "checkbox");
-  assert.ok(checks().length >= 2 && checks().every(({ props }) => !props.checked));
-  const name = ver().find(({ type, props }) => type === "input" && props.maxLength === 60);
-  assert.equal(name.props.value, "");
-  name.props.onChange({ target: { value: "Sol" } });
-  checks()[0].props.onChange({ target: { checked: true } });
-  assert.equal(checks()[2].props.required, true);
+  assert.equal(says(ver, "perfil.apagar"), false);
+  // Primero la insignia; el permiso, y el evento que organiza, en la hoja
+  const checks = () => ver().filter(({ props }) => props?.type === "checkbox");
+  const consent = () => checks().find(({ props }) => props.role === "switch");
+  const [badge, event] = [0, 1].map((i) => () => checks().filter(({ props }) => props.role !== "switch")[i]);
+  assert.equal(checks().length, 3);
+  assert.ok(checks().every(({ props }) => !props.checked));
+  const name = () => ver().find(({ type, props }) => type === "input" && props.maxLength === 60);
+  assert.equal(name().props.value, "", "apagado no guarda nada: se escribe de nuevo");
+  name().props.onChange({ target: { value: "Sol" } });
+  badge().props.onChange({ target: { checked: true } });
+  assert.equal(consent().props.required, true);
   await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });
   assert.equal(fetch.mock.callCount(), 0);
-  checks()[2].props.onChange({ target: { checked: true } });
+  consent().props.onChange({ target: { checked: true } });
   await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });
   const [url, init] = fetch.mock.calls[0].arguments;
   assert.equal(url, "/api/cuenta/perfil");
   assert.equal(init.method, "PUT");
   assert.equal(init.headers.get("x-rumbo-profile"), "new");
-  assert.ok(canDisable());
+  assert.ok(says(ver, "perfil.apagar"));
+  assert.equal(ver().find(({ type }) => type === "ShareProfile").props.href, "/perfil/opaco", "ya tiene su enlace para copiar");
   assert.equal(new Headers(init.headers).get("x-rumbo-account"), "cuenta-sintetica");
   assert.deepEqual(JSON.parse(init.body), { name: "Sol", bio: "", community: "", passIds: ["p"], eventIds: [] });
-  const saved = () => ver().some(({ props }) => props.children === t("perfil.guardado"));
-  assert.ok(saved());
-  checks()[1].props.onChange({ target: { checked: true } });
-  assert.ok(!saved());
+  assert.ok(says(ver, "perfil.guardado"));
+  event().props.onChange({ target: { checked: true } });
+  assert.ok(!says(ver, "perfil.guardado"));
+});
+
+test("antes de apagar pregunta: si dice que no, no se borra nada", async (ctx) => {
+  const fetch = ctx.mock.method(globalThis, "fetch", async () => Response.json({ ok: true, href: null }));
+  const live = { ...editor, enabled: true, href: "/perfil/otro" };
+  const no = editar(live, false);
+  await press(no, "perfil.apagar");
+  assert.deepEqual([asked, fetch.mock.callCount()], [[t("perfil.confirmar")], 0]);
+  assert.ok(no().some(({ props }) => props?.value === "Sol"));
+  const yes = editar(live, true);
+  await press(yes, "perfil.apagar");
+  assert.equal(fetch.mock.calls[0].arguments[1].method, "DELETE");
+  assert.ok(says(yes, "perfil.apagado") && !says(yes, "perfil.apagar"));
 });
 
 test("una falla al armar las opciones no deja a la cuenta sin editor de baja", async () => {
@@ -109,19 +189,19 @@ test("un rechazo no borra el texto ni confirma la publicación", async (ctx) => 
   ctx.mock.method(globalThis, "fetch", async () => Response.json({ ok: false }, { status: 403 }));
   const ver = editar({ ...editor, enabled: true, href: "/perfil/otro" });
   await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });
-  assert.ok(ver().some(({ props }) => props.children === t("perfil.error")));
-  assert.ok(!ver().some(({ props }) => props.children === t("perfil.guardado")));
-  assert.ok(ver().some(({ props }) => props.value === "Sol"));
+  assert.ok(says(ver, "perfil.error"));
+  assert.ok(!says(ver, "perfil.guardado"));
+  assert.ok(ver().some(({ props }) => props?.value === "Sol"));
 });
 
 test("aun sin poder leer el editor, la cuenta puede apagar sin enviar datos", async (ctx) => {
   const fetch = ctx.mock.method(globalThis, "fetch", async () => Response.json({ ok: true, href: null }));
   const ver = editar(null);
   assert.ok(!ver().some(({ type }) => type === "form"));
-  await ver().find(({ type }) => type === "button").props.onClick();
+  await press(ver, "perfil.apagar");
   const [, init] = fetch.mock.calls[0].arguments;
   assert.equal(init.method, "DELETE");
   assert.equal(init.body, undefined);
   assert.equal(new Headers(init.headers).get("x-rumbo-account"), "cuenta-sintetica");
-  assert.ok(ver().some(({ props }) => props.children === t("perfil.apagado")));
+  assert.ok(says(ver, "perfil.apagado"));
 });

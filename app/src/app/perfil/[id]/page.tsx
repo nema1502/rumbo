@@ -13,5 +13,5 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
   const profile = await readPublic(getRepo(), id).catch(() => null);
   if (!profile) notFound();
   const [t, lang] = await Promise.all([getT(), getLang()]);
-  return <PublicAlbum profile={profile} t={t} lang={lang} now={Date.now()} />;
+  return <PublicAlbum profile={profile} href={`/perfil/${id}`} t={t} lang={lang} now={Date.now()} />;
 }
