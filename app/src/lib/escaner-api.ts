@@ -71,6 +71,8 @@ export interface ScanPassInfo {
   visited?: Record<string, string>;
   /** Solo en un evento con puerta: el final de la cuenta de esta entrada. El QR que firma el celular tiene que ser de esa (claimsAnotherPass). */
   accountTag?: string;
+  /** Solo en la puerta de dos firmas: se puede releer para el auspicio sin volver a dar entrada. */
+  printedEntry?: true;
 }
 
 /** Cuántas letras de la cuenta viajan en la foto: alcanzan para que la de otra persona no coincida. */
@@ -140,7 +142,9 @@ export interface ScanSnapshot {
   session?: { token: string; expiresAt: string };
 }
 
-export type ScanAction = "checkin" | "redeem" | "visit";
+type VerdictAction = "checkin" | "redeem" | "visit";
+/** presence: solo la relectura para el auspicio, nunca una entrada. */
+export type ScanAction = VerdictAction | "presence";
 
 /**
  * Cómo se leyó la credencial, según lo comprobó el servidor: el QR del celular ("live"), el QR fijo de la
@@ -351,8 +355,8 @@ export interface VerdictWho {
 
 /** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
 export type Verdict =
-  | ({ kind: "ok"; action: ScanAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
-  | ({ kind: "already"; action: ScanAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)
+  | ({ kind: "ok"; action: VerdictAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
+  | ({ kind: "already"; action: VerdictAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)
   | ({ kind: "no"; reason: NoReason; passId: string | null; name: string | null } & VerdictWho);
 
 const NOBODY: VerdictWho = { credential: null, team: null, diet: null };

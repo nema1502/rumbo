@@ -259,6 +259,91 @@ test("cada credencial certifica hasta cinco celulares; repetir uno vale siempre"
 
 // ---------- Contar ----------
 
+test("releer la impresa sin señal cuenta al autorizar, sin otra entrada ni otra hora", async () => {
+  const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+  const { buildPrintedPayload } = await import("../src/server/qr.ts");
+  const { abrirCola, nuevaEntrada } = await import("../src/lib/cola.ts");
+  const { rereadPrinted } = await import("../src/lib/escaner-presencia.ts");
+  const { processScanItems, parseScanItems } = await import("../src/server/escaner.ts");
+  const d = await conPuerta({ pozo: true });
+  const ana = await d.persona("Ana");
+  const passId = ana.pass.id;
+  const id = d.event.id;
+  const escaner = celular();
+  const snapshot = await foto(d.event, "gate", escaner.clave);
+  const session = { snapshot, scannerId: "cel-1", code: "PUERTA" };
+  const cola = await abrirCola();
+  const at = Date.now();
+  const impresa = nuevaEntrada({ eventId: id, stationId: snapshot.station.id, code: session.code, scannerId: session.scannerId,
+    action: "checkin", passId, benefitId: null, at: at - 60000, qr: buildPrintedPayload(passId, await getEventQrKeys(id)) });
+  await cola.add(impresa);
+  const qr = await qrDe(ana, { ahora: at });
+  const ver = (texto) => verifyQrPayloadInBrowser(texto, d.clave, at, snapshot.gate);
+  const v = await ver(qr);
+  const pass = snapshot.passes.find((p) => p.id === passId);
+  const verdict = () => cola.usage(id).then((u) => decideVerdict(v, snapshot.station, pass, u.get(passId)));
+  const antes = await verdict();
+  assert.deepEqual([antes.kind, antes.at], ["already", impresa.scannedAt]);
+  const releer = async (texto, items, s = session) => rereadPrinted(s, await ver(texto), texto, at, escaner, items);
+  assert.equal(await releer(impresa.qr, [impresa]), null);
+  assert.equal(await releer(qr, []), null);
+  assert.equal(await releer(qr, [{ ...impresa, qr: undefined, via: "manual" }]), null);
+  const firmada = await releer(qr, [impresa]);
+  assert.equal(firmada.action, "presence");
+  await cola.add(firmada);
+  assert.deepEqual(await verdict(), antes);
+  assert.equal(await releer(qr, await cola.list(id)), null);
+  let entradas = 0;
+  const chain = { checkIn: async () => ({ hash: `entrada-${++entradas}` }) };
+  const enviar = (items) => processScanItems(repo, d.event, snapshot.station, parseScanItems(items), chain);
+  const [entrada, lectura] = await enviar(await cola.listPendingAll());
+  assert.deepEqual([entrada.status, lectura.status, entradas], ["synced", "synced", 1]);
+  const original = await repo.listCheckIns(id);
+  assert.deepEqual(original.map((r) => [r.via, r.scannedAt]), [["printed", impresa.scannedAt]]);
+  const fresca = await foto(d.event, "gate", escaner.clave);
+  assert.ok(await releer(qr, [], { ...session, snapshot: fresca }), "otro escáner con la foto nueva");
+  await countPeople(id);
+  assert.deepEqual(await T.presenceCounts(id), { counted: 0, waiting: 1 });
+  assert.deepEqual(await authorizeScanner(id, escaner.clave), { ok: true });
+  await countPeople(id);
+  await enviar([firmada, { ...firmada, clientId: "otra" }]);
+  await countPeople(id);
+  assert.deepEqual([await T.presenceCounts(id), red.cobros.length, entradas, red.tandas], [{ counted: 1, waiting: 0 }, 1, 1, [1]]);
+  assert.deepEqual(await repo.listCheckIns(id), original);
+  assert.equal((await repo.getPassView(passId)).pass.checkedInAt, impresa.scannedAt);
+});
+
+test("la relectura no admite, espera la entrada impresa y exige las dos firmas", async () => {
+  const { processScanItems, parseScanItems, noteScanItem } = await import("../src/server/escaner.ts");
+  const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+  const { buildPrintedPayload } = await import("../src/server/qr.ts");
+  const d = await conPuerta({ pozo: true });
+  const ana = await d.persona("Ana");
+  const id = d.event.id;
+  const passId = ana.pass.id;
+  const qr = await qrDe(ana);
+  const scannedAt = new Date().toISOString();
+  const { signed } = await verifyQrSignature(qr, d.clave, await scanGate(id, null));
+  const proof = await proveReading({ networkPassphrase: NETWORK_PASSPHRASE, gate: d.puerta }, signed, scannedAt, celular());
+  const item = { clientId: "otra-lectura", action: "presence", scannerId: "cel-1", passId, qr, scannedAt, proof };
+  const enviar = async (cambio = {}, station = GATE_STATION) => {
+    const items = parseScanItems([{ ...item, ...cambio }]);
+    assert.ok(items);
+    return (await processScanItems(repo, d.event, station, items, { checkIn: async () => ({ hash: "entrada" }) }))[0].status;
+  };
+  assert.equal(await enviar(), "rejected");
+  assert.deepEqual(await repo.listCheckIns(id), []);
+  const impresa = { ...item, action: "checkin", clientId: "impresa", proof: undefined, qr: buildPrintedPayload(passId, await getEventQrKeys(id)), scannedAt: new Date(Date.now() - 60000).toISOString() };
+  assert.equal((await noteScanItem(repo, d.event, GATE_STATION, impresa)).status, "noted");
+  assert.equal(await enviar(), "retry");
+  assert.deepEqual(await T.presenceCounts(id), { counted: 0, waiting: 0 });
+  assert.equal(await enviar(impresa), "synced");
+  for (const cambio of [{ qr: impresa.qr }, { proof: undefined }, { proof: { ...proof, signature: "AAAA" } }]) assert.equal(await enviar(cambio), "rejected");
+  assert.equal(await enviar({}, { kind: "stand", id: "stand" }), "rejected");
+  assert.deepEqual(await T.presenceCounts(id), { counted: 0, waiting: 0 });
+  assert.equal((await repo.listCheckIns(id)).length, 1);
+});
+
 test("lo leído por un celular sin autorizar espera; al autorizarlo cuenta, y el pozo paga", async () => {
   const d = await conPuerta({ pozo: true });
   const escaner = celular();
