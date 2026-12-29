@@ -12,7 +12,7 @@ const { loadCredentialUnchecked } = await import("../src/server/evento/credencia
 const { benefitPlace, passPath } = await import("../src/server/evento/camino.ts");
 const { createTeamFor, passTeamState } = await import("../src/server/evento/equipo.ts");
 const { eventCover, eventIslands, freeEvents, withEmbeddedLogo } = await import("../src/server/evento/tapa.ts");
-const { createEventFromTemplate } = await import("../src/server/kit/plantillas.ts");
+const { createEventFromTemplate, TEMPLATES } = await import("../src/server/kit/plantillas.ts");
 const { createStand, getPassRoute, setRouteGoal } = await import("../src/server/stands.ts");
 const { rumboPass } = await import("../src/server/stellar.ts");
 const { decodeLogo } = await import("../src/server/world/logo.ts");
@@ -106,19 +106,19 @@ test("todo logo que sale del navegador llega a la imagen de compartir; uno viejo
 // ---------- El camino de la credencial ----------
 
 test("cada canje sabe en qué lugar de la isla se busca", () => {
-  const withTeams = { teamSignup: true };
-  const byHand = { teamSignup: false };
-  const place = (event, benefit) => benefitPlace({ id: "x", kind: "other", templateKey: null, source: "ticket", ...benefit }, event, "route-prize");
-  assert.equal(place(withTeams, { templateKey: "breakfast-2" }), "food");
-  assert.equal(place(withTeams, { templateKey: "sponsorCoffee" }), "coffee");
-  assert.equal(place(withTeams, { templateKey: "staffMerch", kind: "merch" }), "shirts");
-  assert.equal(place(withTeams, { templateKey: "prize", kind: "prize", source: "raffle" }), "raffle");
-  assert.equal(place(withTeams, { kind: "prize", source: "manual" }), "teams", "el premio que se sumó para los equipos");
-  assert.equal(place(withTeams, { id: "route-prize", kind: "prize", source: "manual" }), "booths");
-  assert.equal(place(withTeams, { kind: "other" }), null, "un canje suelto no es de ningún lugar");
-  assert.equal(place(byHand, { kind: "lunch" }), "food");
-  assert.equal(place(byHand, { kind: "merch" }), "shirts");
-  assert.equal(place(byHand, { kind: "prize", source: "raffle" }), "raffle");
+  const [withTeam, alone] = [true, false];
+  const place = (hasTeam, benefit) => benefitPlace({ id: "x", kind: "other", templateKey: null, source: "ticket", ...benefit }, hasTeam, "route-prize");
+  assert.equal(place(withTeam, { templateKey: "breakfast-2" }), "food");
+  assert.equal(place(withTeam, { templateKey: "sponsorCoffee" }), "coffee");
+  assert.equal(place(withTeam, { templateKey: "staffMerch", kind: "merch" }), "shirts");
+  assert.equal(place(withTeam, { templateKey: "prize", kind: "prize", source: "raffle" }), "raffle");
+  assert.equal(place(withTeam, { kind: "prize", source: "manual" }), "teams", "el premio que ganó con su equipo");
+  assert.equal(place(withTeam, { id: "route-prize", kind: "prize", source: "manual" }), "booths");
+  assert.equal(place(withTeam, { kind: "other" }), null, "un canje suelto no es de ningún lugar");
+  assert.equal(place(alone, { kind: "lunch" }), "food");
+  assert.equal(place(alone, { kind: "merch" }), "shirts");
+  assert.equal(place(alone, { kind: "prize", source: "raffle" }), "raffle");
+  assert.equal(place(alone, { kind: "prize", source: "manual" }), null, "el que se da a mano no salió en ningún sorteo");
 });
 
 /** La credencial como la arma su página: con el camino. */
@@ -146,6 +146,25 @@ test("el camino de una hackatón sale entero de lo que la credencial ya trae", a
   assert.deepEqual([...places].sort(), [...(await eventCover(event)).places].sort(), "la isla de la credencial es la del evento");
   assert.deepEqual(path, { look: LOOK, booths: { visited: 0, goal: 1 }, team: { name: "Los Andes" }, vote: { progress: "waiting" }, isOver: false });
   assert.deepEqual(stops, ["gate done", "food started", "teams done", "coffee ready", "booths ready", "vote idle", "raffle joined"]);
+});
+
+test("un premio que se da a mano no dice que salió la credencial ni manda a armar un equipo: va en la lista, con su mesa", async () => {
+  for (const template of Object.keys(TEMPLATES)) {
+    const event = await plantilla(template);
+    const [ticket] = await repo.listTicketTypes(event.id);
+    const { pass } = await paseDePrueba(repo, { event, ticket });
+    await repo.recordCheckIn({ clientId: `entra-${template}`, eventId: event.id, passId: pass.id });
+    const { stops } = await credentialOf(event, pass);
+    const { id } = await repo.createBenefit({ eventId: event.id, name: "Libro", kind: "prize", station: "Mesa de premios" });
+    await repo.grantBenefit(pass.id, id, "manual");
+    const libro = async () => (await loadCredentialUnchecked(pass.id, { chain: false })).benefits.find((benefit) => benefit.id === id);
+    assert.deepEqual((await credentialOf(event, pass)).stops, stops, `${template}: el camino es el de antes del premio`);
+    const { state, station, place } = await libro();
+    assert.deepEqual([state, station, place], ["ganado", "Mesa de premios", null], template);
+    if (!event.teamSignup) continue;
+    await createTeamFor(repo, event, pass, "Los Tajibos");
+    assert.equal((await libro()).place, "teams", "con su equipo armado, va en los equipos");
+  }
 });
 
 test("cuando el evento ya pasó, el camino no espera una votación que no se abrió", async () => {

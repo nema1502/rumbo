@@ -181,7 +181,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   const routePrize = (await getRouteGoal(view.event.id))?.prizeBenefitId ?? null;
   const benefits: CredentialBenefit[] = view.benefits.map((b) => {
     const redeemed = redeemedIds.has(b.id);
-    const place = benefitPlace(b, view.event, routePrize);
+    const place = benefitPlace(b, team !== null, routePrize);
     return { id: b.id, name: b.name, kind: b.kind, station: b.station, state: benefitState(b, redeemed, paid), redeemed, inDraw: false, place, txUrl: redemptionUrls.get(b.id) };
   });
   // Los premios del catálogo que este pase no tiene todavía: están en el sorteo. El de la ruta de stands no:
