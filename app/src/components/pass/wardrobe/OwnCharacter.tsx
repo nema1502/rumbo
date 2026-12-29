@@ -96,7 +96,7 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
         const Wardrobe = await load();
         from.current = opener;
         // Lo que armó en este celular para otra credencial se propone, y no se pone solo
-        const start = code ?? (passId ? deviceCharacter() : null);
+        const start = code ?? (passId ? deviceCharacter(name) : null);
         // El de la cuenta se abre con el acabado que ven los demás en su perfil, aunque en este celular haya elegido otro
         const finish = passId || !start ? startFinish(start) : finishOf(start);
         await trip(() => setRoom({ Wardrobe, start, finish, hour: nowHour() }), personIn(opener), () => heroIn(document));
@@ -107,7 +107,7 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
         isMoving.current = false;
       }
     },
-    [load, code, passId],
+    [load, code, passId, name],
   );
 
   const leave = useCallback(async (change?: () => void) => {
@@ -121,7 +121,7 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
   const save = async (picked: string | null, finish: FinishId) => {
     // Si solo cambió el acabado alcanza con que lo recuerde este celular. En la cuenta no: su perfil lo muestra, y viaja con la persona
     const next = picked ?? (passId || finish === FINISHES[0] ? null : encodeCharacter(characterOf(name, FINISHES.indexOf(finish))));
-    await saveCharacter({ next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
+    await saveCharacter({ name, next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
     const now = await put(next, finish);
     await leave(() => setWorn(now));
     router.refresh();

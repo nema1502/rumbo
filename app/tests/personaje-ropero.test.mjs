@@ -214,16 +214,20 @@ test("con pañuelo no hay dónde poner la flor ni los aros, y sentada no hay pol
 const { saveCharacter, deviceCharacter, startFinish } = await import("../src/components/pass/wardrobe/saving.ts");
 const PASS = { passId: "ABCDEFGH", accessKey: "clave" };
 const [ONE, OTHER] = ["2644010302", "20530a0001"];
+const name = "Beto Mejía";
+/** Lo que queda en el celular cuando alguien que se llama así arma ese personaje. */
+const keptBy = (name, code) => `${code} ${encodeCharacter(characterOf(name))}`;
 
 test("en la credencial va con su clave, y este celular lo recuerda para proponerlo en otra; en la cuenta va sin nada, y no se recuerda", async () => {
   const sent = [];
   globalThis.fetch = async (url, { body }) => (sent.push([url, JSON.parse(body)]), { ok: true });
-  await saveCharacter({ next: ONE, saved: null, finish: "chrome", pass: PASS });
-  assert.deepEqual([deviceCharacter(), startFinish(OTHER)], [ONE, "chrome"], "el acabado del celular manda sobre el del código");
-  await saveCharacter({ next: OTHER, saved: null, finish: "color" });
-  assert.equal(deviceCharacter(), ONE);
-  await saveCharacter({ next: null, saved: ONE, finish: "color", pass: PASS });
-  assert.equal(deviceCharacter(), null);
+  await saveCharacter({ name, next: ONE, saved: null, finish: "chrome", pass: PASS });
+  assert.deepEqual([deviceCharacter(name), startFinish(OTHER)], [ONE, "chrome"], "el acabado del celular manda sobre el del código");
+  assert.doesNotMatch([...kept].flat().join(" "), /beto|mej/i, "cómo se llama no queda en ningún lado");
+  await saveCharacter({ name, next: OTHER, saved: null, finish: "color" });
+  assert.equal(deviceCharacter(name), ONE);
+  await saveCharacter({ name, next: null, saved: ONE, finish: "color", pass: PASS });
+  assert.equal(deviceCharacter(name), null);
   assert.deepEqual(sent, [
     ["/api/personaje", { passId: "ABCDEFGH", key: "clave", code: ONE }],
     ["/api/personaje", { code: OTHER }],
@@ -234,16 +238,26 @@ test("en la credencial va con su clave, y este celular lo recuerda para proponer
 test("si solo cambió el acabado no se le pide nada al servidor, y si el servidor dice que no, no se recuerda nada", async () => {
   let asked = 0;
   globalThis.fetch = async () => (asked++, { ok: false });
-  await saveCharacter({ next: ONE, saved: ONE, finish: "color", pass: PASS });
+  await saveCharacter({ name, next: ONE, saved: ONE, finish: "color", pass: PASS });
   assert.deepEqual([asked, startFinish(null)], [0, "color"]);
-  await assert.rejects(saveCharacter({ next: OTHER, saved: ONE, finish: "chrome", pass: PASS }));
-  assert.deepEqual([asked, startFinish(null), deviceCharacter()], [1, "color", ONE]);
+  await assert.rejects(saveCharacter({ name, next: OTHER, saved: ONE, finish: "chrome", pass: PASS }));
+  assert.deepEqual([asked, startFinish(null), deviceCharacter(name)], [1, "color", ONE]);
 });
 
 test("sin nada elegido en el celular, el acabado es el del personaje o la negra; y uno guardado de otra versión no se propone", () => {
   assert.deepEqual([startFinish(null), startFinish(OTHER), startFinish("roto")], ["black", "color", "black"]);
-  kept.set("rumbo.character", "16h132");
-  assert.equal(deviceCharacter(), null);
+  for (const old of [keptBy(name, "16h132"), "16h132", ONE, ""]) {
+    kept.set("rumbo.character", old);
+    assert.equal(deviceCharacter(name), null, old);
+  }
+});
+
+test("en un celular donde se vistió otra persona no se propone el suyo, y volver al de su nombre tampoco se lo borra", async () => {
+  globalThis.fetch = async () => ({ ok: true });
+  await saveCharacter({ name, next: ONE, saved: null, finish: "black", pass: PASS });
+  assert.deepEqual(["Beto Mejía", "beto  mejia", "Ana Lucía Roca"].map(deviceCharacter), [ONE, ONE, null]);
+  await saveCharacter({ name: "Ana Lucía Roca", next: null, saved: OTHER, finish: "black", pass: { ...PASS, passId: "HGFEDCBA" } });
+  assert.equal(deviceCharacter(name), ONE);
 });
 
 // ---------- La puerta ----------
@@ -251,7 +265,7 @@ test("sin nada elegido en el celular, el acabado es el del personaje o la negra;
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
 /** `props`: se puede cambiar en el medio, como cuando el servidor contesta otra cosa. */
-function page({ saved = null, pass = PASS } = {}) {
+function page({ saved = null, pass = PASS, name = "Beto Mejía" } = {}) {
   globalThis.document = { documentElement: { dataset: {} }, activeElement: null, querySelector: () => null };
   globalThis.HTMLElement ??= class {};
   const signal = { isLost: false };
@@ -262,7 +276,7 @@ function page({ saved = null, pass = PASS } = {}) {
     "@/components/scene/camera.ts": { travel: async (change) => change() },
     "./Wardrobe.tsx": { get Wardrobe() { if (signal.isLost) throw new Error("sin señal"); return "Wardrobe"; } },
   });
-  const props = { name: "Beto Mejía", saved, pass, look: LOOK, children: "la escena" };
+  const props = { name, saved, pass, look: LOOK, children: "la escena" };
   const draw = () => (view.render("OwnCharacter", props), view.render("OwnCharacter", props));
   const own = () => draw().props.value;
   return {
@@ -318,8 +332,8 @@ test("la figura de la escena lleva el acabado que eligió en este celular, que e
   assert.equal(worn(account), null);
 });
 
-test("en una credencial sin personaje propone el último que armó este celular; en la cuenta, no", async () => {
-  kept.set("rumbo.character", OTHER);
+test("en una credencial sin personaje propone el último que esa persona armó en este celular; en la cuenta, no, y en la de otra tampoco", async () => {
+  kept.set("rumbo.character", keptBy("Beto Mejía", OTHER));
   const pass = page();
   await pass.open();
   assert.equal(pass.room().code, OTHER);
@@ -330,6 +344,9 @@ test("en una credencial sin personaje propone el último que armó este celular;
   const own = page({ saved: ONE });
   await own.open();
   assert.equal(own.room().code, ONE);
+  const friend = page({ name: "Ana Lucía Roca" });
+  await friend.open();
+  assert.equal(friend.room().code, null, "a Ana la abre Ana");
 });
 
 test("en la cuenta el acabado viaja con la persona, porque su perfil lo muestra; en una credencial alcanza con que lo recuerde el celular", async () => {
