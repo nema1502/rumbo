@@ -476,12 +476,14 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
   /**
    * La ficha venció: este celular pide otra con el código que ya tiene (escaner-ficha.ts), sin apagar la cámara ni molestar a quien
-   * atiende. Devuelve la foto nueva, o cómo quedó el puesto; "vencida", si esta vez no se pudo.
+   * atiende. Devuelve la foto nueva, o cómo quedó el puesto; "vencida", si esta vez no se pudo. En la puerta, cada lectura espera lo suyo
+   * aunque ese pedido ya estuviera en camino con más tiempo: sin la ficha sigue igual. Una mesa no puede seguir, y lo espera entero.
    */
   const renovarFicha = useCallback(
     async (s: ScanSession, timeoutMs: number): Promise<FreshSnapshot | SesionInvalida> => {
-      const nueva = await renovacionRef.current.renew(() =>
-        postJson<ScanSnapshot>("/api/scan/open", { code: s.code, scannerId: s.scannerId, ...scannerKeyField(llaveRef.current) }, timeoutMs),
+      const nueva = await renovacionRef.current.renew(
+        () => postJson<ScanSnapshot>("/api/scan/open", { code: s.code, scannerId: s.scannerId, ...scannerKeyField(llaveRef.current) }, timeoutMs),
+        s.snapshot.station.kind === "gate" ? timeoutMs : undefined,
       );
       if (typeof nueva === "string") return nueva;
       await actualizarSnapshot(nueva, s.token);

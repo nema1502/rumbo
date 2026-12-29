@@ -10,6 +10,19 @@ import { estadoDeSincronizacion, type SesionInvalida } from "./escaner-sync-esta
 /** Después de un pedido que no salió, cuánto no vuelve a pedir. */
 export const RENEW_QUIET_MS = 30_000;
 
+/** Lo que devuelve `work`, o `otherwise` si en `ms` todavía no terminó. No la corta. */
+async function atMost<T, U>(work: Promise<T>, ms: number, otherwise: U): Promise<T | U> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<U>((resolve) => {
+    timer = setTimeout(() => resolve(otherwise), ms);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Una foto recién bajada, con su ficha. */
 export type FreshSnapshot = ScanSnapshot & { session: NonNullable<ScanSnapshot["session"]> };
 
@@ -33,12 +46,16 @@ export function sessionRenewal({ quietMs = RENEW_QUIET_MS, now = () => Date.now(
   }
 
   return {
-    /** `ask` abre el puesto con su código. Devuelve la foto con la ficha nueva o, si no, cómo quedó el puesto: "vencida" es que esta vez no se pudo. */
-    renew(ask: () => Promise<Reply>): Promise<FreshSnapshot | SesionInvalida> {
+    /**
+     * `ask` abre el puesto con su código. Devuelve la foto con la ficha nueva o, si no, cómo quedó el puesto: "vencida" es que esta vez no se
+     * pudo. `waitMs`: hasta cuándo espera quien llama, si puede seguir sin la ficha. El pedido no se corta: le sirve a quien lo empezó.
+     */
+    renew(ask: () => Promise<Reply>, waitMs?: number): Promise<FreshSnapshot | SesionInvalida> {
       if (!inFlight && now() < quietUntil) return Promise.resolve("vencida");
-      return (inFlight ??= request(ask).finally(() => {
+      inFlight ??= request(ask).finally(() => {
         inFlight = null;
-      }));
+      });
+      return waitMs === undefined ? inFlight : atMost(inFlight, waitMs, "vencida" as const);
     },
   };
 }

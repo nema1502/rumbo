@@ -202,6 +202,47 @@ test("si la ficha vence justo al leer a alguien que no estaba en la lista, igual
   } finally { s.close(); }
 });
 
+test("si la ficha que pidió el celular tarda, cada lectura de la puerta espera solo lo suyo, y la fila sigue entrando", async () => {
+  const beto = { ...ana, id: "BBBBBBBB", name: "Beto Prueba" };
+  const red = unaFichaPorVez(foto(puerta, [ana]));
+  const lenta = Promise.withResolvers();
+  let tarda = false;
+  const s = await scanner({
+    photo: red.photo, noteReply: red.noteReply, esperas: { READ_REFRESH_TIMEOUT_MS: 60 },
+    transport: async (url, body) => {
+      if (tarda && body.code) await lenta.promise;
+      return red.transport(url, body);
+    },
+    qrVerifier: { verifyQrPayloadInBrowser: async (passId) => ({ ok: true, passId, via: "printed" }) },
+  });
+  /** Una lectura, sin esperar a lo que quedó pidiendo el celular. */
+  const leer = async (passId) => {
+    nodes(s.render()).find((n) => n.type === "Camara").props.onLectura(passId);
+    for (let i = 0; i < 60 && !s.verdict(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+    const verdict = s.verdict();
+    verdict?.onCerrar();
+    return verdict?.veredicto.kind;
+  };
+  const avisos = () => nodes(s.render()).filter((n) => n.type === "Aviso").map((n) => [n.props.children].flat(Infinity)[0]);
+  try {
+    // Lo que quedó en la cola hace que el celular hable con el servidor, y ahí se entera de que venció.
+    assert.equal(await leer(ana.id), "ok");
+    Object.assign(red, { viva: "vencida", photo: foto(puerta, [ana, beto]) });
+    tarda = true;
+    s.intervals.find((timer) => timer.active).fn();
+    await vueltas();
+    assert.equal(s.requests.filter((r) => r.body.code).length, 1, "el pedido del celular está en camino");
+    assert.equal(await leer(beto.id), "ok", "no está en la lista, y no espera los quince segundos de ese pedido");
+    assert.equal(await leer("CCCCCCCC"), "ok", "la fila sigue");
+    assert.equal(s.requests.filter((r) => r.body.code).length, 1, "y sin pedir otra");
+    lenta.resolve();
+    await vueltas();
+    assert.ok(!avisos().includes(escaner.es["escaner.sesionVencidaPuerta"]), "cuando llega, el puesto queda como siempre");
+    await vuelta(s);
+    assert.deepEqual((await s.queue.list("event")).map((e) => e.status), ["synced", "synced", "synced"]);
+  } finally { s.close(); }
+});
+
 for (const [que, cortado] of [["y con otra ficha sigue", false], ["y si no consigue otra, vuelve con un toque y sin escribir el código", true]]) {
   test(`si la ficha vence justo al entregar, la mesa pregunta de nuevo antes de decir Canjeado, ${que}`, async () => {
     const mesa = { id: "d", kind: "benefit", name: "Desayuno", place: null };
@@ -258,6 +299,11 @@ test("pedir otra ficha: un solo pedido aunque lo necesiten dos a la vez, y si no
   contesta = async () => ({ status: 200, data: nueva });
   assert.deepEqual(await Promise.all([pedir(), pedir()]), [nueva, nueva]);
   assert.equal(pedidos, 1);
+  // Quien dice hasta cuándo espera se va sin cortar el pedido, que le sirve al otro.
+  contesta = () => new Promise((resolve) => setTimeout(resolve, 200, { status: 200, data: nueva }));
+  const paciente = pedir();
+  assert.equal(await renew(async () => assert.fail("ya hay uno en camino"), 10), "vencida");
+  assert.deepEqual([await paciente, pedidos], [nueva, 2]);
   for (const falla of [async () => { throw new Error("sin red"); }, async () => ({ status: 429, data: { error: "too_many_attempts" } }), async () => ({ status: 200, data: null })]) {
     contesta = falla;
     const van = pedidos;

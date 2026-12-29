@@ -7,6 +7,7 @@ import * as anotar from "../../src/lib/escaner-anotar.ts";
 import * as pendiente from "../../src/lib/escaner-canje-pendiente.ts";
 import * as refresco from "../../src/lib/escaner-refresco.ts";
 import * as escanerTimeout from "../../src/lib/escaner-timeout.ts";
+import * as http from "../../src/lib/http.ts";
 import * as relectura from "../../src/lib/escaner-relectura.ts";
 import * as syncEstado from "../../src/lib/escaner-sync-estado.ts";
 import * as qrLuma from "../../src/lib/qr-luma.ts";
@@ -21,7 +22,7 @@ export const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id]
 export const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
 // Por defecto, el aviso de una entrada no contesta nunca (nadie lo espera) y la pregunta de un canje contesta ok.
 const noted = (url, body) => body.item.action === "redeem" ? Promise.resolve({ status: 200, data: { clientId: body.item.clientId, status: "noted", error: null } }) : new Promise(() => {});
-export async function scanner({ savedQueue, photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar } = {}) {
+export async function scanner({ savedQueue, photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar, esperas = {} } = {}) {
   const queue = savedQueue ?? await colaLib.abrirCola();
   await queue.saveSession({ code, token, scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
   const requests = [], verified = [], inflight = new Set();
@@ -59,7 +60,8 @@ export async function scanner({ savedQueue, photo = snapshot(), fresh = photo, o
     "@/lib/escaner-timeout.ts": escanerTimeout,
     "@/lib/escaner-relectura.ts": relectura,
     "@/lib/escaner-sync-estado.ts": syncEstado,
-    "@/lib/http.ts": { postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
+    // `esperas`: los topes de cada pedido, para achicarlos en una prueba.
+    "@/lib/http.ts": { ...http, ...esperas, postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
     "@/lib/qr-live.ts": { clockOffset: () => 0 },
     "@/lib/qr-luma.ts": qrLuma,
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
