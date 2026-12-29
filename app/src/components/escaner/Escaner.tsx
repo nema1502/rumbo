@@ -54,14 +54,16 @@ import {
   sponsorNote,
   waitingLetters,
   withProof,
+  type RespuestaCanje,
   type SponsorNote,
 } from "@/lib/escaner-anotar.ts";
 import { canjeSinEntrada } from "@/lib/escaner-canje-pendiente.ts";
 import { stationCount } from "@/lib/escaner-conteo.ts";
+import { sessionRenewal, type FreshSnapshot } from "@/lib/escaner-ficha.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
 import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
-import { avisoDeSincronizacion, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
+import { avisoDeSincronizacion, dejaDeLeer, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { DeviceKey } from "@/lib/presencia-lectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
 import { OPEN_TIMEOUT_MS, READ_REFRESH_TIMEOUT_MS, RequestTimeout, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
@@ -280,6 +282,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   const frenoRefrescoRef = useRef(readRefreshGate());
   /** La pregunta al servidor antes de "Canjeado", con su tiempo límite y su silencio tras un pedido sin respuesta. */
   const consultaCanjeRef = useRef(consultaDeCanje());
+  const renovacionRef = useRef(sessionRenewal());
   /** Tras un "ya no vale" del servidor no se vuelve a intentar solo: reintentar cada cinco segundos con una sesión muerta no sirve de nada. */
   const detenidoRef = useRef(false);
   /** Qué canje de la mesa se entrega ahora (el selector). Las lecturas leen eleccionRef, no el estado, para no quedar viejas dentro de su callback. */
@@ -404,10 +407,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
 
   // El servidor negó el acceso: a diferencia de un corte de red, la foto deja de
   // autorizar lecturas, incluso al recargar. La cola tiene sus propias fichas.
+  // La puerta con la ficha vencida es la excepción: avisa y sigue leyendo.
   const detenerSesion = useCallback(async (s: ScanSession, estado: Exclude<SesionInvalida, "sacado">) => {
     if (sesionRef.current?.code !== s.code) return;
-    detenidoRef.current = true;
     setSesionInvalida(estado);
+    if (!dejaDeLeer(estado, s.snapshot.station.kind)) return;
+    detenidoRef.current = true;
     borrarEleccion();
     await colaRef.current?.clearSession();
   }, [borrarEleccion]);
@@ -448,6 +453,24 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
     setSesion(nueva);
     await colaRef.current?.saveSession(nueva);
   }, []);
+
+  /**
+   * La ficha venció: este celular pide otra con el código que ya tiene (escaner-ficha.ts), sin apagar la cámara ni molestar a quien
+   * atiende. Devuelve la foto nueva, o cómo quedó el puesto; "vencida", si esta vez no se pudo.
+   */
+  const renovarFicha = useCallback(
+    async (s: ScanSession, timeoutMs: number): Promise<FreshSnapshot | SesionInvalida> => {
+      const nueva = await renovacionRef.current.renew(() =>
+        postJson<ScanSnapshot>("/api/scan/open", { code: s.code, scannerId: s.scannerId, ...scannerKeyField(llaveRef.current) }, timeoutMs),
+      );
+      if (typeof nueva === "string") return nueva;
+      await actualizarSnapshot(nueva, s.token);
+      ultimoRefreshRef.current = Date.now();
+      setSesionInvalida(null);
+      return nueva;
+    },
+    [actualizarSnapshot],
+  );
 
   /**
    * Vacía la cola contra el servidor, de a pocos: cada registro es una transacción. Lo que vuelve
@@ -542,11 +565,17 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         let conFoto = necesitaRefresh || esStand;
         let terminado = false;
         do {
-          const estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
+          let estado = await enviar(sesionActual, lote.slice(0, porLoteRef.current), conFoto);
+          if (estado === "vencida") {
+            const nueva = await renovarFicha(s, OPEN_TIMEOUT_MS);
+            // Con la ficha nueva, lo pendiente sale en la próxima vuelta.
+            if (typeof nueva !== "string") break;
+            estado = nueva;
+          }
           if (estado === "reagrupando") break;
           if (estado !== "ok") {
-            // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código o venció la ficha,
-            // puede salir cuando se vuelva a abrir este puesto.
+            // Si vence el evento, lo pendiente queda para revisar. Si solo cambió el código, o venció la ficha y no
+            // hubo otra, puede salir cuando se vuelva a abrir este puesto.
             if (estado === "sacado") {
               // Solo si sigue con esa ficha: mientras viajaba el pedido pudo volver a abrir. Si no, lo dice la próxima vuelta.
               if (sesionRef.current?.token === s.token) await cortarPorSacado();
@@ -623,7 +652,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         await refrescarLocal();
       }
     },
-    [actualizarSnapshot, borrarEleccion, cortarPorSacado, detenerSesion, mesaCambio, refrescarLocal, soltarPuesto, vaciarLista],
+    [actualizarSnapshot, borrarEleccion, cortarPorSacado, detenerSesion, mesaCambio, refrescarLocal, renovarFicha, soltarPuesto, vaciarLista],
   );
 
   // Al cargar: la cola, y la sesión guardada si la hay (así abre sin red).
@@ -810,7 +839,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         );
         if (fresca && esCambioDeMesa(fresca.status, fresca.data)) await mesaCambio(s.code);
         if (fresca) {
-          const estado = estadoDeSincronizacion(fresca.status, (fresca.data as { error?: string } | null)?.error);
+          let estado = estadoDeSincronizacion(fresca.status, (fresca.data as { error?: string } | null)?.error);
+          if (estado === "vencida") {
+            const nueva = await renovarFicha(s, READ_REFRESH_TIMEOUT_MS);
+            if (typeof nueva !== "string") return nueva;
+            estado = nueva;
+          }
           if (estado === "sacado") return "sacado";
           if (estado) await detenerSesion(s, estado);
         }
@@ -822,7 +856,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         return null;
       }
     },
-    [actualizarSnapshot, detenerSesion, mesaCambio],
+    [actualizarSnapshot, detenerSesion, mesaCambio, renovarFicha],
   );
 
   /**
@@ -934,11 +968,20 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           nota = sponsorNote(snapshot.gate, signed, entrada, resultado.via === "printed" && canCount(snapshot.gate, llaveRef.current));
           // Con señal, un canje en verde se pregunta al servidor antes de mostrarlo, con el registro ya armado. Si no
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
-          const servidor = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await consultaCanjeRef.current.preguntar(entrada, async <T,>(url: string, body: unknown, ms: number) => {
+          const preguntar = () => consultaCanjeRef.current.preguntar(entrada, async <T,>(url: string, body: unknown, ms: number) => {
             const reply = await postJson<T>(url, body, ms);
             if (esCambioDeMesa(reply.status, reply.data)) await mesaCambio(s.code);
             return reply;
-          }) : { kind: "seguir" as const };
+          });
+          let servidor: RespuestaCanje = resultado.action === "redeem" && enLineaRef.current && !detenidoRef.current ? await preguntar() : { kind: "seguir" };
+          if (servidor.kind === "invalida" && servidor.estado === "vencida") {
+            // La ficha venció justo en esta lectura: con la nueva se pregunta otra vez, una sola.
+            const nueva = await renovarFicha(s, READ_REFRESH_TIMEOUT_MS);
+            if (typeof nueva !== "string") {
+              entrada.token = nueva.session.token;
+              servidor = await preguntar();
+            } else servidor = nueva === "sacado" ? { kind: "sacado" } : { kind: "invalida", estado: nueva };
+          }
           if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
           if (servidor.kind === "sacado") return await cortarPorSacado();
           if (servidor.kind === "invalida") return await detenerSesion(s, servidor.estado);
@@ -972,7 +1015,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         if (esMesa) setLeyendoMesa(false);
       }
     },
-    [cortarPorSacado, detenerSesion, guardarLectura, mesaCambio, pedirFoto, puedeLeerMesa],
+    [cortarPorSacado, detenerSesion, guardarLectura, mesaCambio, pedirFoto, puedeLeerMesa, renovarFicha],
   );
 
   const entregarIgual = useCallback(async () => {
@@ -1131,7 +1174,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
   // lo que se está entregando ahora). La mesa queda como el lugar, debajo.
   const mesaCruda = snapshot.station.kind === "mesa" ? snapshot.station : null;
   const faltaOpcion = Boolean(mesaCruda && !eleccion);
-  const sinLecturas = Boolean(sesionInvalida) || faltaOpcion;
+  const detenida = sesionInvalida !== null && dejaDeLeer(sesionInvalida, snapshot.station.kind);
+  const sinLecturas = detenida || faltaOpcion;
   const puesto = (mesaCruda && eleccion ? estacionDeOpcion(mesaCruda, eleccion) : null) ?? snapshot.station;
   const buscando = puertaManual && puesto.kind === "gate";
   const sinPrender = sample !== null && hayAbierta && !conCamara;
@@ -1236,9 +1280,10 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
           )}
           {sesionInvalida && (
             <Aviso tono="alerta">
-              {t(avisoDeSincronizacion[sesionInvalida].texto)}{" "}
+              {t(detenida ? avisoDeSincronizacion[sesionInvalida].texto : "escaner.sesionVencidaPuerta")}{" "}
               {avisoDeSincronizacion[sesionInvalida].reabrir && (
-                <button type="button" className="enlace" onClick={() => void cerrarPuesto()}>
+                // Con la ficha vencida el código sigue siendo bueno, y este celular lo tiene: alcanza con el toque.
+                <button type="button" className="enlace" disabled={abriendo} onClick={() => void (sesionInvalida === "vencida" ? abrirCodigo(sesion.code) : cerrarPuesto())}>
                   {t("escaner.volverAAbrir")}
                 </button>
               )}
@@ -1259,6 +1304,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               onMarcar={(match) => void marcarAMano(match)}
               onVolver={() => setPuertaManual(false)}
               onSacado={() => void cortarPorSacado()}
+              onVencida={() => void renovarFicha(sesion, OPEN_TIMEOUT_MS)}
             />
           )}
           {escribiendo && (

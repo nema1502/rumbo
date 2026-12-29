@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { estadoDeSincronizacion, avisoDeSincronizacion } from "../src/lib/escaner-sync-estado.ts";
+import { estadoDeSincronizacion, avisoDeSincronizacion, dejaDeLeer } from "../src/lib/escaner-sync-estado.ts";
 
 test("el evento vencido no se puede reabrir y queda marcado para revisar", () => {
   const estado = estadoDeSincronizacion(401, "expired");
@@ -20,4 +20,13 @@ test("la ficha vencida y el código cambiado siguen ofreciendo reabrir", () => {
     });
   }
   assert.equal(estadoDeSincronizacion(500, "expired"), null);
+});
+
+test("un puesto lo cierra Rumbo y no el portal de un wifi, que contesta 401 o 404 sin motivo", () => {
+  for (const status of [401, 403, 404, 502]) assert.equal(estadoDeSincronizacion(status), null);
+});
+
+test("con la ficha vencida deja de leer una mesa, pero no la puerta; con el código cambiado o el evento terminado, todas", () => {
+  assert.deepEqual(["gate", "benefit", "mesa", "stand"].map((puesto) => dejaDeLeer("vencida", puesto)), [false, true, true, true]);
+  for (const estado of ["cerrado", "sacado", "eventoVencido"]) assert.equal(dejaDeLeer(estado, "gate"), true);
 });
