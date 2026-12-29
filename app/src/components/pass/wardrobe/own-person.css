@@ -8,8 +8,8 @@ button.own-person:disabled { cursor: default; }
 .own-person .hero { width: 100%; --sky-4: #ffe9ae; --sky-3: #f5c451; --sky-2: #7a4a10; --glow-1: #ffe9ae; --glow-2: #f5b93a; }
 .own-person .hero[data-finish="chrome"] { --sky-4: #ffffff; --sky-3: #c9d5ec; --sky-2: #7487ae; --glow-1: #ffffff; --glow-2: #dfe5f6; }
 /* De día el filo es más claro, y lo oscuro de atrás, que la despega de la noche, parecería una mancha */
-.scene[data-light="day"] .own-person .hero { --glow-1: #fffaf0; --glow-2: #ffd874; }
-.scene[data-light="day"] .own-person .hero-dusk { display: none; }
+[data-tone="dawn"] .own-person .hero { --glow-1: #fffaf0; --glow-2: #ffd874; }
+[data-tone="dawn"] .own-person .hero-dusk { display: none; }
 /* Las luces que todavía no se ganó no están. La primera es el filo, y va siempre */
 .own-person[data-glow="0"] :is([data-band="1"], [data-band="2"], [data-band="3"], [data-band="4"]),
 .own-person[data-glow="1"] :is([data-band="2"], [data-band="3"], [data-band="4"]),

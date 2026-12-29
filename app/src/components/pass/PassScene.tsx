@@ -42,6 +42,7 @@ import { useArrival } from "./useArrival.ts";
 import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
+import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
 import { OwnPerson } from "./wardrobe/OwnPerson.tsx";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
@@ -86,7 +87,8 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
   const tour = useSampleTour({ passId, accessKey });
-  const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  const own = useOwnCharacter();
+  const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, character: own?.code, grant, accessKey });
   const leave = (step: GuideStepId) => {
     leaveBy(step);
     if (step === "report") tour?.seeReport();

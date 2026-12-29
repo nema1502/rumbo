@@ -3,7 +3,9 @@
 // misma persona, con su credencial en la mano, y un botón la lee por el mismo camino que una lectura de la cámara (SampleMove.tsx).
 // Con otro celular se sigue usando la cámara.
 import { useEffect, useState, type ReactNode } from "react";
-import { Person } from "@/components/scene/Person.tsx";
+import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
+import { OwnPerson } from "@/components/pass/wardrobe/OwnPerson.tsx";
+import { startFinish } from "@/components/pass/wardrobe/saving.ts";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { lentPayload, passHref, type LentPass } from "@/lib/credencial-prestada.ts";
@@ -48,7 +50,7 @@ export function SampleScan({ snapshot, clockOffsetMs, onLent, children }: Props)
       <div className="esc-lente">
         {/* Adentro de la mira ya es de día: es lo único que hay que mirar. */}
         <div className="esc-lente-vista" data-tone="dawn">
-          <Person seed={lent.name} />
+          <OwnPerson glow={2} figure={<GlowPerson seed={lent.name} code={lent.character} finish={startFinish(lent.character)} />} />
           <PassInHand pass={lent} station={gate?.station ?? null} clockOffsetMs={clockOffsetMs} />
         </div>
         <Aim />
