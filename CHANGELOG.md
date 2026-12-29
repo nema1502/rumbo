@@ -4,13 +4,29 @@
 
 What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
-## Not released yet
+## 0.4.0, 29 December 2026
 
-Everything after [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
+Made for Stellar Hacks: Full Orbit, after its deadline moved to 1 January. Everything after [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
 
 ### Added
 
 - **A booth can charge, with its own QR and test dollars.** The till is the artist's own booth: they tap what the person is taking, it jumps into a paper bag with the total written on it, and the QR comes up inside the compass. The buyer reads it with their phone's camera, sees the booth, the bag and the character they chose with the coin in its hand, and pays with one tap. The coin stays in the air until the network answers. Then both phones turn green, and the receipt is a stamp. A bill is paid once, even with a double tap, two people at the same time or a server that dies halfway. The organizer sees what each booth sold, the sponsor only the total, and nobody sees who bought: each pass pays from an account of its own, which appears nowhere else. Our server keeps the accounts and there are no refunds: it is test money. `pnpm fair` runs a whole fair and checks every cent on the network. It needs migration 034 ([how it goes](docs/architecture.md#a-booth-that-charges)).
+- **You dress your own character.** Tap the person on your pass and a wardrobe opens, at night and full screen: a coat, a cape or a street jacket, heads, skin, clothes, glasses, a flower, earrings, a wheelchair and three finishes. There is one word on the screen, Save. You come back dressed, on your pass and in your account, and in the sample event that same person arrives at the gate. If you never touch it, you look as before ([#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335)).
+- **A profile page, if you want one.** It is off until you publish it. It has your figure at night, the name you write, and only the badges that you choose. It refuses links, emails and loose domains, and the team can turn off a page that somebody reports ([#294](https://github.com/nema1502/rumbo/pull/294), [#335](https://github.com/nema1502/rumbo/pull/335)).
+- **The wall receives the new year.** An event that starts on 31 December and goes past midnight counts it down. In the last ten seconds the numbers fill the screen while the lights of the island go out. At twelve there are gold fireworks, 2027 in lights, and the people who came jumping in the square. It follows the clock of the server, goes on if the Wi-Fi drops, and never flashes more than three times in a second. `?ensayo=20` on the address of the wall rehearses it ([#333](https://github.com/nema1502/rumbo/pull/333)).
+- **A prize given by hand arrives as a medal.** The organizer picks a person or a whole team and shows a QR. Whoever opens it sees the island of the event, and a gold medal lands with the name of the prize on it ([#314](https://github.com/nema1502/rumbo/pull/314), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327)).
+- **One table can hand out several things** with one code, and its phone chooses which one ([#106](https://github.com/nema1502/rumbo/pull/106)).
+- **You can delete your badge.** It cannot be undone, and it does not erase that you came. And a script renews the badges before Stellar archives them ([#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332)).
+- **Rumbo counts itself**, for the team: passes, check-ins and things handed out, day by day, with a CSV. No names, and without the samples and the rehearsals ([#236](https://github.com/nema1502/rumbo/pull/236), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327)).
+- Built, and switched off until somebody turns it on: the email with the pass ([#270](https://github.com/nema1502/rumbo/pull/270)), the deletion of personal data after the event ([#268](https://github.com/nema1502/rumbo/pull/268)), a check against bots at sign-up ([#231](https://github.com/nema1502/rumbo/pull/231)), and a second Rumbo to rehearse without touching the real one ([#271](https://github.com/nema1502/rumbo/pull/271)).
+
+### Changed
+
+- **It works on a cheap phone.** Guido measured it on one ([#305](https://github.com/nema1502/rumbo/issues/305) to [#313](https://github.com/nema1502/rumbo/issues/313)). An event is built on a drawn island without downloading the 3D engine, the picture and the video of the pass are made only when you share them, and the pass opens again on an Android 5 and on an iPhone from before iOS 15.4 ([#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329)).
+- **The door does not stop when its session ends.** The phone asks for another one by itself. A person who came in with a printed pass counts for the sponsor as soon as the door reads their phone, and with two doors, whoever the screen says counts, counts ([#317](https://github.com/nema1502/rumbo/pull/317), [#328](https://github.com/nema1502/rumbo/pull/328)).
+- The organizer closes the sponsor's pool from the panel and sees the final numbers, also when a node of the network is behind ([#316](https://github.com/nema1502/rumbo/pull/316), [#328](https://github.com/nema1502/rumbo/pull/328)).
+
+To update: `pnpm db:migrate` first (034, 038, 039, 045 to 048, 050 and 053 to 056), and then deploy.
 
 ## 0.3.0, 28 December 2026
 
@@ -116,13 +132,29 @@ The starting point, up to commit `ac94e1d`.
 
 Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
 
-## Todavía sin publicar
+## 0.4.0, 29 de diciembre de 2026
 
-Todo lo que viene después de la [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
+Hecho para Stellar Hacks: Full Orbit, después de que el cierre pasó al 1 de enero. Todo lo que viene después de la [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
 
 ### Nuevo
 
 - **Un stand puede cobrar, con su propio QR y dólares de prueba.** La caja es el propio stand: quien atiende toca lo que la persona se lleva, eso salta a una bolsa de papel con el total escrito, y el QR sale adentro de la brújula. Quien compra lo lee con la cámara de su celular, ve el stand, la bolsa y el personaje que eligió con la moneda en la mano, y paga con un toque. La moneda queda en el aire hasta que la red contesta. Ahí los dos celulares se ponen verdes, y el comprobante es una estampilla. Una cuenta se paga una sola vez, aunque toquen dos veces, paguen dos personas al mismo tiempo o se caiga el servidor en el medio. Quien organiza ve cuánto vendió cada stand, quien auspicia solo el total, y nadie ve quién compró: cada credencial paga desde una cuenta propia, que no aparece en ninguna otra parte. Las cuentas las guarda nuestro servidor y no hay devoluciones: es plata de prueba. `pnpm fair` recorre una feria entera y comprueba cada centavo en la red. Pide la migración 034 ([cómo anda](docs/architecture.md#a-booth-that-charges), en inglés).
+- **Vestís a tu propio personaje.** Tocás a la persona de tu credencial y se abre un ropero, de noche y a pantalla entera: abrigo, capa o campera, cabezas, piel, ropa, anteojos, flor, aros, silla de ruedas y tres acabados. A la vista hay una sola palabra, Guardar. Volvés vestida, en tu credencial y en tu cuenta, y en el evento de muestra esa misma persona llega a la puerta. Si nunca lo tocás, te ves como antes ([#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335)).
+- **Una página de perfil, si querés.** Está apagada hasta que la publicás. Tiene tu figura de noche, el nombre que escribís y solo las insignias que elegís. No acepta enlaces, correos ni dominios sueltos, y el equipo puede apagar una que alguien denuncie ([#294](https://github.com/nema1502/rumbo/pull/294), [#335](https://github.com/nema1502/rumbo/pull/335)).
+- **La pared recibe el año.** Un evento que empieza el 31 de diciembre y pasa de la medianoche la cuenta. En los últimos diez segundos los números llenan la pantalla mientras se apagan las luces de la isla. A las doce hay fuegos dorados, el 2027 en luces, y la gente que entró saltando en la plaza. Sigue el reloj del servidor, no se frena si se corta el wifi, y nunca destella más de tres veces por segundo. `?ensayo=20` en la dirección de la pared lo ensaya ([#333](https://github.com/nema1502/rumbo/pull/333)).
+- **Un premio que se da a mano llega como una medalla.** Quien organiza elige a una persona o a un equipo entero y muestra un QR. Quien lo abre ve la isla del evento, y le cae una medalla de oro con el nombre del premio ([#314](https://github.com/nema1502/rumbo/pull/314), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327)).
+- **Una mesa puede entregar varias cosas** con un solo código, y en su celular se elige cuál ([#106](https://github.com/nema1502/rumbo/pull/106)).
+- **Podés borrar tu insignia.** No se puede deshacer, y no borra que fuiste. Y un guion renueva las insignias antes de que Stellar las archive ([#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332)).
+- **Rumbo se cuenta a sí mismo**, para el equipo: credenciales, entradas y cosas entregadas, día por día, con su planilla. Sin nombres, y sin las muestras ni los ensayos ([#236](https://github.com/nema1502/rumbo/pull/236), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327)).
+- Hecho, y apagado hasta que alguien lo prenda: el correo con la credencial ([#270](https://github.com/nema1502/rumbo/pull/270)), el borrado de los datos personales después del evento ([#268](https://github.com/nema1502/rumbo/pull/268)), un freno contra bots al inscribirse ([#231](https://github.com/nema1502/rumbo/pull/231)), y un segundo Rumbo para ensayar sin tocar el de verdad ([#271](https://github.com/nema1502/rumbo/pull/271)).
+
+### Cambiado
+
+- **Anda en un celular barato.** Guido lo midió en uno ([#305](https://github.com/nema1502/rumbo/issues/305) a [#313](https://github.com/nema1502/rumbo/issues/313)). Un evento se arma sobre una isla dibujada, sin bajar el motor 3D, la imagen y el video de la credencial se hacen recién al compartirlos, y la credencial vuelve a abrir en un Android 5 y en un iPhone de antes del iOS 15.4 ([#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329)).
+- **La puerta no se frena cuando vence su sesión.** El celular pide otra solo. Quien entró con la credencial impresa cuenta para el auspicio apenas la puerta lee su celular, y con dos puertas, a quien la pantalla le dice que cuenta le cuenta ([#317](https://github.com/nema1502/rumbo/pull/317), [#328](https://github.com/nema1502/rumbo/pull/328)).
+- Quien organiza cierra el pozo del auspicio desde el panel y ve los números finales, también cuando un nodo de la red viene atrasado ([#316](https://github.com/nema1502/rumbo/pull/316), [#328](https://github.com/nema1502/rumbo/pull/328)).
+
+Para actualizar: primero `pnpm db:migrate` (034, 038, 039, 045 a 048, 050 y 053 a 056), y después el despliegue.
 
 ## 0.3.0, 28 de diciembre de 2026
 

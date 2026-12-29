@@ -152,26 +152,32 @@ flowchart LR
 
 [La arquitectura](docs/architecture.md), en inglés, enlaza cada afirmación con su archivo. [El documento técnico](docs/paper/rumbo.es.pdf) cuenta en ocho páginas qué firma cada celular, por qué la plata de quien auspicia siempre cierra y cuánta gente necesita un voto secreto. Y [dos animaciones](docs/animations) lo muestran en medio minuto cada una.
 
-## Hecho durante Full Orbit (14 al 29 de diciembre de 2026)
+## Hecho durante Full Orbit (14 de diciembre de 2026 al 1 de enero de 2027)
 
 Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cambio desde el último commit del 13 de diciembre](https://github.com/nema1502/rumbo/compare/ac94e1d...main).
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | **Quien auspicia paga desde su propio celular, con una llave que nuestro servidor nunca ve.** Y un juego donde quien auspicia sos vos | 27 y 28 dic | [#260](https://github.com/nema1502/rumbo/pull/260) |
+| **Cada stand de una feria cobra con su propio QR, en dólares de prueba.** La gente paga con un toque desde su credencial, y nadie ve quién compró qué | 27 al 29 dic | [#330](https://github.com/nema1502/rumbo/pull/330) |
 | **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados y una persona que va con tu nombre | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
 <details>
-<summary><b>Los otros trece cambios, con su fecha y sus pull requests</b></summary>
+<summary><b>Los otros dieciocho cambios, con su fecha y sus pull requests</b></summary>
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | Cada pantalla es una escena: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Una portada que se recorre en vez de leerse, y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
+| Vestís a tu propio personaje, con abrigo, capa o campera, y publicás un perfil con las insignias que elegís mostrar | 28 y 29 dic | [#294](https://github.com/nema1502/rumbo/pull/294), [#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335) |
+| Un evento que cruza el año lo cuenta en su pared: fuegos, el 2027 en luces y la gente que entró saltando en la plaza | 29 dic | [#333](https://github.com/nema1502/rumbo/pull/333) |
+| Premios que se dan a mano, una mesa que entrega varias cosas, y una puerta que sigue leyendo cuando vence su sesión | 29 dic | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
+| Todo en un celular barato: un evento se arma sin bajar el motor 3D, y la credencial abre en un Android 5 | 29 dic | [#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329) |
+| Insignias que se renuevan antes de que Stellar las archive, y un botón para borrar la tuya | 29 dic | [#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332) |
+| Nuestros propios números, día por día y sin las muestras. Y dos cosas hechas y apagadas: el correo con la credencial, y el borrado de los datos personales después del evento | 28 y 29 dic | [#268](https://github.com/nema1502/rumbo/pull/268), [#270](https://github.com/nema1502/rumbo/pull/270), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327) |
 | Una sola web, un solo ingreso, y un evento de muestra que se juega | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
-| Cada stand de una feria cobra con su propio QR, en dólares de prueba, y la gente paga con un toque desde su credencial | 27 al 29 dic | [#283](https://github.com/nema1502/rumbo/pull/283) |
 | Un taller de verdad del 22 de agosto, repetido minuto a minuto, y un día entero de una hackatón de muestra: 142 personas inventadas y 1.115 transacciones | 27 dic | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
 | El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | El USDC de Circle en la red de prueba, comprado en el propio mercado de Stellar, y contratos que GitHub compila y firma | 18 al 27 dic | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
@@ -200,7 +206,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
   - Un stand cobra solo dólares de prueba. Su cuenta, y las cuentas con las que la gente compra, las guarda nuestro servidor: un stand todavía no puede sacar su plata, y no hay devoluciones.
   - La página de quien auspicia, la insignia y la caja del stand se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
   - El ingreso con Google depende de [Pollar](https://pollar.xyz).
-- **Falta:** el correo con la credencial (hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
+- **Falta:** el correo con la credencial (está hecho y apagado: hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
 [La lista completa](docs/status.md), pieza por pieza, y el [modelo de amenazas](docs/threat-model.md), los dos en inglés.
 
@@ -208,7 +214,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 [`contracts`](contracts) tiene los cinco contratos, y [`circuits/vote`](circuits/vote/README.es.md), el circuito del voto. [`app`](app/MANUAL.md) es la app, en Next.js y TypeScript, con su manual. [`site`](site) es la portada. [`docs`](docs) tiene el resto, con una [guía para quien organiza](docs/guia/organizar.md). También hay una [edición de Solana](docs/solana.md), en devnet, hecha en noviembre.
 
-`pnpm test` corre más de 1.800 pruebas sin red, `pnpm test:pg` las mismas sobre Postgres, y `cargo test --workspace` las 110 de los contratos. El [CI](.github/workflows/ci.yml) corre las dos primeras en cada pull request, y [las últimas](.github/workflows/contracts.yml) cuando cambia un contrato, sin secretos.
+`pnpm test` corre más de 2.500 pruebas sin red, `pnpm test:pg` las mismas sobre Postgres, y `cargo test --workspace` las 110 de los contratos. El [CI](.github/workflows/ci.yml) corre las dos primeras en cada pull request, y [las últimas](.github/workflows/contracts.yml) cuando cambia un contrato, sin secretos.
 
 ## Usalo en tu próximo evento
 

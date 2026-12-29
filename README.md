@@ -152,26 +152,32 @@ flowchart LR
 
 [The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in eight pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs. And [two animations](docs/animations) explain the same in half a minute each.
 
-## Built during Full Orbit (Dec 14 to 29, 2026)
+## Built during Full Orbit (Dec 14, 2026 to Jan 1, 2027)
 
 Rumbo existed before this hackathon. This is what is new, and here is [every change since the last commit of 13 December](https://github.com/nema1502/rumbo/compare/ac94e1d...main).
 
 | What | When | Where |
 |---|---|---|
 | **The sponsor pays from their own phone, with a key that our server never sees.** And a game where the sponsor is you | Dec 27 and 28 | [#260](https://github.com/nema1502/rumbo/pull/260) |
+| **Each booth of a fair charges with its own QR, in test dollars.** People pay with one tap from their pass, and nobody sees who bought what | Dec 27 to 29 | [#330](https://github.com/nema1502/rumbo/pull/330) |
 | **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes and a person on it who goes with your name | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
 <details>
-<summary><b>The other thirteen changes, with their dates and pull requests</b></summary>
+<summary><b>The other eighteen changes, with their dates and pull requests</b></summary>
 
 | What | When | Where |
 |---|---|---|
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | Every screen as a scene: the pass at night, the sunrise when you walk in, the gate, the vote and the report. A front page that you travel instead of reading, and a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
+| You dress your own character, in a coat, a cape or a street jacket, and publish a profile with the badges you choose to show | Dec 28 and 29 | [#294](https://github.com/nema1502/rumbo/pull/294), [#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335) |
+| An event that crosses into the new year counts it down on its wall: fireworks, 2027 in lights, and the people who came jumping in the square | Dec 29 | [#333](https://github.com/nema1502/rumbo/pull/333) |
+| Prizes given by hand, one table that hands out several things, and a door that keeps reading when its session ends | Dec 29 | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
+| All of it on a cheap phone: you build an event without downloading the 3D engine, and the pass opens on an Android 5 | Dec 29 | [#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329) |
+| Badges that are renewed before Stellar archives them, and a button to delete yours | Dec 29 | [#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332) |
+| Our own numbers, day by day and without the samples. And two things built and switched off: the email with the pass, and the deletion of personal data after the event | Dec 28 and 29 | [#268](https://github.com/nema1502/rumbo/pull/268), [#270](https://github.com/nema1502/rumbo/pull/270), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
-| Each booth of a fair charges with its own QR, in test dollars, and people pay with one tap from their pass | Dec 27 to 29 | [#283](https://github.com/nema1502/rumbo/pull/283) |
 | A real workshop of 22 August, replayed minute by minute, and a whole day of a sample hackathon: 142 made-up people and 1,115 transactions | Dec 27 | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
 | The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | Circle's testnet USDC, bought on Stellar's own exchange, and contracts that GitHub builds and signs | Dec 18 to 27 | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
@@ -200,7 +206,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - A booth charges test dollars only. Our server keeps its account, and the ones that people buy with: a booth cannot take its money out yet, and there are no refunds.
   - The sponsor's page, the badge and the booth's till were tried in Chrome, at the size of a phone, not yet on a real one.
   - Sign-in with Google depends on [Pollar](https://pollar.xyz).
-- **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
+- **Missing:** the email with the pass (it is built and switched off: today the pass goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 
 [The full list](docs/status.md), piece by piece, and the [threat model](docs/threat-model.md).
 
@@ -208,7 +214,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 [`contracts`](contracts) has the five contracts, and [`circuits/vote`](circuits/vote/README.md) the circuit of the vote. [`app`](app/README.md) is the app, in Next.js and TypeScript, with a map of the code. [`site`](site) is the landing page. [`docs`](docs) has the rest, with a [guide for organizers](docs/guia/organize.md). There is also a [Solana edition](docs/solana.md), on devnet, made in November.
 
-`pnpm test` runs over 1,800 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 110 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
+`pnpm test` runs over 2,500 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 110 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
 
 ## Use it at your next event
 

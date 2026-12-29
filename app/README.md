@@ -71,7 +71,7 @@ uses an unrelated identifier and checks eligibility again, excluding list-only e
 | [`src/server`](src/server) | What runs only on the server. [`repo.ts`](src/server/repo.ts) reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network. Each one lists what is in the folder with its name |
 | [`src/i18n`](src/i18n) | Every text people see, in Spanish and English |
 | [`scripts`](scripts) | The commands above, the sample event and the screenshots |
-| [`tests`](tests) | More than 1,800 tests that need no network |
+| [`tests`](tests) | More than 2,500 tests that need no network |
 
 ## A few words of Spanish
 
