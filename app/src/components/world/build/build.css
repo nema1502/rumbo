@@ -196,9 +196,9 @@ body:has(.build) .marca {
   box-shadow: 0 0 0 1px var(--linea), var(--sombra-ruta);
 }
 /* Publicar cae justo donde estaba «Usar el formulario» (.waking): sin esto, un dedo que ya bajaba hacia esa salida publicaba el evento. Una
-   tapa que no se ve recibe los toques mientras la bandeja sube, y un momento más. El rato va en la demora y no en lo que dura, que es lo que
-   se acorta con menos movimiento. */
-.build-bottom::after { content: ""; position: absolute; inset: 0; z-index: 1; visibility: hidden; animation: build-cover 1ms 0.8s backwards; }
+   tapa que no se ve recibe los toques mientras la bandeja sube, y un momento más. No es un adorno: con menos movimiento también espera, y
+   por eso la demora va con !important, que ahí se anulan todas (motion.css). */
+.build-bottom::after { content: ""; position: absolute; inset: 0; z-index: 1; visibility: hidden; animation: build-cover 1ms backwards; animation-delay: 0.8s !important; }
 @keyframes build-cover { from { visibility: visible; } }
 .build-tray {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 13px 6px 4px; list-style: none;

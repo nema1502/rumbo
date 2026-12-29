@@ -49,7 +49,8 @@ test("las salidas asoman solas si la espera se hace larga, sin ningún guion, y 
 
 test("al llegar el editor, un dedo que ya bajaba hacia las salidas no publica: la bandeja no recibe toques hasta que terminó de subir", () => {
   const [, rise] = /\.build-bottom \{ animation: build-rise ([\d.]+)s/.exec(css);
-  const [, cover] = /\.build-bottom::after \{ content: ""; position: absolute; inset: 0; z-index: 1; visibility: hidden; animation: build-cover 1ms ([\d.]+)s backwards; \}/.exec(css);
+  // Con !important, que si no con menos movimiento la espera se anula, y ahí las salidas están a la vista desde el principio
+  const [, cover] = /\.build-bottom::after \{ content: ""; position: absolute; inset: 0; z-index: 1; visibility: hidden; animation: build-cover 1ms backwards; animation-delay: ([\d.]+)s !important; \}/.exec(css);
   assert.match(css, /@keyframes build-cover \{ from \{ visibility: visible; \} \}/);
   assert.ok(Number(cover) > Number(rise) + 0.2 && Number(cover) <= 1, `${cover} s: con menos, el dedo llega igual; con más, la bandeja parece trabada`);
 });
