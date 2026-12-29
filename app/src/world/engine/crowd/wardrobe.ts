@@ -8,8 +8,9 @@ export type HairStyle = "short" | "bun" | "long" | "cap" | "braids" | "hat" | "c
 
 /** Estos no son pelo: el color es el de lo que lleva puesto. */
 const HEADWEAR: readonly HairStyle[] = ["cap", "hat", "headscarf", "chullo"];
-/** Los que se sortean. El que está dos veces sale el doble, y la gorra queda para el equipo. */
-const COMMON_STYLES = ["short", "short", "bun", "long", "long", "braids", "hat", "curls", "curls", "headscarf", "chullo"] as const;
+/** Los que se sortean: el que está dos veces sale el doble, y la gorra queda para el equipo. El pañuelo y el gorro de lana dicen de quién es
+ * alguien o de dónde viene: los lleva quien los eligió, y a nadie le tocan. */
+const COMMON_STYLES = ["short", "short", "bun", "long", "long", "braids", "hat", "curls", "curls"] as const;
 
 const TOPS = [
   "#3E7CA6", "#F5C451", "#48D4B9", "#F7F2E8", "#4A5F7D", "#FF9265", "#0E8A72",
