@@ -525,6 +525,29 @@ test("si el celular que pidió la puerta muestra un QR sin su firma, lo espera c
   } finally { s.close(); }
 });
 
+test("si la impresa la leyó otra puerta, esta lee enseguida el celular firmado, y del que no firmó no dice que no cuenta: allá pudo contar", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const live = await credencial(ana);
+  const device = await en(navegador(), () => deviceKey("puesto:x"));
+  const otra = await llamar("open", { code: d.codigo("gate"), scannerId: "otra" });
+  const { entrada } = await leer(otra, await qrImpreso(d.event.id, ana.id), device);
+  await llamar("sync", { token: otra.session.token, snapshot: false, items: [entrada] });
+  const s = await enLaPuerta(d, device);
+  try {
+    const primero = await s.scan(await currentPayload(live, live.gate, null, Date.now()));
+    assert.deepEqual([primero.veredicto.kind, primero.auspicio], ["already", null]);
+    primero.onCerrar();
+    son(1);
+    const firmado = await s.scan(await (await celularDe(ana, live)).qr());
+    assert.deepEqual([firmado?.veredicto.kind, firmado?.auspicio], ["already", "cuenta"]);
+    await s.fire(s.intervals.find((timer) => timer.active));
+    await esperar(() => red.contadas.length > 0);
+    assert.deepEqual([red.contadas, red.puerta.length], [[ana.account], 1]);
+  } finally { s.close(); }
+});
+
 test("un celular que tarda en firmar no recibe un no cuenta en el medio, aunque lo haya abierto un rato después de la impresa", async (t) => {
   const son = reloj(t);
   const d = await conPozo();

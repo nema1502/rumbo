@@ -373,6 +373,9 @@ test("releer cuenta aunque la impresa haya sido un doble, porque ya había entra
   assert.deepEqual(await dosLecturas(beto, await deSiempre(beto), entra), ["synced", "rejected"]);
   assert.deepEqual(await dosLecturas(caro, await deSiempre(caro), yaEntro), ["duplicate", "rejected"]);
   assert.deepEqual(await T.presenceCounts(d.event.id), { counted: 0, waiting: 1 });
+  // Y las demás puertas se enteran igual, por si muestra su celular en otra.
+  const { passes } = await foto(d.event, "gate", escaner.clave);
+  assert.deepEqual([ana, beto, caro].map((view) => passes.find((p) => p.id === view.pass.id).printedEntry), [true, undefined, undefined]);
 });
 
 test("lo leído por un celular sin autorizar espera; al autorizarlo cuenta, y el pozo paga", async () => {

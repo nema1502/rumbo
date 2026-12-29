@@ -130,7 +130,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
   const checkedIn = new Map<string, string>();
   const printed = new Set<string>();
   for (const checkIn of checkIns) {
-    if (checkIn.via === "printed" && !checkIn.duplicate) printed.add(checkIn.passId);
+    if (checkIn.via === "printed") printed.add(checkIn.passId);
     const previous = checkedIn.get(checkIn.passId);
     if (!previous || checkIn.scannedAt < previous) checkedIn.set(checkIn.passId, checkIn.scannedAt);
   }
