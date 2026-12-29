@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import "@/components/stands/stands.css";
+import { Contar } from "@/components/Contar.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
@@ -90,6 +91,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
 
   return (
     <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
+      <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>
         {view.path && !guide && <PassPath {...view.path} />}

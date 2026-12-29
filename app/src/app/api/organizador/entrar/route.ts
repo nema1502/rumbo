@@ -1,6 +1,6 @@
 // POST /api/organizador/entrar: el ingreso a Rumbo con la cuenta propia (Pollar), el mismo para quien organiza y para
 // quien asiste. Cuerpo:
-// { wallet: { provider, publicKey, challengeId, signature }, name?, lang? }, la misma prueba que lleva la inscripción
+// { wallet: { provider, publicKey, challengeId, signature }, name?, lang?, noContar? }, la misma prueba que lleva la inscripción
 // con cuenta propia (el desafío de /api/cuenta/desafio, firmado según SEP-53). Contesta 200 con la cookie de la
 // sesión, 400 { error: "malformed" } si no trae una prueba, 401 { error: "wallet" } si la prueba no vale, 403 si el pedido viene de otro sitio (un formulario ajeno
 // que entra con la cuenta de otro y deja esa sesión en este navegador), 429 si esa IP falló o entró demasiadas
@@ -8,6 +8,7 @@
 // Si en el navegador había una sesión de otra cuenta, se cierra, y con ella las claves de los paneles que recordaba: quien
 // entra después no hereda los paneles de quien estaba antes.
 import { NextResponse, type NextRequest } from "next/server";
+import { ignoreCounts } from "@/server/contar.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { isProofShaped, readWalletProof } from "@/server/cuenta-propia.ts";
 import { clientKey, organizerLoginAttempts, organizerSessionAttempts } from "@/server/limites.ts";
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
 
   // El nombre llega como lo mande el navegador: loginOrganizer lo limpia (y lo descarta si es un correo).
   const repo = getRepo();
-  const result = await loginOrganizer(repo, proof, body.name);
+  const result = await loginOrganizer(repo, proof, body.name, Date.now(), !body.noContar && !ignoreCounts(request.headers));
   if (!result.ok) {
     await attempts.note(requester);
     return NextResponse.json({ error: "wallet" }, { status: 401 });

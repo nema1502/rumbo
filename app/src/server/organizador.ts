@@ -16,6 +16,7 @@ import { ACCOUNT_COOKIE } from "../lib/cuenta.ts";
 import { verifyWalletProof, type ProofCheck, type WalletProof } from "./cuenta-propia.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
 import { claimAccountGrants, eventRole, type EventRole } from "./coorganizar.ts";
+import { countLogin } from "./contar.ts";
 import { getEnv } from "./env.ts";
 import { checkTemplateInput, createEventFromTemplate, type NewEventFromTemplate } from "./kit/plantillas.ts";
 import { eventCreateAttempts } from "./limites.ts";
@@ -60,7 +61,7 @@ export type LoginResult = { ok: true; organizer: Organizer; token: string } | { 
  * Entra con la prueba de la cuenta (el desafío de /api/cuenta/desafio, firmado): crea o actualiza la cuenta de
  * organizador y abre una sesión. Devuelve la ficha para la cookie; en la base queda solo su huella.
  */
-export async function loginOrganizer(repo: Repo, proof: WalletProof, name?: unknown, now: number = Date.now()): Promise<LoginResult> {
+export async function loginOrganizer(repo: Repo, proof: WalletProof, name?: unknown, now: number = Date.now(), count = true): Promise<LoginResult> {
   const check = await verifyWalletProof(repo, proof);
   if (!check.ok) return check;
   const organizer = await repo.upsertOrganizer({ publicKey: check.publicKey, provider: check.provider, name: cleanOrganizerName(name) });
@@ -68,6 +69,7 @@ export async function loginOrganizer(repo: Repo, proof: WalletProof, name?: unkn
   await claimAccountGrants(organizer);
   const token = randomBytes(16).toString("base64url");
   await repo.createOrganizerSession({ id: sessionIdOf(token), organizerId: organizer.id, expiresAt: new Date(now + SESSION_TTL_MS).toISOString() });
+  if (count) void countLogin(now).catch(() => {});
   return { ok: true, organizer, token };
 }
 
