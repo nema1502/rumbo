@@ -7,9 +7,11 @@
 //     --menos=a,b      deja contando a los de esas direcciones, si alguno es de verdad
 //     --tambien=a,b    saca además a los de esas, aunque tengan una cuenta dueña
 //
-// Usa la base del entorno, como pnpm db:migrate: con DATABASE_URL es ese Postgres, aunque no estén las demás variables de la app. Si no hay
-// ninguna, la de .env.local. Lo primero que dice es cuál. Va después de las migraciones 038 y 039, y antes de prender el borrado de datos: el
-// primer borrado deja fija la cantidad de personas de cada día que ya pasó, y desde ahí sacar un evento no la cambia.
+// Usa la misma base que pnpm db:migrate: con DATABASE_URL es ese Postgres, aunque no estén las demás variables de la app. Lo que no dice la
+// terminal sale de .env.local, y si ahí tampoco hay ninguna, es la de este clon. Lo primero que dice es cuál. Va después de las migraciones 038 y
+// 039, y antes de prender el borrado de datos: el primer borrado deja fija la cantidad de personas de cada día que ya pasó, y desde ahí sacar un
+// evento no la cambia.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stationCodesExpireAt } from "../src/lib/station-code.ts";
@@ -23,13 +25,22 @@ Without --aplicar nothing changes. With it, the samples stop counting and the pa
 --tambien also takes out the ones you name that have an owner account: a rehearsal, or an event that never happened.
 The database is the one of DATABASE_URL, as in pnpm db:migrate.`;
 
+/** Con DATABASE_URL y sin decir qué motor, es Postgres. */
+const preferPostgres = () => {
+  if (process.env.DATABASE_URL) process.env.RUMBO_REPO ||= "postgres";
+};
+
 async function openDatabase() {
-  const { APP_DIR, loadEnv } = await import("./lib/env.mjs");
+  const { APP_DIR, ENV_PATH } = await import("./lib/env.mjs");
+  const { rehearsalConfigured } = await import("../src/server/base/ensayo.ts");
   process.chdir(APP_DIR);
-  if (!process.env.RUMBO_REPO && !process.env.DATABASE_URL) loadEnv();
+  // Lo que se puso en la terminal manda: si ahí hay una base, el archivo ya no la cambia.
+  preferPostgres();
+  if (!rehearsalConfigured() && existsSync(ENV_PATH)) process.loadEnvFile(ENV_PATH);
+  preferPostgres();
   const { closeDb, dataEngine, getDb } = await import("../src/server/base/index.ts");
-  const { DATABASE_URL, RUMBO_REPO } = process.env;
-  if (DATABASE_URL && (!RUMBO_REPO || dataEngine() === "postgres")) {
+  const { DATABASE_URL } = process.env;
+  if (DATABASE_URL && dataEngine() === "postgres") {
     // El error de una dirección que no se entiende la trae entera, con la clave: se dice acá, sin mostrarla.
     const target = URL.parse(DATABASE_URL);
     if (!target) throw new Error("DATABASE_URL is not a Postgres connection string (postgres://user:password@server:port/database)");
