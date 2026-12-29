@@ -45,16 +45,28 @@ export function claimsAnotherPass(verification: QrVerification, { station, passe
   });
 }
 
+/** Si lo que lee este celular puede contar: hay un pozo abierto, le queda lugar y a este celular no lo retiraron. */
+export const canCount = (gate: ScanGate | undefined, device: DeviceKey | null): boolean =>
+  gate !== undefined && gate.station !== null && !gate.full && gate.key !== "retired" && device !== null;
+
+/**
+ * Si a ese pase le falta leer la de su celular para contar: entró con la impresa, y este celular (`read`, su cola) todavía no leyó la otra.
+ * "here": la impresa se la leyó este mismo, y su pantalla pidió la del celular. "elsewhere": la leyó otro, y lo dice la foto.
+ */
+export function awaitsPhone(passId: string, passes: ScanSnapshot["passes"], read: readonly QueueEntry[]): "here" | "elsewhere" | null {
+  const previous = read.filter((e) => e.passId === passId && e.status !== "rejected");
+  if (previous.some((e) => e.action === "presence")) return null;
+  if (previous.some((e) => e.action === "checkin" && e.qr && parseQrPayload(e.qr)?.via === "printed")) return "here";
+  return passes.find((p) => p.id === passId)?.printedEntry ? "elsewhere" : null;
+}
+
 /** Una segunda lectura amarilla puede contar, pero no es otra entrada, ni siquiera en la cola sin señal. */
 export async function rereadPrinted(session: ScanSession, verification: QrVerification, qr: string, at: number, device: DeviceKey | null, read: readonly QueueEntry[]): Promise<QueueEntry | null> {
   const { station, gate, passes, event } = session.snapshot;
-  if (station.kind !== "gate" || !gate || gate.full || gate.key === "retired" || !device) return null;
+  if (station.kind !== "gate" || !gate || !device || !canCount(gate, device)) return null;
   if (!verification.ok || !verification.signed || verification.signed.station !== gate.station) return null;
   const { passId, signed } = verification;
-  const previous = read.filter((e) => e.passId === passId && e.status !== "rejected");
-  if (previous.some((e) => e.action === "presence")) return null;
-  const printed = passes.find((p) => p.id === passId)?.printedEntry || previous.some((e) => e.action === "checkin" && e.qr && parseQrPayload(e.qr)?.via === "printed");
-  if (!printed) return null;
+  if (!awaitsPhone(passId, passes, read)) return null;
   const entry = nuevaEntrada({ eventId: event.id, stationId: station.id, code: session.code, token: session.token,
     action: "presence", passId, benefitId: null, scannerId: session.scannerId, qr, at });
   const reading = await withProof(entry, gate, signed, device);
@@ -82,14 +94,14 @@ export function waitingLetters(gate: ScanGate | undefined, device: DeviceKey | n
   return device && gate && gate.station !== null && awaitsApproval(gate) ? deviceLetters(bytesToBase64url(device.publicKey)) : null;
 }
 
-/** Si quien entró cuenta para el auspicio y, si no, por qué. Es el final de la clave del texto. */
-export type SponsorNote = "cuenta" | "cuentaAlAutorizar" | "completo" | "noCuentaPersona" | "noCuentaEscaner";
+/** Si quien entró cuenta para el auspicio y, si no, por qué. "releer": entró con la impresa, y falta leer la de su celular. Es el final de la clave del texto. */
+export type SponsorNote = "cuenta" | "cuentaAlAutorizar" | "completo" | "releer" | "noCuentaPersona" | "noCuentaEscaner";
 
-/** Null si no hay un pozo abierto: entonces no se dice nada. */
-export function sponsorNote(gate: ScanGate | undefined, signed: SignedPresence | undefined, entry: Pick<QueueEntry, "proof">): SponsorNote | null {
+/** Null si no hay un pozo abierto: entonces no se dice nada. `canReread`: entró con la impresa, y este celular la puede contar (canCount). */
+export function sponsorNote(gate: ScanGate | undefined, signed: SignedPresence | undefined, entry: Pick<QueueEntry, "proof">, canReread = false): SponsorNote | null {
   if (!gate || gate.station === null) return null;
   if (gate.full) return "completo";
-  if (signed?.station !== gate.station) return "noCuentaPersona";
+  if (signed?.station !== gate.station) return canReread ? "releer" : "noCuentaPersona";
   if (!entry.proof || gate.key === "retired") return "noCuentaEscaner";
   return awaitsApproval(gate) ? "cuentaAlAutorizar" : "cuenta";
 }

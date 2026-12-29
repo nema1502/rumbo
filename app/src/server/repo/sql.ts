@@ -41,6 +41,7 @@ import type {
   CheckIn,
   DevAccount,
   EventAction,
+  EventActionKind,
   EventPatch,
   EventRecord,
   EventStats,
@@ -1244,6 +1245,10 @@ export class SqlRepo implements Repo {
       [eventId, limit],
     );
     return rows.map(rowToEventAction);
+  }
+
+  async hasEventAction(eventId: string, action: EventActionKind): Promise<boolean> {
+    return (await this.db.one("SELECT 1 AS yes FROM event_actions WHERE event_id = ? AND action = ? LIMIT 1", [eventId, action])) !== null;
   }
 
   async listPassesByImportRun(runId: string): Promise<Pass[]> {

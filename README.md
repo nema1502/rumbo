@@ -103,7 +103,7 @@ Then check what we say. Each command runs against Stellar testnet and exits with
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
 | `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
-| `pnpm door` | The same, at the door of the app, also with a sponsor whose key only their phone has. Fourteen attempts to cheat: three go out to the network and count nobody, and the rest are stopped before | 5 min |
+| `pnpm door` | The same, at the door of the app: also someone who came in with a printed pass and counts once the door reads her phone, and a sponsor whose key only their phone has. Fourteen attempts to cheat: three go out to the network and count nobody, and the rest are stopped before | 5 min |
 | `pnpm badge` | A badge for the people the door let in, and for nobody else. Five attempts to cheat, sent for real and refused | 1 min |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 4 min |
@@ -120,6 +120,7 @@ GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://gi
 | and the other refused by the contract, in the same ledger | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2) |
 | A secret vote, that does not say whose it is | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 | Three people counted for the sponsor, each with the signatures of two phones | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| The door lets Caro in with a printed pass, and she does not count for the sponsor. Then it reads her phone, and the contract counts her | [`a3106587…`](https://stellar.expert/explorer/testnet/tx/a310658724dec69ae34321a0bc84ab4e97db95d6610f2bca417e8ca9de2437b1) |
 | A sponsor puts in 5 USDC, with a key that our server never saw | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
 | Our server says that somebody else came. The contract answers 102, a phone it does not know, and counts nobody. The explorer says Successful, because the contract did answer: the 102 is at the end of the call | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | Ana was read at the door. A stranger sends her badge to the network, and it is hers | [`79a1303b…`](https://stellar.expert/explorer/testnet/tx/79a1303bb1ab9f8b2ee6aee3ed1aa463422dd7af024655b72375cfc178978083) |

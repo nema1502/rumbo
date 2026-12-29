@@ -4,99 +4,11 @@ import { SCENE_PARTS, componente, nodes } from "./lib/componente.mjs";
 import * as colaLib from "../src/lib/cola.ts";
 import * as api from "../src/lib/escaner-api.ts";
 import * as anotar from "../src/lib/escaner-anotar.ts";
-import * as pendiente from "../src/lib/escaner-canje-pendiente.ts";
-import * as refresco from "../src/lib/escaner-refresco.ts";
-import * as escanerTimeout from "../src/lib/escaner-timeout.ts";
-import * as relectura from "../src/lib/escaner-relectura.ts";
-import * as syncEstado from "../src/lib/escaner-sync-estado.ts";
-import * as qrLuma from "../src/lib/qr-luma.ts";
 import { escaner } from "../src/i18n/escaner.ts";
-import * as stationCode from "../src/lib/station-code.ts";
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, qrImpreso } from "./lib/entorno.mjs";
+import { i18n, pass, scanner, snapshot, station, tick } from "./lib/escaner-real.mjs";
 
 entornoDePrueba();
-
-// Ejecuta los componentes reales con hooks y dispositivos controlados, sin cámara, red ni reloj real.
-const tick = () => new Promise((resolve) => setImmediate(resolve));
-const i18n = { useT: () => (key) => escaner.es[key] ?? key, useLang: () => "es" };
-const station = { id: "breakfast", kind: "benefit", name: "Desayuno", place: null };
-const pass = { id: "AAAAAAAA", name: "Ana Prueba", benefits: [station.id], checkedInAt: null, redeemed: {} };
-const snapshot = (extra = {}) => ({ event: { id: "event", timezone: "UTC" }, station, passes: [structuredClone(pass)], publicKey: "test", generatedAt: new Date().toISOString(), stock: null, ...extra });
-// Por defecto, el aviso de una entrada no contesta nunca (nadie lo espera) y la pregunta de un canje contesta ok.
-const noted = (url, body) => body.item.action === "redeem" ? Promise.resolve({ status: 200, data: { clientId: body.item.clientId, status: "noted", error: null } }) : new Promise(() => {});
-async function scanner({ savedQueue, photo = snapshot(), fresh = photo, online = true, verification = { ok: true, passId: pass.id, via: "printed" }, code = "MESAMESAMESA", token = "session", transport, qrVerifier, noteReply = noted, anotarLib = anotar } = {}) {
-  const queue = savedQueue ?? await colaLib.abrirCola();
-  await queue.saveSession({ code, token, scannerId: "phone", snapshot: photo, savedAt: photo.generatedAt, clockOffsetMs: 0 });
-  const requests = [], verified = [], inflight = new Set();
-  // Espera las operaciones reales de las rutas/firmas, no un número supuesto de vueltas del event loop.
-  const track = (operation) => {
-    const promise = Promise.resolve().then(operation);
-    inflight.add(promise);
-    return promise.finally(() => inflight.delete(promise));
-  };
-  const settle = async () => {
-    do { await tick(); await Promise.all([...inflight]); } while (inflight.size);
-    await tick();
-  };
-  const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
-  const oldWindow = globalThis.window;
-  const oldLocation = globalThis.location, oldHistory = globalThis.history;
-  // Sin enlace con código: el puesto sale de la sesión guardada, como antes de #20.
-  globalThis.location = { hash: "", pathname: "/scan", search: "" };
-  globalThis.history = { state: null, replaceState() {} };
-  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: online } });
-  globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  const view = componente("components/escaner/Escaner.tsx", {
-    ...SCENE_PARTS,
-    "@/components/ui.tsx": { Aviso: "Aviso", Boton: "Boton", Campo: "Campo", Chip: "Chip" },
-    "@/i18n/client.tsx": i18n,
-    "@/lib/cola.ts": { ...colaLib, abrirCola: async () => queue },
-    "@/lib/escaner-api.ts": api,
-    "@/lib/escaner-anotar.ts": anotarLib,
-    "@/lib/escaner-canje-pendiente.ts": pendiente,
-    "@/lib/escaner-refresco.ts": refresco,
-    "@/lib/escaner-timeout.ts": escanerTimeout,
-    "@/lib/escaner-relectura.ts": relectura,
-    "@/lib/escaner-sync-estado.ts": syncEstado,
-    "@/lib/http.ts": { postJson: (url, body, ms) => url.endsWith("anotar") ? (requests.push({ url, body, ms }), noteReply(url, body, queue)) : track(async () => { requests.push({ url, body }); if (transport) return transport(url, body); if (url.endsWith("open")) { if (fresh instanceof Error) throw fresh; return { status: 200, data: fresh }; } return { status: 200, data: { results: (body.items ?? []).map((item) => ({ clientId: item.clientId, status: "retry", error: "NotCheckedIn", txHash: null })), snapshot: null } }; }) },
-
-    "@/lib/qr-live.ts": { clockOffset: () => 0 },
-    "@/lib/qr-luma.ts": qrLuma,
-    "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
-    "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at) : verification; }) },
-    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, formatStationCode: stationCode.formatStationCode, parseStationCodeInput: stationCode.parseStationCodeInput, stationCodesExpired: stationCode.stationCodesExpired },
-    // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
-    "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
-    "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
-    "./Camara.tsx": { Camara: "Camara" }, "./Manual.tsx": { Manual: "Manual" },
-    "./ResumenStand.tsx": { ResumenStand: "ResumenStand" }, "./Veredicto.tsx": { Veredicto: "Veredicto" },
-  });
-  const render = () => view.render("Escaner");
-  render(); await settle(); render(); await settle();
-  return {
-    queue, requests, verified, timers: view.timers, intervals: view.intervals, render,
-    verdict: () => nodes(render()).find((n) => n.type === "Veredicto")?.props,
-    async scan(qr = "EXACT-VERIFIED-QR") {
-      nodes(render()).find((n) => n.type === "Camara").props.onLectura(qr);
-      await settle();
-      // Con una base de verdad, entre una operación seguida y la siguiente pasa más de una vuelta del event loop y
-      // settle() puede volver con la lista vacía un instante antes del pedido que sigue: se espera hasta el veredicto.
-      for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
-      return this.verdict();
-    },
-    /** Una lectura escrita a mano, por el formulario del escáner. */
-    async typed(qr) {
-      nodes(render()).find((n) => n.type === "Boton" && n.props.children === escaner.es["escaner.escribir"]).props.onClick();
-      nodes(render()).find((n) => n.type === "Campo" && n.props.id === "esc-credencial").props.onChange({ target: { value: qr } });
-      nodes(render()).find((n) => n.type === "form" && n.props.className === "esc-texto").props.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ blur: () => (this.keyboardClosed = true) }) } });
-      await settle();
-      for (let i = 0; i < 200 && !this.verdict(); i++) { await new Promise((resolve) => setTimeout(resolve, 25)); await settle(); }
-      return this.verdict();
-    },
-    async fire(timer) { assert.ok(timer?.active, "el componente programó la sincronización"); timer.fn(); await settle(); render(); await settle(); },
-    close() { view.dispose(); if (oldNavigator) Object.defineProperty(globalThis, "navigator", oldNavigator); else delete globalThis.navigator; globalThis.window = oldWindow; globalThis.location = oldLocation; globalThis.history = oldHistory; },
-  };
-}
 
 test("el stand abierto conserva el resumen sin señal, pero no los enlaces a sus contactos y a su caja", async () => {
   const resumen = componente("components/escaner/ResumenStand.tsx", {
@@ -827,6 +739,113 @@ test("día local: recuerda al reabrir, al cambiar de día frena cámara y texto 
     const [entry] = await s.queue.list("event");
     assert.equal(entry.benefitId, "day2");
     assert.deepEqual(entry.mesaIds, [station.id, "day2"]);
+  } finally { s.close(); }
+});
+
+test("un celular que abre la mesa por primera vez: hasta el día 1 arranca en el primer canje, y desde el día 2 pide elegir", async (t) => {
+  let now;
+  t.mock.method(Date, "now", () => now);
+  for (const [when, choice] of [["2026-12-04T22:00:00-04:00", station.id], ["2026-12-05T08:00:00-04:00", station.id], ["2026-12-06T08:00:00-04:00", ""], ["2026-12-07T00:30:00-04:00", ""]]) {
+    now = Date.parse(when);
+    const photo = sharedPhoto();
+    // El sábado es el día 1. El primer canje de la mesa es el desayuno de ese día.
+    Object.assign(photo.event, { startsAt: "2026-12-05T08:30:00-04:00" });
+    const s = await scanner({ photo: { ...photo, generatedAt: new Date(now).toISOString() }, online: false });
+    try {
+      assert.deepEqual([selectMeal(s).value, camera(s).activa], [choice, choice !== ""], when);
+      if (choice) continue;
+      camera(s).onLectura("QR");
+      await tick();
+      assert.deepEqual([s.verified, await s.queue.list("event")], [[], []], "no anota el desayuno de ayer");
+    } finally { s.close(); }
+  }
+});
+
+test("al cambiar lo que entrega la mesa, la cámara lee enseguida a la persona que acaba de leer", async (t) => {
+  let ahora = 0;
+  t.mock.method(performance, "now", () => ahora);
+  const s = await scanner({ photo: sharedPhoto(), online: false });
+  const entregado = async () => (await s.queue.list("event")).map((e) => e.benefitId);
+  try {
+    const primero = await s.scan();
+    assert.equal(primero.veredicto.kind, "ok");
+    primero.onCerrar();
+    ahora = 3_000;
+    assert.equal(await s.ignored("QR"), undefined, "con lo mismo elegido, el QR que sigue delante no vuelve a sonar");
+    selectMeal(s).onChange({ target: { value: "day2" } });
+    const segundo = await s.scan();
+    assert.equal(segundo?.veredicto.kind, "ok", "es otro canje: no espera quince segundos");
+    assert.deepEqual(await entregado(), [station.id, "day2"]);
+    segundo.onCerrar();
+    assert.equal(await s.ignored("QR"), undefined);
+    assert.deepEqual(await entregado(), [station.id, "day2"], "y ese tampoco se repite");
+  } finally { s.close(); }
+});
+
+test("al renombrar la mesa en sus dos canjes, el celular que la tenía abierta vuelve solo, con lo que estaba entregando", async (t) => {
+  const saved = new Map();
+  const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v) } });
+  t.after(() => old ? Object.defineProperty(globalThis, "localStorage", old) : delete globalThis.localStorage);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { getRepo } = await import("../src/server/repo.ts");
+  const { ensureStationCodes } = await import("../src/server/panel.ts");
+  const routes = {
+    "/api/scan/open": (await import("../src/app/api/scan/open/route.ts")).POST,
+    "/api/scan/sync": (await import("../src/app/api/scan/sync/route.ts")).POST,
+  };
+  const transport = async (url, body) => {
+    const response = await routes[url](new Request(`http://localhost${url}`, { method: "POST", body: JSON.stringify(body) }));
+    return { status: response.status, data: await response.json() };
+  };
+  const repo = getRepo();
+  const d = await eventoDePrueba(repo, { beneficio: false });
+  const meals = [];
+  for (const name of ["Desayuno", "Almuerzo"]) meals.push(await repo.createBenefit({ eventId: d.event.id, name, kind: "lunch", station: "Mesa 1" }));
+  const { code } = (await ensureStationCodes(d.event, repo)).find((c) => c.kind === "mesa");
+  const { data: photo } = await transport("/api/scan/open", { code, scannerId: "phone" });
+  const s = await scanner({ photo, code, token: photo.session.token, transport });
+  const refresh = async (seconds) => { t.mock.timers.tick(seconds * 1000); await s.fire(s.intervals.find((timer) => timer.active)); };
+  try {
+    selectMeal(s).onChange({ target: { value: meals[1].id } });
+    await repo.updateBenefit(meals[0].id, { station: "Patio" });
+    await refresh(61);
+    assert.deepEqual([selectMeal(s).disabled, camera(s).activa], [true, false], "a mitad del cambio no se entrega nada");
+    await repo.updateBenefit(meals[1].id, { station: "Patio" });
+    await ensureStationCodes(d.event, repo);
+    await refresh(5);
+    assert.deepEqual([selectMeal(s).disabled, selectMeal(s).value, camera(s).activa], [false, meals[1].id, true], "en la vuelta siguiente, sin esperar el minuto");
+    assert.ok(!nodes(s.render()).some((n) => n.props?.children === escaner.es["escaner.mesaCambio"]));
+    assert.equal((await s.queue.getSession()).snapshot.station.name, "Patio");
+  } finally { s.close(); }
+});
+
+test("una lista pedida antes de que la mesa cambiara, y que llega después, no la vuelve a abrir", async (t) => {
+  const photo = sharedPhoto();
+  const enCamino = Promise.withResolvers();
+  let espera = false;
+  const s = await scanner({ photo,
+    transport: async (_url, { items }) => {
+      if (espera) await enCamino.promise;
+      return { status: 200, data: { results: items.map(({ clientId }) => ({ clientId, status: "synced", txHash: "tx", error: null })), snapshot: espera ? { ...photo, generatedAt: new Date(Date.now() - 1000).toISOString() } : null } };
+    },
+    noteReply: async () => ({ status: 409, data: { error: "table_regrouping" } }),
+  });
+  const vueltas = async () => { for (let i = 0; i < 20; i++) await tick(); };
+  try {
+    await s.queue.add(colaLib.nuevaEntrada({ eventId: "event", stationId: photo.station.id, code: "MESAMESAMESA", token: "session", scannerId: "phone", passId: "BBBBBBBB", action: "redeem", benefitId: station.id, qr: "QR" }));
+    // Más de un minuto después, esa vuelta pide también la lista.
+    t.mock.method(Date, "now", () => performance.timeOrigin + performance.now() + 61_000);
+    espera = true;
+    s.intervals.find((timer) => timer.active).fn();
+    await vueltas();
+    camera(s).onLectura("QR");
+    await vueltas();
+    assert.equal(selectMeal(s).disabled, true);
+    enCamino.resolve();
+    await vueltas();
+    assert.equal((await s.queue.list("event"))[0].status, "synced", "la respuesta llegó");
+    assert.deepEqual([selectMeal(s).disabled, camera(s).activa], [true, false]);
   } finally { s.close(); }
 });
 

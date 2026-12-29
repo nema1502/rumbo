@@ -13,7 +13,7 @@ process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { getRepo } = await import("../src/server/repo.ts");
 const { ensureStationCodes, getOrCreateOrganizerKey, getPanelState, regenerateStationCode } = await import("../src/server/panel.ts");
 const { abrirCola, nuevaEntrada } = await import("../src/lib/cola.ts");
-const { SEEN_EVERY_MS, markScannerSeen, revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
+const { SCAN_SESSION_TTL_MS, SEEN_EVERY_MS, issueScanSession, markScannerSeen, revokeScanner, scannerSessionsByEvent } = await import("../src/server/sesion-escaner.ts");
 const rutas = {
   open: (await import("../src/app/api/scan/open/route.ts")).POST,
   sync: (await import("../src/app/api/scan/sync/route.ts")).POST,
@@ -111,6 +111,17 @@ test("sacar a un celular del puesto: su ficha contesta 401 session_revoked, los 
   assert.equal((await llamar("sync", { token: deVuelta.cuerpo.session.token, snapshot: false, items: [] }, "10.0.0.1")).status, 200);
   const vuelto = (await scannerSessionsByEvent(d.event.id)).find((s) => s.scannerId === "celu-1" && s.code === d.puerta);
   assert.equal(vuelto.revokedAt, null, "el upsert de reabrir borró la baja");
+});
+
+test("a quien sacaron se le dice eso también con la ficha vencida: su celular tiene el código, y con otra respuesta volvería a abrir solo", async () => {
+  const d = await evento();
+  for (const scannerId of ["celu-1", "celu-2"]) await abrir(d.puerta, "10.0.0.1", scannerId);
+  await revokeScanner(d.event.id, d.puerta, "celu-1");
+  const contesta = async (scannerId) => {
+    const { token } = await issueScanSession({ eventId: d.event.id, code: d.puerta, scannerId }, Date.now() - SCAN_SESSION_TTL_MS - 1000);
+    return (await llamar("sync", { token, snapshot: false, items: [] }, "10.0.0.1")).cuerpo;
+  };
+  assert.deepEqual([await contesta("celu-1"), await contesta("celu-2")], [{ error: "session_revoked" }, { error: "session_expired" }]);
 });
 
 test("la ruta de sacar pide la clave del panel, un cuerpo bien formado y un celular que está en el puesto", async () => {

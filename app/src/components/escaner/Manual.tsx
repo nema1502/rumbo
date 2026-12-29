@@ -10,7 +10,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";
 import { isSearchable, resolverBusquedaDePuerta, searchSnapshotByName, type AvisoBusquedaPuerta } from "@/lib/busqueda.ts";
 import type { DoorAddError, DoorAddResponse, DoorMatch, DoorSearchResponse, LocalUsage, ScanSnapshot } from "@/lib/escaner-api.ts";
-import { fueSacado } from "@/lib/escaner-sync-estado.ts";
+import { estadoDeSincronizacion } from "@/lib/escaner-sync-estado.ts";
 import { errorAlAgregarEnPuerta } from "@/lib/escaner-timeout.ts";
 import { OPEN_TIMEOUT_MS, SYNC_TIMEOUT_MS, postJson } from "@/lib/http.ts";
 
@@ -27,11 +27,15 @@ interface Props {
   onVolver: () => void;
   /** El servidor contestó que a este celular lo sacaron del puesto. */
   onSacado: () => void;
+  /** Venció la ficha: hay que pedir otra. Cuando llega, `token` cambia y se busca de nuevo. */
+  onVencida: () => void;
 }
+
+const estadoDe = (status: number, data: unknown) => estadoDeSincronizacion(status, (data as { error?: string } | null)?.error);
 
 const DEBOUNCE_MS = 300;
 
-export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar, onVolver, onSacado }: Props) {
+export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar, onVolver, onSacado, onVencida }: Props) {
   const t = useT();
   const lang = useLang();
   const [consulta, setConsulta] = useState("");
@@ -46,6 +50,8 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
   localRef.current = local;
   const onSacadoRef = useRef(onSacado);
   onSacadoRef.current = onSacado;
+  const onVencidaRef = useRef(onVencida);
+  onVencidaRef.current = onVencida;
 
   const [agregando, setAgregando] = useState(false);
   const [nombre, setNombre] = useState("");
@@ -75,7 +81,15 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
       try {
         const { status, data } = await postJson<DoorSearchResponse>("/api/scan/buscar", { token, query: consulta }, OPEN_TIMEOUT_MS);
         if (mia !== secuencia.current) return;
-        if (fueSacado(status, data)) return onSacadoRef.current();
+        const estado = estadoDe(status, data);
+        if (estado === "sacado") return onSacadoRef.current();
+        if (estado === "vencida") {
+          // Mientras este celular consigue otra ficha, se busca en la lista que ya tiene.
+          onVencidaRef.current();
+          setResultados(buscarAca());
+          setAvisoBusqueda(null);
+          return;
+        }
         const { matches, aviso } = resolverBusquedaDePuerta(status, data, buscarAca);
         if (matches !== null) setResultados(matches);
         setAvisoBusqueda(aviso);
@@ -98,7 +112,9 @@ export function Manual({ token, enLinea, snapshot, local, conQrDeLuma, onMarcar,
     setErrorAgregar(null);
     try {
       const { status, data } = await postJson<DoorAddResponse>("/api/scan/agregar", { token, name: nombre, email: correo, lang }, SYNC_TIMEOUT_MS);
-      if (fueSacado(status, data)) return onSacado();
+      const estado = estadoDe(status, data);
+      if (estado === "sacado") return onSacado();
+      if (estado === "vencida") onVencida();
       if (data && data.kind !== "error" && data.match) {
         // Quien ya estaba inscripta vuelve igual, para marcarle la entrada.
         onMarcar(data.match);

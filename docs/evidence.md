@@ -48,6 +48,14 @@ stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616
 | Our server says that somebody else came too, signed by a phone of its own | Answered 102, `UnknownKey`, and counted nobody. The transaction itself went through, so the explorer says that it was successful: the answer is what counts | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | The organizer ends the event | Sent back the 3 USDC that nobody earned | [`5086f0e2…`](https://stellar.expert/explorer/testnet/tx/5086f0e2caf7dc4918bb3c38d73f44f6d19288aaeef37aa856631aae601b1881) |
 
+**Someone who came in with a printed pass.** Paper has no phone to sign, so the door lets Caro in and nobody pays for her. Then she opens the same pass on her phone, and the door reads it: the screen says that she is already in, and that she counts. From one run of `pnpm door` on 29 December (11:04 UTC), 35 seconds apart:
+
+| What was sent | What the contract did | Transaction |
+|---|---|---|
+| Our server says that Caro came in, with its signature alone | Let her in, and counted nobody | [`1261b5b8…`](https://stellar.expert/explorer/testnet/tx/1261b5b877777c3ff77ad87dbcb84f89f3a79f1cc958d8fa965516d5fe975463) |
+| The two signatures: her phone's and the one of the phone that read it | Counted her, the third person of that pool. It did not let her in again: she already was | [`a3106587…`](https://stellar.expert/explorer/testnet/tx/a310658724dec69ae34321a0bc84ab4e97db95d6610f2bca417e8ca9de2437b1) |
+| The request to pay, which anyone can send | Moved 1 USDC more to the organizer | [`6a29dce9…`](https://stellar.expert/explorer/testnet/tx/6a29dce9a44dcf69d93a1545f0a46ab47c51ce1c2b0d9df0878078c09d3b8c92) |
+
 **A badge that asks the door.** From one run of `pnpm badge`, on 28 December (10:12 UTC). Ana and Caro were read at the door. Beto has a ticket and stayed at home:
 
 | What was sent | What the contract did | Transaction |

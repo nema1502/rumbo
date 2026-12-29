@@ -316,6 +316,8 @@ body:has([data-page-light]) .boton-icono:has(.solo-dia) { display: none; }
 .chico { font-size: var(--auxiliar); }
 .enlace { color: var(--tinta-2); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .enlace:hover { text-decoration: underline; color: var(--tinta); }
+/* El que hace algo en la misma página es un botón, y se ve igual que los demás */
+button.enlace { border: 0; background: none; cursor: pointer; }
 .linea-fina { border: 0; border-top: 1px solid var(--linea); margin: 0; }
 
 /* Pie */

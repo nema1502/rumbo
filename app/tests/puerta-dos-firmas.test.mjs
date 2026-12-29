@@ -344,6 +344,40 @@ test("la relectura no admite, espera la entrada impresa y exige las dos firmas",
   assert.equal((await repo.listCheckIns(id)).length, 1);
 });
 
+test("releer cuenta aunque la impresa haya sido un doble, porque ya había entrado por otra puerta; si nadie leyó la impresa, no", async () => {
+  const { processScanItems, parseScanItems } = await import("../src/server/escaner.ts");
+  const { getEventQrKeys } = await import("../src/server/qr-keys.ts");
+  const { buildPrintedPayload } = await import("../src/server/qr.ts");
+  const d = await conPuerta({ pozo: true });
+  const escaner = celular();
+  /** Cómo entró esa persona, según lo que contesta el contrato, y diez segundos después la de su celular. */
+  const dosLecturas = async (view, qr, checkIn) => {
+    const passId = view.pass.id;
+    const hora = (hace) => new Date(Date.now() - hace * 1000).toISOString();
+    const firmado = await qrDe(view);
+    const { signed } = await verifyQrSignature(firmado, d.clave, await scanGate(d.event.id, null));
+    const scannedAt = hora(0);
+    const proof = await proveReading({ networkPassphrase: NETWORK_PASSPHRASE, gate: d.puerta }, signed, scannedAt, escaner);
+    const items = parseScanItems([
+      { clientId: `entrada-${passId}`, action: "checkin", scannerId: "cel-1", passId, qr, scannedAt: hora(10) },
+      { clientId: `celular-${passId}`, action: "presence", scannerId: "cel-1", passId, qr: firmado, scannedAt, proof },
+    ]);
+    return (await processScanItems(repo, d.event, GATE_STATION, items, { checkIn })).map((r) => r.status);
+  };
+  const entra = async () => ({ hash: "entrada" });
+  const yaEntro = async () => { throw new ContractError("Ya entró", 4); };
+  const [ana, beto, caro] = [await d.persona("Ana"), await d.persona("Beto"), await d.persona("Caro")];
+  const impresa = buildPrintedPayload(ana.pass.id, await getEventQrKeys(d.event.id));
+  const deSiempre = async (view) => buildLivePayload((await loadCredentialUnchecked(view.pass.id, { chain: false })).live, Date.now());
+  assert.deepEqual(await dosLecturas(ana, impresa, yaEntro), ["duplicate", "synced"]);
+  assert.deepEqual(await dosLecturas(beto, await deSiempre(beto), entra), ["synced", "rejected"]);
+  assert.deepEqual(await dosLecturas(caro, await deSiempre(caro), yaEntro), ["duplicate", "rejected"]);
+  assert.deepEqual(await T.presenceCounts(d.event.id), { counted: 0, waiting: 1 });
+  // Y las demás puertas se enteran igual, por si muestra su celular en otra.
+  const { passes } = await foto(d.event, "gate", escaner.clave);
+  assert.deepEqual([ana, beto, caro].map((view) => passes.find((p) => p.id === view.pass.id).printedEntry), [true, undefined, undefined]);
+});
+
 test("lo leído por un celular sin autorizar espera; al autorizarlo cuenta, y el pozo paga", async () => {
   const d = await conPuerta({ pozo: true });
   const escaner = celular();

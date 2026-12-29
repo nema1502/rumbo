@@ -21,7 +21,10 @@ export async function editBenefit(repo: Repo, event: EventRecord, edit: BenefitE
   if (stock !== null && (!Number.isInteger(stock) || stock < 1 || stock > STOCK_MAX)) return { ok: false, error: "stock" };
   const name = cleanText(edit.name, current.name);
   const station = cleanText(edit.station, current.station ?? "") || null;
-  return { ok: true, benefit: await repo.updateBenefit(current.id, { name, station, stock }) };
+  const benefit = await repo.updateBenefit(current.id, { name, station, stock });
+  // Una mesa con otros canjes tiene otro código: quien organiza lo tiene que ver al guardar, y no recién al recargar el panel.
+  await ensureStationCodes(event, repo);
+  return { ok: true, benefit };
 }
 
 export interface BenefitAdd {
