@@ -152,6 +152,30 @@ test("el ensayo arranca cuando la isla ya se ve, dice que es un ensayo, y despu�
   wall.close();
 });
 
+test("la pantalla de la pared no se apaga sola esa noche, y en otro evento no se le pide nada", async () => {
+  const awake = { asked: 0, held: 0 };
+  Object.defineProperty(navigator, "wakeLock", {
+    configurable: true,
+    value: { request: async () => (awake.asked++, awake.held++, { release: async () => void awake.held-- }) },
+  });
+  Object.assign(document, { visibilityState: "visible" });
+  const wall = await openWall({ opensAt: MIDNIGHT - 3 * HOUR });
+  await wall.settle();
+  assert.equal(awake.held, 1, "desde que se abre, horas antes");
+  await wall.at(MIDNIGHT + 2 * HOUR);
+  await wall.settle();
+  assert.deepEqual(awake, { asked: 1, held: 1 }, "sigue la misma hasta que termina la fiesta");
+  await wall.at(Date.parse(PARTY.endsAt));
+  await wall.settle();
+  assert.equal(awake.held, 0);
+  wall.close();
+  const other = await openWall({ event: MEETUP, opensAt: MIDNIGHT - 3 * HOUR });
+  await other.settle();
+  assert.equal(awake.asked, 1);
+  other.close();
+  delete navigator.wakeLock;
+});
+
 test("un ensayo puesto en la dirección de la pared no le gana a las doce de verdad", async () => {
   const wall = await openWall({ asked: "20", opensAt: MIDNIGHT - 3 * MINUTE });
   assert.deepEqual([wall.now.phase, wall.now.isRehearsal], ["soon", false]);
@@ -211,7 +235,7 @@ test("si no hay señal, el aviso espera a que terminen los fuegos", () => {
 });
 
 test("sin medianoche, en la pared no queda ni rastro", () => {
-  assert.doesNotMatch(draw("es", null), /mid-|data-midnight|data-moment|flat-lamps|flat-needle|flat-year|world-greeting/);
+  assert.doesNotMatch(draw("es", null), /mid-|data-midnight|data-moment|flat-lamps|flat-needle|flat-inside|flat-year|world-greeting/);
 });
 
 test("sin placa de video, el dibujo hace lo suyo: los focos que quedan, y desde las doce el oro, la aguja y el año", () => {

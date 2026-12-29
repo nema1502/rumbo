@@ -1,6 +1,7 @@
 // La medianoche de fin de año en la pared: en qué momento va, y cuándo cambia. Va de cambio en cambio con un temporizador, así que
 // en un evento que no cruza el año no corre nada: ni un reloj, ni un pedido.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { mantenerPantalla } from "@/lib/escaner-dispositivo.ts";
 import { currentNewYear, midnightAt, newYearOf, rehearsalOf, ServerClock, type EventTimes, type Midnight, type NewYear, type Phase } from "@/lib/medianoche.ts";
 import type { MidnightNotice } from "@/world/types.ts";
 
@@ -86,6 +87,11 @@ export function useMidnight({ event, generatedAt, asked, isReady }: MidnightOpti
   }, [real, rehearsal, clock]);
   // Con la hora recién medida se vuelve a mirar: el temporizador estaba puesto con la de antes.
   const now = useLook(look, isOn, Number(isMeasured));
+
+  // En una fiesta nadie toca la computadora del proyector por horas: sin esto, su pantalla se apaga sola antes de las doce.
+  const isAwaited = now.newYear !== null && (now.moment.since < 0 || now.moment.phase !== "far");
+  useEffect(() => (isAwaited ? mantenerPantalla() : undefined), [isAwaited]);
+
   const at = now.newYear?.at ?? 0;
   const since = useCallback(() => (clock.now() - at) / 1000, [clock, at]);
   return shown(now, since);
