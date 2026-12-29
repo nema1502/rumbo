@@ -175,6 +175,8 @@ const TIMEOUT = 4 * SECOND;
 const SLEPT = SECOND;
 /** Hasta medir, con lo que dijo la página al llegar alcanza para notar un reloj muy corrido: antes de esto, no se sabe. */
 const HINT_ERROR = 3 * SECOND;
+/** Lo que puede tardar en llegar la página con mal wifi. Su hora viene atrasada eso: no quiere decir que el aparato adelante. */
+const SLOWEST_PAGE = 30 * SECOND;
 
 /** De dónde salen las horas. Las pruebas ponen las suyas. */
 export interface Device {
@@ -218,7 +220,9 @@ export class ServerClock {
   /** `hint` es una hora del servidor que ya vino en la página, para mientras no se pudo medir. */
   constructor(hint?: number, device: Device = BROWSER) {
     this.device = device;
-    if (hint === undefined || !(Math.abs(hint - device.wall()) > HINT_ERROR)) return;
+    if (hint === undefined) return;
+    const ahead = device.wall() - hint;
+    if (!(ahead < -HINT_ERROR || ahead > SLOWEST_PAGE)) return;
     this.best = this.reading(hint, HINT_ERROR);
   }
 

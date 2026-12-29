@@ -275,6 +275,9 @@ test("sin haber podido medir, vale lo que dijo la página si el reloj está muy 
   const measured = (off, hint) => new ServerClock(hint, device(world, { off })).now() - world.now;
   assert.equal(measured(4 * MINUTE, world.now - 700), -700);
   assert.equal(measured(400, world.now - 700), 400);
+  // La página tardó siete segundos en llegar y el aparato está en hora: el que vale es el aparato
+  assert.equal(measured(0, world.now - 7000), 0);
+  assert.equal(measured(-10_000, world.now - 700), -700, "atrasado diez segundos no puede ser la página");
   assert.equal(measured(400, NaN), 400);
   assert.equal(measured(400, undefined), 400);
   assert.equal(new ServerClock(undefined, device(world)).error, Infinity);
