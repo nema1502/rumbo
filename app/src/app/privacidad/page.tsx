@@ -32,9 +32,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const [lang, t] = await Promise.all([getLang(), getT()]);
-  const { question, viewers, parts, cloudflare, deadlines, task, write, updated } = privacidad[lang];
+  const { question, viewers, parts, cloudflare, noLimit, task, write, updated } = privacidad[lang];
   const check = turnstileSiteKey() !== null;
-  const date = formatDate(lang, UPDATED, "UTC", { day: "numeric", month: "long", year: "numeric" });
+  const updatedOn = check ? "2026-12-28" : UPDATED;
+  const date = formatDate(lang, updatedOn, "UTC", { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
       <WhoSees
@@ -50,7 +51,7 @@ export default async function PrivacyPage() {
             const [title, ...lines] = parts[part];
             const isTime = part === "time";
             return (
-              <Fold key={part} icon={icon} title={title} note={isTime && deadlines}>
+              <Fold key={part} icon={icon} title={title} note={isTime && noLimit}>
                 {lines.map((line) => (
                   <p key={line}>{chainText(line)}</p>
                 ))}
@@ -68,7 +69,7 @@ export default async function PrivacyPage() {
           <a className="enlace" href="https://www.instagram.com/rumbo_xyz" target="_blank" rel="noopener">
             {write}
           </a>
-          <time className="chico apagado" dateTime={UPDATED}>
+          <time className="chico apagado" dateTime={updatedOn}>
             {fill(updated, { fecha: date })}
           </time>
         </p>

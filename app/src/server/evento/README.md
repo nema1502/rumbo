@@ -58,7 +58,7 @@ Quien está en la lista y ya tiene su cuenta propia con ese correo no recibe la 
 
 **Sin Resend, usá «Copiar el enlace» o descargá los enlaces del panel.** En desarrollo, `DevMailer` guarda archivos locales; en producción no manda nada.
 
-Para activar el envío, Nicolás primero verifica el dominio propio en Resend (SPF y DKIM). En el servidor, configurá `RESEND_FROM` con una dirección simple de ese dominio, sin nombre de presentación, y `RESEND_API_KEY` con una clave de envío de Resend (`re_…`). Recién entonces elegí `RUMBO_MAILER=resend`. Sin los tres valores válidos no se intenta enviar. La validación local es de formato: no comprueba permisos ni dominio. En el ensayo, comprobá la confirmación y el enlace con tres direcciones nuevas de dos proveedores distintos.
+Para activar el envío, primero se verifica el dominio propio en Resend (SPF y DKIM). En el servidor, configurá `RESEND_FROM` con una dirección simple de ese dominio, sin nombre de presentación, y `RESEND_API_KEY` con una clave de envío de Resend (`re_…`). Recién entonces elegí `RUMBO_MAILER=resend`. Sin los tres valores válidos no se intenta enviar. La validación local es de formato: no comprueba permisos ni dominio. En el ensayo, comprobá la confirmación y el enlace con tres direcciones nuevas de dos proveedores distintos.
 
 Solo con Resend configurado aparece **Credenciales → Reenviar enlaces a quienes no entraron**. Cada clic intenta hasta diez envíos. Quienes ya recibieron su enlace para este evento hoy (UTC) pasan al final de la lista. El panel separa los enlaces enviados de los que quedan en espera (confirmación, tope o dirección excluida). Resend saltea `@example.com` sin gastar cupo ni detener la tanda. La aceptación del proveedor no garantiza que el correo llegue. Si hay error o pasan cinco segundos, se cuenta como fallo, sin reintento automático.
 
@@ -83,7 +83,7 @@ El script inscribe a una persona de prueba, lee `status()` en la cadena, verific
 
 ## Freno contra bots (opcional)
 
-Nico: para activarlo, creá un widget de Turnstile en Cloudflare para los dominios del evento y configurá **las dos** variables del servidor: `TURNSTILE_SITE_KEY` (pública) y `TURNSTILE_SECRET_KEY` (secreta, nunca con prefijo `NEXT_PUBLIC_`). Reiniciá el despliegue. Si falta cualquiera, no se carga el cuadro ni se pide la prueba. Antes de activarlo, hacé una inscripción completa en un navegador con las claves de prueba de Cloudflare. Comprobá que el script y el marco de `https://challenges.cloudflare.com` carguen desde la primera pregunta y que al tocar «Voy» se envíe el comprobante.
+Para activarlo, creá un widget de Turnstile en Cloudflare para los dominios del evento y configurá **las dos** variables del servidor: `TURNSTILE_SITE_KEY` (pública) y `TURNSTILE_SECRET_KEY` (secreta, nunca con prefijo `NEXT_PUBLIC_`). Reiniciá el despliegue. Si falta cualquiera, no se carga el cuadro ni se pide la prueba. Antes de activarlo, hacé una inscripción completa en un navegador con las claves de prueba de Cloudflare. Comprobá que el script y el marco de `https://challenges.cloudflare.com` carguen desde la primera pregunta y que al tocar «Voy» se envíe el comprobante.
 
 Se verifica una vez por inscripción pública (una por equipo). En los POST de inscripción, incluido `/pollar`, mandá `turnstileToken` en el JSON. Dura cinco minutos y se usa una sola vez: cada reintento necesita otro, también al aceptar USDC. La firma final no lo pide. Si enviás un comprobante inválido (incluso vacío), devuelve 403 `turnstile` sin crear cuenta. No afecta la importación ni el alta en la puerta.
 
@@ -91,7 +91,7 @@ Si no carga el cuadro, omití `turnstileToken`. Con Turnstile activo se admiten 
 
 Para ajustarlo, configurá `TURNSTILE_UNVERIFIED_LIMIT` y reiniciá el despliegue. Acepta enteros del 1 al 59; si falta o no vale, se usan 15.
 
-**Pregunta para Nico:** si llega un comprobante pero Siteverify no responde en cuatro segundos, hay un error de red o devuelve 5xx, hoy dejamos pasar con los topes normales para no parar la fila. Durante esa caída un bot también podría pasar con un comprobante inventado. ¿Aplicamos en ese caso el mismo tope estricto que cuando falta el comprobante?
+**Si Cloudflare se cae, la fila sigue.** Cuando llega un comprobante y Siteverify no contesta en cuatro segundos, o devuelve 5xx, la inscripción pasa con los topes normales. Mientras dura la caída, un bot podría pasar con un comprobante inventado, y lo frenan esos mismos topes.
 
 ## Lo que falta
 

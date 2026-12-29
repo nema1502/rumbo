@@ -3,16 +3,12 @@
 import type { BuildSettings } from "../BuildStage.tsx";
 import type { SaveNext } from "@/world/saving.ts";
 import type { BuildAction, BuildState } from "../state.ts";
-import { lazy, Suspense } from "react";
-import { useT } from "@/i18n/client.tsx";
-import { Card } from "./Card.tsx";
+import { LookCard } from "./LookCard.tsx";
+import { MoreCard } from "./MoreCard.tsx";
 import { PeopleCard } from "./PeopleCard.tsx";
 import { PlaceCard } from "./PlaceCard.tsx";
 import { WhenCard } from "./WhenCard.tsx";
 import { WhereCard } from "./WhereCard.tsx";
-
-const LookCard = lazy(() => import("./LookCard.tsx").then(({ LookCard }) => ({ default: LookCard })));
-const MoreCard = lazy(() => import("./MoreCard.tsx").then(({ MoreCard }) => ({ default: MoreCard })));
 
 interface OpenCardProps {
   state: BuildState;
@@ -22,9 +18,7 @@ interface OpenCardProps {
 }
 
 export function OpenCard({ state, settings, dispatch, onSave }: OpenCardProps) {
-  const t = useT();
   const { plan, card, notice, logo } = state;
-  const close = () => dispatch({ type: "closeCard" });
   const asked = notice?.kind === "missing" ? notice.field : null;
   switch (card) {
     case null:
@@ -36,18 +30,9 @@ export function OpenCard({ state, settings, dispatch, onSave }: OpenCardProps) {
     case "where":
       return <WhereCard plan={plan} cities={settings.cities} isAsked={asked === "city"} dispatch={dispatch} />;
     case "look":
-    case "more": {
-      const waiting = (
-        <Card icon={card === "look" ? "palette" : "list"} title={t(card === "look" ? "mundo.armar.tuIsla" : "mundo.armar.opciones")} onClose={close}>
-          <p role="status">{t("mundo.armar.unMomento")}</p>
-        </Card>
-      );
-      return (
-        <Suspense key={card} fallback={waiting}>
-          {card === "look" ? <LookCard plan={plan} logo={logo} dispatch={dispatch} /> : <MoreCard onSave={onSave} onClose={close} />}
-        </Suspense>
-      );
-    }
+      return <LookCard plan={plan} logo={logo} dispatch={dispatch} />;
+    case "more":
+      return <MoreCard onSave={onSave} onClose={() => dispatch({ type: "closeCard" })} />;
     default:
       // Una por lugar: al pasar de uno a otro se abre de nuevo, con su foco.
       return (

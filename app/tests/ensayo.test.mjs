@@ -16,8 +16,8 @@ import { getRepo } from "../src/server/repo.ts";
 
 const normal = { RUMBO_REPO: "postgres", RUMBO_DATA_KEY: Buffer.alloc(32, 1).toString("base64") };
 const ensayo = {
-  ...normal, RUMBO_ENSAYO: "1", RUMBO_ENSAYO_DESTINO: "rol.ensayo@pool.invalid:6543/postgres",
-  DATABASE_URL: "postgres://rol.ensayo:ficticia%40@pool.invalid:6543/postgres",
+  ...normal, RUMBO_ENSAYO: "1", RUMBO_ENSAYO_DESTINO: "rol.ensayo@example.invalid:6543/postgres",
+  DATABASE_URL: "postgres://rol.ensayo:ficticia%40@example.invalid:6543/postgres",
 };
 
 function configurar(env) {
@@ -30,10 +30,10 @@ test("ensayo: destino exacto, incluido el proyecto del pooler; sin valores impl√
   assert.equal(assertDataConfig(), "postgres");
   const url = ensayo.DATABASE_URL;
   for (const wrong of [
-    url.replace("rol.ensayo", "rol.otro"), url.replace("rol.", "otro."), url.replace("pool", "otro"),
+    url.replace("rol.ensayo", "rol.otro"), url.replace("rol.", "otro."), url.replace("example", "otro"),
     url.replace("6543", "5432"), url.replace("/postgres", "/otra"), url.replace(":6543", ""),
-    url.replace("ficticia%40", ""), url.replace("rol.ensayo", ""), url.replace("pool", "otro,pool"),
-    url.replace("pool", "otro%2Cpool"), url.replace("pool", "otro@pool"), url.replace("/postgres", "/otra/../postgres"),
+    url.replace("ficticia%40", ""), url.replace("rol.ensayo", ""), url.replace("example", "otro,example"),
+    url.replace("example", "otro%2Cexample"), url.replace("example", "otro@example"), url.replace("/postgres", "/otra/../postgres"),
     url + "?host=otro", url + "?user=rol.otro", url + "?options=otro", url + "#otro", "",
   ]) {
     process.env.DATABASE_URL = wrong;

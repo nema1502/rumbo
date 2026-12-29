@@ -375,11 +375,13 @@ export interface VerdictWho {
   team: string | null;
   /** Solo en un puesto de comida y solo si la persona dijo algo. */
   diet: string | null;
+  /** El personaje que eligió, solo en la puerta y al entrar. */
+  characterCode?: string;
 }
 
 /** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
 export type Verdict =
-  | ({ kind: "ok"; characterCode?: string; action: VerdictAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
+  | ({ kind: "ok"; action: VerdictAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
   | ({ kind: "already"; action: VerdictAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)
   | ({ kind: "no"; reason: NoReason; passId: string | null; name: string | null } & VerdictWho);
 

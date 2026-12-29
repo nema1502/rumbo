@@ -1,6 +1,5 @@
 "use client";
 import { registrationDone } from "../../../public/contar.js";
-import { useTurnstile } from "@/components/entry/Turnstile.tsx";
 // Entrar con Pollar en la edición de Solana: la persona entra con Google o con su correo, Pollar le da su cuenta de
 // Solana (la custodia Pollar, sin frase semilla) y la credencial queda a nombre de esa cuenta. Inscribir lo firma el
 // servidor (POST /api/evento/<slug>/inscripcion/pollar), así que la persona no necesita saldo ni firmar nada.
@@ -8,6 +7,7 @@ import { useTurnstile } from "@/components/entry/Turnstile.tsx";
 // Sin clave (la cadena no es Solana o falta Pollar) no dibuja nada.
 import { useEffect, useState } from "react";
 import type { AuthState, PollarClient } from "@pollar/core-next";
+import { useTurnstile } from "@/components/entry/Turnstile.tsx";
 import { Waiting } from "@/components/marca/Waiting.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Tarjeta } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";

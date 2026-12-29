@@ -8,7 +8,7 @@ const { getRepo } = await import("../src/server/repo.ts");
 const { saveBadge, saveCollection } = await import("../src/server/insignia/tabla.ts");
 const { StrKey } = await import("@stellar/stellar-sdk");
 const organizer = { id: "dueña", publicKey: "GCUENTA" };
-const email = "cuenta@example.test";
+const email = "cuenta@example.org";
 globalThis.__rumboPollarPerson = async () => ({ kind: "confirmed", email });
 const text = { name: "Sol", bio: "", community: "Club" };
 const hash = "a".repeat(64);

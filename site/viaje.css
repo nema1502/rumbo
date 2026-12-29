@@ -107,6 +107,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   background: #0f1c2e; color: #f4efe6; font: 800 1.15rem/1 var(--display); text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .mando:hover { background: #2c4778; }
+.mando:disabled { opacity: 0.45; cursor: default; }
 .mando[hidden] { display: none; }
 
 /* ---------- 1. La isla ---------- */

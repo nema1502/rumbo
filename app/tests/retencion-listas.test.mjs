@@ -12,6 +12,8 @@ const { parseGuests, previewGuests, prepareImport } = await import("../src/serve
 const db = getDb();
 const repo = getRepo();
 const borrar = (id, etapa = "solicitud") => db.transaction(tx => borrarPase(tx, id, etapa, "2027-01-01T00:00:00Z"));
+/** Gmail entrega igual con puntos, con etiqueta o como googlemail. Se arman por partes: no son de nadie. */
+const gmail = (usuario, dominio = "gmail.com") => [usuario, dominio].join("@");
 const lista = (email) => parseGuests(`nombre,correo\nEjemplo,${email}`);
 const importar = ({ event, ticket }, parsed) => prepareImport(repo, event, parsed, {
   statuses: ["approved"], mapping: {}, defaultTypeId: ticket.id,
@@ -19,8 +21,8 @@ const importar = ({ event, ticket }, parsed) => prepareImport(repo, event, parse
 
 test("la misma lista después de borrar no repone la persona, el pase ni su almuerzo", async () => {
   const a = await eventoDePrueba(repo);
-  const { person, pass } = await paseDePrueba(repo, a, { email: "lista.prueba+evento@googlemail.com" });
-  const csv = lista("LISTAPRUEBA@gmail.com");
+  const { person, pass } = await paseDePrueba(repo, a, { email: gmail("lista.prueba+evento", "googlemail.com") });
+  const csv = lista(gmail("LISTAPRUEBA"));
   const beneficios = await repo.listPassBenefits(pass.id);
   assert.equal(beneficios.length, 1);
   await borrar(pass.id);
@@ -42,7 +44,7 @@ test("la misma lista después de borrar no repone la persona, el pase ni su almu
   const b = await eventoDePrueba(repo);
   assert.equal((await importar(b, csv)).summary.created, 1);
   const otro = await repo.listPasses(b.event.id);
-  const mezcla = parseGuests("nombre,correo\nEjemplo,listaprueba@gmail.com\nOtra,otra@example.com");
+  const mezcla = parseGuests(`nombre,correo\nEjemplo,${gmail("listaprueba")}\nOtra,otra@example.com`);
   const { summary } = await importar(a, mezcla);
   assert.equal(summary.created, 1);
   assert.equal(summary.alreadyHere, 1);

@@ -35,35 +35,6 @@ Apply migrations 038 and 039 before setting `RUMBO_TEAM_ACCOUNTS`. With Pollar e
 
 `POST /api/contar` acepta tipos de página e inscripciones terminadas del mismo sitio, no direcciones ni códigos. Las sumas diarias siguen la hora boliviana y son una señal: cuentan navegadores, no personas. Quien usa dos dispositivos cuenta dos veces. Solo participa la portada integrada, no el sitio separado. El navegador recuerda la última fecha y marca por pestaña el escáner y la pantalla en vivo. Se excluyen DNT, GPC y la automatización detectada. Se pueden inventar pedidos: el límite en memoria es de 60 por minuto por conexión e instancia, y el conjunto acepta hasta 250.000 por día.
 
-## Rehearsal / Rumbo de ensayo
-
-**Nico: use a separate Vercel project and a separate, empty Postgres database.** Never copy production settings, credentials, data or backups. Use invented participants only, no real email. The database permissions are the hard boundary; the app also checks the destination before connecting.
-
-**Nico: usá otro proyecto de Vercel y otra base Postgres vacía.** Nunca copies la configuración, claves, datos ni copias de producción. Solo participantes inventados, sin correo real. Los permisos de la base son la barrera principal; la app también comprueba el destino antes de conectarse.
-
-### Database / Base
-
-1. Create independent rehearsal roles and passwords, including for migrations and backups. **No production access**, not even read, inherited grants, role switching or shared administrator credentials. Verify this in the provider's permissions before deployment. Give the app only the rights it needs on the rehearsal database. / Creá roles y claves propios, también para migrar y copiar. **Sin acceso a producción**, ni lectura, permisos heredados, cambio de rol o administrador compartido. Verificalo en los permisos del proveedor antes de desplegar. Dale a la app solo los permisos necesarios en la base de ensayo.
-2. Pin the destination independently from the provider's rehearsal records, **not by parsing `DATABASE_URL`**. Use the full login, including any pooler project suffix. Set these variables together in the rehearsal project and in each isolated job, using that job's role and separately approved destination. / Fijá el destino según los datos del ensayo del proveedor, **sin deducirlo de `DATABASE_URL`**. Usá el usuario completo, incluido el proyecto si el pooler lo lleva. Configurá juntas estas variables en el proyecto y en cada tarea aislada, con su rol y destino aprobado por separado.
-
-```text
-RUMBO_ENSAYO=1
-RUMBO_REPO=postgres
-RUMBO_ENSAYO_DESTINO=role.project@pool.invalid:6543/rehearsal
-DATABASE_URL=postgres://role.project:PASSWORD@pool.invalid:6543/rehearsal
-```
-
-Example only. Encode the password, specify the port, no URL parameters or fragments. Generate a fresh `RUMBO_DATA_KEY` (32 random bytes in base64) for the app. From `app/`, run `pnpm db:migrate` with the isolated job environment, not production secrets. Migration skips the local env file when either rehearsal variable is supplied. Incomplete settings or a mismatch stop the connection; `db:copia` checks too and `db:restaurar` is blocked in rehearsal. **If neither rehearsal variable is set, normal behavior applies**: never share settings with production.
-
-Solo un ejemplo. Codificá la clave en la URL, indicá el puerto y no agregues parámetros ni fragmentos. Generá una `RUMBO_DATA_KEY` propia para la app (32 bytes al azar en base64). Desde `app/`, corré `pnpm db:migrate` con las variables de la tarea aislada, sin secretos de producción. Si llega alguna variable de ensayo, migrar no carga el archivo de entorno local. Una configuración parcial o un destino distinto impiden conectar; `db:copia` también verifica y `db:restaurar` queda bloqueado en ensayo. **Si faltan las dos variables de ensayo se conserva el comportamiento normal**: nunca compartas configuración con producción.
-
-### Launch checklist / Antes de habilitarlo
-
-- **Vercel:** connect `app/` to `main` for automatic deploys on merge. Set `NEXT_PUBLIC_BASE_URL` to the new HTTPS origin before building. Do not inherit shared secrets or give previews production access. / Conectá `app/` a `main` para desplegar automáticamente cada fusión. Fijá `NEXT_PUBLIC_BASE_URL` al nuevo origen HTTPS antes de compilar. No heredes secretos compartidos ni des acceso a producción a las vistas previas.
-- **Testnet:** `STELLAR_NETWORK=testnet`. Use separate sponsor, gate, issuer, organizer and treasury accounts (`STELLAR_*_SECRET`), channels and contracts; verify `RUMBO_DEPLOY_JSON` points to the matching deployment. New `RUMBO_CREATE_KEY`, `RUMBO_MAILER=dev`, no Resend keys. / Cuentas propias de patrocinadora, puerta, emisión, organización y tesorería, canales y contratos aparte; verificá que `RUMBO_DEPLOY_JSON` apunte a ese despliegue. Clave de creación nueva y correo en modo de desarrollo, sin claves de Resend.
-- **Pollar:** confirm domain registration and redirect requirements with Pollar before enabling login. Authorize only the rehearsal origin and required callbacks for this integration (the app uses `/entrar/listo` and `/`), use dedicated testnet keys and check the signing policy for rehearsal contracts. See [MANUAL.md](MANUAL.md) for `RUMBO_ACCOUNTS=pollar`, `NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY` and `POLLAR_SECRET_KEY`. / Confirmá con Pollar los requisitos de dominio y redirección antes de habilitar el ingreso. Autorizá solo el origen de ensayo y los retornos necesarios para esta integración (la app usa `/entrar/listo` y `/`), con claves propias de prueba. Revisá la política de firma para sus contratos.
-- **Isolation / Aislamiento:** from `app/`, `node --test tests/ensayo.test.mjs` creates an invented event in each of two local databases and checks neither appears in the other. Never test against production. / Crea un evento ficticio en cada una de dos bases locales y comprueba que ninguno aparece en la otra. Nunca pruebes contra producción.
-
 ## Where to start reading
 
 | To follow | Start here | Then |
@@ -150,7 +121,7 @@ A missing organizer, unconfirmed address or failed notice blocks that deletion. 
 
 **Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Restore event keys and markers together before restarting. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
 
-**Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
+**Activation.** Set `RUMBO_RETENTION=enabled` only after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
 
 ## After a testnet reset
 

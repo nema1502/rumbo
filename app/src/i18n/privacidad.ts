@@ -14,7 +14,7 @@ interface PrivacyText {
   parts: Record<Part, readonly [title: string, ...lines: string[]]>;
   /** El dato que se ve sin abrirla. */
   cloudflare: string;
-  deadlines: string;
+  noLimit: string;
   task: string;
   write: string;
   updated: string;
@@ -71,20 +71,10 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal.",
         "Tu navegador guarda la fecha de tu última visita para saber si volvés. No nos manda esa fecha.",
       ],
-      time: [
-        "Por cuánto tiempo",
-        "El borrado automático está apagado por defecto. Cuando está activo, contamos desde el fin del evento. A los 7 días borramos lo que no comés. A los 90 días borramos tu nombre, tu correo y el contacto que compartiste con los stands.",
-        "Con eso se va también la marca de lo que compraste. Al stand le queda la venta, tu comprobante ya no se abre, y con esa credencial no se compra más.",
-        "Si aceptaste que la comunidad te escriba, guardamos tu nombre y tu correo hasta que pidas salir. Eso no cambia los plazos para la comida ni para los stands.",
-        "En cualquier momento podés pedirle a quien organiza que borremos tus datos antes. Con el borrado activo podemos atenderlo incluso antes de que termine el evento.",
-        "Antes de borrar, esperamos al menos 24 horas desde que se confirma el envío del aviso a quien organiza para que pueda bajar su planilla.",
-        "Tu certificado sigue siendo válido sin tu nombre. Solo lo mostramos si elegís conservarlo. Podés pedirle a quien organiza que lo deje o lo quite, aunque no quieras que la comunidad te escriba.",
-        "Para que no te vuelvan a anotar al cargar la misma lista, queda una marca solo para ese evento. Permite reconocer tu correo si vuelve a aparecer en una lista, sin guardarlo en la marca.",
-        "El borrado no cambia los números del evento, tus datos de otros eventos, el registro público ni los archivos que alguien ya bajó.",
-      ],
+      time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
     },
     cloudflare: "Cuando te anotás, Cloudflare ve tu conexión para comprobar que sos una persona.",
-    deadlines: "Si se activa: 7 y 90 días",
+    noLimit: "Sin plazo",
     task: "Seguir esa tarea en GitHub",
     write: "¿Una pregunta? Escribinos",
     updated: "Al día el {fecha}.",
@@ -139,20 +129,10 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Your language, your session and an encrypted copy of your pass, to open it without a signal.",
         "Your browser keeps the date of your last visit to tell if you're coming back. It doesn't send us that date.",
       ],
-      time: [
-        "For how long",
-        "Automatic deletion is off by default. When it's on, we count from the end of the event. After 7 days we erase what you don't eat. After 90 days we erase your name, your email and the contact details you shared with booths.",
-        "The mark on what you bought goes with them. The booth keeps the sale, your receipt no longer opens, and that pass can't buy anymore.",
-        "If you let the community email you, we keep your name and email until you ask to leave. That doesn't extend the time we keep food or booth details.",
-        "You can ask for early deletion at any time through the organizer. When deletion is enabled we can process it even before the event ends.",
-        "Before erasing anything, we wait at least 24 hours after we confirm we sent the notice to the organizer so they can download their spreadsheet.",
-        "Your certificate stays valid without your name. We only show your name if you choose to keep it. Ask the organizer to keep or hide it, whether or not you want community emails.",
-        "To avoid signing you up again from the same list, we keep a marker just for that event. It lets us recognize your email if it appears on another list without storing it in the marker.",
-        "Deletion doesn't change event totals, your data from other events, the public record or files anyone already downloaded.",
-      ],
+      time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
     },
     cloudflare: "When you sign up, Cloudflare sees your connection to check that you’re human.",
-    deadlines: "If enabled: 7 and 90 days",
+    noLimit: "No limit yet",
     task: "Follow that task on GitHub",
     write: "A question? Message us",
     updated: "Up to date on {fecha}.",

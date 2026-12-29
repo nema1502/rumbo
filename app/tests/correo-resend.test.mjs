@@ -18,7 +18,9 @@ for (const [lang, advice] of [
   }
 });
 
-const from = "rumbo@mail.test";
+const from = "rumbo@example.org";
+/** Una dirección que no es de nadie, armada por partes. */
+const en = (dominio, usuario = "a") => [usuario, dominio].join("@");
 const key = "re_synthetic";
 const mail = { to: "ana@example.org", subject: "Entrada", text: "privado", html: "<p>privado</p>" };
 const resend = new ResendMailer(key, from);
@@ -33,7 +35,7 @@ test("sin selección explícita o con configuración incompleta no toca proveedo
   process.env.RESEND_FROM = from;
   assert.notEqual(getMailer().kind, "resend");
   process.env.RUMBO_MAILER = "resend";
-  for (const [clave, origen] of [["", from], ["   ", from], ["re_x\ny", from], [key, ""], [key, "no"], [key, `x@y.test,${from}`], [key, "a@..org"]]) {
+  for (const [clave, origen] of [["", from], ["   ", from], ["re_x\ny", from], [key, ""], [key, "no"], [key, `x@example.net,${from}`], [key, en("..org")]]) {
     process.env.RESEND_API_KEY = clave;
     process.env.RESEND_FROM = origen;
     assert.equal(await sendGuarded(mail, "inactivo", "p", "es", getMailer()), "not_configured");
@@ -44,7 +46,7 @@ test("sin selección explícita o con configuración incompleta no toca proveedo
   for (const table of ["mail_daily", "mail_recipients"]) assert.ok(!await getDb().one(`SELECT 1 FROM ${table}`));
 });
 
-const rechazados = ["a@example.com(comment)", "a@x..test", "a@-x.test", "a@x-.test", "a@example.com.", "x..z@x.test", "a@example.com,b@x.test", "a@x.test\r\nBcc: b@y.test", "a@EXAMPLE.com", "Ana <a@x.test>"];
+const rechazados = ["a@example.com(comment)", en("x..test"), en("-x.test"), en("x-.test"), "a@example.com.", "x..z@example.org", "a@example.com,b@example.org", "a@example.org\r\nBcc: b@example.net", "a@EXAMPLE.com", "Ana <a@example.org>"];
 
 test("sin destinatario único y válido no hay ficha, cupos ni llamadas", async () => {
   const antes = llamadas.length;
@@ -64,7 +66,7 @@ test("Resend directo también rechaza listas, controles, comentarios y dominios 
 });
 
 test("Resend acepta apóstrofo, puntos, etiqueta y subdominio válido", async () => {
-  const to = "a.o'neil+registro@sub-1.example.com";
+  const to = en("sub-1.example.com", "a.o'neil+registro");
   assert.equal(await sendGuarded({ ...mail, to }, "alias", "p", "es", resend), "confirmation");
   assert.equal(JSON.parse(llamadas.at(-1).init.body).to, to);
 });

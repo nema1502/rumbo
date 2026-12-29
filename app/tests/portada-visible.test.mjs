@@ -86,11 +86,28 @@ function page(saveData = false) {
       else queueMicrotask(callback);
     },
   });
-  function show(target, isIntersecting) {
-    for (const observer of observers) if (observer.targets.has(target)) observer.callback([{ target, isIntersecting, intersectionRatio: Number(isIntersecting) }]);
+  function show(target, isIntersecting, intersectionRatio = Number(isIntersecting)) {
+    for (const observer of observers) if (observer.targets.has(target)) observer.callback([{ target, isIntersecting, intersectionRatio }]);
   }
   return { scenes, show, deadlines, replay, phrases, flags, lights, effects, send: (name, detail) => events.dispatchEvent(new CustomEvent(name, { detail })) };
 }
+
+test("una escena arranca con la mitad a la vista, no cuando asoma el borde, y después sigue mientras se vea algo", async () => {
+  const { scenes: [, scene], show } = page();
+  scene.image.resolve();
+  for (const ratio of [0.02, 0.3, 0.49]) show(scene.picture, true, ratio);
+  await settle();
+  assert.equal(scene.animation.starts, 0);
+  show(scene.picture, true, 0.5);
+  await settle();
+  assert.equal(scene.animation.starts, 1);
+  show(scene.picture, true, 0.1);
+  assert.equal(scene.animation.playState, "running");
+  show(scene.picture, false);
+  assert.equal(scene.animation.playState, "paused");
+  show(scene.picture, true, 0.1);
+  assert.equal(scene.animation.playState, "running");
+});
 
 test("si la imagen llega cuando ya pasó, arranca una sola vez al volver", async () => {
   const { scenes: [, scene], show } = page();
