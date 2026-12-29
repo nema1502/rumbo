@@ -21,7 +21,7 @@ import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
 import { ClientIdTaken, checkedScannedAt, lockPassForScan, getRepo, type EventRecord, type Repo } from "./repo.ts";
-import { retentionInstalled } from "./retencion/schema.ts";
+import { passErased, retentionInstalled } from "./retencion/schema.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
 
 // ---------- La base ----------
@@ -350,12 +350,7 @@ export async function grantRoutePrizes(eventId: string, repo: Repo = getRepo()):
   return rows.length;
 }
 
-// El permiso histórico sigue contando, pero el permiso para la comunidad nunca se extiende al stand.
-// Para escribir, consultar después de lockPassForScan en la misma transacción que el cambio.
-async function erased(db: Db, passId: string): Promise<boolean> {
-  return (await retentionInstalled(db)) && !!(await db.one("SELECT 1 FROM retention_pass WHERE pass_id = ? AND erased_at IS NOT NULL", [passId]));
-}
-
+// El permiso histórico sigue contando, pero el permiso para la comunidad nunca se extiende al stand (passErased).
 // Para las listas, decidir en la misma consulta que lee la visita (v).
 async function visibleVisitSql(): Promise<string> {
   return (await retentionInstalled(getDb()))
@@ -429,7 +424,7 @@ export async function recordVisit(
   const before = await visitCount(pass.id);
   await getDb().transaction(async (tx) => {
     const access = await lockPassForScan(tx, pass.id, stand.eventId);
-    if (await erased(tx, pass.id)) throw new StandsError("not_found");
+    if (await passErased(tx, pass.id)) throw new StandsError("not_found");
     if (input.clientId) {
       const prior = await tx.one("SELECT * FROM stand_visits WHERE client_id = ?", [input.clientId]);
       if (prior) {
@@ -494,7 +489,7 @@ async function displayOf(passId: string): Promise<{ alias: string | null; hidden
  */
 export async function getPassRoute(passId: string, repo: Repo = getRepo()): Promise<PassRoute | null> {
   const view = await repo.getPassView(passId);
-  if (!view || view.pass.revokedAt || (await erased(getDb(), passId))) return null;
+  if (!view || view.pass.revokedAt || (await passErased(getDb(), passId))) return null;
   const stands = await listStands(view.event.id);
   if (stands.length === 0) return null;
   const visits = new Map((await all("SELECT * FROM stand_visits WHERE pass_id = ?", passId)).map((r) => [str(r.stand_id), rowToVisit(r)]));
@@ -525,7 +520,7 @@ function withRouteAccess<T>(passId: string, change: (tx: Db) => Promise<T>): Pro
   return getDb().transaction(async (tx) => {
     const access = await lockPassForScan(tx, passId);
     if (access !== "allowed") throw new StandsError(access === "revoked" ? "revoked" : "not_found");
-    if (await erased(tx, passId)) throw new StandsError("not_found");
+    if (await passErased(tx, passId)) throw new StandsError("not_found");
     return change(tx);
   });
 }
@@ -579,7 +574,7 @@ export async function hideFromScreen(event: EventRecord, passId: string, repo: R
   if (!pass || pass.eventId !== event.id) throw new StandsError("not_found");
   await getDb().transaction(async (tx) => {
     const access = await lockPassForScan(tx, pass.id, event.id);
-    if (access === "invalid" || (await erased(tx, pass.id))) throw new StandsError("not_found");
+    if (access === "invalid" || (await passErased(tx, pass.id))) throw new StandsError("not_found");
     await tx.run(
       `INSERT INTO route_display (pass_id, alias, hidden) VALUES (?, NULL, TRUE)
        ON CONFLICT (pass_id) DO UPDATE SET alias = NULL, hidden = TRUE`,
@@ -697,7 +692,7 @@ export async function saveContactNote(standId: string, passId: string, input: { 
     const access = await lockPassForScan(tx, passId);
     const row = await tx.one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", [standId, passId]);
     if (!row) throw new StandsError("no_visit");
-    if (access !== "allowed" || str(row.consent) !== "granted" || (await erased(tx, passId))) throw new StandsError("no_consent");
+    if (access !== "allowed" || str(row.consent) !== "granted" || (await passErased(tx, passId))) throw new StandsError("no_consent");
     let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
     let note = strOrNull(row.note) ?? "";
     if (input.rating !== undefined) {

@@ -37,7 +37,7 @@ const FILLS_MS = 320;
 /** Unas monedas en el frasco, siempre las mismas: cuánto lleva vendido un stand no es cosa de quien compra. */
 const SOME_COINS = 5;
 /** Las pantallas en las que la cuenta ya no se paga desde acá. */
-const OVER: ReadonlySet<PayScreen> = new Set(["taken", "expired", "cancelled", "gone"]);
+const OVER: ReadonlySet<PayScreen> = new Set(["taken", "closed", "expired", "cancelled", "gone"]);
 /** Después de estas, el stand puede mostrar otro QR. */
 const ASK_FOR_ANOTHER: ReadonlySet<PayScreen> = new Set(["taken", "expired", "cancelled"]);
 
@@ -68,7 +68,7 @@ export function PayScene({ cuenta, screen, look, receipt, problem, fresh, payer,
   const coin = receipt ? "jar" : isGoing ? "air" : screen === "ready" && !no ? "hand" : null;
 
   const title = no ? t("cobros.fin.declined") : isOver ? t(`cobros.fin.${screen}`) : screen === "no_pass" ? t("cobros.pagar.sinCredencial") : null;
-  const line = screen === "waiting" ? t("cobros.pagar.cortada") : problem && screen === "ready" ? t(`cobros.pagar.problema.${problem}`) : no ? t("cobros.fin.nada") : isOver ? t(ASK_FOR_ANOTHER.has(screen) ? "cobros.fin.pedi" : "cobros.fin.nada") : null;
+  const line = screen === "waiting" ? t("cobros.pagar.cortada") : problem && screen === "ready" ? t(`cobros.pagar.problema.${problem}`) : no ? t("cobros.fin.nada") : screen === "closed" ? t("cobros.fin.borrado") : isOver ? t(ASK_FOR_ANOTHER.has(screen) ? "cobros.fin.pedi" : "cobros.fin.nada") : null;
 
   return (
     <>

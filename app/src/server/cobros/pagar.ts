@@ -10,18 +10,20 @@
 //      cómo terminó (settle). Entró: está pago. No entró y ya no puede entrar: la cuenta vuelve a esperar.
 //
 // Quien paga se presenta con una firma de su credencial (lib/cobros/firma.ts), que dice qué cuenta y cuánto.
-import { createHmac } from "node:crypto";
 import { ed25519Verify } from "../../lib/ed25519.ts";
 import { lookMessage, payMessage, type PassProof } from "../../lib/cobros/firma.ts";
 import { isSettled, phaseOf, type ChargeItem, type ChargePhase } from "../../lib/cobros/reglas.ts";
 import { ED25519_SIGNATURE_BYTES, base64urlToBytes, isValidPassId } from "../../lib/qr-codec.ts";
+import { getDb } from "../base/index.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { describeForLog } from "../log.ts";
 import { credentialSeed, publicKeyFromSeed } from "../qr.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
-import { getRepo, type EventRecord, type Pass } from "../repo.ts";
+import { getRepo, lockPassForScan, type EventRecord, type Pass } from "../repo.ts";
+import { passErased } from "../retencion/schema.ts";
 import { UsdcUnavailable, initialTestUsdc } from "../stellar.ts";
 import { getStand, type Stand } from "../stands.ts";
+import { buyerMark } from "./comprador.ts";
 import { buyerBalance, buyerKey, readyStandAccount } from "./cuentas.ts";
 import { payAttempts } from "./frenos.ts";
 import { STROOPS_PER_CENT, chargeNetwork } from "./red.ts";
@@ -92,10 +94,7 @@ export async function waitForChange(code: string, from: ChargePhase | null, ms: 
 
 interface Buyer {
   pass: Pass;
-  /**
-   * Lo que queda anotado en la cuenta si la paga: con esto esa credencial, y ninguna otra, vuelve a abrir su comprobante. En
-   * la base no se guarda cuál fue: sin el secreto del evento, de la marca no se llega a la credencial.
-   */
+  /** Lo que queda anotado en la cuenta si la paga, en lugar de quién es (comprador.ts). */
   mark: string;
 }
 
@@ -113,8 +112,17 @@ async function provenBuyer({ code, eventId }: Charge, proof: PassProof, message:
   if (!pass || pass.eventId !== eventId || pass.status === "pending" || pass.revokedAt) return null;
   const keys = await getEventQrKeys(eventId);
   if (!(await ed25519Verify(publicKeyFromSeed(credentialSeed(pass.id, keys)), message, signature))) return null;
-  return { pass, mark: createHmac("sha256", keys.credentialRoot).update(`rumbo.cobro.${code}.${pass.id}`, "utf8").digest("base64url") };
+  // Con los datos de su persona ya borrados no compra más: dejaría una marca nueva que nadie volvería a borrar.
+  if (await passErased(getDb(), pass.id)) return null;
+  return { pass, mark: buyerMark(keys.credentialRoot, code, pass.id) };
 }
+
+/**
+ * Toma la cuenta para esa credencial. En el mismo turno que la baja y que el borrado de datos: lo que llegó antes vale, y si fue
+ * alguno de esos dos, con esa credencial ya no se paga.
+ */
+const claim = (charge: Charge, { pass, mark }: Buyer, tx: SignedPayment): Promise<boolean> =>
+  getDb().transaction(async (db) => (await lockPassForScan(db, pass.id)) === "allowed" && !(await passErased(db, pass.id)) && claimCharge(db, charge.code, mark, tx));
 
 const centsIn = (stroops: bigint): number => Number(stroops / STROOPS_PER_CENT);
 
@@ -156,6 +164,8 @@ export interface Look {
   choose: string[];
   /** Esa credencial es la que la está pagando, o la que la pagó. */
   mine: boolean;
+  /** Ya se borraron los datos de quien la pagó: de nadie se puede decir que no fue. */
+  forgotten?: true;
   /** Lo que tiene esa credencial para gastar, en centavos. Null: la red no contestó. */
   balance: number | null;
   /** Lo que se le carga con el mismo toque para que le alcance, en centavos. */
@@ -170,7 +180,8 @@ const MAX_PROOFS = 12;
 export async function lookAtCharge(code: string, proofs: readonly PassProof[]): Promise<Look | null> {
   const charge = await currentCharge(code);
   if (!charge) return null;
-  const nobody: Look = { phase: phaseOf(charge), passId: null, choose: [], mine: false, balance: null, topUp: 0, receipt: null };
+  const isTaken = charge.status === "paying" || charge.status === "paid";
+  const nobody: Look = { phase: phaseOf(charge), passId: null, choose: [], mine: false, ...(isTaken && charge.payerMark === null ? { forgotten: true } : {}), balance: null, topUp: 0, receipt: null };
   const proven = await Promise.all(proofs.slice(0, MAX_PROOFS).map((proof) => provenBuyer(charge, proof, lookMessage(code, proof.passId))));
   // Una misma credencial puede estar guardada dos veces: se cuenta una.
   const here = [...new Map(proven.flatMap((buyer) => (buyer ? [[buyer.pass.id, buyer] as const] : []))).values()];
@@ -227,7 +238,8 @@ export async function payCharge(code: string, proof: PassProof): Promise<PayResu
     const phase = phaseOf(charge);
     if (phase === "cancelled" || phase === "expired") return no(phase);
     if (phase === "paid" || phase === "paying") {
-      if (charge.payerMark !== buyer.mark) return no("taken");
+      // Sin marca, justo se borraron los datos de quien la pagó: puede ser esta misma persona, y no se le dice que fue otra.
+      if (charge.payerMark !== buyer.mark) return no(charge.payerMark === null ? "pending" : "taken");
       if (phase === "paid") {
         const receipt = await receiptFor(charge, buyer);
         return receipt ? { ok: true, receipt } : no("not_found");
@@ -244,13 +256,14 @@ export async function payCharge(code: string, proof: PassProof): Promise<PayResu
 }
 
 /** Arma el pago, toma la cuenta y lo manda. Devuelve un error, o null para volver a mirar en qué quedó la cuenta. */
-async function send(charge: Charge, { pass, mark }: Buyer): Promise<PayError | null> {
+async function send(charge: Charge, buyer: Buyer): Promise<PayError | null> {
+  const { pass, mark } = buyer;
   let hash: string | null = null;
   try {
     const [payer, destination] = await Promise.all([buyerKey(pass), readyStandAccount(charge.standId)]);
     const entered = await chargeNetwork.pay({ payer, destination, cents: charge.cents }, (tx) => {
       ({ hash } = tx);
-      return claimCharge(charge.code, mark, tx);
+      return claim(charge, buyer, tx);
     });
     if (entered && hash) await markPaid(charge.code, hash, new Date().toISOString());
     return null;

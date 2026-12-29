@@ -65,7 +65,7 @@ const pantallas = {
   "las ventas, sin ninguna": (lang) => dibujar(HojaVentas, { codigo: "ABCD", caja: caja({ today: cuantas(0), all: cuantas(0), sales: [] }), look, alCerrar: nada }, lang),
   "un código que no abre": (lang) => dibujar(ClosedBooth, {}, lang),
   "muchos códigos equivocados": (lang) => dibujar(ClosedBooth, { isBlocked: true }, lang),
-  ...Object.fromEntries(["looking", "ready", "paying", "waiting", "taken", "expired", "cancelled"].map((screen) => [`pagar: ${screen}`, (lang) => dibujar(PayScene, pago({ screen, ...(screen === "looking" ? { payer: null, look: null } : {}) }), lang)])),
+  ...Object.fromEntries(["looking", "ready", "paying", "waiting", "taken", "closed", "expired", "cancelled"].map((screen) => [`pagar: ${screen}`, (lang) => dibujar(PayScene, pago({ screen, ...(screen === "looking" ? { payer: null, look: null } : {}) }), lang)])),
   ...Object.fromEntries(["network", "no_usdc", "blocked"].map((problem) => [`pagar: no salió, ${problem}`, (lang) => dibujar(PayScene, pago({ problem }), lang)])),
   "pagar: hay dos credenciales": (lang) => dibujar(PayScene, pago({ screen: "choose", payer: null, candidates: [ana, beto] }), lang),
   "pagar: sin credencial": (lang) => dibujar(PayScene, pago({ screen: "no_pass", payer: null }), lang),
@@ -158,6 +158,9 @@ test("mientras no se sepa cómo terminó un pago, ninguna pantalla dice que se c
     // La moneda queda en el aire, y vuelve a la mano solo cuando es seguro que no salió.
     for (const nombre of ["pagar: paying", "pagar: waiting", "pagar: un pago que ya había salido"]) assert.match(pantallas[nombre](lang), /data-coin="air"/, nombre);
     assert.match(pantallas["pagar: no salió, network"](lang), /data-coin="hand"/);
+    // De una cuenta cuyos datos ya se borraron no se sabe si la pagó quien mira: no se le dice que no se le cobró.
+    const cerrada = aLaVista(pantallas["pagar: closed"](lang)).join(" ");
+    assert.ok(cerrada.includes(t("cobros.fin.borrado")) && !cerrada.includes(t("cobros.fin.nada")), lang);
     // Cuando ya no se puede pagar, lo primero que hace falta saber es que no se cobró nada.
     for (const nombre of ["pagar: taken", "pagar: expired", "pagar: cancelled", "pagar: el stand ya no está"]) assert.ok(aLaVista(pantallas[nombre](lang)).join(" ").includes(t("cobros.fin.nada")), `${nombre} (${lang})`);
   }

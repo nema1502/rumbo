@@ -7,7 +7,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { CHARGE_CODE_LENGTH, MAX_PRODUCTS, nextTone, type ChargeItem, type ChargeStatus, type Product } from "../../lib/cobros/reglas.ts";
 import { base32Encode } from "../../lib/qr-codec.ts";
-import { getDb, jsonParam, readJson, type Row } from "../base/index.ts";
+import { getDb, jsonParam, readJson, type Db, type Row } from "../base/index.ts";
 
 const text = (v: unknown): string => String(v);
 const textOrNull = (v: unknown): string | null => (v === null || v === undefined ? null : String(v));
@@ -19,9 +19,8 @@ let tablesThere = false;
  * Postgres se migra aparte del despliegue: hasta que corra la 034 los stands no cobran, y el panel, el informe y los stands
  * siguen andando como antes. Se recuerda que las tablas están, nunca que faltan. SQLite migra al abrir.
  */
-export async function chargeTablesReady(): Promise<boolean> {
+export async function chargeTablesReady(db: Db = getDb()): Promise<boolean> {
   if (tablesThere) return true;
-  const db = getDb();
   tablesThere = db.dialect !== "postgres" || Boolean((await db.one("SELECT to_regclass('stand_charges') IS NOT NULL AS ready"))?.ready);
   return tablesThere;
 }
@@ -113,7 +112,7 @@ export interface Charge {
   createdAt: string;
   expiresAt: string;
   seenAt: string | null;
-  /** La marca de quien la paga o la pagó (pagar.ts, Buyer). No dice qué credencial es. */
+  /** La marca de quien la paga o la pagó (comprador.ts). No dice qué credencial es. Null en una cuenta paga: ya se borraron los datos de esa persona. */
   payerMark: string | null;
   txHash: string | null;
   /** La transacción que todavía no se sabe cómo terminó. */
@@ -196,9 +195,10 @@ export async function cancelCharge(code: string, standId: string): Promise<boole
 /**
  * Toma el cobro para quien hace esa marca y deja anotada su transacción, ya firmada y todavía sin mandar. Es el único paso que
  * habilita a mandar algo: si devuelve false, otro pedido llegó antes (o venció, o el stand lo anuló) y no se manda nada.
+ * `db`: la transacción donde se tomó el pase de quien paga (pagar.ts, claim).
  */
-export async function claimCharge(code: string, payerMark: string, tx: SignedPayment): Promise<boolean> {
-  const changed = await getDb().run(
+export async function claimCharge(db: Db, code: string, payerMark: string, tx: SignedPayment): Promise<boolean> {
+  const changed = await db.run(
     `UPDATE stand_charges SET status = 'paying', payer_mark = ?, tx_hash = ?, tx_xdr = ?, tx_built_at = ?, tx_expires_at = ?
      WHERE code = ? AND status = 'open' AND expires_at > ?`,
     [payerMark, tx.hash, tx.xdr, tx.builtAt, tx.expiresAt, code, now()],

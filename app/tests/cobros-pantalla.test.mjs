@@ -37,6 +37,9 @@ test("una cuenta tomada: a quien la está pagando se le muestra su pago, y a los
   assert.equal(screenOf(mirada({ phase: "paying", passId: "A" })), "taken");
   assert.equal(screenOf(mirada({ phase: "paid", passId: "A" })), "taken");
   assert.equal(screenOf(mirada({ phase: "paid", passId: "A", mine: true, receipt: {} })), "paid");
+  // Si ya se borraron los datos de quien la pagó, puede ser quien mira: no se le dice que fue otra persona.
+  assert.equal(screenOf(mirada({ phase: "paid", forgotten: true })), "closed");
+  assert.equal(screenOf(mirada({ phase: "paying", forgotten: true })), "paying", "y si el pago está en camino, se espera a ver cómo termina");
 });
 
 test("sin saber cómo terminó un pago nunca se dice que no se cobró", () => {

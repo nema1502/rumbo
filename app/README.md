@@ -133,10 +133,10 @@ Count from the event's end, or from `stationCodesExpireAt` if no end is set. Bef
 | When | What Rumbo erases for that event |
 |---|---|
 | After 7 days | Dietary information |
-| After 90 days | Name, email and contact details shared with booths |
+| After 90 days | Name, email, contact details shared with booths, and the mark that ties a purchase at a booth to the pass that paid |
 | On an earlier request | The attendee's data, even before the event ends, subject to the same notice period |
 
-If the attendee agreed to community emails, the community keeps their name and email until they ask to leave. This does not extend the deadlines for dietary information or booth contacts. The certificate stays valid without a name unless the attendee separately chooses to keep the name visible. Deletion leaves panel and report totals, other events, the public record and previously downloaded files unchanged.
+If the attendee agreed to community emails, the community keeps their name and email until they ask to leave. This does not extend the deadlines for dietary information or booth contacts. The certificate stays valid without a name unless the attendee separately chooses to keep the name visible. Deletion leaves panel and report totals, what each booth sold, other events, the public record and previously downloaded files unchanged. From then on the attendee cannot open their receipts, and that pass cannot buy.
 
 **Attendee requests.** Anyone can ask the organizer at any time. A trusted operator must verify the requester's identity and choice before running the matching command locally from `app/`. The public pass ID identifies a record, not the person making the request.
 
