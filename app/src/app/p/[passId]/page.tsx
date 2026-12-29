@@ -10,7 +10,6 @@ import { Contar } from "@/components/Contar.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
-import { EditCharacter } from "@/components/pass/EditCharacter.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
@@ -18,6 +17,7 @@ import { InsigniaLinkedIn } from "@/components/evento/InsigniaLinkedIn.tsx";
 import { LogoRumbo } from "@/components/marca/LogoRumbo.tsx";
 import { CopyCode } from "@/components/pass/CopyCode.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
+import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
@@ -93,13 +93,12 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const copia = { lang, evento: event.name, detalle, live, view: shown };
 
   return (
-    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} figure={<GlowPerson seed={person.name} code={view.character} />} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>
         {view.path && !guide && <PassPath {...view.path} />}
         <MyThings look={look} />
-        {!guide && <EditCharacter seed={person.name} code={view.character} passId={pass.id} accessKey={key} lang={lang} />}
         <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}

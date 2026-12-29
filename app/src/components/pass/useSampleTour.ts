@@ -88,6 +88,7 @@ export function useSampleTour({ passId, accessKey }: PassLink): SampleTour | nul
 interface LendOptions {
   eventId: string;
   name: string;
+  character?: string | null;
   grant: LiveGrant;
   accessKey: string;
 }
@@ -97,12 +98,12 @@ interface LendOptions {
  * los dos lados. Solo en el evento de muestra (`isSample`). Devuelve lo que se llama al salir por un botón de la guía: si el auspicio o
  * el informe se abren en esta misma pestaña, tienen que saber a cuál volver. Al escáner se lo dice su enlace.
  */
-export function useLendPass(isSample: boolean, { eventId, name, grant, accessKey }: LendOptions): (by: GuideStepId) => void {
+export function useLendPass(isSample: boolean, { eventId, name, character, grant, accessKey }: LendOptions): (by: GuideStepId) => void {
   const { benefits, gate = grant.gate } = useEstadoCredencial();
   const { passId } = grant;
   const pass = useMemo(
-    () => ({ eventId, passId, name, accessKey, benefits: benefits.map((b) => b.id), grant: { ...grant, ...(gate ? { gate } : {}) } }),
-    [eventId, passId, name, accessKey, benefits, grant, gate],
+    () => ({ eventId, passId, name, character, accessKey, benefits: benefits.map((b) => b.id), grant: { ...grant, ...(gate ? { gate } : {}) } }),
+    [eventId, passId, name, character, accessKey, benefits, grant, gate],
   );
   // Se presta con cada consulta y se devuelve solo al irse: si se devolviera entre una y otra, un escáner a la vista en otra
   // ventana creería que se cerró y prendería la cámara.

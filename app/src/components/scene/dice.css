@@ -1,0 +1,13 @@
+/* El dado (Dice.tsx) */
+.dice { flex: none; width: 60px; height: 60px; padding: 4px; border: 0; border-radius: 18px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dice svg { width: 100%; height: 100%; overflow: visible; rotate: 8deg; }
+.dice-face { fill: #fff7ec; }
+.dice-side { fill: #d9b98a; }
+.dice circle { fill: #0f1c2e; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Al tirarlo salta, gira y cae */
+  .dice [data-rolled] { animation: dice-roll 520ms var(--c-asiento); }
+  .dice:active svg { transform: scale(var(--hunde-chico)); }
+}
+@keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }

@@ -102,6 +102,9 @@ function remember(publicKey: string, person: PollarPerson): void {
   remembered.set(publicKey, { person, until: Date.now() + REMEMBER_MS[person.kind] });
 }
 
+/** Si este servidor le puede preguntar a Pollar. Sin la clave, "unavailable" no es una falla que se pasa: acá ningún correo está probado. */
+export const canAskPollar = (): boolean => Boolean(globalThis.__rumboPollarPerson ?? getEnv("POLLAR_SECRET_KEY"));
+
 /** Quién es la persona de esa cuenta. Nunca lanza: si algo falla es "unavailable", que no da ningún derecho. */
 export async function pollarPerson(publicKey: string): Promise<PollarPerson> {
   if (globalThis.__rumboPollarPerson) return globalThis.__rumboPollarPerson(publicKey);

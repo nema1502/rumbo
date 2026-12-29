@@ -1,5 +1,5 @@
 // La pantalla de /admin para quien ya entró: el evento que sigue de los que arma, con la puerta de su panel, y los demás abajo. Donde
-// no hay cuentas, los de todo el servidor.
+// no hay cuentas, los de todo el servidor. Es también Mi cuenta para quien solo arma eventos, con ella parada en la tapa.
 import type { ReactNode } from "react";
 import { SceneMore } from "@/components/scene/Scene.tsx";
 import { CopiarEnlaceDelEvento } from "@/components/panel/EnlaceDelEvento.tsx";
@@ -22,17 +22,20 @@ interface OrganizerAlbumProps {
   islands: ReadonlyMap<string, EventIsland>;
   /** Si en este servidor se puede armar uno nuevo. */
   canBuild?: boolean;
+  /** Quien entró, parada en la tapa. Solo en su cuenta. */
+  stamp?: ReactNode;
   /** Quién entró, su cuenta y cómo salir. */
   account: ReactNode;
 }
 
-export function OrganizerAlbum({ t, lang, now, events, islands, canBuild = true, account }: OrganizerAlbumProps) {
+export function OrganizerAlbum({ t, lang, now, events, islands, canBuild = true, stamp, account }: OrganizerAlbumProps) {
   const [cover, ...others] = inOrder(events, now);
   if (!cover) {
     return (
       <>
         <EmptyCover
           title={t("album.vacio")}
+          stamp={stamp}
           action={
             canBuild && (
               <BotonEnlace href="/admin/nuevo" grande>
@@ -54,6 +57,7 @@ export function OrganizerAlbum({ t, lang, now, events, islands, canBuild = true,
         when={event.published ? shortWhen(t, lang, event, now) : t("album.borrador")}
         island={islands.get(event.id)}
         hour={event.published ? eventHour(event, now) : null}
+        stamp={stamp}
         action={
           <>
             <BotonEnlace href={panelOf(event)} grande prefetch={false}>

@@ -133,7 +133,7 @@ test("la credencial se presta al navegador solo desde la guía, y la guía sale 
   const guia = leer("components/pass/useSampleTour.ts");
   assert.equal(guia.match(/if \(!isSample\) return;/g).length, 3, "ni la presta, ni la devuelve, ni mira de dónde viene la pestaña");
   assert.match(guia, /\(isSample && .+ \? leavePass\(/, "ni anota que salió");
-  assert.match(leer("components/pass/PassScene.tsx"), /useLendPass\(tour !== null,/);
+  assert.match(leer("components/pass/PassScene.tsx"), /useLendPass\(tour !== null, \{[^}]*character: own\?\.code/, "y con el personaje que lleva puesto ahora");
   assert.match(guia, /if \(!guide\) return null;/);
 });
 

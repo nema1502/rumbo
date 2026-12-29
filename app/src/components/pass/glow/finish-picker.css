@@ -1,0 +1,16 @@
+/* Las fichas del acabado (FinishPicker.tsx): cada una es una credencial en chico. Dónde van lo dice quien las pone. Los colores del evento, --event
+   y --event-light, los pone la escena. */
+.glow-finishes { display: grid; margin: 0; padding: 0; border: 0; }
+.glow-finish { display: grid; place-items: center; width: 50px; height: 58px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.glow-finish > * { grid-area: 1 / 1; }
+.glow-finish input { appearance: none; width: 100%; height: 100%; margin: 0; border-radius: 16px; cursor: inherit; }
+.glow-finish i { width: 26px; height: 38px; border-radius: 7px; pointer-events: none; border: 2px solid #c2831d; box-shadow: 0 0 0 1.5px rgba(8, 8, 12, 0.72); transition: transform 320ms var(--c-aguja), box-shadow 200ms linear, filter 200ms linear; }
+/* Cada una se ve como la credencial que da: la laca con su eclipse, el color con su dial y el nácar */
+.glow-finish:nth-child(1) i { background: radial-gradient(circle at 50% 40%, #060609 0 5.5px, #fff7ec 6px, var(--near) 7px, var(--far) 9px, transparent 14px), linear-gradient(125deg, #2a2a34 0 26%, #0a0a0e 27%); }
+.glow-finish:nth-child(2) i { background: radial-gradient(circle at 50% 40%, var(--event-light) 0 6px, transparent 6.5px 9px, var(--event-light) 9.5px 10.5px, transparent 11px), var(--event); }
+.glow-finish:nth-child(3) i { border-color: #aeb8d8; background: conic-gradient(from 20deg at 50% 40%, #ffd3e0, #fff2cf, #cdf5e4, #cfe2ff, #e4d6ff, #ffffff, #ffd3e0); }
+/* La elegida se adelanta y queda con su luz prendida */
+.glow-finish:has(:checked) i { transform: scale(1.24); border-color: #ffe39a; box-shadow: 0 0 0 1.5px #0a0a0e, 0 0 0 3px #f5c451, 0 0 18px 6px var(--near); }
+.glow-finish:has(:focus-visible) input { outline: 3px solid var(--foco); outline-offset: -2px; }
+.glow-finish:active i { transform: scale(0.92); }
+@media (hover: hover) { .glow-finish:not(:has(:checked)):hover i { transform: scale(1.12) rotate(-5deg); } }

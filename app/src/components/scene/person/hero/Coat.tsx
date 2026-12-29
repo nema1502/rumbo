@@ -3,7 +3,7 @@
 // pocos planos cortados a cuchillo. Se mira a 115 px de ancho, así que manda la silueta.
 import type { ReactNode } from "react";
 import { shade, type HairStyle, type PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, move, seen, settle, skirtShape, spotted, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, GOLDEN, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 /** El filo: la luz de la hora en que llegó. Afuera la más encendida, adentro la más clara. */
 const [RIM_OUT, RIM_IN] = ["var(--sky-3, #ff8a3c)", "var(--sky-4, #ffd9a0)"];
@@ -19,7 +19,7 @@ interface Cloth {
 }
 const CLOTHS: Record<HeroFinish, Cloth> = {
   black: {
-    coat: "#0E0B11", coatLit: "#2B222B", coatDark: "#050406", lining: "#D8952B", liningLit: "#FFE09A", liningDark: "#7A3F10",
+    coat: "#0E0B11", coatLit: "#2B222B", coatDark: "#050406", lining: GOLDEN.mid, liningLit: GOLDEN.lit, liningDark: GOLDEN.dark,
     legs: "#0B090D", legsLit: "#2A212A", boots: "#070609", bootsLit: "#332830", trim: GOLD, trimDark: "#A8701C",
   },
   color: {
@@ -31,6 +31,12 @@ const CLOTHS: Record<HeroFinish, Cloth> = {
     legs: "#2B3166", legsLit: "#6E7BB8", boots: "#232A5E", bootsLit: "#6E7BB8", trim: "#FFFFFF", trimDark: "#6E7BB8",
   },
 };
+
+/** La tela de cada quien. Con la ropa que eligió, su color va en el forro, que es lo que muestra el viento, y en las piernas. */
+function clothOf(look: PersonLook, finish: HeroFinish): Cloth {
+  const [cloth, lining, trousers] = [CLOTHS[finish], liningOf(look), trousersOf(look)];
+  return { ...cloth, ...(lining && { lining: lining.mid, liningLit: lining.lit, liningDark: lining.dark }), ...(trousers && { legs: trousers.dark, legsLit: trousers.lit }) };
+}
 
 /* ---- La silueta ---- */
 
@@ -113,7 +119,7 @@ const UNDER = {
   long: { behind: tuck(BEHIND.long!), front: tuck(HAIR.long) + LOCK },
   braids: { behind: "", front: tuck(HAIR.braids) + BRAID_L + BRAID_R },
 };
-const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [92, 22], braids: [92, 22], bun: [101, -4], curls: [86, 23] };
+const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [92, 22], braids: [92, 22], bun: [101, -4], curls: [86, 23], short: [91, 18], hat: [93, 11], chullo: [89, 21] };
 
 const POMPOM = "M114 -22 L121 -18 L122 -11 L114 -6 L106 -11 L107 -18 Z";
 
@@ -125,14 +131,20 @@ const Lit = ({ d, fill, by = 1.5, rim = RIM_OUT }: { d: string; fill: string; by
   </>
 );
 
-/** Todo el contorno, en partes: lo que mueve el viento, lo que pisa y lo que respira. */
-function shapes(look: PersonLook): { wind: string; lower: string; upper: string } {
-  const { hair, wheelchair } = look;
+/** El contorno de la cabeza, ya en su lugar. */
+function headShapes(look: PersonLook): string[] {
+  const { hair } = look;
   const under = look.under && UNDER[look.under.cut];
   const face = settle(faceShape(look) + (hair === "hat" ? SAO : ""), FACE_AT);
   const head = [face, HAIR[hair], BEHIND[hair] ?? "", ...(hair === "braids" ? [BRAID_L, BRAID_R] : []), ...(hair === "chullo" ? [POMPOM] : []), ...(under ? [under.behind, under.front] : [])];
+  return head.map((d) => place(d, headAt(look)));
+}
+
+/** Todo el contorno, en partes: lo que mueve el viento, lo que pisa y lo que respira. */
+function shapes(look: PersonLook): { wind: string; lower: string; upper: string } {
+  const { wheelchair } = look;
   const arms = wheelchair ? [ARM_L_SEATED, HAND_L_SEATED, ARM_R_SEATED, HAND_R_SEATED] : [ARM_L, ARM_R, HAND_R];
-  const upper = [NECK, TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R, ...arms, ...head.map((d) => place(d, headAt(look)))];
+  const upper = [NECK, TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R, ...arms, ...headShapes(look)];
   return {
     wind: wheelchair ? TAIL_SEATED : TAIL,
     lower: (wheelchair ? [SEAT, WHEEL_L, WHEEL_R, LEG_SEATED_L, LEG_SEATED_R] : [LEG_L, LEG_R, ...(look.skirt ? [skirtShape(SKIRT)] : [])]).join(""),
@@ -185,7 +197,7 @@ function Legs({ look, c }: { look: PersonLook; c: Cloth }) {
 
 function Torso({ look, c, finish }: { look: PersonLook; c: Cloth; finish: HeroFinish }) {
   // Lo de abajo del abrigo es de su color de siempre: así no son todas el mismo abrigo
-  const shirt = dusk(seen(look.top, 0.3), finish === "black" ? 0.5 : 0.62);
+  const shirt = dusk(seen(look.top, 0.3), look.vivid ? 0.74 : finish === "black" ? 0.5 : 0.62);
   return (
     <>
       <path d={TORSO} fill={shirt} />
@@ -311,7 +323,7 @@ function Head({ look, c }: { look: PersonLook; c: Cloth }) {
         <Face look={look} rim={RIM_IN} />
       </g>
       {under && <Under cut={under.cut} color={under.color} trim={c.trim} />}
-      {hair === "hat" && <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={RIM_IN} hair={under?.color} /></g>}
+      {hair === "hat" && <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={RIM_IN} hair={under?.color ?? look.brim} /></g>}
       {hair === "braids" && <Braids color={hairColor} trim={c.trim} />}
       {hair === "headscarf" ? <Scarf color={shade(hairColor, 0.9)} /> : hair !== "hat" && <><Lit d={HAIR[hair]} fill={shade(hairColor, 0.88)} by={1.6} rim={RIM_IN} />{PLANES[hair](hairColor)}</>}
       <g transform={spotted(FACE_AT)}><Hoops look={look} /></g>
@@ -378,13 +390,54 @@ function Chair({ c }: { c: Cloth }) {
   );
 }
 
+/** Un hilo de luz por todo el borde: del lado oscuro es lo único que la separa del eclipse. En cromo el fondo es claro, y el hilo es de plata. */
+const threadOf = (c: Cloth, finish: HeroFinish) => ({ fill: c.coatDark, stroke: finish === "chrome" ? "#5F6BA6" : RIM_OUT, strokeWidth: 4, strokeLinejoin: "round" }) as const;
+
+/** Qué parte del papel ocupa cada muestra del ropero (pass/wardrobe): la cabeza con su cuello, y la ropa sin nadie adentro. */
+export const BUST_BOX = "62 -23 104 104";
+export const OUTFIT_BOX = "50 70 226 226";
+
+/** De los hombros para arriba, para elegir qué lleva en la cabeza. */
+export function Bust({ look: person, finish }: HeroProps) {
+  const look = groomed(person);
+  const c = clothOf(look, finish);
+  const head = matrix(headAt(look));
+  return (
+    <>
+      <path d={[NECK, COLLAR_L, COLLAR_R, ...headShapes(look)].join("")} {...threadOf(c, finish)} />
+      <g transform={head}><Behind look={look} /></g>
+      <path d={NECK} fill={dusk(look.skin, 0.55)} />
+      <Collar c={c} />
+      <g transform={head}><Head look={look} c={c} /></g>
+    </>
+  );
+}
+
+/** El abrigo colgado, para elegir la ropa: el forro que muestra el viento, lo de abajo y la pollera o el pantalón. */
+export function Outfit({ look, finish }: HeroProps) {
+  const c = clothOf(look, finish);
+  const thread = threadOf(c, finish);
+  return (
+    <>
+      <path d={TAIL} {...thread} />
+      <Tail c={c} />
+      <path d={(look.skirt ? [skirtShape(SKIRT)] : [LEG_L, LEG_R]).join("")} {...thread} />
+      {look.skirt ? <Skirt cut={SKIRT} color={skirtColor(look, finish)} rim={RIM_OUT} edge={c.trim} /> : <Legs look={look} c={c} />}
+      <path d={[TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R].join("")} {...thread} />
+      <Torso look={look} c={c} finish={finish} />
+      <Collar c={c} />
+    </>
+  );
+}
+
+const skirtColor = ({ bottom }: PersonLook, finish: HeroFinish): string => dusk(seen(bottom, 0.34), finish === "black" ? 0.9 : 1);
+
 export function Coat({ look: person, finish }: HeroProps) {
   const look = groomed(person);
-  const c = CLOTHS[finish];
+  const c = clothOf(look, finish);
   const { wind, lower, upper } = shapes(look);
   const head = matrix(headAt(look));
-  // Un hilo de luz por todo el borde: del lado oscuro es lo único que la separa del eclipse. En cromo el fondo es claro, y el hilo es de plata
-  const thread = { fill: c.coatDark, stroke: finish === "chrome" ? "#5F6BA6" : RIM_OUT, strokeWidth: 4, strokeLinejoin: "round" } as const;
+  const thread = threadOf(c, finish);
   return (
     <>
       <g className="hero-wind">
@@ -393,7 +446,7 @@ export function Coat({ look: person, finish }: HeroProps) {
       </g>
       <path d={lower} {...thread} />
       {look.wheelchair ? <Chair c={c} /> : <Legs look={look} c={c} />}
-      {look.skirt && <Skirt cut={SKIRT} color={dusk(seen(look.bottom, 0.34), finish === "black" ? 0.9 : 1)} rim={RIM_OUT} edge={c.trim} />}
+      {look.skirt && <Skirt cut={SKIRT} color={skirtColor(look, finish)} rim={RIM_OUT} edge={c.trim} />}
       <g className="hero-breath">
         <path d={upper} {...thread} />
         <g transform={matrix(look.wheelchair ? SEATED : STANDING)}>

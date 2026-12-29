@@ -11,6 +11,7 @@ entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
+const { savePassCharacter } = await import("../src/server/personaje.ts");
 const { getEventPublicKey } = await import("../src/server/qr-keys.ts");
 const { GET: verPase } = await import("../src/app/api/pase/[passId]/route.ts");
 const { verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
@@ -119,6 +120,28 @@ test("en una sola pestaña el escáner vuelve a abrir la credencial que se cerr�
   const recargada = await pestana.abre();
   await recargada.reopenPass(eventId);
   assert.ok(seLee(recargada, eventId), "recargar el escáner no la pierde");
+});
+
+test("por la mira llega vestida como quedó: el personaje viaja con lo prestado, y también si hubo que volver a abrirla", async () => {
+  const quien = await persona("Beto Mejía");
+  const { eventId, pase } = quien;
+  const [propio, otro] = ["2644010302", "20530a0001"];
+  assert.ok(await savePassCharacter(pase.passId, pase.accessKey, propio));
+  // La credencial sigue abierta en otra pestaña, y se acaba de cambiar
+  const nav = navegador();
+  (await nav.pestana().abre()).lendPass(browserStore(), { ...pase, character: otro });
+  const prestada = (await nav.pestana().abre()).knownPass(eventId);
+  assert.equal(prestada.character, otro);
+  const mira = componente("components/escaner/SampleScan.tsx", {
+    "./useLentPass.ts": { useLentPass: () => ({ pass: prestada, lent: prestada }) },
+    "@/i18n/client.tsx": { useT: () => (clave) => clave },
+    "@/components/pass/wardrobe/OwnPerson.tsx": { OwnPerson: "OwnPerson" },
+  });
+  const { figure } = nodes(mira.render("SampleScan", { snapshot: { event: { id: eventId }, station: { kind: "gate" } }, onLent() {} })).find(({ type }) => type === "OwnPerson").props;
+  assert.deepEqual([figure.props.seed, figure.props.code], ["Beto Mejía", otro]);
+  // En una sola pestaña se la vuelve a pedir
+  const escaner = await llegaAlEscaner(navegador().pestana(), quien);
+  assert.equal(escaner.knownPass(eventId).character, propio);
 });
 
 test("si se toca el botón antes de que la credencial despierte, nadie anotó nada, y el enlace alcanza", async () => {

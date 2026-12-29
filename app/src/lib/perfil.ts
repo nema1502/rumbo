@@ -12,7 +12,11 @@ export interface ProfileEditor extends ProfileInput {
   enabled: boolean;
   activation: string;
   href: string | null;
-  passes: { id: string; name: string }[];
+  /** Cómo se llama en Mi cuenta. De ahí sale su personaje mientras no arme ninguno, y no del nombre que publica. */
+  holder: string;
+  /** El personaje que armó. */
+  character?: string;
+  passes: { id: string; name: string; island?: EventIsland }[];
   events: { id: string; name: string }[];
 }
 
@@ -37,6 +41,7 @@ export interface PublicProfile {
   name: string;
   bio: string;
   community: string;
+  character?: string;
   badges: ProfileBadge[];
   events: OrganizedEvent[];
 }

@@ -33,6 +33,8 @@ export interface SamplePass extends PassLink {
   eventId: string;
   /** El nombre inventado con el que entró. */
   name?: string;
+  /** El personaje que armó, si armó uno: por la puerta llega vestida como quedó. */
+  character?: string | null;
   /** Lo que trae su entrada: a las otras mesas no tiene a qué ir. */
   benefits?: string[];
   /** Con lo que se arma su QR. Está solo mientras la credencial está abierta. */
@@ -139,7 +141,7 @@ export function knownPass(eventId: string): SamplePass | null {
 
 /** Lo que contesta la credencial cuando se la pide con su clave (app/api/pase/[passId]). */
 interface PassAnswer {
-  person: { name: string };
+  person: { name: string; character?: string };
   benefits: Array<{ id: string }>;
   live: LiveGrant;
 }
@@ -148,7 +150,7 @@ async function ask({ passId, accessKey }: PassLink): Promise<void> {
   try {
     const { status, data } = await getJson<PassAnswer>(`/api/pase/${encodeURIComponent(passId)}?k=${encodeURIComponent(accessKey)}&fuente=base`, REOPEN_MS);
     if (status !== 200 || !data || trail?.pass.passId !== passId) return;
-    trail.pass = { ...trail.pass, name: data.person.name, benefits: data.benefits.map(({ id }) => id), grant: data.live, until: Date.now() + A_WHILE_MS };
+    trail.pass = { ...trail.pass, name: data.person.name, character: data.person.character, benefits: data.benefits.map(({ id }) => id), grant: data.live, until: Date.now() + A_WHILE_MS };
     note(tabStore(), trail);
   } catch {
     /* sin señal */

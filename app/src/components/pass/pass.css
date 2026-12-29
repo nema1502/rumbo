@@ -69,8 +69,9 @@
 
 /* La persona, parada en sus pies */
 .pass-me { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 152px); width: 130px; margin-left: -65px; --person: 130px; transform-origin: 50% 97%; }
-/* De noche espera en la sombra */
-[data-phase="night"] .person { filter: brightness(0.5) saturate(0.75); }
+.pass-me .own-person { position: relative; width: 100%; }
+/* Con el QR arriba ella se achica, y la percha no tanto: se tiene que ver */
+[data-qr="up"] .pass-me { --mark: calc(0.84 / var(--shore-size)); }
 /* El golpe contra el piso: dos aros de luz que se abren desde los pies */
 .pass-burst, .pass-burst::after { position: absolute; border-radius: 50%; border: 22px solid var(--event-light); }
 .pass-burst { left: 50%; bottom: 3%; width: 520px; height: 340px; margin: 0 0 -170px -260px; opacity: 0; }
@@ -97,9 +98,8 @@
 
 /* ---------- Con el QR arriba ---------- */
 
-/* En la orilla, a un costado: el lugar del medio es del puente. Si su nombre llega hasta ahí (beside.ts), baja hasta quedar debajo. De los
-   pies a la punta del resplandor mide 211 px a tamaño natural; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de
-   abajo del nombre. */
+/* En la orilla, a un costado: el lugar del medio es del puente. Si su nombre llega hasta ahí (beside.ts), baja hasta quedar debajo. A tamaño
+   natural se le guardan 211 px de alto; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de abajo del nombre. */
 .pass {
   --shore-x: calc(50vw - 74px);
   --shore-rest: 50px;
@@ -180,9 +180,10 @@
 @media (max-width: 899px) and (max-height: 719px) {
   .pass { --shore-size: 0.42; }
 }
-/* Debajo de dos renglones largos ya no entra: se queda al costado, y el nombre usa el ancho que ella le deja */
+/* Debajo de dos renglones largos ya no entra: se queda al costado, y el nombre usa el ancho que ella le deja: 94 px es lo que llega a ocupar para ese
+   lado, sentada y con el resplandor entero */
 @media (max-width: 599px) and (max-height: 799px) {
-  .pass { --beside: calc(50vw - var(--shore-x) + 75px * var(--shore-size) + 4px); }
+  .pass { --beside: calc(50vw - var(--shore-x) + 94px * var(--shore-size)); }
   .pass[data-long="2"] { --shore-x: calc(50vw - 35px); --shore-size: 0.42; --floor: 0px; }
   [data-long="2"] .pass-who { right: var(--beside); }
 }

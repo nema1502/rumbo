@@ -1,5 +1,7 @@
 "use client";
-// El dado: da otro personaje. Gira cada vez que se lo toca, y cae en otra cara.
+// El dado: da otro personaje, en el evento de muestra y en el ropero de cada quien. Gira cada vez que se lo toca, y cae en otra cara.
+import "./dice.css";
+
 interface DiceProps {
   /** Cuántas veces se tiró. */
   turn: number;

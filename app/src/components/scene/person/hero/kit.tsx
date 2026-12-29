@@ -1,7 +1,7 @@
 // Lo que comparten las tres figuras de la credencial encendida (Coat, Cape y Street): las cuentas para mover trazos, la luz sobre cada
 // color, la cara, el sombrero de saó, la falda larga y la hilera de agujas. Todo son planos duros de un solo color, sin degradés ni
 // filtros: se copia a una imagen y a un video leyendo los estilos ya calculados (pass/glow/picture.ts).
-import { shade, type PersonLook } from "../look.ts";
+import { PALM, shade, type PersonLook } from "../look.ts";
 
 /** La laca negra, la del color del evento y la de cromo: las mismas de la credencial (pass/glow/finish.ts). */
 export type HeroFinish = "black" | "color" | "chrome";
@@ -71,8 +71,29 @@ export const groomed = (look: PersonLook): PersonLook => ({
   ...look,
   hairColor: isCovered(look) ? look.hairColor : apart(look.hairColor, look.skin),
   under: look.under && { ...look.under, color: apart(look.under.color, look.skin) },
+  ...(look.brim && { brim: apart(look.brim, look.skin) }),
 });
 const isCovered = ({ hair }: PersonLook): boolean => hair === "hat" || hair === "chullo" || hair === "headscarf";
+
+/** Una tela en tres tonos: el suyo, donde le da la luz y donde no. */
+export interface Fabric {
+  mid: string;
+  lit: string;
+  dark: string;
+}
+/** Más oscura que esto es negra, y lo negro va siempre con oro. */
+const BLACK = 0.1;
+/** La tela de oro: la que lleva de forro el abrigo, y también la capa y la campera de quien eligió la ropa negra. */
+export const GOLDEN: Fabric = { mid: "#D8952B", lit: "#FFE09A", dark: "#7A3F10" };
+/** El forro de quien eligió su ropa. Null si le tocó por su nombre: ahí va el de siempre. */
+export function liningOf({ vivid, top }: PersonLook): Fabric | null {
+  if (!vivid) return null;
+  if (brightness(top) < BLACK) return GOLDEN;
+  const cloth = seen(top, 0.36);
+  return { mid: dusk(cloth, 0.9), lit: lift(cloth, 0.32), dark: dusk(cloth, 0.43) };
+}
+/** Y su pantalón. El negro es el de siempre, que es de noche. */
+export const trousersOf = ({ vivid, bottom }: PersonLook): Fabric | null => (vivid && brightness(bottom) > BLACK ? { mid: dusk(bottom, 0.62), lit: dusk(bottom, 0.96), dark: dusk(bottom, 0.32) } : null);
 
 /** Las piezas de pelo de cada figura suben hasta la coronilla. Debajo de un sombrero o de un gorro terminan escondidas en el ala. */
 export const tuck = (d: string, least = 20): string => move(d, (x, y) => [x, Math.max(y, least)]);
@@ -205,7 +226,7 @@ export function Face({ look, rim }: { look: PersonLook; rim: string }) {
   const extra = Math.max(0, 0.55 - brightness(skin)) * 0.7;
   const [base, lit, dim] = [lift(skin, extra * 0.45), lift(skin, 0.16 + extra), dusk(skin, 0.76)];
   const ink = dusk(skin, 0.16);
-  const browColor = isCovered(look) ? look.under?.color : look.hairColor;
+  const browColor = isCovered(look) ? (look.under?.color ?? look.brim) : look.hairColor;
   // El color va sobre el suyo: coral en las pieles claras y vino en las oscuras, con la luz justa para que se vea desde lejos
   const mouth = look.lashes ? blend(blend(skin, brightness(skin) > 0.55 ? "#B93A45" : "#BE2F55", 0.62), "#FFD0A0", extra * 0.35) : blend(blend(skin, "#B4473F", 0.42), "#FFD0A0", extra * 0.5);
   return (
@@ -268,7 +289,7 @@ export const SAO = SAO_CROWN + SAO_BRIM;
 export function SaoHat({ color, rim, hair = "#2A1A10" }: { color: string; rim: string; hair?: string }) {
   // El que era azul conserva su color en la cinta: la palma es siempre palma
   const isGold = brightness(color) > 0.5;
-  const palm = isGold ? "#EBC578" : "#DCC391";
+  const palm = isGold ? "#EBC578" : PALM;
   const [dark, mesh] = [dusk(palm, 0.52), dusk(palm, 0.66)];
   return (
     <>

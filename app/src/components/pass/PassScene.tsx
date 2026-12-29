@@ -5,12 +5,11 @@
 //
 // Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
 // se mueve cada cosa, pass.css.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Big } from "@/components/scene/Big.tsx";
 import { BigName } from "@/components/scene/BigName.tsx";
 import { NAME_ROOM } from "@/components/scene/big-name.ts";
 import { Dial } from "@/components/scene/Dial.tsx";
-import { Person } from "@/components/scene/Person.tsx";
 import { Scene } from "@/components/scene/Scene.tsx";
 import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useBadge } from "@/components/badge/useBadge.ts";
@@ -43,6 +42,8 @@ import { useArrival } from "./useArrival.ts";
 import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
+import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
+import { OwnPerson } from "./wardrobe/OwnPerson.tsx";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
@@ -57,6 +58,8 @@ export interface PassEvent {
 
 interface PassSceneProps {
   view: DatosCredencial;
+  /** Su figura en grande, ya dibujada (GlowPerson). */
+  figure: ReactNode;
   event: PassEvent;
   grant: LiveGrant;
   /** La clave del enlace. La copia guardada en el celular no la tiene. */
@@ -67,7 +70,7 @@ interface PassSceneProps {
   litBefore?: readonly string[];
 }
 
-export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false, litBefore }: PassSceneProps) {
+export function PassScene({ view, figure, event, grant, accessKey = "", opensAtNight = false, litBefore }: PassSceneProps) {
   const t = useT();
   const { name } = view.person;
   const { id: passId } = view.pass;
@@ -84,7 +87,8 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
   const tour = useSampleTour({ passId, accessKey });
-  const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  const own = useOwnCharacter();
+  const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, character: own?.code, grant, accessKey });
   const leave = (step: GuideStepId) => {
     leaveBy(step);
     if (step === "report") tour?.seeReport();
@@ -179,7 +183,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
         <div className="pass-me">
           <i className="pass-burst" />
-          <Person seed={name} code={view.person.character} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
+          <OwnPerson figure={figure} glow={glowOf(lights)} hasArrived={isNews} isBusy={phase === "dawn" || phase === "crossing"} />
           {visit && phase === "inside" && (isAwake || openedWithVisit.current) && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} onLeave={() => leave("sponsor")} />}
         </div>
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>

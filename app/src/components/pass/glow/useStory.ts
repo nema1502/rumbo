@@ -7,12 +7,14 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { FinishId } from "./finish.ts";
 
-/** La imagen, si lleva la medalla y con qué acabado salió. */
+/** La imagen, de quién es, si lleva la medalla y con qué acabado salió. */
 export interface Story {
   sheet: HTMLCanvasElement;
   file: File;
   hasSeal: boolean;
   finish: FinishId;
+  /** El personaje que armó, si armó uno. */
+  character?: string | null;
 }
 
 export interface StoryMaker {

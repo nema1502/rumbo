@@ -105,11 +105,16 @@ export class Errands {
     });
   }
 
-  /** Alguien de adentro que no esté haciendo nada. Mejor si está parado. */
+  /**
+   * Alguien de adentro que no esté haciendo nada. Mejor si no es el personaje que armó alguien, que quizás no fue quien retiró, y mejor si
+   * está parado.
+   */
   private someoneFree(fits: (person: Person) => boolean = () => true): Person | undefined {
     const free = this.stage.crowd.only("inside").filter((person) => !person.busy && fits(person));
-    const resting = free.filter((person) => person.route.length === 0);
-    return pick(resting.length > 0 ? resting : free);
+    const anyone = free.filter((person) => !person.look.character);
+    const wanted = anyone.length > 0 ? anyone : free;
+    const resting = wanted.filter((person) => person.route.length === 0);
+    return pick(resting.length > 0 ? resting : wanted);
   }
 
   private takeAway(person: Person): void {

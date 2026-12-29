@@ -1,5 +1,5 @@
 // La gente de la isla dibujada: una figura por persona, ni una más. Adentro, quienes entraron; en el aro, quienes faltan.
-import { decodeCharacter, lookOf } from "../../components/scene/person/look.ts";
+import { decodeCharacter, wear } from "../../components/scene/person/character.ts";
 import type { FlatColor, Paint } from "./palette.ts";
 import type { RingSide } from "./Compass.tsx";
 import type { ThemeId } from "../types.ts";
@@ -43,7 +43,8 @@ export function waitingFigures(count: number): Figure[] {
 
 /** Una persona de cuatro o cinco píxeles: el cuerpo y la cabeza. Sin pintar si todavía es un lugar libre. */
 export function Person({ c, figure, painted, code }: { c: Paint; figure: Figure; painted: boolean; code?: string | null }) {
-  const chosen = painted && decodeCharacter(code) ? lookOf("", code) : null;
+  const own = painted ? decodeCharacter(code) : null;
+  const chosen = own && wear(own);
   const { x, y, index } = figure;
   const [body, head] = painted ? [CLOTHES[(index * 3) % CLOTHES.length]!, SKINS[(index * 5) % SKINS.length]!] : (["blank", "blankLight"] as const);
   return (

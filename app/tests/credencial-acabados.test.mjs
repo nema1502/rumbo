@@ -91,7 +91,7 @@ test("las fichas tienen nombre en los dos idiomas, y a la vista ninguna palabra"
 });
 
 test("el pulgar las alcanza: miden 44 o más de lado", () => {
-  const { styleOf } = styleSheet("components/pass/glow/glow.css");
+  const { styleOf } = styleSheet("components/pass/glow/finish-picker.css");
   const { width, height } = styleOf([".glow-finish"], { width: 360, height: 640 });
   for (const side of [width, height]) assert.ok(parseFloat(side) >= 44, side);
 });

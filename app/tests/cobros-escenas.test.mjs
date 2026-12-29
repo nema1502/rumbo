@@ -22,7 +22,7 @@ const { VentasStands } = await import("../src/components/cobros/VentasStands.tsx
 const { PAINTS, paintOf } = await import("../src/components/cobros/booth/paint.ts");
 const { thingOf } = await import("../src/components/cobros/goods/things.ts");
 const { Figure } = await import("../src/components/scene/person/Figure.tsx");
-const { encodeCharacter, lookOf } = await import("../src/components/scene/person/look.ts");
+const { characterOf, encodeCharacter, lookOf } = await import("../src/components/scene/person/look.ts");
 const { price } = await import("../src/components/cobros/words.ts");
 
 const TOPE = 20;
@@ -124,7 +124,7 @@ test("el botón de pagar dice cuánto, y al lado está siempre de quién sale la
 });
 
 test("quien paga se ve con el personaje que eligió, y con el de su nombre si no eligió; el stand no ve a nadie", () => {
-  const character = encodeCharacter({ skin: 6, head: 9, outfit: 4, glasses: true, wheelchair: false, finish: 0 });
+  const character = encodeCharacter({ ...characterOf(ana.name), skin: 6, head: 9, outfit: 4, glasses: true });
   const [elegido, porNombre] = [character, null].map((code) => dibujar(Figure, { look: lookOf(ana.name, code) }));
   assert.notEqual(elegido, porNombre);
   const suyas = (quien) => ({
