@@ -122,6 +122,10 @@ export const panel = {
     "panel.puestos.errorSacar": "No se pudo sacar. Probá de nuevo.",
 
     "panel.pases.titulo": "Credenciales",
+    "panel.recordatorio.boton": "Reenviar enlaces a quienes no entraron",
+    "panel.recordatorio.enviando": "Enviando…",
+    "panel.recordatorio.resumen": "Sin entrar: {eligible}. Enlaces enviados: {sent}. En espera (confirmación, límite o correo excluido): {held}. Envío reciente: {skipped}. Sin servicio de correo: {notConfigured}. Fallos: {failed}. Fuera de esta tanda: {remaining}.",
+    "panel.recordatorio.error": "No pudimos comprobar cuántos enlaces salieron.",
     "panel.pases.buscar": "Buscar por nombre",
     "panel.pases.vacio": "Todavía no hay credenciales.",
     "panel.pases.sinResultados": "Nadie con ese nombre.",
@@ -501,6 +505,10 @@ export const panel = {
     "panel.puestos.errorSacar": "Could not remove them. Try again.",
 
     "panel.pases.titulo": "Passes",
+    "panel.recordatorio.boton": "Resend links to people who haven’t checked in",
+    "panel.recordatorio.enviando": "Sending…",
+    "panel.recordatorio.resumen": "Not checked in: {eligible}. Links sent: {sent}. On hold (confirmation, limit or excluded recipient): {held}. Recently sent: {skipped}. No email service: {notConfigured}. Failed: {failed}. Outside this batch: {remaining}.",
+    "panel.recordatorio.error": "We couldn’t check how many links went out.",
     "panel.pases.buscar": "Search by name",
     "panel.pases.vacio": "No passes yet.",
     "panel.pases.sinResultados": "Nobody by that name.",

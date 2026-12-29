@@ -21,6 +21,7 @@ import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import type { PanelProposal } from "@/server/world/after-publish.ts";
 import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
+import { Recordatorio } from "./Recordatorio.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
 import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
@@ -60,6 +61,7 @@ function fechaHora(lang: Lang, timeZone: string, iso: string): string {
 export function PanelCliente({
   slug,
   initial,
+  canSendMail = false,
   publicado = false,
   porPreparar = [],
   recienSumado = false,
@@ -71,6 +73,7 @@ export function PanelCliente({
 }: {
   slug: string;
   initial: PanelState;
+  canSendMail?: boolean;
   publicado?: boolean;
   /** Los nombres de los tipos de credencial del equipo que quedan por preparar (se cerró la pestaña de publicar antes de terminar). */
   porPreparar?: string[];
@@ -505,6 +508,7 @@ export function PanelCliente({
             </BotonEnlace>
           </div>
         </div>
+        {canSendMail && state.passes.length > 0 && <Recordatorio slug={slug} />}
         {state.passes.length === 0 ? (
           <Aviso>{t("panel.pases.vacio")}</Aviso>
         ) : visibles.length === 0 ? (
