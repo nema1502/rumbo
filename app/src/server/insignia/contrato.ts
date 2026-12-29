@@ -5,7 +5,7 @@
 // Crearlo va por la patrocinadora; lo demás, por las cuentas que se turnan (canales.ts). Quién firma cada cosa:
 //
 //   nadie                    claim. El contrato le pregunta al del evento si esa cuenta entró, y eso es todo.
-//   la cuenta que entró      transfer, para llevársela a su billetera.
+//   la cuenta que entró      transfer, para llevársela a su billetera, o burn para borrarla.
 import { createHash } from "node:crypto";
 import { Address, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { poolNetwork } from "../pozo.ts";
@@ -73,6 +73,7 @@ export const badgeArgs = {
   claim: (attendee: string) => [address(attendee)],
   transfer: (from: string, to: string, number: number) => [address(from), address(to), u32(number)],
   extendTtl: (numbers: number[]) => [xdr.ScVal.scvVec(numbers.map(u32))],
+  burn: (from: string, number: number) => [address(from), u32(number)],
   badge: (number: number) => [u32(number)],
 };
 
@@ -138,10 +139,15 @@ export const rumboBadge = {
   transfer(contract: string, from: AuthSigner, to: string, number: number): Promise<TxResult> {
     return invoke(contract, "transfer", badgeArgs.transfer(from.address, to, number), [from]);
   },
+  /** La borra quien la tiene. El contrato conserva la entrada y deja la insignia sin dueña. */
+  burn(contract: string, from: AuthSigner, number: number, beforeSend: () => Promise<void>): Promise<TxResult> {
+    return invoke(contract, "burn", badgeArgs.burn(from.address, number), [from], { onSubmitted: beforeSend });
+  },
   /** Lo que dice la red de una insignia, o null si nunca se dio. */
   async badge(contract: string, number: number): Promise<BadgeOnChain | null> {
     try {
       const value = (await readContract(contract, "badge", badgeArgs.badge(number))) as { attendee: unknown; owner: unknown; given_at: unknown };
+      if (!Object.hasOwn(value, "owner")) throw new Error("Insignia sin campo owner");
       return {
         attendee: String(value.attendee),
         owner: value.owner === null || value.owner === undefined ? null : String(value.owner),
