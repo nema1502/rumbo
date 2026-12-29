@@ -133,6 +133,10 @@ export function shadesOf({ theme, accent }: Pick<WorldLook, "theme" | "accent">)
 const OBSIDIAN: Partial<Record<FlatColor, string>> = { ring: "#0d0c11", ringSide: "#050507", tick: "#f5c451", waterLight: "#c2831d" };
 export const obsidian = (c: Paint): Paint => (color) => OBSIDIAN[color] ?? c(color);
 
+/** El puente de luz en la noche dorada de fin de año. */
+const GILDED: Partial<Record<FlatColor, string>> = { water: "#c2831d", waterLight: "#ffe9ae" };
+export const gilded = (c: Paint): Paint => (color) => GILDED[color] ?? c(color);
+
 export function paintFor(look: Pick<WorldLook, "theme" | "accent">, light: FlatLight): Paint {
   if (light === "auto") return (color) => `var(${cssName(color)})`;
   const shades = shadesOf(look);

@@ -5,6 +5,8 @@
 // minutos: una parte va por reloj, con los ratos vacíos recortados, y la otra por cuánto pasó, para que cada persona tenga
 // su momento de cruzar el puente.
 import { handedOut, tableOf, type Served } from "./tables.ts";
+import { FIREWORKS_SECONDS } from "../lib/medianoche.ts";
+import { ACT_ONE_SECONDS } from "./midnight-show.ts";
 import { sponsorWith } from "./totals.ts";
 import type { WorldState, WorldVote } from "./types.ts";
 
@@ -23,6 +25,8 @@ export interface DayLog {
   voteClosed: number | null;
   raffleLocked: number | null;
   raffleDrawn: number | null;
+  /** Cuándo cambió el año, con decimales. Null si el evento no cruza esa medianoche, si todavía no llegó o si el día empezó después. */
+  midnight: number | null;
   /** Null si el evento todavía no terminó. */
   ended: number | null;
   /** Cómo está ahora: los mismos totales de la pantalla en vivo. El día termina siempre en estos. */
@@ -35,11 +39,13 @@ export interface ReplayFrame {
 }
 
 /** Los momentos del día a los que se puede saltar. */
-export type MomentId = "doors" | "food" | "vote" | "raffle" | "end";
+export type MomentId = "doors" | "food" | "vote" | "raffle" | "midnight" | "end";
 
 export interface ReplayMoment {
   id: MomentId;
   second: number;
+  /** Desde qué segundo hay que mirarlo para verlo entero, si no es desde un poco antes. */
+  from?: number;
 }
 
 export interface Replay {
@@ -49,6 +55,11 @@ export interface Replay {
   at(second: number): ReplayFrame;
   /** Qué hora era, en milisegundos. */
   clockAt(second: number): number;
+  /**
+   * Cuántos segundos pasaron desde la medianoche de fin de año: la cuenta y los fuegos corren a su ritmo de verdad, y cuando
+   * terminan se pasa a la noche dorada. Null antes de la cuenta, o si ese día no cambió el año.
+   */
+  sinceMidnight(second: number): number | null;
   moments: ReplayMoment[];
 }
 
@@ -68,12 +79,20 @@ const WEIGHT = { entered: 3, served: 1, counted: 0.25, stamp: 0.25, moment: 4 };
 const SECONDS_PER_WEIGHT = 0.5;
 /** Los segundos que hay que quedarse mirando lo que pasa una sola vez: los faroles arman el resultado, alguien pasa al frente. */
 const HOLD = { voteOpened: 1.5, voteClosed: 7, raffleLocked: 2.5, raffleDrawn: 5 };
+/**
+ * La medianoche de fin de año se ve entera: los últimos cinco números, y los fuegos hasta que el año quedó escrito, la aguja
+ * encontró el norte y el cielo quedó limpio (midnight-show.ts). Quien salta directo ahí ve primero entrar corriendo a la gente: sin
+ * ese rato, la cuenta la hace una plaza vacía.
+ */
+const MIDNIGHT = { before: 5.4, after: ACT_ONE_SECONDS, comingIn: 4.5 };
 
 /** Algo que pasó, y cuánto lugar se le hace. */
 interface Beat {
   at: number;
   weight: number;
   hold: number;
+  /** Si dura, hasta qué hora: ese rato se repite a su ritmo de verdad. */
+  until?: number;
 }
 
 /** En qué segundo del minuto va cada momento del día. Entre dos, el reloj corre parejo. */
@@ -98,23 +117,30 @@ function beatsOf(log: DayLog): Beat[] {
     ...once(log.raffleDrawn, HOLD.raffleDrawn),
     ...once(log.ended),
   ];
-  return beats.sort((a, b) => a.at - b.at);
+  if (log.midnight === null) return beats.sort((a, b) => a.at - b.at);
+  const [from, until] = [log.midnight - MIDNIGHT.before, log.midnight + MIDNIGHT.after];
+  // Lo que pasa justo ahí se ve a su hora: no necesita que se le haga lugar.
+  const others = beats.filter(({ at }) => at < from || at >= until);
+  return [...others, { at: from, until, weight: 0, hold: until - from }].sort((a, b) => a.at - b.at);
 }
 
 /** Reparte los segundos entre lo que pasó. */
 function pace(beats: readonly Beat[], seconds: number): Knot[] {
-  const gaps = beats.map(({ at }, i) => Math.min(at - (beats[i - 1]?.at ?? at), LONGEST_GAP));
+  const before = (i: number): number | undefined => beats[i - 1]?.until ?? beats[i - 1]?.at;
+  const gaps = beats.map(({ at }, i) => Math.min(at - (before(i) ?? at), LONGEST_GAP));
   const [allGaps, allWeights, allHolds] = [sum(gaps), sum(beats.map(({ weight }) => weight)), sum(beats.map(({ hold }) => hold))];
   const free = seconds - OPENING - ENDING - allHolds;
   const clockShare = allGaps > 0 ? CLOCK_SHARE : 0;
 
   const knots: Knot[] = [{ second: 0, at: (beats[0]?.at ?? 0) - EARLY }];
   let second = OPENING;
-  beats.forEach(({ at, weight, hold }, i) => {
+  beats.forEach(({ at, weight, hold, until }, i) => {
     const byClock = allGaps > 0 ? gaps[i]! / allGaps : 0;
-    second += free * (clockShare * byClock + (1 - clockShare) * (weight / allWeights));
+    const byWeight = allWeights > 0 ? weight / allWeights : 0;
+    second += free * (clockShare * byClock + (1 - clockShare) * byWeight);
     knots.push({ second, at });
     second += hold;
+    if (until !== undefined) knots.push({ second, at: until });
   });
   return knots;
 }
@@ -200,11 +226,19 @@ export function replayOf(log: DayLog): Replay {
   };
   const secondOf = (at: number): number => knots.find((knot) => knot.at >= at)?.second ?? last.second;
 
-  const moments = [...momentsOf(log)].map(([id, at]) => ({ id, second: secondOf(at) })).sort((x, y) => x.second - y.second);
+  const moments = [...momentsOf(log)].map(([id, at]): ReplayMoment => ({ id, second: secondOf(at) }));
+  /** En qué segundo del minuto son las doce. */
+  const twelve = log.midnight === null ? null : secondOf(log.midnight - MIDNIGHT.before) + MIDNIGHT.before;
+  if (twelve !== null) moments.push({ id: "midnight", second: twelve, from: Math.max(0, twelve - MIDNIGHT.before - MIDNIGHT.comingIn) });
   return {
     seconds,
     at: (second) => (second >= last.second ? end : frameWhen(log, timeAt(second))),
     clockAt: (second) => Date.parse(log.startedAt) + timeAt(second) * 1000,
-    moments,
+    sinceMidnight: (second) => {
+      if (twelve === null || second < twelve - MIDNIGHT.before) return null;
+      const since = second - twelve;
+      return since < MIDNIGHT.after ? since : FIREWORKS_SECONDS + since - MIDNIGHT.after;
+    },
+    moments: moments.sort((x, y) => x.second - y.second),
   };
 }

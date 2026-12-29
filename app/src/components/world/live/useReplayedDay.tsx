@@ -1,6 +1,6 @@
 // La escena de "El día otra vez": las horas de verdad de ese evento, contadas en un minuto. Es lo que mira quien no estuvo, quien
 // auspicia y quien quiere saber cómo fue.
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";
 import type { LiveState } from "@/server/vivo.ts";
@@ -9,6 +9,7 @@ import type { ThemeId } from "@/world/types.ts";
 import { useStill } from "@/world/useWorldEngine.ts";
 import { DayPlayer } from "./DayPlayer.tsx";
 import type { Scene } from "./scene.ts";
+import { useReplayedMidnight } from "./useMidnight.ts";
 import { usePlayer } from "./usePlayer.ts";
 
 /** Cada cuántos segundos la isla recibe totales nuevos. Más seguido no se nota, y hace trabajar de más. */
@@ -22,21 +23,24 @@ interface ReplayedDayOptions {
   isOn: boolean;
   /** La isla ya está puesta. */
   isReady: boolean;
-  timezone: LiveState["event"]["timezone"];
+  event: LiveState["event"];
   theme: ThemeId;
   /** El evento sigue andando. */
   isRunning: boolean;
   onLeave(): void;
 }
 
-export function useReplayedDay({ replay, isOn, isReady, timezone, theme, isRunning, onLeave }: ReplayedDayOptions): Scene | null {
+export function useReplayedDay({ replay, isOn, isReady, event, theme, isRunning, onLeave }: ReplayedDayOptions): Scene | null {
   const t = useT();
   const lang = useLang();
   const seconds = replay?.seconds ?? 0;
   const player = usePlayer({ seconds, isOn, isReady, isStill: useStill() });
   const step = player.isOver ? seconds : Math.floor(player.second / STEP_SECONDS) * STEP_SECONDS;
   const now = useMemo(() => replay?.at(step) ?? null, [replay, step]);
+  const since = useCallback(() => replay?.sinceMidnight(player.now()) ?? null, [replay, player.now]);
+  const midnight = useReplayedMidnight({ event, since, second: player.second });
   if (!replay || !now) return null;
+  const { timezone } = event;
 
   const clock = replay.clockAt(player.second);
   // En una hackatón de dos días, la hora sola no dice de cuál es.
@@ -52,6 +56,7 @@ export function useReplayedDay({ replay, isOn, isReady, timezone, theme, isRunni
     idle: null,
     status: null,
     notice: null,
+    midnight,
     controls: <DayPlayer replay={replay} player={player} theme={theme} time={time} isRunning={isRunning} onLeave={onLeave} />,
   };
 }

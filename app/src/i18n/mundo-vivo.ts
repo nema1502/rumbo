@@ -87,6 +87,7 @@ export const mundoVivo = {
     "mundo.vivo.dia.food": "Comida",
     "mundo.vivo.dia.vote": "Votación",
     "mundo.vivo.dia.raffle": "Sorteo",
+    "mundo.vivo.dia.midnight": "Las doce",
     "mundo.vivo.dia.end": "Cierre",
 
     // La isla mientras se publica
@@ -169,6 +170,7 @@ export const mundoVivo = {
     "mundo.vivo.dia.food": "Food",
     "mundo.vivo.dia.vote": "Vote",
     "mundo.vivo.dia.raffle": "Raffle",
+    "mundo.vivo.dia.midnight": "Midnight",
     "mundo.vivo.dia.end": "Close",
 
     "mundo.vivo.publicar.cerrada": "The island of {evento}, with its gate closed until sign-ups open.",

@@ -9,7 +9,7 @@ import { planColumns, type ColumnPlan } from "./day/columns.ts";
 import type { DayStage } from "./day/stage.ts";
 import type { BubbleLook } from "./effects/bubbles.ts";
 import type { Island } from "./island.ts";
-import { angleOf, type Point, type Point3 } from "./kit/math.ts";
+import { angleOf, polar, type Point, type Point3 } from "./kit/math.ts";
 import { CONFETTI, INK, MINT, WHITE, YELLOW } from "./kit/palette.ts";
 import { between } from "./kit/random.ts";
 import type { Timeline } from "./kit/timeline.ts";
@@ -29,6 +29,8 @@ const COINS_BACK = 14;
 const SAFE_SHORE = 0.95;
 /** Cuánto se queda el resultado a la vista, en segundos. */
 const RESULTS_SECONDS = 17;
+/** A cuánto del centro está quien mira la pantalla, para las personas de la isla: tan lejos que todas miran para el mismo lado. */
+const FAR_AWAY = 60;
 /** Los papelitos del festejo: tres tandas sobre la plaza. */
 const PARTY = { bursts: 3, every: 0.7, papers: 90 };
 
@@ -61,6 +63,14 @@ export class IslandStage implements DayStage {
 
   get accent(): string {
     return this.island.accent;
+  }
+
+  get joy(): number {
+    return this.island.joy;
+  }
+
+  get viewer(): Point {
+    return polar(this.listener.viewTurn(), FAR_AWAY);
   }
 
   /** Busca dónde se puede parar la gente. Hay que volver a mirar cada vez que cambian los lugares. */

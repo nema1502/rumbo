@@ -36,6 +36,8 @@ export class Materials {
   readonly window = new MeshBasicMaterial({ color: SLATE });
   /** El color del evento, tal como lo recibe la placa: lo comparte todo lo que lo lleve. */
   readonly accent = { value: new Color(ORANGE) };
+  /** 1 en la noche dorada de fin de año, y 0 en todas las demás: lo que es de luz se pone de oro. */
+  readonly golden = { value: 0 };
   private readonly windowDark = new Color(SLATE);
 
   constructor() {

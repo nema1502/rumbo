@@ -23,6 +23,25 @@ vote: lights go up in groups of five, three to seven seconds later (`day/lantern
 Everything in `day/` and `crowd/` that decides something runs without a screen. `tests/mundo-dia.test.mjs` plays a whole
 day in a fraction of a second and checks that no number runs ahead or falls behind.
 
+## Midnight on New Year's Eve
+
+An event that is open when the year changes gets a show. The rim turns into a clock of sixty lamps, the island goes dark,
+and at twelve there are fireworks, the new year written in lights, and everyone who came in jumps. In any other event none
+of this is ever created.
+
+1. The page says where the night is: `setMidnight({ phase, year, since })`. `since()` is how many seconds have passed since
+   twelve on the server's clock (`src/lib/medianoche.ts`), the one the phones follow too.
+2. `../midnight-show.ts` is the score: which firework opens when and where, when each digit lights up, when the needle stops.
+   The drawing plays the same one (`../flat/fireworks.ts`).
+3. `midnight/new-year.ts` conducts. The fireworks, the year, the needle and the lights all come from `since()`, with no
+   memory and no chance. Two walls look the same, whoever opens the page late lands on the right second, and the replay can
+   pause it.
+4. The graphics card moves the sparks (`midnight/streaks.ts`), so there can be thousands. A slow machine draws fewer.
+
+Big flashes are at least a third of a second apart: more than three in one second can cause a seizure.
+`tests/mundo-medianoche.test.mjs` checks it. All of it is built ten minutes early and drawn once where nobody sees it, so
+nothing stutters at twelve.
+
 ## Two worlds
 
 The compass, the places and the people are the same. The rest comes from the event's theme:
@@ -50,15 +69,17 @@ The compass, the places and the people are the same. The rest comes from the eve
 | Who walks, where to and when | `day/`, `crowd/` |
 | What the camera looks at | `view/shots.ts`, `view/director.ts` |
 | Picture quality on slow machines | `view/quality.ts` |
+| Midnight on New Year's Eve | `midnight/`, and what happens when in `../midnight-show.ts` |
 | Colors, boxes, flags and other tools shared by all of it | `kit/` |
 | Light, ground, bridge, votes, and everything around the island | `themes/` |
 
 ## Adding a world
 
-A world is a `WorldTheme` (`themes/theme.ts`): each row of the table above, plus its light at five moments of the day and
-what the city of the event stands on. Write one next to `themes/island/`, list it in `themes/index.ts`, and nothing else
-changes. Each world is downloaded only when an event uses it. What several worlds use is directly in `themes/`: the cities,
-the plants, the waves that open when something falls, and the sign of a place that is not there yet.
+A world is a `WorldTheme` (`themes/theme.ts`): each row of the table above, plus its light at five moments of the day, what
+the city of the event stands on, and what turns gold on New Year's Eve (`gild`). Write one next to `themes/island/`, list it
+in `themes/index.ts`, and nothing else changes. Each world is downloaded only when an event uses it. What several worlds use
+is directly in `themes/`: the cities, the plants, the waves that open when something falls, and the sign of a place that is
+not there yet.
 
 `tests/mundo-orbita.test.mjs` checks what a new world can break: the ground is at the height where buildings stand, the
 rocket does not hit the bridge, and nobody walks into the event with a helmet on.

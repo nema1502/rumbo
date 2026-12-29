@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+const { FIREWORKS_SECONDS } = await import("../src/lib/medianoche.ts");
+const { ACT_ONE_SECONDS } = await import("../src/world/midnight-show.ts");
 const { REPLAY_SECONDS, replayOf } = await import("../src/world/replay.ts");
 const { handedOut, servingNow, tableOf } = await import("../src/world/tables.ts");
 
@@ -25,6 +27,7 @@ function workshop() {
     voteClosed: null,
     raffleLocked: null,
     raffleDrawn: null,
+    midnight: null,
     ended: 2 * HOUR,
     final: {
       registered: 49,
@@ -62,6 +65,7 @@ function hackathon() {
     voteClosed: 29 * HOUR,
     raffleLocked: 29.5 * HOUR,
     raffleDrawn: 29.6 * HOUR,
+    midnight: null,
     ended: 30 * HOUR,
     final: {
       registered: 200,
@@ -177,6 +181,69 @@ test("con un anticipo, lo que ya se pagó no baja cuando se cuenta desde cero", 
   const log = workshop();
   log.final.sponsor = { perPerson: 1, deposited: 49, paid: 40, returned: 9, counted: 35, closed: true };
   assert.deepEqual(replayOf(log).at(0).world.sponsor, { perPerson: 1, deposited: 49, paid: 40, returned: 9, counted: 0, closed: false });
+});
+
+// ---------- La medianoche de fin de año ----------
+
+const TWELVE = "2027-01-01T04:00:00.000Z";
+
+/** La fiesta del 31: quince personas entre las nueve y las once y media, y una que entra a los siete segundos del año nuevo. */
+function party(changes = {}) {
+  const startedAt = "2027-01-01T01:12:00.000Z";
+  const midnight = (Date.parse(TWELVE) - Date.parse(startedAt)) / 1000;
+  const entered = [...spread(15, 0, 140 * MINUTE), midnight + 7];
+  const final = { registered: 18, entered: 16, handed: {}, stamps: 0, sponsor: null, vote: null, raffle: null, ended: true };
+  return { ...workshop(), startedAt, entered, counted: [], raffled: entered, midnight, ended: midnight + 4 * HOUR, final, ...changes };
+}
+const twelveOf = (replay) => replay.moments.find(({ id }) => id === "midnight");
+
+test("la medianoche sale en su lugar del día, y ahí el reloj corre a su ritmo de verdad", () => {
+  const replay = replayOf(party());
+  assert.ok(replay.seconds <= REPLAY_SECONDS);
+  assert.deepEqual(replay.moments.map(({ id }) => id), ["doors", "midnight", "end"]);
+  const { second, from } = twelveOf(replay);
+  assert.ok(Math.abs(replay.clockAt(second) - Date.parse(TWELVE)) < 1, "son las doce en punto");
+  for (const aside of [-5, -1, 3, 12]) assert.ok(Math.abs(replay.clockAt(second + aside) - Date.parse(TWELVE) - aside * 1000) < 1, `${aside}`);
+  assert.ok(from >= 0 && second - from > 9 && second - from < 11, "al tocarla se ve entrar corriendo a la gente, y después los últimos cinco números");
+  assert.equal(replay.at(second).world.entered, 15);
+  assert.equal(replay.at(second + 8).world.entered, 16, "quien entró a las 00:00:07 cruza el puente en medio de los fuegos");
+});
+
+test("de la medianoche se repiten la cuenta y el primer acto, y de ahí se pasa a la noche dorada, sin cortar un fuego", () => {
+  const replay = replayOf(party());
+  const { second } = twelveOf(replay);
+  assert.equal(replay.sinceMidnight(second - 5.5), null);
+  assert.ok(Math.abs(replay.sinceMidnight(second - 2) + 2) < 1e-9);
+  assert.ok(Math.abs(replay.sinceMidnight(second + 9.5) - 9.5) < 1e-9);
+  const jump = everySecond(replay).map((at) => replay.sinceMidnight(at)).filter((since) => since !== null);
+  jump.forEach((since, i) => assert.ok(i === 0 || since > jump[i - 1], "nunca vuelve atrás"));
+  assert.ok(!jump.some((since) => since > ACT_ONE_SECONDS && since < FIREWORKS_SECONDS), "el segundo acto no pasa volando");
+  assert.ok(replay.sinceMidnight(replay.seconds) > FIREWORKS_SECONDS, "termina en la noche dorada");
+});
+
+test("en un día con de todo, la medianoche también entra en el minuto", () => {
+  const log = { ...hackathon(), midnight: 12 * HOUR };
+  const replay = replayOf(log);
+  assert.equal(replay.seconds, REPLAY_SECONDS);
+  assert.deepEqual(replay.moments.map(({ id }) => id), ["doors", "food", "midnight", "vote", "raffle", "end"]);
+  assert.deepEqual(replay.at(replay.seconds).world, log.final);
+  const clocks = everySecond(replay).map((second) => replay.clockAt(second));
+  assert.ok(clocks.every((clock, i) => i === 0 || clock >= clocks[i - 1]));
+});
+
+test("si lo último que pasó fue la medianoche, el día termina ahí", () => {
+  const log = party({ ended: null });
+  log.entered = log.raffled = log.entered.slice(0, 15);
+  log.final = { ...log.final, entered: 15, ended: false };
+  const replay = replayOf(log);
+  assert.deepEqual(replay.at(replay.seconds).world, log.final);
+  assert.ok(replay.sinceMidnight(replay.seconds) >= FIREWORKS_SECONDS);
+});
+
+test("un día sin medianoche no sabe nada de ella", () => {
+  const replay = replayOf(workshop());
+  for (const second of everySecond(replay)) assert.equal(replay.sinceMidnight(second), null);
+  assert.equal(twelveOf(replay), undefined);
 });
 
 // ---------- Las mesas ----------

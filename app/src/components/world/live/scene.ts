@@ -3,6 +3,7 @@
 // sin volver a armarse.
 import type { ReactNode } from "react";
 import type { ReplayFrame } from "@/world/replay.ts";
+import type { MidnightNow } from "./useMidnight.ts";
 
 export interface Scene {
   kind: "live" | "day";
@@ -24,4 +25,6 @@ export interface Scene {
   notice: ReactNode;
   /** Los botones, o la línea del día. */
   controls: ReactNode;
+  /** La medianoche de fin de año, si el evento la cruza y ya hay algo para mostrar. */
+  midnight: MidnightNow | null;
 }

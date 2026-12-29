@@ -24,6 +24,7 @@ export class Backdrop {
   private readonly stars = new Stars();
   /** Lo que se corre apenas al girar. */
   private readonly far = new Group();
+  private readonly nebulas = createNebulas();
   private readonly planet: Group;
 
   constructor(accent: IUniform<Color>) {
@@ -32,8 +33,13 @@ export class Backdrop {
     this.planet.scale.setScalar(PLANET.radius);
     const moon = createMoon(MOON.radius);
     moon.position.set(MOON.x, MOON.y, MOON.z);
-    this.far.add(createNebulas(), this.planet, moon);
+    this.far.add(this.nebulas, this.planet, moon);
     this.object.add(this.stars.points, this.far);
+  }
+
+  /** En la noche dorada de fin de año no hay nubes de color: atrás va el negro. */
+  gild(isGolden: boolean): void {
+    this.nebulas.visible = !isGolden;
   }
 
   step(tick: Tick, view: Viewpoint): void {

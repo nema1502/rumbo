@@ -7,6 +7,7 @@ import { formatAmount, formatDate, otherLang, type T } from "@/i18n/index.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import { Dock, type DockAction } from "./Dock.tsx";
 import type { Scene } from "./scene.ts";
+import type { MidnightNow } from "./useMidnight.ts";
 import { useFullscreen, useIdle } from "./useQuietScreen.ts";
 
 interface LiveNowOptions {
@@ -17,6 +18,7 @@ interface LiveNowOptions {
   languageHref: string;
   /** A dónde entra quien mira desde su celular, si la pared está abierta a cualquiera. */
   joinHref: string | null;
+  midnight: MidnightNow | null;
   onDay(): void;
   onNumbers(): void;
   onRaffle(): void;
@@ -32,7 +34,7 @@ function idleText(t: T, { world, event, generatedAt }: LiveState): string | null
   return world.entered === 0 && !world.ended && isTime ? t("mundo.vivo.cinta.nadie") : null;
 }
 
-export function useLiveNow({ slug, live: { state, connection }, manages, languageHref, joinHref, ...on }: LiveNowOptions): Scene {
+export function useLiveNow({ slug, live: { state, connection }, manages, languageHref, joinHref, midnight, ...on }: LiveNowOptions): Scene {
   const t = useT();
   const lang = useLang();
   const isIdle = useIdle();
@@ -71,6 +73,7 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
     notice: connection === "ok" ? null : <Notice connection={connection} slug={slug} manages={manages} time={time} />,
     // Terminado el evento, lo que queda es mirarlo otra vez: el botón no se esconde.
     controls: <Dock actions={actions} isHidden={isIdle && !world.ended} />,
+    midnight,
   };
 }
 

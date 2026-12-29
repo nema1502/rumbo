@@ -1,0 +1,92 @@
+/* La medianoche de fin de año en la pared (Midnight.tsx): el reloj chico, la cuenta de borde a borde, el instante a oscuras y
+   cuánta gente llegó junta. Negro y oro, como la credencial negra. Prefijo mid-. */
+
+.live {
+  /* Lo que espeja el oro pulido: el cielo arriba, el piso abajo y la raya del horizonte en el medio (pass/glow/finish.ts). */
+  --mid-gold: linear-gradient(180deg, #fff6d2 12%, #ffdf86 26%, #e09a22 47%, #8a4d09 53.5%, #6b3d08 55%, #a8660f 63%, #e2a02c 79%, #ffe9ae 92%);
+  --mid-light: #ffd27a;
+}
+
+/* ---------- Diez minutos antes ---------- */
+
+.live-chip.mid-clock { background: #1b1206; color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font-variant-numeric: tabular-nums; }
+.mid-rehearsal {
+  position: absolute; z-index: 4; top: var(--edge); right: var(--side); padding: 0.35em 0.95em; border-radius: 999px; background: #1b1206;
+  color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font: 700 1.05em/1.3 var(--texto); pointer-events: none;
+}
+
+/* ---------- El momento: la pantalla entera es de la medianoche ---------- */
+
+.live[data-moment] :is(.live-main, .live-side, .live-corner, .live-tape) { opacity: 0; pointer-events: none; }
+.live[data-moment] .live-hole { position: absolute; inset: 0; margin: 0; }
+.live[data-moment][data-kind="day"] .live-hole { inset: 0 0 calc(var(--foot) + var(--edge)); }
+.live[data-moment][data-kind="live"] .live-dock { visibility: hidden; }
+.live[data-midnight] .live-main { transition: opacity 0.6s; }
+
+/* Las luces que quedan: un círculo alrededor de la plaza, más chico con cada número. */
+@property --mid-reach { syntax: "<number>"; inherits: true; initial-value: 130; }
+.mid-dusk {
+  --mid-reach: calc(var(--mid-left) * 7.2 + 6);
+  position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 100% 78% at 50% 54%, transparent calc(var(--mid-reach) * 0.55%), rgb(0 0 0 / 0.93) calc(var(--mid-reach) * 1%));
+}
+.live[data-midnight="lastTen"] .mid-dusk { opacity: 1; }
+.live[data-midnight="dark"] .mid-dusk { z-index: 4; opacity: 1; background: #000; }
+
+/* ---------- Desde las doce, los paneles y los carteles también son de negro y oro ---------- */
+
+.live:is([data-midnight="fireworks"], [data-midnight="golden"]) {
+  --papel: #060402; --tarjeta: #171006; --linea: #4b3511; --control: #a88443; --foco: #ffd27a; --tinta: #fff7ec; --tinta-2: #dccba6; --apagado: #c3b18b;
+  --acento: #f5c451; --acento-hover: #ffd27a; --acento-texto: #ffd27a; --acento-chip: #ffe3a0; --acento-suave: #33240a;
+  --verde: #f5c451; --verde-chip: #ffe3a0; --verde-suave: #2b1e08;
+}
+
+/* ---------- La cuenta ---------- */
+
+.mid-count {
+  --size: min(44vh, 40vw);
+  position: absolute; z-index: 2; inset: 0; display: grid; grid-template-rows: 100%; place-items: start center; padding-top: 5vh; pointer-events: none;
+}
+.mid-count span {
+  display: block; padding: 0 0.06em; background: var(--mid-gold) 50% / 100% 0.86em no-repeat; background-clip: text; color: transparent;
+  font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+/* Los últimos diez, de borde a borde. Uno solo puede ser más grande que dos juntos. */
+.mid-count[data-phase="lastTen"] { --size: min(132vh, 142vw); place-items: center; padding: 0; }
+.mid-count[data-phase="lastTen"][data-digits="2"] { --size: min(132vh, 80vw); }
+/* Al repetir el día, la línea ocupa el pie. */
+.live[data-kind="day"] .mid-count { bottom: calc(var(--foot) + var(--edge)); }
+.live[data-kind="day"] .mid-count[data-phase="lastTen"] { --size: min(112vh, 142vw); }
+
+/* ---------- Las doce ---------- */
+
+.mid-together {
+  position: absolute; z-index: 2; inset: auto var(--side) max(3.4vh, env(safe-area-inset-bottom)); color: #fff7ec; text-align: center; pointer-events: none;
+  font: 800 clamp(1.7rem, 4vw, 6rem)/1.05 var(--display); letter-spacing: -0.02em; text-shadow: 0 0 0.6em #000, 0 0 0.25em #000;
+}
+.mid-together strong { color: var(--mid-light); font-size: 1.6em; font-variant-numeric: tabular-nums; }
+.live[data-kind="day"] .mid-together { bottom: calc(var(--foot) + var(--edge) * 1.6); }
+
+@media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
+  .live[data-moment] .live-stage { justify-content: flex-end; }
+  .mid-rehearsal { top: max(16px, env(safe-area-inset-top)); }
+  .mid-count { --size: min(30vh, 62vw); padding-top: 9vh; }
+  .mid-together { bottom: max(9vh, env(safe-area-inset-bottom)); font-size: clamp(1.7rem, 8.4vw, 3.4rem); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mid-dusk { transition: --mid-reach 0.16s ease-out, opacity 0.3s; }
+  .live[data-midnight="dark"] .mid-dusk { transition: none; }
+  .mid-count[data-phase="lastMinute"] span { animation: mid-beat 1s var(--late) linear both; }
+  .mid-count[data-phase="lastTen"] span { animation: mid-hit 1s var(--late) linear both; }
+  .mid-together { animation: mid-rise 0.9s calc(9.3s + var(--late)) var(--suave) backwards; }
+}
+@keyframes mid-beat { 0% { scale: 1.09; } 22% { scale: 1; } }
+/* Pega, se queda, y se va hacia la plaza: entre un número y otro se ve qué luces quedan. */
+@keyframes mid-hit {
+  0% { opacity: 0; scale: 1.32; }
+  9% { opacity: 1; scale: 0.985; }
+  15%, 58% { opacity: 1; scale: 1; }
+  80%, 100% { opacity: 0; scale: 0.62; }
+}
+@keyframes mid-rise { from { opacity: 0; translate: 0 0.5em; } }

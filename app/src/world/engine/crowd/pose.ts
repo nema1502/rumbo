@@ -40,6 +40,7 @@ interface Step {
 
 const HOLDING = -1.12;
 const WAVING = -2.75;
+const CHEERING = -2.9;
 /** Las dos manos en la cabeza, para sacarse el casco. */
 const TAKING_OFF = { swing: -2.6, spread: 0.12 };
 /** Hasta qué parte del movimiento van las manos arriba. */
@@ -86,6 +87,7 @@ function armOf(person: Person, side: 1 | -1, walking: number, standing: number, 
   if (person.gear < 1 && person.gear > 1 - HANDS_UP_UNTIL) return { swing: TAKING_OFF.swing, spread: side * TAKING_OFF.spread };
   // El plato va con las dos manos; el vaso, con la derecha.
   if (person.carrying === "plate" || (person.carrying === "cup" && side === 1)) return { swing: HOLDING, spread: side * -0.12 };
+  if (person.cheering > 0) return { swing: CHEERING + Math.sin(time * 9 + person.lane * 20) * 0.16, spread: side * (0.4 + Math.sin(time * 11 + side) * 0.12) };
   if (person.waving > 0 && side === person.waveSide) return { swing: WAVING, spread: side * (0.35 + Math.sin(time * 13) * 0.3) };
   const beat = Math.sin(person.gait);
   if (person.look.wheelchair) return { swing: -0.5 + beat * 0.35 * walking, spread: side * 0.2 };

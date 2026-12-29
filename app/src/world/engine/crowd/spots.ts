@@ -41,6 +41,16 @@ export class Spots {
     for (const spot of this.spots) if (spot.taken === person) spot.taken = null;
   }
 
+  /** El lugar libre que queda más cerca de ese punto. */
+  takeNear(person: Person, point: Point): Point {
+    this.leave(person);
+    const free = this.spots.filter((spot) => !spot.taken);
+    if (free.length === 0) return point;
+    const spot = free.reduce((best, other) => (distance(other, point) < distance(best, point) ? other : best));
+    spot.taken = person;
+    return { x: spot.x, z: spot.z };
+  }
+
   /** Le da un lugar libre: casi siempre alguno cercano, y a veces cualquiera, para que no se amontonen. */
   take(person: Person): Point {
     this.leave(person);

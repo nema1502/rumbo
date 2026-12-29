@@ -1,0 +1,255 @@
+// La medianoche en la isla: quién hace qué en cada segundo. El último minuto, el aro es un reloj de sesenta focos que se
+// apagan de a uno; en los últimos diez segundos bajan las luces; y a las doce suben los fuegos, se escribe el año, la aguja
+// gira hasta el norte y salta la gente que entró. Después queda la noche dorada.
+import { Color, Group } from "three";
+import type { Lettering } from "../../midnight-letters.ts";
+import { cascadeAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, NEEDLE_LOCKS, needleTurns, type Burst } from "../../midnight-show.ts";
+import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
+import type { Island } from "../island.ts";
+import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
+import { fraction } from "../kit/random.ts";
+import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts";
+import { LIVE_TURN } from "../view/shots.ts";
+import { Fireworks, type SkyRoom } from "./fireworks.ts";
+import { Lamps, type Lamp } from "./lamps.ts";
+import { createStreaks, setShare, streakShape, type Aim, type Streaks } from "./streaks.ts";
+import { Year } from "./year.ts";
+
+/** Los focos del aro: uno por segundo del último minuto. */
+const RIM_LAMPS = 60;
+/** Cuánto tarda la luz en dar la vuelta al aro a las doce, desde el frente y por los dos lados. */
+const WAVE_SECONDS = 1.1;
+/** Con pantallas más angostas que esto, el cielo es el de un celular. */
+const NARROW_ASPECT = 0.95;
+
+const WIDE_SKY: SkyRoom = { half: 21, low: 8.5, high: 18, scale: 1 };
+const TALL_SKY: SkyRoom = { half: 9.6, low: 17, high: 31, scale: 0.92 };
+/** El cartel del año: a qué altura va su medio, a cuánto del centro, lo que miden sus cifras y lo más ancho que puede ser. */
+const WIDE_YEAR = { y: 12, away: 7, height: 7.6, widest: 27 };
+const TALL_YEAR = { y: 14, away: 7, height: 7, widest: 22.5 };
+/** Después de los fuegos queda prendido sobre el aro, atrás de la isla. */
+const NIGHT_YEAR = { y: 6.6, away: RIM_RADIUS, height: 3.7 };
+/** Lo que tarda en ir hasta ahí. */
+const SETTLES = { from: FIREWORKS_SECONDS, to: FIREWORKS_SECONDS + 3.5 };
+
+export class NewYear {
+  readonly object = new Group();
+  private readonly island: Island;
+  private readonly fireworks = new Fireworks();
+  private readonly year: Year;
+  private readonly rim: Lamps;
+  private readonly cascade: Streaks;
+  private readonly jets = createJets();
+  private readonly flow = { value: 0 };
+  private showYear = { y: 0, away: 0, height: 1 };
+
+  private last = -Infinity;
+  private readonly onThump: () => void;
+
+  /** `onThump` avisa de los dos golpes: ahí tiembla la cámara. */
+  constructor(island: Island, lettering: Lettering, onThump: () => void) {
+    this.island = island;
+    this.onThump = onThump;
+    this.year = new Year(lettering);
+    this.rim = new Lamps(rimLamps(), 1.15);
+    this.cascade = createCascade(this.flow);
+    this.fireworks.object.rotation.y = LIVE_TURN;
+    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.cascade, this.jets);
+    island.compass.prepareGolden();
+    this.fit(16 / 9);
+  }
+
+  /** Reparte el cielo según la forma de la pantalla. */
+  fit(aspect: number): void {
+    const isTall = aspect < NARROW_ASPECT;
+    const room = isTall ? TALL_SKY : { ...WIDE_SKY, half: clamp(WIDE_SKY.half * (aspect / 1.78), 12, 25) };
+    this.fireworks.fit(room, launchPad);
+    const { y, away, height, widest } = isTall ? TALL_YEAR : { ...WIDE_YEAR, widest: Math.min(WIDE_YEAR.widest, room.half * 1.3) };
+    this.showYear = { y, away, height: Math.min(height, widest / this.year.width) };
+  }
+
+  /** El año va siempre atrás de la isla y mirando de frente, aunque la cámara se hamaque. */
+  private placeYear(since: number, viewTurn: number): void {
+    const settled = smoothstep(SETTLES.from, SETTLES.to, since);
+    const { x, z } = polar(viewTurn + Math.PI, lerp(this.showYear.away, NIGHT_YEAR.away, settled));
+    this.year.object.position.set(x, lerp(this.showYear.y, NIGHT_YEAR.y, settled), z);
+    this.year.object.scale.setScalar(lerp(this.showYear.height, NIGHT_YEAR.height, settled));
+    this.year.object.rotation.y = viewTurn;
+  }
+
+  /** El borde de arriba del cartel del año, en el medio: ahí se apoya el saludo. */
+  get yearTop(): Point3 {
+    const { position, scale } = this.year.object;
+    return { x: position.x, y: position.y + scale.y * 0.6, z: position.z };
+  }
+
+  /** Qué parte de las chispas se dibuja, de 0 a 1. */
+  setShare(share: number): void {
+    this.fireworks.setShare(share);
+    this.year.setShare(share);
+    setShare(this.cascade.geometry, share);
+    setShare(this.jets.geometry, share);
+  }
+
+  /** `viewTurn` es desde qué lado se mira. */
+  step(since: number, viewTurn: number): void {
+    const { lighting, compass } = this.island;
+    this.placeYear(since, viewTurn);
+    this.fireworks.step(since);
+    this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05);
+    this.rim.step(since);
+    this.flow.value = cascadeAt(since);
+    this.cascade.visible = this.flow.value > 0;
+    this.cascade.material.uniforms.uAge!.value = since;
+    const age = jetsAge(since);
+    this.jets.visible = age < JETS_LAST;
+    this.jets.material.uniforms.uAge!.value = age;
+    const isLit = since >= 0;
+    lighting.festive({
+      gold: isLit ? 1 : 0,
+      // A las doce todavía está a oscuras: a la isla la van prendiendo los fuegos.
+      left: isLit ? lerp(0.1, 1, smoothstep(0, 1.4, since)) : lerp(0.12, 1, lightsLeft(since)),
+      glow: glowAt(since),
+      black: smoothstep(-61, -57, since),
+    });
+    this.thump(since);
+    this.island.gild(isLit);
+    compass.hold(isLit ? needleTurns(since) * TAU : null);
+    this.island.joy = joyAt(since);
+  }
+
+  /** A las doce, y cuando la aguja encuentra el norte, una onda se abre desde la plaza. */
+  private thump(since: number): void {
+    for (const at of [0, NEEDLE_LOCKS]) {
+      if (this.last < at && since >= at && since < at + 1) {
+        this.island.surroundings.ripple({ x: 0, z: 0 }, SEA_RADIUS);
+        this.onThump();
+      }
+    }
+    this.last = since;
+  }
+
+  /** Deja todo a la vista, pero apagado: a las doce la placa no puede estar viendo nada por primera vez. El próximo paso lo acomoda. */
+  showAll(): void {
+    this.step(-FIREWORKS_SECONDS * 100, 0);
+    this.fireworks.showAll();
+    this.year.object.visible = true;
+    for (const mesh of [this.cascade, this.jets]) mesh.visible = true;
+    this.island.gild(true);
+  }
+
+  /** Todo vuelve a ser como en cualquier otra noche. */
+  leave(): void {
+    const { lighting, compass } = this.island;
+    lighting.festive(null);
+    this.island.gild(false);
+    compass.hold(null);
+    this.island.joy = 0;
+  }
+}
+
+/** De dónde sale cada cohete: de la plaza y de los costados de la isla, del lado donde se va a abrir. */
+function launchPad(index: number, { x }: Burst): Point3 {
+  const aside = fraction(index * 0.61803) - 0.5;
+  return { x: x * 9 + aside * 2, y: GROUND_HEIGHT + 0.6, z: -2 - 5 * fraction(index * 0.377) };
+}
+
+function rimLamps(): Lamp[] {
+  return Array.from({ length: RIM_LAMPS }, (_, i) => {
+    // Se apagan como corre un reloj, y el último queda en el norte.
+    const angle = Math.PI - (i / RIM_LAMPS) * TAU;
+    const fromFront = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) / Math.PI;
+    return { ...polar(angle, RIM_RADIUS), y: RIM_HEIGHT + 0.42, on: -61.2 + i * 0.018, off: i - 60, again: 0.05 + fromFront * WAVE_SECONDS };
+  });
+}
+
+const CASCADE_AGE_GLSL = /* glsl */ `
+uniform float uFlow;
+float ageNow() {
+  float lasts = 1.7 + 0.9 * aim.w;
+  float turns = uAge / lasts + aim.w * 9.0;
+  if (luckOf(floor(turns)) > uFlow) return -1.0;
+  return fract(turns) * lasts;
+}
+`;
+/** Salta apenas hacia afuera y cae al vacío, abriéndose. */
+const CASCADE_PLACE_GLSL = /* glsl */ `
+vec3 placeAt(float age) {
+  float out1 = aim.y + (0.3 + 0.9 * luckOf(5.0)) * (1.0 - exp(-1.6 * age));
+  float turn = aim.x + (luckOf(2.0) - 0.5) * 0.03 * age;
+  float fall = 0.5 * age - 4.6 * (age - (1.0 - exp(-1.1 * age)) / 1.1);
+  return vec3(sin(turn) * out1, aim.z + fall, cos(turn) * out1);
+}
+`;
+const CASCADE_SHINE_GLSL = /* glsl */ `
+uniform vec3 uHot;
+uniform vec3 uGold;
+uniform vec3 uEmber;
+vec4 shineAt(float age, float back) {
+  float life = age / (1.7 + 0.9 * aim.w);
+  vec3 color = mix(uHot, uGold, smoothstep(0.0, 0.18, life));
+  color = mix(color, uEmber, smoothstep(0.4, 1.0, life + back * 0.3));
+  float light = smoothstep(0.0, 0.03, life) * (1.0 - smoothstep(0.55, 1.0, life)) * pow(1.0 - back, 1.3);
+  return vec4(color, light * mix(1.0, step(0.35, luckOf(piece + floor(uAge * 20.0))) * 1.4, 0.6));
+}
+`;
+
+function createCascade(flow: { value: number }): Streaks {
+  const drops = Array.from({ length: 1100 }, (_, i): Aim => {
+    const angle = fraction(i * 0.61803) * TAU;
+    return [angle, RIM_RADIUS + 0.8, RIM_HEIGHT - 0.1, fraction(Math.sin(i * 91.7) * 4375.85)];
+  });
+  return createStreaks(streakShape(drops, 5), {
+    age: CASCADE_AGE_GLSL,
+    place: CASCADE_PLACE_GLSL,
+    shine: CASCADE_SHINE_GLSL,
+    pieces: 5,
+    pieceSeconds: 0.06,
+    width: 0.11,
+    uniforms: { uFlow: flow, uHot: { value: new Color("#FFF4D6") }, uGold: { value: new Color("#FFC04D") }, uEmber: { value: new Color("#D9480F") } },
+  });
+}
+
+/** Los chorros: de cada uno de estos puntos del aro sale un manojo de chispas para arriba. */
+const JETS = 24;
+const SPARKS_PER_JET = 15;
+
+const JETS_PLACE_GLSL = /* glsl */ `
+vec3 placeAt(float age) {
+  float slowed = 1.0 - exp(-1.5 * age);
+  float lean = aim.z * slowed * 2.4;
+  float aside = (luckOf(4.0) - 0.5) * slowed * 2.2;
+  float out1 = ${RIM_RADIUS.toFixed(2)} + lean;
+  vec3 at = vec3(sin(aim.x) * out1 + cos(aim.x) * aside, ${(RIM_HEIGHT + 0.1).toFixed(2)}, cos(aim.x) * out1 - sin(aim.x) * aside);
+  at.y += aim.y * slowed - 3.1 * (age - slowed / 1.5);
+  return at;
+}
+`;
+const JETS_SHINE_GLSL = /* glsl */ `
+uniform vec3 uHot;
+uniform vec3 uGold;
+uniform vec3 uEmber;
+vec4 shineAt(float age, float back) {
+  float life = age / (${JETS_LAST.toFixed(2)} * mix(0.6, 1.0, aim.w));
+  vec3 color = mix(uHot, uGold, smoothstep(0.0, 0.2, life + back * 0.2));
+  color = mix(color, uEmber, smoothstep(0.45, 1.0, life + back * 0.3));
+  float light = (1.0 - smoothstep(0.55, 1.0, life)) * pow(1.0 - back, 1.3);
+  return vec4(color, light * mix(1.0, step(0.3, luckOf(piece + floor(uAge * 22.0))) * 1.3, 0.5));
+}
+`;
+
+function createJets(): Streaks {
+  const sparks = Array.from({ length: JETS * SPARKS_PER_JET }, (_, i): Aim => {
+    const luck = (seed: number) => fraction(Math.sin(i * 12.9 + seed * 78.2) * 43758.5);
+    return [((i % JETS) / JETS) * TAU + 0.13, 4 + 7 * luck(1), luck(2) - 0.5, luck(3)];
+  });
+  return createStreaks(streakShape(sparks, 7), {
+    age: "float ageNow() { return uAge - 0.35 * aim.w * aim.w; }",
+    place: JETS_PLACE_GLSL,
+    shine: JETS_SHINE_GLSL,
+    pieces: 7,
+    pieceSeconds: 0.045,
+    width: 0.12,
+    uniforms: { uHot: { value: new Color("#FFF4D6") }, uGold: { value: new Color("#FFC04D") }, uEmber: { value: new Color("#D9480F") } },
+  });
+}

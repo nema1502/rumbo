@@ -17,6 +17,10 @@ export interface DayStage {
   readonly still: boolean;
   /** El color del evento, para la polera que se entrega. */
   readonly accent: string;
+  /** Cuánto se festeja que cambió el año, de 0 a 1. */
+  readonly joy: number;
+  /** Un punto lejano, hacia quien mira la pantalla. */
+  readonly viewer: Point;
 
   has(place: PlaceId): boolean;
   /** Un punto dicho desde un lugar, llevado a la isla. */

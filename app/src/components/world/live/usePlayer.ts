@@ -1,6 +1,6 @@
 // El reloj de "El día otra vez": corre, se pausa y salta, como un video. Empieza cuando la isla ya se ve: con una red lenta, el
 // minuto se iba sin que nadie viera entrar a la primera persona.
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Cada cuánto avanza. La barra se mueve suave igual: de eso se ocupa la hoja de estilos. */
 const TICK_MS = 250;
@@ -20,6 +20,8 @@ interface PlayerOptions {
 
 export interface Player {
   second: number;
+  /** El segundo de este instante, con decimales: `second` avanza de a saltos. */
+  now(): number;
   isPlaying: boolean;
   /** Llegó al final. */
   isOver: boolean;
@@ -27,8 +29,8 @@ export interface Player {
   toggle(): void;
   /** Lleva la barra a ese segundo. Sigue andando, o quieta, como estaba. */
   seek(second: number): void;
-  /** Va a un momento del día y sigue desde ahí. */
-  jump(second: number): void;
+  /** Va a un momento del día y sigue desde ahí. `from` es desde dónde hay que mirarlo, si no es desde un poco antes. */
+  jump(second: number, from?: number): void;
 }
 
 export function usePlayer({ seconds, isOn, isReady, isStill }: PlayerOptions): Player {
@@ -60,9 +62,20 @@ export function usePlayer({ seconds, isOn, isReady, isStill }: PlayerOptions): P
     if (isOver) setPlaying(false);
   }, [isOver]);
 
+  const isRunning = isOn && isReady && isPlaying && !isOver;
+  const last = useRef({ second: 0, at: 0, isRunning: false });
+  useEffect(() => {
+    last.current = { second, at: performance.now(), isRunning };
+  }, [second, isRunning]);
+  const now = useCallback(() => {
+    const { second: from, at, isRunning: runs } = last.current;
+    return runs ? Math.min(seconds, from + Math.min(TICK_MS * 2, performance.now() - at) / 1000) : from;
+  }, [seconds]);
+
   const seek = (to: number) => setSecond(Math.max(0, Math.min(seconds, to)));
   return {
     second,
+    now,
     isPlaying,
     isOver,
     seek,
@@ -70,9 +83,9 @@ export function usePlayer({ seconds, isOn, isReady, isStill }: PlayerOptions): P
       if (isOver) seek(0);
       setPlaying(isOver || !isPlaying);
     },
-    jump: (to) => {
+    jump: (to, from = to - RUN_UP_SECONDS) => {
       if (isStill) return seek(to);
-      seek(to - RUN_UP_SECONDS);
+      seek(from);
       setPlaying(true);
     },
   };

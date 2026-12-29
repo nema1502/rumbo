@@ -56,6 +56,17 @@ export class Screen {
     await this.renderer.compileAsync(scene, camera);
   }
 
+  /**
+   * Dibuja un cuadro que no se ve, en un solo punto de la pantalla: la placa termina de preparar una forma recién la primera vez que
+   * la dibuja. El cuadro que sigue lo tapa.
+   */
+  rehearse(scene: Scene, camera: Camera): void {
+    this.renderer.setScissorTest(true);
+    this.renderer.setScissor(0, 0, 1, 1);
+    this.renderer.render(scene, camera);
+    this.renderer.setScissorTest(false);
+  }
+
   render(scene: Scene, camera: Camera): void {
     this.renderer.shadowMap.needsUpdate = !this.running || this.frames % this.quality.shadowEvery === 0;
     this.frames++;

@@ -11,11 +11,13 @@ export interface Anchor {
   visible: boolean;
 }
 
+/** Los de arriba de un lugar crecen hacia arriba, y los de una columna, hacia abajo. Uno suelto no se acomoda con los demás. */
+export type LabelKind = "above" | "below" | "alone";
+
 interface Label {
   element: HTMLElement;
   anchor: () => Anchor;
-  /** Hacia dónde va creciendo: los de arriba de un lugar, hacia arriba; los de una columna, hacia abajo. */
-  below: boolean;
+  kind: LabelKind;
   /** La altura que se ve. Va detrás de la que le toca, para que no pegue saltos. */
   shownY: number | null;
 }
@@ -40,8 +42,8 @@ export class Labels {
   }
 
   /** Pega un elemento a un punto que se mueve. Con null lo suelta. */
-  pin(key: string, element: HTMLElement | null, anchor: () => Anchor, below = false): void {
-    if (element) this.labels.set(key, { element, anchor, below, shownY: null });
+  pin(key: string, element: HTMLElement | null, anchor: () => Anchor, kind: LabelKind = "above"): void {
+    if (element) this.labels.set(key, { element, anchor, kind, shownY: null });
     else this.release(key);
   }
 
@@ -61,15 +63,17 @@ export class Labels {
       width: label.element.offsetWidth,
       height: label.element.offsetHeight,
     }));
-    const ofPlaces = placed.filter(({ label, visible }) => visible && !label.below);
+    const ofPlaces = placed.filter(({ label, visible }) => visible && label.kind === "above");
     spread(ofPlaces);
     keepInside(ofPlaces, this.screen);
-    stagger(placed.filter(({ label, visible }) => visible && label.below));
+    stagger(placed.filter(({ label, visible }) => visible && label.kind === "below"));
     for (const { label, visible, ...box } of placed) {
       const { x, y } = box;
-      label.shownY = label.shownY === null || still ? y : label.shownY + (y - label.shownY) * CATCH_UP;
-      label.element.style.opacity = visible && !this.isCovered(box, label.below) ? "1" : "0";
-      const lift = label.below ? "0" : "-100%";
+      const isBelow = label.kind === "below";
+      const isJumpy = label.kind !== "alone" && !still && label.shownY !== null;
+      label.shownY = isJumpy ? label.shownY! + (y - label.shownY!) * CATCH_UP : y;
+      label.element.style.opacity = visible && !this.isCovered(box, isBelow) ? "1" : "0";
+      const lift = isBelow ? "0" : "-100%";
       label.element.style.transform = `translate(${x.toFixed(1)}px, ${label.shownY.toFixed(1)}px) translate(-50%, ${lift})`;
     }
   }

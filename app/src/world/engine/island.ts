@@ -55,6 +55,8 @@ export class Island implements SiteEvents {
   /** El color del evento. */
   accent = ORANGE;
   still = false;
+  /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/). */
+  joy = 0;
 
   private readonly theme: WorldTheme;
   private readonly materials = new Materials();
@@ -96,7 +98,8 @@ export class Island implements SiteEvents {
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
-      sky.light(now);
+      const { gold, glow, black } = this.lighting;
+      sky.light(now, gold, glow, black);
       this.surroundings.light(now);
       this.materials.setNight(this.lighting.night);
       this.lanterns.light(this.lighting.night);
@@ -124,6 +127,13 @@ export class Island implements SiteEvents {
     for (const site of this.sites) site.model.dress(dress);
     // Quienes atienden llevan la gorra del color del evento.
     for (const person of this.crowd.only("crew")) this.crowd.dress(person, { look: { ...person.look, hairColor: dress.accent } });
+  }
+
+  /** La noche dorada de fin de año: el aro, el puente y lo que rodea a la isla se ponen de negro y oro. */
+  gild(isGolden: boolean): void {
+    this.materials.golden.value = isGolden ? 1 : 0;
+    this.compass.gild(isGolden);
+    this.surroundings.gild(isGolden);
   }
 
   // ---------- Los lugares, al ponerse y al sacarse (SiteEvents) ----------
@@ -203,7 +213,8 @@ export class Island implements SiteEvents {
     this.visitor.step(tick);
     this.horizon.step(tick);
     this.markers.step(tick);
-    this.rim.step(dt, still);
+    // Festeja quien entró: en el aro se espera quieto.
+    this.rim.step(dt, still || this.joy > 0);
     if (!still) this.crowd.fidgetCrew(dt);
     this.crowd.step(dt, (person) => this.floorUnder(person));
     this.sparks.step(dt, time);

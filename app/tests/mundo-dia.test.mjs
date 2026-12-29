@@ -279,6 +279,8 @@ function bareIsland(places) {
     spots: new Spots(),
     still: false,
     accent: "#e8541e",
+    joy: 0,
+    viewer: { x: 24, z: 55 },
     has: (place) => places.includes(place),
     pointAt: (place, { x, z }) => ({ x: placePoint(place).x + x, z: placePoint(place).z + z }),
     someBooth: () => ({ x: 0, z: 0, heading: 0 }),
@@ -412,7 +414,7 @@ function busyMorning() {
     startedAt: "2026-11-28T13:00:00.000Z",
     entered, counted, stamps: [], raffled: entered,
     served: [benefit("lunch", "lunch", lunch), benefit("merch", "merch", shirts)],
-    voteOpened: null, voteClosed: null, raffleLocked: null, raffleDrawn: null, ended: null,
+    voteOpened: null, voteClosed: null, raffleLocked: null, raffleDrawn: null, midnight: null, ended: null,
     final: totals({
       registered: 150, entered: 120, handed: { food: 90, shirts: 100 }, vote: null,
       sponsor: { perPerson: 0.5, deposited: 75, paid: 60, returned: 15, counted: 120, closed: false },

@@ -11,6 +11,7 @@ import { PantallaVivo } from "@/components/vivo/PantallaVivo.tsx";
 import "@/components/vivo/vivo.css";
 import "../../admin/panel.css";
 import { getT } from "@/i18n/server.ts";
+import { REHEARSAL_QUERY } from "@/lib/medianoche.ts";
 import { SCREEN_KEY_QUERY, viewFrom, type ScreenAccess } from "@/lib/pantalla.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { PANEL_KEY_QUERY, panelAccess } from "@/server/panel-sesion.ts";
@@ -65,10 +66,19 @@ async function Screen({ event, acceso, query }: { event: EventRecord; acceso: Sc
   const [initial, island, day] = await Promise.all([liveStateFor(viewer, event), eventWorld(event), wanted === "day" ? dayFor(viewer, event) : null]);
   // Sin nadie adentro todavía no hay un día para repetir.
   const view = day?.entered.length === 0 ? "island" : wanted;
+  const rehearsal = query[REHEARSAL_QUERY];
   return (
     <>
       <Contar page="/vivo/[slug]" slug={event.slug} />
-      <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} />
+      <PantallaVivo
+        slug={event.slug}
+        initial={initial}
+        acceso={acceso}
+        island={island}
+        day={day}
+        view={view}
+        rehearsal={typeof rehearsal === "string" ? rehearsal : null}
+      />
     </>
   );
 }

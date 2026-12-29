@@ -24,16 +24,21 @@ const MARK_SHAPES = {
   cardinal: { width: 0.24, length: 1.1, inset: 0.55, color: ORANGE },
 };
 
-function markAt(index: number): BufferGeometry {
+/** `ink` es el de las marcas, si no llevan el de siempre. Los cuatro puntos son siempre naranjas. */
+function markAt(index: number, ink?: string): BufferGeometry {
   const size = index % CARDINAL_EVERY === 0 ? "cardinal" : index % MEDIUM_EVERY === 0 ? "medium" : "small";
   const { width, length, inset, color } = MARK_SHAPES[size];
-  return box(width, 0.05, length, color, { y: 0.755, z: 20.3 - inset }, 0.02).rotateY((index / MARKS) * TAU);
+  const paint = size === "cardinal" ? color : (ink ?? color);
+  return box(width, 0.05, length, paint, { y: 0.755, z: 20.3 - inset }, 0.02).rotateY((index / MARKS) * TAU);
 }
 
-const bezel = (color: string): BufferGeometry[] => [
+const bezel = (color: string, ink?: string): BufferGeometry[] => [
   lathe([[18.75, -0.5], [18.75, 0.62], [18.9, 0.78], [20.45, 0.78], [20.62, 0.62], [20.62, -0.5], [18.75, -0.5]], color, {}, 128),
-  ...Array.from({ length: MARKS }, (_, i) => markAt(i)),
+  ...Array.from({ length: MARKS }, (_, i) => markAt(i, ink)),
 ];
+
+/** El aro de la noche dorada de fin de año: de obsidiana, con las marcas y los bordes de oro, como el de la credencial negra. */
+const GOLDEN = { color: "#121016", ink: "#F5C451", lights: { edge: "#FFC247", windows: "#FFE2A8" } };
 
 /** Los bordes de arriba del aro y sus dos paredes, la de adentro y la de afuera. */
 const EDGES = { radii: [18.86, 20.52], height: 0.7 };
@@ -63,11 +68,16 @@ const hub = (): BufferGeometry[] => [
 
 export class Compass {
   readonly object = new Group();
+  private readonly materials: Materials;
+  /** El aro de siempre, y el de la noche dorada, que se arma recién cuando hace falta. */
+  private readonly rim = new Group();
+  private goldenRim: Group | null = null;
   private readonly needle: Object3D;
   private readonly hub: Object3D;
   private angle = RUMBO;
   private speed = 0;
   private goal = RUMBO;
+  private held: number | null = null;
   private hubSize = 1;
 
   constructor(materials: Materials, rim: RimLook) {
@@ -76,8 +86,25 @@ export class Compass {
     this.needle.position.y = GROUND_HEIGHT + 0.01;
     this.hub = floating(hub(), materials.toy);
     this.hub.position.y = GROUND_HEIGHT + 0.02;
-    this.object.add(floating(bezel(rim.color), materials.toy), this.needle, this.hub);
-    if (rim.lights) this.object.add(lights(rim.lights));
+    this.materials = materials;
+    this.rim.add(floating(bezel(rim.color), materials.toy));
+    if (rim.lights) this.rim.add(lights(rim.lights));
+    this.object.add(this.rim, this.needle, this.hub);
+  }
+
+  /** Arma el aro dorado sin mostrarlo: a las doce tiene que estar listo. */
+  prepareGolden(): void {
+    if (this.goldenRim) return;
+    this.goldenRim = new Group();
+    this.goldenRim.add(floating(bezel(GOLDEN.color, GOLDEN.ink), this.materials.toy), lights(GOLDEN.lights));
+    this.goldenRim.visible = false;
+    this.object.add(this.goldenRim);
+  }
+
+  gild(isGolden: boolean): void {
+    if (!this.goldenRim) return;
+    this.goldenRim.visible = isGolden;
+    this.rim.visible = !isGolden;
   }
 
   /** Hacia dónde apunta. Sin nada, el rumbo del logo. */
@@ -86,13 +113,18 @@ export class Compass {
     this.goal = toward === null ? RUMBO : toward + Math.PI;
   }
 
+  /** La deja en ese ángulo, contado desde el norte: la medianoche de fin de año la hace girar. Con null, vuelve sola. */
+  hold(angle: number | null): void {
+    this.held = angle;
+  }
+
   /** `centerTaken`: en el medio está la fuente, y el eje no se ve. */
   step({ dt, still }: Tick, centerTaken: boolean): void {
-    if (still) {
-      this.angle = this.goal;
+    if (still || this.held !== null) {
+      this.angle = this.held ?? this.goal;
       this.speed = 0;
     }
-    this.speed += (turnBetween(this.angle, this.goal) * NEEDLE.stiffness - this.speed * NEEDLE.damping) * dt;
+    this.speed += (turnBetween(this.angle, this.held ?? this.goal) * NEEDLE.stiffness - this.speed * NEEDLE.damping) * dt;
     this.angle += this.speed * dt;
     this.needle.rotation.y = this.angle;
     this.hubSize += ((centerTaken ? 0 : 1) - this.hubSize) * approach(9, dt);

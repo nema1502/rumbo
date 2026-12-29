@@ -2,6 +2,7 @@
 // auspicio, cada entrega, cada sello, y cuándo cerraron el sorteo y la votación. Solo horas, y cada lista ordenada por su
 // cuenta: ninguna dice de quién es. De la votación van la apertura y el cierre. Ningún voto tiene hora, ni acá ni en la base.
 import { earliestIso, isReadableDate } from "../../lib/fecha-iso.ts";
+import { newYearOf } from "../../lib/medianoche.ts";
 import type { DayLog } from "../../world/replay.ts";
 import { getDb, type Row } from "../base/index.ts";
 import { getEventPool, isOpen } from "../presencia/tablas.ts";
@@ -44,9 +45,16 @@ export async function readDay(event: EventRecord): Promise<DayLog> {
     voteClosed: sinceOrNull(closings.voteClosed),
     raffleLocked: sinceOrNull(closings.raffleLocked),
     raffleDrawn: sinceOrNull(closings.raffleDrawn),
+    midnight: midnightSince(event, start),
     ended: world.ended ? since(Math.max(lastThing, event.endsAt ? Date.parse(event.endsAt) : 0)) : null,
     final: world,
   };
+}
+
+/** Cuándo cambió el año, en segundos desde `start`. Sin redondear: la cuenta regresiva termina justo a las doce. */
+function midnightSince(event: EventRecord, start: number): number | null {
+  const at = newYearOf(event)?.at;
+  return at !== undefined && at > start && at <= Date.now() ? (at - start) / 1000 : null;
 }
 
 /** La hora de una lectura: la del celular que leyó o, si iba adelantado, la de cuando llegó. */

@@ -66,23 +66,53 @@ export function Ring({ c, side, mini }: { c: Paint; side: RingSide; mini: boolea
   );
 }
 
+/** Los focos del aro en la medianoche de fin de año: uno por segundo del último minuto. */
+export const RING_LAMPS = 60;
+
+/** Los que quedan prendidos. Se apagan como corre un reloj, desde el fondo. */
+export function RingLamps({ side, lit }: { side: RingSide; lit: number }) {
+  const lamps = Array.from({ length: RING_LAMPS }, (_, i) => bearing((i * 360) / RING_LAMPS, (RING.outer + RING.inner) / 2))
+    .filter(({ y }, i) => i >= RING_LAMPS - lit && y < 0 === (side === "back"))
+    .map(({ x, y }) => `M${round(x)} ${round(y - 3)}h.01`)
+    .join("");
+  return (
+    <g className="flat-lamps" fill="none" strokeLinecap="round">
+      <path d={lamps} stroke="#f5a623" strokeWidth="9" opacity=".3" />
+      <path d={lamps} stroke="#f5c451" strokeWidth="5.4" />
+      <path d={lamps} stroke="#fff3d2" strokeWidth="3" />
+    </g>
+  );
+}
+
 // ---------- La plaza ----------
 
 const PLAZA_RADIUS = 56;
 const PLAZA_MARKS = 40;
 
-/** El centro de la isla es la rosa de la brújula. La aguja apunta a la bandera del evento, con la punta siempre naranja. */
-export function Plaza({ c, mini }: { c: Paint; mini: boolean }) {
+/**
+ * El centro de la isla es la rosa de la brújula. La aguja apunta a la bandera del evento, con la punta siempre naranja. Con `spins`,
+ * en la medianoche de fin de año, gira hasta el norte (world.css).
+ */
+export function Plaza({ c, mini, spins = false }: { c: Paint; mini: boolean; spins?: boolean }) {
+  const needle = (
+    <>
+      <path d="M0-45 11 0 0-5-11 0Z" fill={c("point")} />
+      <path d="M0 45-11 0 0 5 11 0Z" fill={c("plazaLine")} />
+    </>
+  );
   return (
     <>
       <ellipse cy="2.5" {...lying(PLAZA_RADIUS)} fill={c("creamShade")} />
       <ellipse {...lying(PLAZA_RADIUS)} fill={c("plaza")} />
       {!mini && <path d={dialMarks(PLAZA_MARKS, PLAZA_RADIUS - 4, PLAZA_RADIUS - 9)} stroke={c("plazaLine")} strokeWidth="1.2" opacity=".7" />}
       <ellipse {...lying(PLAZA_RADIUS - 12)} fill="none" stroke={c("plazaLine")} strokeWidth={mini ? 2.6 : 1.5} opacity=".8" />
-      <g transform={`scale(1 ${TILT}) rotate(${HEADING})`}>
-        <path d="M0-45 11 0 0-5-11 0Z" fill={c("point")} />
-        <path d="M0 45-11 0 0 5 11 0Z" fill={c("plazaLine")} />
-      </g>
+      {spins ? (
+        <g transform={`scale(1 ${TILT})`}>
+          <g className="flat-needle" transform={`rotate(${HEADING})`}>{needle}</g>
+        </g>
+      ) : (
+        <g transform={`scale(1 ${TILT}) rotate(${HEADING})`}>{needle}</g>
+      )}
       {!mini && <Garland c={c} />}
     </>
   );

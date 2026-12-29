@@ -6,6 +6,8 @@ import { SEA_RADIUS } from "../../layout.ts";
 import { RIPPLES_GLSL, type Ripples } from "../ripples.ts";
 
 const HEIGHT = -0.3;
+/** Su luz de siempre, y la de la noche dorada de fin de año. */
+const LIGHT = { usual: new Color("#A9DCFF"), golden: new Color("#FFCB66") };
 
 const VERTEX = /* glsl */ `
 varying vec2 vPlace;
@@ -38,10 +40,11 @@ void main() {
 export class Waves {
   readonly mesh: Mesh;
   private readonly ripples: Ripples;
+  private readonly light = { value: LIGHT.usual };
 
   constructor(ripples: Ripples) {
     this.ripples = ripples;
-    const uniforms = { uRipples: ripples.uniform, uLight: { value: new Color("#A9DCFF") } };
+    const uniforms = { uRipples: ripples.uniform, uLight: this.light };
     const material = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, ...GLOW });
     this.mesh = new Mesh(new CircleGeometry(SEA_RADIUS, 64).rotateX(-Math.PI / 2), material);
     this.mesh.position.y = HEIGHT;
@@ -50,5 +53,9 @@ export class Waves {
 
   step(): void {
     this.mesh.visible = this.ripples.active;
+  }
+
+  gild(isGolden: boolean): void {
+    this.light.value = isGolden ? LIGHT.golden : LIGHT.usual;
   }
 }
