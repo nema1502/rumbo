@@ -195,7 +195,7 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | A channel does not exist yet, or runs out of XLM | Friendbot funds it in the background. Meanwhile the others are used, or the sponsor if there is none. Whoever is waiting for the sponsor moves to a channel as soon as one is ready | [`canales.ts`](../app/src/server/canales.ts) |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
-| A pass is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and nothing restores a pass already archived | `extend_ttl` in the contract |
+| A pass or attendance badge is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and the script does not restore archived entries or renew badge balances | `extend_ttl` in the contract |
 
 ## 8. Measured costs and times
 

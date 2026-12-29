@@ -2,7 +2,8 @@ import { pathToFileURL } from "node:url";
 import { Contract, Networks, StrKey, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 
 const HELP = `Uso: node scripts/extender-ttl.mjs [--execute | --help]
-Stellar Testnet: revisa los contratos publicados y sus pases a menos de 30 días.
+Stellar Testnet: revisa pases publicados e insignias a menos de 30 días.
+Incluye colecciones vacías y el registro de las insignias borradas.
 Sin argumentos solo consulta. --execute paga extend_ttl con las cuentas del servidor.
 Usa el entorno del proceso, sin cargar .env. No restaura datos archivados.
 Salida JSON: 0 completo, 1 datos para revisar, 2 uso o fallo operativo.`;
@@ -15,10 +16,12 @@ const BATCH = 25;
 async function openRuntime() {
   const { getRpc, rumboPass } = await import("../src/server/stellar.ts");
   const { getRepo } = await import("../src/server/repo.ts");
-  const { closeDb } = await import("../src/server/base/index.ts");
+  const { closeDb, getDb } = await import("../src/server/base/index.ts");
+  const { extendBadgeTtl } = await import("../src/server/insignia/contrato.ts");
+  const { badgesReady } = await import("../src/server/insignia/tabla.ts");
   const chain = process.env.RUMBO_CHAIN?.trim().toLowerCase();
   if (chain && chain !== "stellar") throw Error();
-  return { rpc: getRpc(), repo: getRepo(), extendTtl: rumboPass.extendTtl, close: closeDb };
+  return { rpc: getRpc(), repo: getRepo(), extendTtl: rumboPass.extendTtl, extendBadgeTtl, getDb, badgesReady, close: closeDb };
 }
 
 async function published(repo, report) {
@@ -48,9 +51,32 @@ async function published(repo, report) {
   return contracts;
 }
 
-// DataKey::Attendees y DataKey::Pass(Address) son variantes de enum de Soroban.
-function dataKey(contract, account) {
-  const key = account ? nativeToScVal(["Pass", account], { type: ["symbol", "address"] })
+async function collections(runtime, report) {
+  const contracts = new Map();
+  if (!(await runtime.badgesReady?.())) return contracts; // Adaptador de pases o Postgres antes de 049
+  // Incluso después de burn, Badge(n) evita volver a entregar la misma insignia.
+  const rows = await runtime.getDb().all(`SELECT c.contract_id, b.number FROM badge_contracts c
+    LEFT JOIN badges b ON b.contract_id = c.contract_id ORDER BY c.contract_id, b.number`);
+  for (const { contract_id: id, number } of rows) {
+    if (!StrKey.isValidContract(id)) {
+      report.issues.push({ kind: "badge", error: "invalid-contract" });
+      continue;
+    }
+    if (!contracts.has(id)) contracts.set(id, new Set());
+    if (number === null) continue; // colección vacía
+    if (!Number.isInteger(number) || number <= 0 || number > 0xffffffff) {
+      report.issues.push({ contract: id, error: "invalid-token" });
+      continue;
+    }
+    contracts.get(id).add(number);
+  }
+  return contracts;
+}
+
+// DataKey::Attendees, DataKey::Pass(Address) y DataKey::Badge(u32).
+function dataKey(contract, value) {
+  const key = typeof value === "number" ? nativeToScVal(["Badge", value], { type: ["symbol", "u32"] })
+    : value ? nativeToScVal(["Pass", value], { type: ["symbol", "address"] })
     : nativeToScVal(["Attendees"], { type: ["symbol"] });
   return xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
     contract: contract.address().toScAddress(), key, durability: xdr.ContractDataDurability.persistent,
@@ -79,13 +105,14 @@ async function inspect(rpc, keys, summary) {
   });
 }
 
-async function maintain(runtime, summary, accounts, covered, execute) {
+async function maintain(runtime, summary, values, covered, execute) {
   const { rpc } = runtime;
   const contract = new Contract(summary.contract);
-  const [instance, list] = await inspect(rpc, [
-    { key: contract.getFootprint(), name: "instance" }, { key: dataKey(contract), name: "Attendees" },
-  ], summary);
-  if (instance.blocked || list.blocked) return;
+  const badges = summary.kind === "badge";
+  const keys = [{ key: contract.getFootprint(), name: "instance" }];
+  if (!badges) keys.push({ key: dataKey(contract), name: "Attendees" });
+  const [instance, list] = await inspect(rpc, keys, summary);
+  if (instance.blocked || list?.blocked) return;
   if (instance.val.type !== "contractData" || instance.val.value.val.type !== "scvContractInstance") throw Error();
   const executable = instance.val.value.val.value.executable;
   if (executable.type !== "contractExecutableWasm") throw Error();
@@ -95,24 +122,26 @@ async function maintain(runtime, summary, accounts, covered, execute) {
   const hash = codeKey.toXdr("base64");
   if (code.due && !covered.has(hash)) summary.due.push("code");
   if (instance.due) summary.due.push("instance");
-  if (list.due) summary.due.push("Attendees");
+  if (list?.due) summary.due.push("Attendees");
 
   const due = [];
-  for (let i = 0; i < accounts.length; i += BATCH) {
-    const group = accounts.slice(i, i + BATCH);
-    const keys = group.map((account, j) => ({ key: dataKey(contract, account), name: `Pass#${i + j + 1}` }));
+  for (let i = 0; i < values.length; i += BATCH) {
+    const group = values.slice(i, i + BATCH);
+    const keys = group.map((value, j) => ({ key: dataKey(contract, value), name: badges ? `Badge#${value}` : `Pass#${i + j + 1}` }));
     const states = await inspect(rpc, keys, summary);
     due.push(...group.filter((_, j) => states[j].due));
   }
-  summary.holdersDue = due.length;
+  if (badges) summary.tokensDue = due.length;
+  else summary.holdersDue = due.length;
   summary.batches = Math.ceil(due.length / BATCH) || (summary.due.length ? 1 : 0);
   if (!summary.batches) return;
-  // Cada llamada cubre también la instancia, la lista y el WASM compartido.
+  // Cada llamada cubre también la instancia, el WASM compartido y, en pases, la lista.
   if (execute) {
     for (let i = 0; i < summary.batches; i++) {
       const batch = due.slice(i * BATCH, (i + 1) * BATCH);
       summary.sending = i + 1;
-      const { hash, extended } = await runtime.extendTtl(summary.contract, batch);
+      const { hash, extended } = badges ? await runtime.extendBadgeTtl(summary.contract, batch)
+        : await runtime.extendTtl(summary.contract, batch);
       summary.confirmed.push({ hash, extended });
       delete summary.sending;
       if (extended !== batch.length) summary.issues.push({ batch: i + 1, error: "unexpected-count" });
@@ -138,6 +167,13 @@ export async function main(args, { open = openRuntime, stdout = console.log, std
         report.contracts.push(summary);
         stage = "lectura del ledger o formato de contrato";
         await maintain(runtime, summary, [...accounts], covered, report.execute);
+      }
+      stage = "lectura de colecciones e insignias";
+      for (const [contract, tokens] of await collections(runtime, report)) {
+        const summary = { contract, kind: "badge", tokens: tokens.size, due: [], confirmed: [], issues: [] };
+        report.contracts.push(summary);
+        stage = "lectura del ledger o formato de contrato";
+        await maintain(runtime, summary, [...tokens], covered, report.execute);
       }
       stage = "cierre de la base";
     } finally {

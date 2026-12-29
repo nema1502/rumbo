@@ -343,6 +343,7 @@ test("lo que se le manda al contrato es lo que pide, con sus nombres y en su ord
   igual("__constructor", { pass, name: "Hackatón", base: "https://x/" }, badgeArgs.constructor({ pass, name: "Hackatón", base: "https://x/" }));
   igual("claim", { attendee: cuenta }, badgeArgs.claim(cuenta));
   igual("transfer", { from: cuenta, to: otra, token_id: 7 }, badgeArgs.transfer(cuenta, otra, 7));
+  igual("extend_ttl", { token_ids: [7, 42] }, badgeArgs.extendTtl([7, 42]));
   igual("badge", { token_id: 7 }, badgeArgs.badge(7));
 });
 

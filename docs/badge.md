@@ -60,11 +60,14 @@ It does not prove by itself that a person was in the room. **The badge is worth 
 
 It moves once, from the account that came to a wallet. That wallet can be a friend's. After that the contract does not move it again. It cannot stop somebody from selling the wallet itself.
 
+## Renewal
+
+The [Testnet renewal script](../app/MANUAL.md#mantener-vivos-los-contratos-publicados-stellar-testnet) checks collections and badge numbers, including empty collections and deleted badges. It does not renew balances, restore archived entries or run automatically. Review the report before using `--execute`.
+
 ## What is missing
 
 - The app gives the contract and the number to type in the wallet. A wallet does not find it alone.
 - The contract lets you delete your badge, and the app does not have that button yet. Deleting it does not erase that you came.
 - Whoever signs in with their own account already has it there, and cannot move it from the app.
 - The wallet's server reads it, as shown above. We have not seen it yet inside a wallet on a real phone.
-- After 120 days without a movement, Stellar archives it. It is not lost, and the next transaction brings it back. Our script that renews the passes does not cover the badges yet.
 - It is only on testnet, and has not been audited.
