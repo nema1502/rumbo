@@ -102,7 +102,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm race` | Dos mesas, la misma persona, el mismo instante: el contrato acepta una | 30 s |
 | `pnpm vote` | La votación secreta, con cinco intentos de trampa: dos se mandan de verdad y quedan rechazados, y los otros tres solo se preguntan | 1 min 40 s |
 | `pnpm presence` | Quien auspicia paga por persona, y cada parte guarda sus llaves. Seis intentos de trampa, mandados de verdad y rechazados | 3 min |
-| `pnpm door` | Lo mismo, en la puerta de la app, también con alguien que auspicia y tiene su llave solo en su celular. Catorce intentos de trampa: tres salen a la red y no cuentan a nadie, y los demás se frenan antes | 5 min |
+| `pnpm door` | Lo mismo, en la puerta de la app: también con alguien que entró con la credencial impresa y cuenta recién cuando la puerta lee su celular, y con alguien que auspicia y tiene su llave solo en el suyo. Catorce intentos de trampa: tres salen a la red y no cuentan a nadie, y los demás se frenan antes | 5 min |
 | `pnpm badge` | Una insignia para quien pasó por la puerta, y para nadie más. Cinco intentos de trampa, mandados de verdad y rechazados | 1 min |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 4 min |
@@ -118,6 +118,7 @@ GitHub los corre todos en una [máquina limpia de Linux, de macOS y de Windows](
 | y el otro rechazado por el contrato, en el mismo ledger | [`7226141f…`](https://stellar.expert/explorer/testnet/tx/7226141f4d35bbe56b4d7dbf1ae8389c1e536f0eaed0233a8724f7290ec464f2) |
 | Un voto secreto, que no dice de quién es | [`c3cc2ea5…`](https://stellar.expert/explorer/testnet/tx/c3cc2ea5eba1cb487fdb9a2769ede7745cbc846087ba67692aa44fc85a92da26) |
 | Tres personas contadas para quien auspicia, cada una con la firma de dos celulares | [`d0e02d1e…`](https://stellar.expert/explorer/testnet/tx/d0e02d1e1a5894d8030be4f5d766c77ad413bba0c1872d6c66f33ea1d3aca3b5) |
+| Caro entra con la credencial impresa, y no cuenta para quien auspicia. Después la puerta lee su celular, y el contrato la cuenta | [`a3106587…`](https://stellar.expert/explorer/testnet/tx/a310658724dec69ae34321a0bc84ab4e97db95d6610f2bca417e8ca9de2437b1) |
 | Quien auspicia pone 5 USDC, con una llave que nuestro servidor nunca vio | [`643abb53…`](https://stellar.expert/explorer/testnet/tx/643abb53d52e5c5edce739f985b056e25095cc5f05f9c02eabd31e80dc02456e) |
 | Nuestro servidor dice que vino alguien más. El contrato contesta 102, no conoce ese celular, y no cuenta a nadie. El explorador dice Successful, porque el contrato contestó: el 102 está al final de la llamada | [`62eeed48…`](https://stellar.expert/explorer/testnet/tx/62eeed484c0e2142898f180b556019c54e3bd77741805ae3219cf3356239b40d) |
 | La puerta leyó a Ana. Un extraño manda su insignia a la red, y es de ella | [`79a1303b…`](https://stellar.expert/explorer/testnet/tx/79a1303bb1ab9f8b2ee6aee3ed1aa463422dd7af024655b72375cfc178978083) |
