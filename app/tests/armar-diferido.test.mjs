@@ -15,6 +15,7 @@ test("abrir el editor y elegir fecha no trae la credencial, los diálogos ni la 
       return next(name.startsWith("@/") ? new URL(`../src/${name.slice(2)}`, import.meta.url).href : name, context);
     },
     load(url, context, next) {
+      if (url.endsWith("/server/evento/fecha.ts") || url.endsWith("/components/ui.tsx")) extras.push(url);
       if (/\/(PassPreview|ProblemDialog|LookCard|MoreCard)\.tsx$/.test(url)) extras.push(url);
       return next(url, context);
     },

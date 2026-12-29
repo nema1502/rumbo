@@ -1,7 +1,7 @@
 // Cómo se dicen los lugares adentro de una frase. El nombre de cada uno sale de src/world/place-text.ts.
 import type { Lang, T } from "../../../i18n/index.ts";
 import type { TemplateId } from "../../../lib/plantillas.ts";
-import { joinList } from "../../../server/evento/fecha.ts";
+import { joinList } from "../../../i18n/format.ts";
 import { placeText } from "../../../world/place-text.ts";
 import type { PlaceId } from "../../../world/types.ts";
 

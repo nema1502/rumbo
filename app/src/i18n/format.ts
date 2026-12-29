@@ -51,3 +51,10 @@ export function sameDay(a: string | number | Date, b: string | number | Date, ti
 export function formatAmount(lang: Lang, amount: number): string {
   return new Intl.NumberFormat(LOCALES[lang], { maximumFractionDigits: 2 }).format(amount);
 }
+
+/** Una lista como frase: "el almuerzo, la polera y el premio". */
+export function joinList(lang: Lang, items: string[]): string {
+  if (items.length === 0) return "";
+  const formatter = new Intl.ListFormat(lang === "es" ? "es-BO" : "en-US", { style: "long", type: "conjunction" });
+  return formatter.format(items);
+}
