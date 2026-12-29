@@ -2,7 +2,7 @@
    el navegador no sabe medir el alto que se ve (svh, de 2022), queda la del álbum. */
 @supports (height: 1svh) {
   @media (max-width: 599px), (max-width: 899px) and (min-height: 501px) {
-    .scene.voucher { --isle: min(140vw, 620px, (100svh - 330px) * 1.33); --isle-top: max(54px, 50svh - 310px); --medal: 60%; }
+    .scene.island-cover.voucher { --isle: min(140vw, 620px, (100svh - 330px) * 1.33); --isle-top: max(54px, 50svh - 310px); --medal: 60%; }
   }
 }
 .voucher-problem { color: var(--alerta); }
