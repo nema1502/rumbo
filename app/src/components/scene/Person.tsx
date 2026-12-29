@@ -7,6 +7,7 @@ import "./person/person.css";
 
 interface PersonProps {
   seed: string;
+  code?: string | null;
   /** Parada, caminando en su lugar, o saludando. */
   pose?: "stand" | "walk" | "wave";
   /** Cuántas bandas de su resplandor están prendidas, de 0 a 4. Salen de lo que hizo: nunca de adorno. */
@@ -21,8 +22,8 @@ interface PersonProps {
 /** Cuánto sale cada banda del resplandor, de adentro hacia afuera. */
 const REACH = [8, 20, 34, 50] as const;
 
-export function Person({ seed, pose = "stand", glow = 0, bare = false, label, className = "" }: PersonProps) {
-  const look = lookOf(seed);
+export function Person({ seed, code, pose = "stand", glow = 0, bare = false, label, className = "" }: PersonProps) {
+  const look = lookOf(seed, code);
   const bands = REACH.slice(0, glow).map((reach, i) => ({ reach, band: i + 1 }));
   return (
     <svg
