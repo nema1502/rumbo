@@ -67,8 +67,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        <link rel="preload" href="/letras/bricolage-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/letras/inter-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/letras/bricolage-1.woff2" fetchPriority="low" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/letras/inter-1.woff2" fetchPriority="low" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>

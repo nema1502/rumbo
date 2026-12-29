@@ -24,6 +24,8 @@ test("cada letra que se nombra está en public/letras, con su licencia al lado",
 
 test("quien pide las letras de entrada pide las dos de siempre, y las otras quedan para el nombre que las necesite", () => {
   assert.equal(letrasDe("src/app/layout.tsx").length, 2);
+  const fuentes = leer("src/app/layout.tsx").match(/<link [^>]*as="font"[^>]*>/g);
+  assert.equal(fuentes?.filter((link) => link.includes('fetchPriority="low"')).length, 2);
   for (const ruta of PAGINAS) if (letrasDe(ruta).length) assert.deepEqual(letrasDe(ruta), ["bricolage-1.woff2", "inter-1.woff2"], ruta);
 });
 
