@@ -59,6 +59,19 @@ for (const [archivo, enlace] of [
   });
 }
 
+test("las métricas y sus datos no se guardan ni se indexan", async () => {
+  const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
+  for (const ruta of ["/metricas", "/api/metricas"]) {
+    const { headers } = await nextTesting.unstable_getResponseFromNextConfig({ url: `https://example.com${ruta}`, nextConfig: config });
+    assert.equal(headers.get("Cache-Control"), "private, no-store");
+    assert.equal(headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal(headers.get("Referrer-Policy"), "no-referrer");
+    assert.equal(headers.get("X-Frame-Options"), "DENY");
+    assert.equal(headers.get("X-Content-Type-Options"), "nosniff");
+    assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"));
+  }
+});
+
 test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y sin marco", async () => {
   const reglas = await config.headers();
   const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === "/:path*" || r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));

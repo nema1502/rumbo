@@ -6,6 +6,11 @@ import { solanaEnabled } from "./solana/index.ts";
 const timezone = "America/La_Paz";
 const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, dateStyle: "short" });
 
+export function todaysMetrics() {
+  const today = calendar.format(Date.now());
+  return getMetrics(today, today);
+}
+
 function empty() {
   return {
     organizers: 0, creators: 0, events: 0, published: 0, people: 0,

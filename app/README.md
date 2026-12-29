@@ -20,6 +20,10 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
+## Team metrics
+
+With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separated list of public Stellar account addresses. Sign in as an organizer with a listed account to open `/metricas` or `GET /api/metricas` (today's figures, Bolivia time). An empty list or a single invalid entry disables both routes and triggers a server warning. Remove an account from the server setting to revoke access. This grants no access to event panels or attendee lists.
+
 ## Where to start reading
 
 | To follow | Start here | Then |

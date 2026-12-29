@@ -11,5 +11,7 @@ Disallow: /confirmar
 Disallow: /cuenta
 Disallow: /api
 Disallow: /scan
+Disallow: /metricas
+Disallow: /api/metricas
 
 Sitemap: https://rumbo-eventos.vercel.app/sitemap.xml
