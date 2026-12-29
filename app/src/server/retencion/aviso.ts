@@ -12,7 +12,7 @@ const motivos = {
 } as const;
 const fechaUTC = z.iso.datetime();
 
-/** Solo un envío confirmado cuenta. Hasta que #60 implemente Resend, el resultado real es false. */
+/** Solo cuenta un envío confirmado por Resend con identificador, no la simulación local. */
 export async function avisarRetencion(eventId: string, etapa: keyof typeof motivos, fecha: string, titularEsperado?: string): Promise<boolean> {
   try {
     if (!fechaUTC.safeParse(fecha).success || !Object.hasOwn(motivos, etapa)) return false;

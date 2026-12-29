@@ -64,7 +64,7 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 | Secret vote for the people who checked in | Works on testnet, run end to end by `pnpm vote` | [`rumbo-vote`](../contracts/rumbo-vote/README.md), [`server/voto`](../app/src/server/voto), [`lib/voto`](../app/src/lib/voto) |
 | Presence signed by two phones, and the pool that pays per person | Works on testnet, run end to end by `pnpm presence`, and at the door of the app by `pnpm door`. In the app the sponsor signs with a key that stays on their phone ([`lib/sponsor`](../app/src/lib/sponsor)), and it is off unless `RUMBO_PRESENCE=1` | [presence.md](presence.md), [`server/presencia`](../app/src/server/presencia), [`pozo.ts`](../app/src/server/pozo.ts) |
 | Scanner that decides offline and syncs later | Works, tested in Chromium with [a script](../app/scripts/prueba-escaner.mjs) that cuts the network halfway, and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165). Not yet tried at a real venue | [`app/src/lib/cola.ts`](../app/src/lib/cola.ts), [`escaner.ts`](../app/src/server/escaner.ts) |
-| Pass that opens offline with its last known state | Works, tested in Chromium and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165). Opening it from WhatsApp, Instagram and Gmail is still to be tried ([#45](https://github.com/nema1502/rumbo/issues/45)) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
+| Pass that opens offline with its last known state | Works, tested in Chromium and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165). [Android results and pending iPhone checks](#opening-a-pass-from-another-app) | [`credencial-local.ts`](../app/src/lib/credencial-local.ts) |
 | Panel, sponsor report, CSV exports, guest list import from Luma or Bevy | Works | [`panel.ts`](../app/src/server/panel.ts), [`importar.ts`](../app/src/server/kit/importar.ts) |
 | A booth that charges in test dollars with its own QR | Works on testnet, a whole fair run end to end by `pnpm fair`. The server keeps both accounts, and there are no refunds ([how it goes](#a-booth-that-charges)) | [`server/cobros`](../app/src/server/cobros), [`lib/cobros`](../app/src/lib/cobros) |
 | Booth visits, contact consent, live screen, teams | Works, off the chain | [`stands.ts`](../app/src/server/stands.ts), [`vivo.ts`](../app/src/server/vivo.ts) |
@@ -84,6 +84,18 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 - **"Replay the day" is a list of times.** When each thing happened, without saying who. [`replay.ts`](../app/src/world/replay.ts) fits them in a minute, cuts the empty stretches and gives back the totals of any second, so live and replay are the same screen.
 - **Drawn twice.** An SVG of a few kilobytes arrives with the page and is all you see without a graphics card. The 3D engine ([`world/engine`](../app/src/world/engine), on [three.js](https://threejs.org)) downloads apart, and only on the screens that use it: making, publishing and the wall.
 - **What it says is counted.** [A test](../app/tests/mundo-textos.test.mjs) draws each screen in both languages and fails if it goes over twenty words.
+
+### Opening a pass from another app
+
+[Guido’s Android check (#45)](https://github.com/nema1502/rumbo/issues/45): Redmi Note 12S, Android 13, Brave as default, starting on 4G. The full QR fit without scrolling in all three apps. After closing everything and switching to airplane mode, the QR kept refreshing when opened from the installed icon.
+
+| Opened from | Stayed awake for two minutes | Home screen and offline result |
+| --- | --- | --- |
+| WhatsApp → Brave | Yes | Installed; both the icon and the direct link worked offline. |
+| Gmail → in-app tab | Yes | Installed; the icon worked offline. Tapping the email link needed Google's redirect before it could reach the saved pass. |
+| Instagram → in-app browser | Not measured | No install option there; open in Brave first. Reopening the link offline failed once. That does not establish whether the pass was saved. |
+
+**Still to check:** In Instagram, check the save status under “Sin señal” while online, measure two minutes awake and reload in airplane mode without closing the tab. On iPhone, first install from Safari and open the icon online to check whether it can find the saved pass. Then check QR fit, installation, two minutes awake and reopening from the icon offline for each app. Record the model and app, never the pass link or QR.
 
 ## 3. The Stellar pieces, and why each one
 
@@ -234,7 +246,7 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | The network refuses a sale, for example because the price of the USDC moved | It is built again, up to three times. After that both phones say that nothing was charged | `payCharge` |
 | Publishing stops halfway | Each contract is saved as it is created, and the next attempt continues from there | `publishStep` in [`publicar.ts`](../app/src/server/kit/publicar.ts) |
 | The database falls behind the chain | "Verify" in the panel brings back the check-ins and redemptions it is missing. Names cannot be rebuilt from the chain | `refreshFromChain` |
-| A pass is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and nothing restores a pass already archived | `extend_ttl` in the contract |
+| A pass or attendance badge is about to be archived | [`extender-ttl.mjs`](../app/scripts/extender-ttl.mjs) lists what expires within 30 days and renews it with `--execute`. It does not run on its own, it has only been tested against a simulated RPC, and the script does not restore archived entries or renew badge balances | `extend_ttl` in the contract |
 
 ## 8. Measured costs and times
 

@@ -72,8 +72,15 @@ export const badgeArgs = {
   constructor: ({ pass, name, base }: Collection) => [address(pass), text(name), text(base)],
   claim: (attendee: string) => [address(attendee)],
   transfer: (from: string, to: string, number: number) => [address(from), address(to), u32(number)],
+  extendTtl: (numbers: number[]) => [xdr.ScVal.scvVec(numbers.map(u32))],
   badge: (number: number) => [u32(number)],
 };
+
+/** Renueva la colección y Badge(u32); no requiere la firma de cada titular. */
+export async function extendBadgeTtl(contract: string, numbers: number[], send = invoke) {
+  const result = await send(contract, "extend_ttl", badgeArgs.extendTtl(numbers));
+  return { hash: result.hash, extended: Number(result.returnValue) };
+}
 
 /** Siempre la misma para un contrato de credenciales y este código. */
 const saltOf = (pass: string): Buffer => createHash("sha256").update(`rumbo-badge:${BADGE_WASM}:${pass}`).digest();
