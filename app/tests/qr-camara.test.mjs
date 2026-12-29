@@ -47,6 +47,49 @@ function lookOf(camera, square, attempt) {
   return { data, width: DECODE_SIDE, height: DECODE_SIDE };
 }
 
+
+test("la cámara reutiliza contexto y tamaño y borra todo antes de cada giro", async () => {
+  const { cameraFrames } = await import("../src/lib/qr-camara.ts");
+  const calls = [];
+  const image = {};
+  const video = { videoWidth: 1280, videoHeight: 720 };
+  const ctx = {
+    resetTransform: () => calls.push("identity"),
+    clearRect: (...args) => calls.push(["clear", ...args]),
+    setTransform: (...args) => calls.push(["turn", ...args]),
+    drawImage: (...args) => calls.push(["draw", ...args]),
+    getImageData: (...args) => { calls.push(["pixels", ...args]); return image; },
+  };
+  const canvas = new Proxy({
+    width: 300, height: 150,
+    getContext: (...args) => { calls.push(["context", ...args]); return ctx; },
+  }, {
+    set(target, key, value) {
+      calls.push([key, value]);
+      return Reflect.set(target, key, value);
+    },
+  });
+  const capture = cameraFrames(canvas);
+  const square = { x: 280, y: 0, side: 720 };
+  const expected = [["width", 960], ["height", 960], ["context", "2d", { willReadFrequently: true }]];
+  for (const attempt of [0, 1, 2]) {
+    assert.equal(capture(video, square, attempt), image);
+    expected.push("identity", ["clear", 0, 0, 960, 960], ["turn", ...lookAt(square, attempt)],
+      ["draw", video, 0, 0, 1280, 720], ["pixels", 0, 0, 960, 960]);
+  }
+  assert.deepEqual(calls, expected);
+});
+
+test("el lector reutilizado no arrastra una lectura al cuadro vacío siguiente", async () => {
+  const { cameraReader } = await import("../src/lib/qr-camara.ts");
+  const read = cameraReader();
+  const dim = (_x, _y, dark) => dark ? 30 : 41;
+  for (const light of [clear, dim]) {
+    assert.equal(read(frameWith(TEXT, light)), TEXT);
+    assert.equal(read(frameWith(TEXT, () => 128)), null);
+  }
+});
+
 const WHOLE = { x: 0, y: 0, side: 720 };
 const readsAt = (camera, attempt) => readFrame(lookOf(camera, WHOLE, attempt)) === TEXT;
 
