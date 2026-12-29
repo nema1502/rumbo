@@ -759,6 +759,27 @@ test("un celular que abre la mesa por primera vez: hasta el día 1 arranca en el
   }
 });
 
+test("al cambiar lo que entrega la mesa, la cámara lee enseguida a la persona que acaba de leer", async (t) => {
+  let ahora = 0;
+  t.mock.method(performance, "now", () => ahora);
+  const s = await scanner({ photo: sharedPhoto(), online: false });
+  const entregado = async () => (await s.queue.list("event")).map((e) => e.benefitId);
+  try {
+    const primero = await s.scan();
+    assert.equal(primero.veredicto.kind, "ok");
+    primero.onCerrar();
+    ahora = 3_000;
+    assert.equal(await s.ignored("QR"), undefined, "con lo mismo elegido, el QR que sigue delante no vuelve a sonar");
+    selectMeal(s).onChange({ target: { value: "day2" } });
+    const segundo = await s.scan();
+    assert.equal(segundo?.veredicto.kind, "ok", "es otro canje: no espera quince segundos");
+    assert.deepEqual(await entregado(), [station.id, "day2"]);
+    segundo.onCerrar();
+    assert.equal(await s.ignored("QR"), undefined);
+    assert.deepEqual(await entregado(), [station.id, "day2"], "y ese tampoco se repite");
+  } finally { s.close(); }
+});
+
 test("al renombrar la mesa en sus dos canjes, el celular que la tenía abierta vuelve solo, con lo que estaba entregando", async (t) => {
   const saved = new Map();
   const old = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

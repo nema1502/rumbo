@@ -1282,6 +1282,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
                   const s = sesionRef.current;
                   if (detenidoRef.current || !s || s.snapshot.station.tableChanged || s.snapshot.station.id !== mesaCruda.id || !mesaCruda.options?.some((o) => o.id === e.target.value)) return;
                   cerrarVeredicto();
+                  // Es otro canje: la cámara lee enseguida a quien acaba de leer con el anterior.
+                  relecturasRef.current = null;
                   diaRef.current = diaMesa(s);
                   eleccionRef.current = e.target.value;
                   setEleccion(e.target.value);
