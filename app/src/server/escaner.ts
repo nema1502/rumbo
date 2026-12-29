@@ -22,6 +22,7 @@ import { noteReading } from "./presencia/contar.ts";
 import { presenceChain } from "./presencia/contrato.ts";
 import { sampleStations } from "./presencia/muestra.ts";
 import { registerScanner, scanGate } from "./presencia/puerta.ts";
+import { eventCharacters } from "./personaje.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
@@ -96,13 +97,14 @@ function toScanEvent(event: EventRecord, stations: ScanStation[]): ScanEvent {
 export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKey?: unknown): Promise<ScanSnapshot> {
   const event = access.event;
   if (access.kind === "stand" && access.stand) return await buildStandSnapshot(repo, access);
-  // Todo por lote: con trescientos pases son las mismas ocho consultas que con diez.
-  const [stations, passes, benefitsOf, checkIns, redemptions] = await Promise.all([
+  // Todo por lote: con trescientos pases son las mismas consultas que con diez.
+  const [stations, passes, benefitsOf, checkIns, redemptions, characters] = await Promise.all([
     scanStations(repo, event.id),
     repo.listPassesWithPerson(event.id),
     repo.listPassBenefitsByEvent(event.id),
     repo.listCheckIns(event.id),
     repo.listRedemptions(event.id),
+    access.kind === "gate" ? eventCharacters(event.id) : null,
   ]);
 
   const checkedIn = new Map<string, string>();
@@ -144,6 +146,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
     const redeemedAll = redeemed.get(pass.id) ?? {};
     const redeemedHere = mesa && redeemedAll[mesa] ? { [mesa]: redeemedAll[mesa] } : {};
     infos.push({
+      ...(characters?.has(pass.id) ? { characterCode: characters.get(pass.id) } : {}),
       id: pass.id,
       name: person.name,
       benefits,
