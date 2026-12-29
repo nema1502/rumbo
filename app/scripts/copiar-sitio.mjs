@@ -82,6 +82,10 @@ export function copySite({ from = join(APP_DIR, "..", "site"), to = join(APP_DIR
     if (extname(name) in COMMENTS) writeFileSync(join(to, name), servedText(from, name));
     else cpSync(join(from, name), join(to, name), { recursive: true });
   }
+  // Only the same-origin copy counts visits. The separate site/ deployment stays untouched.
+  const index = join(to, "index.html");
+  const html = readFileSync(index, "utf8");
+  writeFileSync(index, html.replace("</body>", '<script type="module" src="/contar-portada.js" referrerpolicy="no-referrer"></script>\n</body>'));
   return "copied";
 }
 

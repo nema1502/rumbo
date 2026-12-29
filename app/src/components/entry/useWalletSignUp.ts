@@ -13,6 +13,7 @@ import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
 import { FirmaPollarCancelada, type Confirmacion } from "@/lib/pollar-confirmacion.ts";
 import { authorizesEnroll } from "@/lib/voto/nodo.ts";
+import { registrationDone } from "../../../public/contar.js";
 import { isNavigation } from "./asking.ts";
 
 export type WalletStep = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
@@ -150,6 +151,7 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
         if (answer) setResult(answer);
       } catch (error) {
         if (isNavigation(error)) {
+          registrationDone(slug);
           isLeaving = true;
           throw error;
         }

@@ -83,13 +83,19 @@ test("cada tipo de puesto del escáner tiene quien lo cuente en la página", () 
   assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "stand"], "si se suma otro, que la página diga qué ve");
 });
 
-test("si se empiezan a contar visitas al sitio, la página lo tiene que decir", () => {
-  const src = new URL("../src/", import.meta.url);
-  const indicadores = /analytics|page_?views?|sendBeacon|site_?visits?|web_?visits?|last_?visit|visitas?_(web|sitio)|ultima_?visita/i;
-  const archivos = readdirSync(src, { recursive: true }).filter((ruta) => /\.(tsx?|sql)$/.test(ruta) && !ruta.includes("privacidad"));
-  assert.deepEqual(archivos.filter((ruta) => indicadores.test(ruta) || indicadores.test(leer(ruta))), []);
-  assert.match(JSON.stringify(privacidad.es), /No contamos visitas/);
-  assert.match(JSON.stringify(privacidad.en), /We don't count visits/);
+test("el control de visitas detecta el contador público y la portada, sin otros rastreadores", () => {
+  const indicadores = /analytics|page_?views?|sendBeacon|site_?visits?|web_?visits?|last_?visit|visitas?_(web|sitio)/i;
+  const contadores = [];
+  for (const carpeta of ["src", "public"]) {
+    for (const archivo of readdirSync(carpeta, { recursive: true })) {
+      if (!/\.(tsx?|[cm]?jsx?|sql)$/.test(archivo)) continue;
+      const ruta = `${carpeta}/${archivo}`;
+      const codigo = readFileSync(ruta, "utf8");
+      assert.doesNotMatch(`${ruta}\n${codigo}`, indicadores, ruta);
+      if (/ultima_?visita|\/api\/contar|\.\/contar\.js/i.test(codigo)) contadores.push(ruta);
+    }
+  }
+  assert.deepEqual(contadores.sort(), ["public/contar-portada.js", "public/contar.js"]);
 });
 
 // ---------- Cómo se ve ----------
@@ -104,6 +110,14 @@ function textos(arbol) {
 
 for (const lang of ["es", "en"]) {
   const { question, viewers, parts } = privacidad[lang];
+
+  test(`la página explica el conteo y qué fecha queda en el celular (${lang})`, () => {
+    const texto = Object.values(parts).flat().join(" ");
+    assert.doesNotMatch(texto, /no contamos visitas|don't count visits/i);
+    assert.match(texto, lang === "es" ? /contamos visitas sin saber quién sos/i : /we count visits without knowing who you are/i);
+    assert.match(texto, lang === "es" ? /no mostramos publicidad/i : /we don't show ads/i);
+    assert.match(parts.phone.join(" "), lang === "es" ? /fecha de tu última visita/i : /date of your last visit/i);
+  });
 
   test(`al tocar a cada quien se ve lo que le llega; sin tu nombre, la persona queda sin pintar (${lang})`, () => {
     const escena = componente("components/privacy/WhoSees.tsx", {
