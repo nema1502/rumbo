@@ -14,7 +14,8 @@ import { Icon } from "@/world/icons.tsx";
 interface Props {
   event: string;
   station: string;
-  scannerId: string;
+  /** Para encontrar este celular en el panel. Null en el recorrido de muestra, que no tiene ninguno que sacar. */
+  scannerId: string | null;
   /** La escena ya lo dice en grande: arriba queda solo para el lector de pantalla. */
   isStationSaid?: boolean;
   place: string | null;
@@ -60,10 +61,12 @@ export function ScanTop({ event, station, scannerId, isStationSaid = false, plac
         event={event}
         aside={
           <span className="esc-barra">
-            <span className="esc-celular">
-              <span>{t("escaner.celular")}</span>
-              <span data-dato>{scannerId.slice(0, 8)}</span>
-            </span>
+            {scannerId && (
+              <span className="esc-celular">
+                <span>{t("escaner.celular")}</span>
+                <span data-dato>{scannerId.slice(0, 8)}</span>
+              </span>
+            )}
             <Pop className="esc-menu" label={[t("escaner.menu"), ...said.map(({ text }) => text)].join(". ")} icon={mark}>
               <div className="fila esc-chips">
                 {status.map(({ key, look }, i) => (

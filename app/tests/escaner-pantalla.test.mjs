@@ -25,6 +25,9 @@ for (const [lang, label] of [["es", "Este celular:"], ["en", "This phone:"]]) {
       assert.ok(visible.includes(id));
       assert.doesNotMatch(JSON.stringify(header), /privado/);
     }
+    // En el recorrido de muestra no hay ningún celular que buscar en el panel
+    const sample = view.render("ScanTop", { event: "Rumbo", station: "Puerta", scannerId: null, counts: { pending: 0, duplicate: 0, rejected: 0, synced: 0 } });
+    assert.ok(!nodes(sample).some((node) => node.props?.children === label));
   });
 }
 

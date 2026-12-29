@@ -1254,7 +1254,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         <ScanTop
           event={snapshot.event.name}
           station={nombrePuesto(puesto)}
-          scannerId={sesion.scannerId}
+          scannerId={sample ? null : sesion.scannerId}
           isStationSaid={soloAbierta}
           place={puesto.place}
           counts={conteo}
