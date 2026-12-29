@@ -26,6 +26,9 @@
 .esc-letras { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 600; }
 .esc-letras b { font: 800 1.3rem/1 var(--display); letter-spacing: 0.08em; }
 
+.esc-barra { display: flex; align-items: center; gap: 8px; }
+.esc-celular { display: grid; font-size: 0.8rem; line-height: 1.2; text-align: right; }
+
 /* El botón redondo de las demás escenas, que se estira si falta mandar algo: el número va al lado de las rayas. Lleva también la
    clase de scene.css porque, al compilar, esa hoja queda después de esta. */
 .esc-menu { position: relative; }
