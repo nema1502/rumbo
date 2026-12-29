@@ -49,6 +49,20 @@ Apply migrations 038 and 039 before setting `RUMBO_TEAM_ACCOUNTS`. With Pollar e
 | **A sponsor with their own key** | [`auspiciar/page.tsx`](src/app/auspiciar/page.tsx), the game, and [`auspiciar/[token]/page.tsx`](src/app/auspiciar/%5Btoken%5D/page.tsx), the link of a real event | [`lib/sponsor`](src/lib/sponsor) makes the key in the browser, builds again what it is asked to sign, and signs only that. [`presencia/celular`](src/server/presencia/celular) sends it and never has the key. [A test](tests/auspicio-firma.test.mjs) changes the request in every other way, and it does not sign |
 | **A sponsor's pool** | [`pozo/[contract]/[id]/page.tsx`](src/app/pozo/%5Bcontract%5D/%5Bid%5D/page.tsx), a public page | [`pozo.ts`](src/server/pozo.ts) reads it from the network, and [`components/sponsor`](src/components/sponsor) draws it, each person standing on their coin. [`presencia/`](src/server/presencia) creates the gate, opens the pool, counts and gets paid; [`AuspicioPanel.tsx`](src/components/panel/AuspicioPanel.tsx) is its card in the panel. [How far it goes](../docs/presence.md#at-the-door-of-the-app) |
 
+## Opt-in profiles
+
+Apply migration 053 before enabling publication. From `/cuenta/perfil`, choose a display name,
+a short introduction and a community. Select each badge and each event you organize separately.
+Nothing is selected by default. Review the privacy notice before sharing: a public Stellar proof
+can be correlated with other transactions. Disabling the page invalidates its link, not ledger history.
+
+The editor sends JSON to `PUT /api/cuenta/perfil` (see `ProfileInput` in `src/lib/perfil.ts`).
+`DELETE /api/cuenta/perfil` disables publication without needing to load the album.
+Both require same-site origin, the session cookie and the editor's `x-rumbo-account` header
+to catch stale tabs. PUT also sends `x-rumbo-profile` with the current profile path or the editor’s activation generation
+(`new` until the first withdrawal, then a random value returned by DELETE in the same header), so a stale edit cannot undo withdrawal. Only the session determines ownership. The public page at `/perfil/[id]`
+uses an unrelated identifier and checks eligibility again, excluding list-only events.
+
 ## The folders
 
 | Folder | What is there |

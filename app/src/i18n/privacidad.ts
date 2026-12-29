@@ -6,7 +6,7 @@ import type { Viewer } from "../components/privacy/who-sees.ts";
 import type { Lang } from "./types.ts";
 
 /** Lo que se abre en la hoja: un título y sus frases. */
-type Part = "keeps" | "seen" | "record" | "partners" | "phone" | "time";
+type Part = "profile" | "keeps" | "seen" | "record" | "partners" | "phone" | "time";
 
 interface PrivacyText {
   question: string;
@@ -43,6 +43,12 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
         "Quien tenga tu certificado puede comprobar que fuiste.",
         "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
+      ],
+      profile: [
+        "Tu perfil público",
+        "Empieza apagado. Si lo publicás, cualquiera con el enlace ve el nombre, la línea y la comunidad que escribas. Elegís una por una las insignias y los eventos que organizás, con la cantidad de personas que entraron.",
+        "La prueba de una insignia puede vincular tu nombre con tu cuenta en Stellar. Podés apagar el perfil cuando quieras en Mi cuenta. Eso no borra el registro público ni las copias que otros hayan guardado.",
+        "No mostramos tu correo, tu dieta, qué votaste ni los eventos donde solo se entra por lista.",
       ],
       record: [
         "Qué queda a la vista",
@@ -91,6 +97,12 @@ export const privacidad: Record<Lang, PrivacyText> = {
         "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
         "Whoever has your certificate can check that you were there.",
         "The people who make Rumbo can see everything it keeps.",
+      ],
+      profile: [
+        "Your public profile",
+        "It starts off. If you publish it, anyone with the link can see the name, short bio and community you enter. You choose each badge and each event you organize, including how many people checked in.",
+        "Proof of a badge can link your name to your Stellar account. Turn your profile off anytime in My account. This does not erase the public record or copies others have saved.",
+        "We never show your email, diet, how you voted or events open only to people on a list.",
       ],
       record: [
         "What stays in sight",
