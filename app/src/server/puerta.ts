@@ -11,6 +11,7 @@ import { registerForEvent, validateFields, type FailureReason, type FieldErrors 
 import { limiter, type Limiter } from "./limites.ts";
 import { describeForLog, withoutEmails } from "./log.ts";
 import type { StationAccess } from "./panel.ts";
+import { eventCharacters, passCharacter } from "./personaje.ts";
 import { emailKey, type EventRecord, type Pass, type Repo } from "./repo.ts";
 
 // ---------- El permiso ----------
@@ -63,7 +64,9 @@ export async function searchDoor(repo: Repo, event: EventRecord, query: string):
   if (needle.length < SEARCH_MIN_LENGTH) return [];
   const wantedEmail = query.includes("@") ? emailKey(query) : null;
   // Los pases con su persona en una sola consulta: la búsqueda se pide con cada letra que escribe el voluntario.
-  const [passes, checkIns, ticketTypes] = await Promise.all([repo.listPassesWithPerson(event.id), repo.listCheckIns(event.id), repo.listTicketTypes(event.id)]);
+  const [passes, checkIns, ticketTypes, characters] = await Promise.all([
+    repo.listPassesWithPerson(event.id), repo.listCheckIns(event.id), repo.listTicketTypes(event.id), eventCharacters(event.id),
+  ]);
   const mirrored = new Map<string, string>();
   for (const checkIn of checkIns) {
     const previous = mirrored.get(checkIn.passId);
@@ -77,7 +80,9 @@ export async function searchDoor(repo: Repo, event: EventRecord, query: string):
     const byName = normalizeSearch(person.name).includes(needle);
     const byEmail = wantedEmail !== null && emailKey(person.email) === wantedEmail;
     if (!byName && !byEmail) continue;
+    const characterCode = characters.get(pass.id);
     matches.push({
+      ...(characterCode ? { characterCode } : {}),
       passId: pass.id,
       name: person.name,
       emailHint: maskEmail(person.email),
@@ -151,5 +156,8 @@ export async function addAtDoor(repo: Repo, event: EventRecord, input: DoorAddIn
   }
   const current = await repo.getPass(result.pass.id);
   if (!current || current.revokedAt) return { kind: "revoked" };
-  return { kind: result.kind === "created" ? "added" : "existing", match: toMatch(current, result.person.name, result.person.email, result.ticketType.name) };
+  const match = toMatch(current, result.person.name, result.person.email, result.ticketType.name);
+  const characterCode = current.status === "pending" ? null : await passCharacter(current.id);
+  if (characterCode) match.characterCode = characterCode;
+  return { kind: result.kind === "created" ? "added" : "existing", match };
 }

@@ -51,6 +51,8 @@ export interface ScanEvent {
 
 /** Un pase, visto desde el escáner: quién es, qué trae y qué ya usó. Nunca el correo. */
 export interface ScanPassInfo {
+  /** Solo para la puerta, si la persona eligió un personaje. */
+  characterCode?: string;
   id: string;
   name: string;
   /** Los ids de los beneficios que trae el pase. */
@@ -291,6 +293,7 @@ export function isManualScannerId(scannerId: string | null | undefined): boolean
 
 /** Una persona encontrada en la puerta. El correo viene tapado ("a***@example.com"), nunca entero. */
 export interface DoorMatch {
+  characterCode?: string;
   passId: string;
   name: string;
   emailHint: string;
@@ -351,6 +354,8 @@ export interface VerdictWho {
   team: string | null;
   /** Solo en un puesto de comida y solo si la persona dijo algo. */
   diet: string | null;
+  /** El personaje que eligió, solo en la puerta y al entrar. */
+  characterCode?: string;
 }
 
 /** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
@@ -400,7 +405,7 @@ export function decideVerdict(
 
   if (station.kind === "gate") {
     if (checkedInAt) return { kind: "already", action: "checkin", passId, name, at: checkedInAt, ...via, ...who };
-    return { kind: "ok", action: "checkin", passId, name, ...via, ...who };
+    return { kind: "ok", action: "checkin", passId, name, ...via, ...who, ...(pass?.characterCode ? { characterCode: pass.characterCode } : {}) };
   }
 
   // En un stand, quien auspicia ve el nombre (si la persona aceptó) y nada más: ni su credencial ni su equipo.
