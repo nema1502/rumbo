@@ -31,7 +31,7 @@ If the settings are incomplete, or the destination is another one, nothing conne
 
 ## Isolated email check
 
-Keep normal rehearsals on `RUMBO_MAILER=dev` without a Resend key. Only after Nicolás verifies the sender domain (SPF and DKIM) and authorizes the test:
+Keep normal rehearsals on `RUMBO_MAILER=dev` without a Resend key. Only once the sender domain is verified (SPF and DKIM) and whoever runs the project has agreed to the test:
 
 1. Use a separate restricted test project, its own base URL and an empty database with the isolation above. No real attendees, imports or bulk reminders. Use only three new test inboxes controlled by the team across two providers.
 2. Only there, set a dedicated send-only `RESEND_API_KEY`, a plain verified address in `RESEND_FROM` and finally `RUMBO_MAILER=resend`.
@@ -52,7 +52,7 @@ Si falta algo o el destino es otro, no se conecta nada. `pnpm db:copia` también
 
 ## Prueba de correo aislada
 
-El ensayo habitual sigue en `RUMBO_MAILER=dev` sin clave. Solo cuando Nicolás verifique el dominio (SPF y DKIM) y autorice la prueba:
+El ensayo habitual sigue en `RUMBO_MAILER=dev` sin clave. Solo cuando el dominio esté verificado (SPF y DKIM) y quien lleva el proyecto dé el visto bueno a la prueba:
 
 1. Usá otro proyecto de prueba con acceso restringido, base vacía, URL propia y el aislamiento de arriba. Sin asistentes reales, importaciones ni recordatorios masivos. Solo tres buzones nuevos del equipo en dos proveedores.
 2. Solo ahí configurá una `RESEND_API_KEY` exclusiva para enviar, una dirección simple del dominio en `RESEND_FROM` y por último `RUMBO_MAILER=resend`.
