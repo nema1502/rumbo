@@ -21,6 +21,17 @@ export async function ffmpeg(args, feed) {
   await done;
 }
 
+/** Cuántos segundos dura un archivo. Lo dice ffmpeg al abrirlo, aunque después se queje de que no se le pidió nada. */
+export async function lengthOf(file) {
+  const child = spawn(FFMPEG, ["-hide_banner", "-i", file], { stdio: ["ignore", "ignore", "pipe"] });
+  let said = "";
+  child.stderr.on("data", (data) => (said += data));
+  await new Promise((done, fail) => child.on("close", done).on("error", fail));
+  const [, hours, minutes, seconds] = /Duration: (\d+):(\d+):([\d.]+)/.exec(said) ?? [];
+  if (!seconds) throw new Error(`no se pudo abrir ${file}: ${said.slice(-200)}`);
+  return hours * 3600 + minutes * 60 + Number(seconds);
+}
+
 const packed = (folder, name) => join(folder, `${name}.mp4`);
 /** Un cuadro del archivo por cada foto: ni uno más ni uno menos, que las horas van aparte. Y los colores, como están. */
 const AS_IT_IS = ["-fps_mode", "passthrough", "-pix_fmt", "yuvj420p"];

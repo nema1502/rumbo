@@ -23,7 +23,7 @@ pnpm vote
 
 It takes about a minute and a half on testnet. It creates new accounts, an event and a vote. Four people register and three check in. Those three join the list and vote, the vote closes, and the result is read from the contract. Each transaction is printed with its link to stellar.expert.
 
-It also tries five things the contract has to refuse: joining without having checked in, voting twice, changing the option on the way, voting from a made-up list, and voting after the close. Those are refused in simulation, before they are sent, so they have no link. If anything goes differently, it exits with an error.
+It also makes five attempts to cheat, and the contract has to refuse each one for its own reason. **Two are sent for real**, from an account that is neither the voter's nor the server's: a vote with the option changed on the way, and a second vote from the same person. They stay on the network as failed transactions, each with its link, and the command reads the reason from there ([two of them](../../docs/evidence.md)). The other three are only asked, and each one says so: joining without having checked in, voting from a made-up list, and voting after the close. Those are refused in simulation, before they are sent, so they have no link. If anything goes differently, it exits with an error.
 
 ## How it works
 

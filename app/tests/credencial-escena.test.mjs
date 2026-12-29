@@ -8,8 +8,8 @@ const { pathOf } = await import("../src/components/world/path/stops.ts");
 const { guideSteps } = await import("../src/lib/guia-muestra.ts");
 const { nameOnPlate } = await import("../src/components/pass/glow/layout.ts");
 const { lettersOn, lightOf, skyAt } = await import("../src/components/pass/glow/sky.ts");
-const { partOf } = await import("../src/components/aura/hour.ts");
-const { isNightCookie, lightCookie } = await import("../src/lib/luz-credencial.ts");
+const { partOf } = await import("../src/components/scene/hour.ts");
+const { isNightCookie, lightCookie, litInCookie } = await import("../src/lib/luz-credencial.ts");
 const { ACCENTS } = await import("../src/world/flat/palette.ts");
 
 const GUIDE = {
@@ -61,9 +61,9 @@ test("en un evento cualquiera hay una luz por cada lugar que le toca, y las pren
   assert.deepEqual([doorLight(false), doorLight(true)], [["next"], ["on"]]);
 });
 
-test("el aura crece con cada luz prendida, y con tres ya está entera", () => {
+test("el resplandor crece con cada luz prendida, y con tres ya está entero", () => {
   assert.deepEqual([0, 1, 2, 3, 5].map((n) => glowOf(Array(n).fill("on"))), [0, 2, 3, 4, 4]);
-  assert.equal(glowOf(["next", "off"]), 0, "sin haber hecho nada no hay aura");
+  assert.equal(glowOf(["next", "off"]), 0, "sin haber hecho nada no hay resplandor");
 });
 
 test("el puente cae solo si la puerta la leyó recién: más tarde, puede estar mostrando el QR en una mesa", () => {
@@ -121,4 +121,8 @@ test("la luz con que quedó la recuerda este navegador, solo para esa credencial
   for (const cookie of [night, day]) assert.match(cookie, /path=\/p\/ABCDEFGH(;|$)/i);
   const valueOf = (cookie) => cookie.split(";")[0].split("=")[1];
   assert.deepEqual([valueOf(night), valueOf(day), undefined].map(isNightCookie), [true, false, false], "sin nada guardado no amanece de nuevo");
+
+  const withLights = valueOf(lightCookie("ABCDEFGH", true, ["door", "table"]));
+  assert.deepEqual([isNightCookie(withLights), litInCookie(withLights)], [false, ["door", "table"]]);
+  assert.deepEqual([valueOf(night), valueOf(day), undefined, valueOf(lightCookie("ABCDEFGH", false, ["door"]))].map(litInCookie), Array(4).fill(undefined), "si no se sabe cuáles vio, ninguna es nueva");
 });

@@ -1,10 +1,10 @@
 // El stand, de frente: su cartel, el toldo, quien atiende y el mostrador. Lo que haya sobre el mostrador lo pone quien lo usa. Mide lo
 // que mida su caja, así es el mismo en grande y en chico. De noche está prendido: adentro siempre hay luz.
 import type { CSSProperties, ReactNode } from "react";
-import { nameSize } from "@/components/aura/big-name.ts";
-import { Figure, PAPER } from "@/components/aura/person/Figure.tsx";
-import { lookOf } from "@/components/aura/person/look.ts";
-import "@/components/aura/person/person.css";
+import { nameSize } from "@/components/scene/big-name.ts";
+import { Figure, PAPER } from "@/components/scene/person/Figure.tsx";
+import { lookOf } from "@/components/scene/person/look.ts";
+import "@/components/scene/person/person.css";
 import { defaultLook } from "@/world/templates.ts";
 import type { WorldLook } from "@/world/types.ts";
 import "@/world/world.css";

@@ -6,7 +6,7 @@ import "./letras.css";
 import "./globals.css";
 import "@/components/cuenta/cuenta.css";
 import { Arrival } from "@/components/album/Arrival.tsx";
-import { SceneMenuItems } from "@/components/aura/SceneMenu.tsx";
+import { SceneMenuItems } from "@/components/scene/SceneMenu.tsx";
 import { Marca } from "@/components/Marca.tsx";
 import { BotonCuenta } from "@/components/cuenta/BotonCuenta.tsx";
 import { FueraDelEscaner } from "@/components/escaner/FueraDelEscaner.tsx";
@@ -67,8 +67,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
-        <link rel="preload" href="/letras/bricolage-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/letras/inter-1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/letras/bricolage-1.woff2" fetchPriority="low" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/letras/inter-1.woff2" fetchPriority="low" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>

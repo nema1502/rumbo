@@ -14,16 +14,19 @@
 //   --lang en,es             los idiomas
 //   --evento <uno>,<otro>    el evento de muestra de cada idioma, si no es el de siempre
 //   --fase todo              grabar, componer o todo
-//   --escena gate,vote       solo esas (abajo está la lista): se vuelve a grabar lo suyo y no se toca lo demás
-//   --seguir                 no repite lo que ya quedó: para retomar si se cortó
+//   --escena vote,wall       solo esas (abajo está la lista): se vuelve a grabar todo lo que usan, y no se toca lo demás
+//   --seguir                 no repite lo que ya quedó: para retomar si se cortó, o para sumar una escena a las que ya están
 //   --pieza video,bucle      cuáles se arman: video, bucle y vertical
 //   --salida <carpeta>       dónde quedan. Si no se dice, en data/video/listo
-//   --musica <archivo>       le pone música al video y al vertical. Sin esto van en silencio, y se entienden igual
+//   --musica <archivo>       otra música. Sin decirle nada, a cada video se le compone la suya con lo que se ve en él; con
+//                            --musica no, van en silencio, y se entienden igual
+//   --sin heart,claps        le saca esas capas a la música, por si alguna molesta. Están en MIX, en lib/video/music.mjs
 //
-// En orden: lib/video/takes.mjs dice qué se filma, lib/video/stage/scenes.js cómo se ve cada escena, y lib/video/words.mjs qué se
-// lee. Hacen falta Chrome y ffmpeg (FFMPEG=<ruta>, o en el PATH), y no hace falta ninguna clave. Tarda unos quince minutos por idioma.
-// Cada corrida inscribe a una persona inventada por idioma en el evento de muestra. Lo filmado queda en app/data/video, que no se
-// versiona.
+// En orden: lib/video/takes.mjs dice qué se filma, lib/video/stage/scenes.js cómo se ve cada escena, lib/video/words.mjs qué se lee, y
+// lib/video/music.mjs cómo suena. Hacen falta Chrome y ffmpeg (FFMPEG=<ruta>, o en el PATH), y no hace falta ninguna clave. Tarda unos
+// quince minutos por idioma. Cada corrida inscribe a una persona inventada por idioma en el evento de muestra: entra, vota y se lleva su
+// insignia. Si una escena suya se graba sola, es otra persona, que hace lo de antes sin que se la filme. Las palabras de la app salen de
+// esta copia, así que tiene que ser la misma versión que la publicada. Lo filmado queda en app/data/video, que no se versiona.
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,6 +34,7 @@ import { parseArgs } from "node:util";
 import { APP_DIR } from "./lib/env.mjs";
 import { Chrome } from "./lib/video/chrome.mjs";
 import { assemble, contactSheet, loop, openStage, poster, renderScene, still } from "./lib/video/compose.mjs";
+import { perform, save } from "./lib/video/music.mjs";
 import { Shoot, TAKES } from "./lib/video/takes.mjs";
 
 const { values: options } = parseArgs({
@@ -46,6 +50,7 @@ const { values: options } = parseArgs({
     trabajo: { type: "string", default: join(APP_DIR, "data", "video") },
     salida: { type: "string" },
     musica: { type: "string" },
+    sin: { type: "string" },
     port: { type: "string", default: "9485" },
   },
 });
@@ -53,9 +58,10 @@ const { values: options } = parseArgs({
 /** El evento de muestra de siempre, en cada idioma. */
 const SAMPLE = { en: "community-hackathon", es: "hackaton-de-la-comunidad" };
 
-/** De qué tomas sale cada escena, y en el video parado cuáles cambian. Con --escena se puede nombrar una escena o una toma. */
+/** De qué tomas sale cada escena, y en el video parado cuáles cambian: las que no tienen ninguna se dibujan enteras. Con --escena se
+ *  puede nombrar una escena o una toma. */
 const SCENES = {
-  intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], wall: ["wall"], race: ["race", "gate"], end: [],
+  problem: [], intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], badge: ["badge", "gate"], wall: ["wall"], race: ["race", "gate"], end: [],
   phones: ["gate"],
 };
 const UPRIGHT = { build: "build-phone" };
@@ -67,11 +73,11 @@ const UPRIGHT = { build: "build-phone" };
  */
 const PIECES = {
   video: {
-    size: { width: 1920, height: 1080 }, scenes: ["intro", "build", "gate", "again", "sponsor", "vote", "wall", "race", "end"], megabytes: 6, name: "rumbo", cover: 2.4,
-    light: { width: 1600, megabytes: 4 }, sheet: { columns: 6, width: 480 },
+    size: { width: 1920, height: 1080 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "badge", "wall", "race", "end"], megabytes: 10, name: "rumbo", cover: 7.9,
+    light: { width: 1600, megabytes: 4, sound: 96 }, sheet: { columns: 6, width: 480 },
   },
   bucle: { size: { width: 1200, height: 790 }, scenes: ["phones"], megabytes: 3, name: "rumbo", cover: 5.4, sheet: { columns: 4, width: 600 } },
-  vertical: { size: { width: 1080, height: 1920 }, scenes: ["intro", "build", "gate", "again", "sponsor", "vote", "end"], megabytes: 12, name: "rumbo-vertical", cover: 2.4, sheet: { columns: 10, width: 270 } },
+  vertical: { size: { width: 1080, height: 1920 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "badge", "end"], megabytes: 12, name: "rumbo-vertical", cover: 7.9, sheet: { columns: 10, width: 270 } },
 };
 const takesOf = (piece, scene) => SCENES[scene].map((take) => (piece === "vertical" && UPRIGHT[take]) || take);
 
@@ -143,6 +149,15 @@ const dateOf = (file) => statSync(file).mtimeMs;
 /** Cuándo cambió por última vez lo que dibuja las escenas. */
 const edited = Math.max(...["compose.mjs", "art.mjs", "words.mjs", ...readdirSync(join(HERE, "stage")).map((name) => join("stage", name))].map((name) => dateOf(join(HERE, name))));
 
+/** La música que se pidió o, si no se dijo nada, la de ese video: `score` es lo que se ve en él, con sus segundos. */
+function musicFor(score, file) {
+  if (options.musica) return options.musica === "no" ? undefined : options.musica;
+  const { sides, loudness } = perform(score, { without: options.sin?.split(",") });
+  save(file, sides);
+  say(`su música, a ${loudness.toFixed(1)} LUFS`);
+  return file;
+}
+
 async function compose(lang) {
   const { art } = await import("./lib/video/art.mjs");
   const drawings = await art();
@@ -161,15 +176,24 @@ async function compose(lang) {
     const files = scenes.map((scene) => ({ scene, file: join(parts, `${scene}.mp4`) }));
     const stale = files.filter(({ scene, file }) => isStale(scene, file));
     const stage = await openStage({ port: port + 1, lang, size, folders, drawings });
-    let seconds = 0;
+    // Cuánto dura, dónde empieza cada escena, qué suena y en qué ratos cambia de a poco el cuadro entero: todo en segundos del video
+    const score = { seconds: 0, cuts: [], beats: [], fades: [] };
     try {
-      for (const { scene } of files) seconds += await stage.secondsOf(scene);
+      for (const { scene } of files) {
+        const { seconds, beats, fades } = await stage.about(scene);
+        const from = score.seconds;
+        score.cuts.push({ scene, from });
+        score.beats.push(...beats.map(([t, kind]) => ({ t: from + t, scene, kind })));
+        score.fades.push(...fades.map((ends) => ends.map((t) => from + t)));
+        score.seconds += seconds;
+      }
       for (const { scene, file } of stale) say(`${lang}, ${piece}, ${scene}: ${await renderScene(stage, scene, file, takesOf(piece, scene))} cuadros`);
       if (stage.problems.length > 0) throw new Error(`la mesa de montaje falló: ${stage.problems[0]}`);
     } finally {
       await stage.close();
     }
 
+    const { seconds, fades } = score;
     const list = files.map(({ file }) => file);
     const target = join(output, `${name}-${lang}`);
     if (piece === "bucle") {
@@ -178,8 +202,9 @@ async function compose(lang) {
       await contactSheet(list[0], `${target}-bucle-cuadros.jpg`, { seconds, ...sheet });
       continue;
     }
-    const weight = await assemble(list, `${target}.mp4`, { seconds, megabytes, music: options.musica });
-    if (light) await assemble(list, `${target}-liviano.mp4`, { seconds, music: options.musica, ...light });
+    const music = musicFor(score, join(parts, "musica.wav"));
+    const weight = await assemble(list, `${target}.mp4`, { seconds, megabytes, music, fades });
+    if (light) await assemble(list, `${target}-liviano.mp4`, { seconds, music, fades, ...light });
     await poster(`${target}.mp4`, cover, `${target}.jpg`, Math.min(1280, size.width));
     await contactSheet(`${target}.mp4`, `${target}-cuadros.jpg`, { seconds, ...sheet });
     say(`${lang}, ${piece}: ${seconds} s y ${weight.toFixed(1)} MB en ${target}.mp4`);

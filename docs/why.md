@@ -18,6 +18,7 @@ That day's list also says 35. But the organizer writes that list, and in a deal 
 
 None of them uses Rumbo:
 
+- "For the conference organizers, it gave us new data. We've never been able to track audience attendance or engagement at Meridian 2025." [The Stellar Development Foundation](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025), on the attendance badges of its own conference. A QR popped up for a few seconds at the end of each session, and how many people claimed was "a good proxy" for which sessions were most popular. [Our badge](badge.md) starts from the door instead of a QR on a screen.
 - "The single most important thing is to keep an accurate count for lunch, and as part of check in we struggled with that." [Andy Warren](https://www.sqlservercentral.com/blogs/notes-on-went-well-what-we-could-have-done-better-from-sqlsaturday-8), organizer of SQLSaturday in Orlando, 2008.
 - "The official number was short." [Sebastián Acuña](https://builder.aws.com/content/3GxyEFDs4y78GsXjcCiNTLtXnrd/todo-el-evento-en-un-solo-lugar-como-construi-la-plataforma-del-aws-student-community-day-colombia-2026), AWS Student Community Day Colombia, 2026. The volunteers could not be at the door all the time, so the list said 405. He went back over the badges, the meals, the rooms and the stamps of that day, and it became 475 (our translation). He built [his own open source platform](https://github.com/heysebitas/aws-community-day-kit) for that event.
 
@@ -37,6 +38,15 @@ So the deal exists. What is missing is a count that both sides can believe: one 
 
 People who run free community events of about 30 to 500 people with a sponsor: meetups, hackathons, university clubs, Stellar chapters.
 
+They are many, and they repeat. Google Developer Groups has [over 1,000 chapters in more than 140 countries](https://developers.google.com/community/devfest/faq), AWS has [more than 590 user groups](https://builder.aws.com/community/user-groups), and Major League Hacking planned [over 200 student hackathons](https://blog.mlh.com/welcome-to-the-2026-hackathon-season-07-08-2025) for its 2026 season. None of them uses Rumbo: they say how common the problem is, not how big we are.
+
+## How it would pay for itself
+
+Free events stay free, for whoever organizes and for whoever comes. Rumbo would earn only when money moves:
+
+- **On what people buy** (a paid ticket, a T-shirt, a workshop), a small fee. The ticket contract already splits it in the same operation: 2.5 percent on testnet.
+- **From sponsors**, per event, for the count and the report.
+
 ## What is still a guess
 
-That a sponsor would pay per person with this. No sponsor has done it yet, and nobody outside the team has run an event on Rumbo. Those are the next two things that we want to test.
+That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and no live event has run on Rumbo. Those are the next two things that we want to test.

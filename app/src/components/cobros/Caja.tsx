@@ -3,11 +3,11 @@
 // bolsa de quien compra y el frasco con lo del día. Se toca una cosa y salta a la bolsa; el total está escrito en la bolsa, y un solo
 // botón lo cobra. Lo que habla con el servidor está en useCaja.ts.
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { nameSize } from "@/components/aura/big-name.ts";
-import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
-import { isStill, tick } from "@/components/aura/camera.ts";
-import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
-import { Pop } from "@/components/aura/Pop.tsx";
+import { nameSize } from "@/components/scene/big-name.ts";
+import { BrowserTint } from "@/components/scene/BrowserTint.tsx";
+import { isStill, tick } from "@/components/scene/camera.ts";
+import { MenuIcon } from "@/components/scene/MenuIcon.tsx";
+import { Pop } from "@/components/scene/Pop.tsx";
 import { SelectorIdioma } from "@/components/SelectorIdioma.tsx";
 import { BotonTema } from "@/components/Tema.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";

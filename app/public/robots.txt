@@ -4,6 +4,7 @@ Disallow: /v
 Disallow: /stand
 Disallow: /pagar
 Disallow: /vivo
+Disallow: /auspiciar/
 Disallow: /admin
 Allow: /admin/nuevo
 Disallow: /entrar
@@ -11,5 +12,7 @@ Disallow: /confirmar
 Disallow: /cuenta
 Disallow: /api
 Disallow: /scan
+Disallow: /metricas
+Disallow: /api/metricas
 
 Sitemap: https://rumbo-eventos.vercel.app/sitemap.xml

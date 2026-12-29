@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
@@ -12,6 +12,8 @@ import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { myCredentials, myEvents } from "@/server/cuenta.ts";
 import { eventIslands } from "@/server/evento/tapa.ts";
+import { EditCharacter } from "@/components/pass/EditCharacter.tsx";
+import { accountCharacter } from "@/server/personaje.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { samplePath } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -32,7 +34,8 @@ export default async function AccountPage() {
   if (!organizer) redirect(loginHref(ACCOUNT_PATH));
 
   const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
-  const [islands, sample] = await Promise.all([
+  const [character, islands, sample] = await Promise.all([
+    accountCharacter(organizer.id),
     eventIslands([...credentials, ...events].map(({ event }) => event)),
     credentials.length === 0 && events.length === 0 ? samplePath(t) : "/eventos",
   ]);
@@ -46,7 +49,9 @@ export default async function AccountPage() {
   );
   const account = (
     <footer className="album-account">
+      <a className="enlace" href="/cuenta/perfil">{t("perfil.titulo")}</a>
       <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
+      <EditCharacter seed={organizer.name} code={character} lang={lang} />
       <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
     </footer>
   );

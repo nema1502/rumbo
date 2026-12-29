@@ -6,13 +6,14 @@
 //   credencial queda en su cuenta.
 import type { ReactNode } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
-import type { SceneTone } from "@/components/aura/Scene.tsx";
+import type { SceneTone } from "@/components/scene/Scene.tsx";
 import type { WorldLook } from "@/world/types.ts";
 import { AccountSignUp } from "./AccountSignUp.tsx";
 import { GuestSignUp } from "./GuestSignUp.tsx";
 import type { OpenSession } from "./useWalletSignUp.ts";
 
 export interface SignUpProps {
+  siteKey: string | null;
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   slug: string;
   tone: SceneTone;

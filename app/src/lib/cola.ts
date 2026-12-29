@@ -314,8 +314,8 @@ export function listoParaReintentar(entry: QueueEntry, at = Date.now()): boolean
 export interface GrupoParaSincronizar {
   code: string;
   /**
-   * Con qué viaja: la ficha de la sesión abierta si es el puesto abierto; si no, la última ficha con que se
-   * registró algo del grupo; y si ninguna (registros de una versión anterior), el código.
+   * En una mesa compartida, la ficha de la foto que autorizó esas lecturas. En el resto, la de la
+   * sesión abierta o la última del grupo; y si ninguna (registros de una versión anterior), el código.
    */
   token: string | null;
   /** Si es el puesto abierto ahora: su respuesta trae la foto fresca que usa la pantalla. */
@@ -330,20 +330,28 @@ export interface GrupoParaSincronizar {
  * mismo evento y puesto que la sesión abierta va con ella, con su código y su ficha, aunque se haya registrado
  * con otro código de ese puesto (quien organiza lo cambió desde el panel: el puesto es el mismo, y el servidor
  * vuelve a comprobar el QR de cada lectura) o sin código (una versión anterior). Lo de otros puestos espera con
- * su propio código y la última ficha con que se registró algo. El grupo del puesto abierto va primero.
+ * su propio código y la última ficha con que se registró algo. En las mesas compartidas, dos fotos del mismo
+ * código pueden autorizar pases distintos: sus fichas van por separado. Solo el grupo actual pide foto.
  */
 export function agruparParaSincronizar(pendientes: QueueEntry[], sesion: { code: string; token?: string | null; eventId: string; stationId: string }): GrupoParaSincronizar[] {
   const grupos = new Map<string, GrupoParaSincronizar>();
   const codigoSesion = normalizeStationCode(sesion.code);
   for (const entry of pendientes) {
     const esDeLaSesion = entry.eventId === sesion.eventId && entry.stationId === sesion.stationId;
-    const code = esDeLaSesion ? codigoSesion : entry.code ? normalizeStationCode(entry.code) : null;
+    const original = entry.code ? normalizeStationCode(entry.code) : null;
+    const code = esDeLaSesion ? codigoSesion : original;
     if (!code) continue;
-    const actual = code === codigoSesion;
-    const grupo = grupos.get(code) ?? { code, token: actual ? (sesion.token ?? null) : null, actual, entries: [] };
-    if (!actual && entry.token) grupo.token = entry.token;
+    const mesa = entry.stationId.startsWith("mesa:");
+    // Al reabrir con un código de reemplazo o recuperar una lectura antigua sin datos de
+    // la mesa, se mantiene la recuperación por puesto. Una renovación de foto no es un reemplazo.
+    const fichaDeFoto = mesa && entry.mesaIds && original === codigoSesion && entry.token;
+    const token = code === codigoSesion ? fichaDeFoto || sesion.token || null : entry.token ?? null;
+    const actual = code === codigoSesion && token === (sesion.token ?? null);
+    const key = mesa ? JSON.stringify([code, token]) : code;
+    const grupo = grupos.get(key) ?? { code, token, actual, entries: [] };
+    if (!mesa && !actual && entry.token) grupo.token = entry.token;
     grupo.entries.push(entry);
-    grupos.set(code, grupo);
+    grupos.set(key, grupo);
   }
   return [...grupos.values()].sort((a, b) => Number(b.actual) - Number(a.actual));
 }

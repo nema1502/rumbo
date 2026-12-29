@@ -3,9 +3,9 @@
 // dice cuándo entró. Va sobre el mismo verde que ve el stand. Es de quien pagó: se vuelve a abrir leyendo el QR o con el enlace, mientras
 // su credencial esté en este celular.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { eventColors } from "@/components/aura/event-colors.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
+import { eventColors } from "@/components/scene/event-colors.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";

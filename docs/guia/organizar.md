@@ -143,6 +143,16 @@ El panel se actualiza solo cada cinco segundos: cuántas credenciales hay, cuán
 
 ![El panel del evento de muestra](img/es-panel.png)
 
+### Si alguien auspicia y paga por persona
+
+Poné **El auspicio** en tu isla antes de publicar: después ya no se puede sumar. Luego, en el panel, en **Un auspicio que paga por persona**:
+
+1. Escribí cuánto paga por persona y hasta cuántas personas: en total, hasta 100 USDC de prueba.
+2. Tocá **Que la ponga quien auspicia** y mandale el enlace. Es del primer celular que lo use.
+3. Esa persona pone la plata desde su celular. Ese día, desde ahí mismo, autoriza cada celular de la puerta comparando seis letras. Vos no lo podés hacer en su lugar, y nosotros tampoco.
+
+Cuentan solo quienes muestran la credencial abierta en su propio celular. Con la impresa, o a mano, se entra igual y no se cuenta. Todo es plata de prueba. [Qué prueba y qué no](../presence.md#at-the-door-of-the-app), en inglés.
+
 ## La pantalla en vivo
 
 En el panel, **Pantalla en vivo** abre la isla para proyectarla en la sala: cuánta gente hay adentro, en enorme, y cada persona que entra cruza el puente. También se ve qué entregó cada mesa, cuánto pagó el auspicio y cuántos votos hay.

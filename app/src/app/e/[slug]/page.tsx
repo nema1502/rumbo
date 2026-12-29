@@ -2,6 +2,7 @@
 // botón. Lo que incluye, las otras entradas y quién organiza siguen al deslizar. En el evento de muestra, inscribirse es elegir un
 // personaje (SampleScene.tsx). Un evento que entra solo por lista no ofrece ninguna entrada: dice que la inscripción la lleva quien
 // organiza.
+import { Contar } from "@/components/Contar.tsx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { isOver } from "@/components/album/shelf.ts";
@@ -26,6 +27,7 @@ import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
 import { sampleEvent } from "@/server/presencia/muestra.ts";
 import { getRepo, type EventRecord, type TicketType, type TicketTypeBenefit } from "@/server/repo.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { registerAction } from "./inscripcion/actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -127,6 +129,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
 
   return (
     <>
+      {!preview && <Contar page="/e/[slug]" slug={slug} />}
       {preview && (
         <p className="event-preview" role="status">
           <span>{t("kit.vista.aviso")}</span>
@@ -145,6 +148,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           slug={slug}
           start={Math.floor(Math.random() * CHARACTERS.length)}
           tickets={oneTap.map(shown)}
+          siteKey={turnstileSiteKey()}
           action={registerAction}
         />
       ) : (
@@ -152,7 +156,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           {back && <MainLink href={back.href}>{t(back.label)}</MainLink>}
           {!back && main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
           {!back && !main && <p className="scene-line">{t(over ? "evento.termino" : listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
-          {main && sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
+          {main && sample && <p className="scene-note">{t("escena.muestra.inventate")}</p>}
           {replayed !== null && <p className="scene-note">{t("pozo.verdad.replay")}</p>}
         </EventScene>
       )}

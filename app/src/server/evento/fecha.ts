@@ -53,7 +53,7 @@ export function formatEventHeadline(lang: Lang, event: EventTimes & { place: str
   if (endsAt !== null && Date.parse(startsAt) <= now && now < Date.parse(endsAt)) {
     const t = makeT(lang);
     const hasta = (options: Intl.DateTimeFormatOptions) => ({ hasta: formatDate(lang, endsAt, timezone, options) });
-    return { where, when: sameDay(endsAt, now, timezone) ? t("aura.evento.hastaHora", hasta(hourOptions(lang))) : t("aura.evento.hastaDia", hasta({ day: "numeric", month: "long" })) };
+    return { where, when: sameDay(endsAt, now, timezone) ? t("escena.evento.hastaHora", hasta(hourOptions(lang))) : t("escena.evento.hastaDia", hasta({ day: "numeric", month: "long" })) };
   }
   return { where, when: `${formatEventWhen(lang, event).date}, ${formatDate(lang, startsAt, timezone, hourOptions(lang))}` };
 }
@@ -62,9 +62,4 @@ export function formatEventWhere(event: { place: string; venue: string | null })
   return event.venue ? `${event.venue}, ${event.place}` : event.place;
 }
 
-/** Una lista como frase: "el almuerzo, la polera y el premio". */
-export function joinList(lang: Lang, items: string[]): string {
-  if (items.length === 0) return "";
-  const formatter = new Intl.ListFormat(lang === "es" ? "es-BO" : "en-US", { style: "long", type: "conjunction" });
-  return formatter.format(items);
-}
+export { joinList } from "../../i18n/format.ts";

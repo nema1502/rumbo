@@ -6,6 +6,10 @@ export const escaner = {
   es: {
     "escaner.titulo": "Escáner",
     "escaner.puerta": "Puerta",
+    // El selector de una mesa entera: qué canje se entrega ahora.
+    "escaner.mesaCambio": "La mesa cambió, pedí el código nuevo",
+    "escaner.mesaElegir": "Elegí un canje para hoy",
+    "escaner.mesaEntrega": "Se entrega ahora",
     "escaner.codigo": "Código del puesto",
     "escaner.codigoAyuda": "Te lo da quien organiza, y es uno por puesto: lo ve en su panel. Son doce letras y números, como ABCD-EFGH-JKLM.",
     "escaner.codigoIncompleto": "Lleva letras de la A a la Z y números del 2 al 7. No cuentan los espacios ni los guiones. El 0 se lee como O y el 8 como B; si ves un 1, verificá si es I o L.",
@@ -30,6 +34,7 @@ export const escaner = {
     "escaner.cuenta.visits": "visitas",
     "escaner.cuenta.visits1": "visita",
     "escaner.menu": "Este puesto",
+    "escaner.celular": "Este celular:",
 
     "escaner.apunta": "Apuntá la cámara al QR de la credencial",
     "escaner.camaraNo": "No se pudo abrir la cámara. Cerrá otras apps que la usen y abrí esta página con HTTPS en el navegador del celular. Probá de nuevo o tocá Copiar el código en la credencial y pegalo acá.",
@@ -82,6 +87,7 @@ export const escaner = {
     // La puerta de un evento con un auspicio que paga por persona
     "escaner.autorizar": "Autorizar este celular",
     "escaner.esperaAutorizacion": "Mandale estas letras a quien organiza, para que autorice este celular: {letras}. Mientras tanto la gente entra igual, y cuenta para el auspicio cuando lo autoricen.",
+    "escaner.esperaAQuienAuspicia": "Mandale estas letras a quien auspicia, para que autorice este celular: {letras}. Mientras tanto la gente entra igual, y cuenta cuando lo autorice.",
     "escaner.auspicio.cuenta": "Cuenta para el auspicio",
     "escaner.auspicio.cuentaAlAutorizar": "Cuenta cuando autoricen este celular",
     "escaner.auspicio.completo": "El auspicio ya está completo",
@@ -123,6 +129,9 @@ export const escaner = {
   en: {
     "escaner.titulo": "Scanner",
     "escaner.puerta": "Gate",
+    "escaner.mesaCambio": "The table changed. Ask for the new code.",
+    "escaner.mesaElegir": "Choose what to serve today",
+    "escaner.mesaEntrega": "Now serving",
     "escaner.codigo": "Station code",
     "escaner.codigoAyuda": "The organizer gives you one per station: it is in their panel. Twelve letters and numbers, like ABCD-EFGH-JKLM.",
     "escaner.codigoIncompleto": "It uses letters A to Z and digits 2 to 7. Spaces and hyphens do not count. 0 is read as O and 8 as B; if you see a 1, check whether it is I or L.",
@@ -147,6 +156,7 @@ export const escaner = {
     "escaner.cuenta.visits": "visits",
     "escaner.cuenta.visits1": "visit",
     "escaner.menu": "This station",
+    "escaner.celular": "This phone:",
 
     "escaner.apunta": "Point the camera at the QR code on the pass",
     "escaner.camaraNo": "Could not open the camera. Close other apps using it and open this page over HTTPS in your phone browser. Try again or tap Copy the code on the pass and paste it here.",
@@ -199,6 +209,7 @@ export const escaner = {
     // The gate of an event with a sponsor that pays per person
     "escaner.autorizar": "Authorize this phone",
     "escaner.esperaAutorizacion": "Send these letters to the organizer, to authorize this phone: {letras}. Meanwhile, people still get in, and they count for the sponsor once it is authorized.",
+    "escaner.esperaAQuienAuspicia": "Send these letters to the sponsor, to authorize this phone: {letras}. Meanwhile, people still get in, and they count once it is authorized.",
     "escaner.auspicio.cuenta": "Counts for the sponsor",
     "escaner.auspicio.cuentaAlAutorizar": "Counts once this phone is authorized",
     "escaner.auspicio.completo": "The sponsorship is already full",

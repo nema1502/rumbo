@@ -43,7 +43,7 @@ What we add, new on Stellar as far as we could find, is the join: whoever entere
 \abstractpart{What it does not prove}
 That each ticket is a different person, or that anybody was in the room.
 At the sponsor's station, nobody adds a person without the sponsor's phone. At their own door, the organizer can invent them.
-In our app, the sponsor is still a test account that our server keeps. No live event and no sponsor has used it, and nobody outside the team has audited it.\par
+In our app, the sponsor's key stays in their browser, on a page that we serve. No live event and no sponsor has used it, and nobody outside the team has audited it.\par
 \vspace{4pt}\noindent\rule{\textwidth}{0.4pt}\par
 \endgroup
 
@@ -461,14 +461,14 @@ What we add is the join: whoever entered can vote, and whoever pays can own the 
 
 Add these to the limits of the sections above.
 \begin{itemize}
-  \item \textbf{In our app, the sponsor is a test account that our server keeps}, and the organizer chooses the phone at the door. There, you still have to trust us and the organizer. The guarantee of Section~\ref{sec:presence} is what \code{pnpm presence} shows, with the phones as keys inside a script.
+  \item \textbf{In our app, the sponsor's key is made in their browser, and there is no copy.} Our server never sees it, and only the sponsor authorizes the phone at the door. If they clear that browser, the key is gone. And whoever holds an authorized phone can count, so the sponsor has to trust that person.
   \item \textbf{Nobody has used it.} No live event, no sponsor, no real money and no audit from outside. That a sponsor wants to pay this way is a guess.
   \item \textbf{We serve the page that signs.} A changed page could sign more than it should, or read the secrets of a voter. The code is open, which lowers that risk and does not remove it.
   \item \textbf{The vote is secret from the public, not from a server of ours that cheats.} It tells your phone which contract is the vote, so it could give you one of your own, and know what you chose. It sees the internet address that you join from and the one that you vote from: we do not store them, and you have to believe that. If you did not sign in with Google or email, it keeps your account and could join in your place. It could hold your vote back, which your phone would notice, and it can close a vote at any time, with the count in sight. \href{https://github.com/nema1502/rumbo/blob/main/contracts/rumbo-vote/README.md\#what-it-does-not-guarantee}{The whole list} is longer.
   \item \textbf{Accounts are public}, with the time of each reading. There are no names and no emails, but whoever knows Ana's account sees when she came.
   \item \textbf{A vote can be sold}, because $\nu$ and $\tau$ prove how Ana voted. MACI makes that proof worthless, with a coordinator who has to be trusted for it~\cite{maci}.
 \end{itemize}
-Next, in this order: a sponsor with their own wallet, a vote whose list closes before it opens, a door key held by each organizer and not by us, an audit, and a real event, which will teach us the most.
+Next, in this order: a sponsor who signs with a wallet they already have, a vote whose list closes before it opens, a door key held by each organizer and not by us, an audit, and a real event, which will teach us the most.
 
 % ---------------------------------------------------------------- references, on their own page
 \newpage

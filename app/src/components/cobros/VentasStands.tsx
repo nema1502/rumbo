@@ -2,8 +2,8 @@
 // Lo que vendieron los stands, para quien organiza: la feria en una fila, cada stand con su frasco, y el total en grande. Aparece con la
 // primera venta y se pone al día solo. Nunca quién compró.
 import { useEffect, useState } from "react";
-import "@/components/aura/scene.css";
-import { Why } from "@/components/aura/Why.tsx";
+import "@/components/scene/scene.css";
+import { Why } from "@/components/scene/Why.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import type { EventSales } from "@/server/cobros/ventas.ts";
 import { Booth } from "./booth/Booth.tsx";

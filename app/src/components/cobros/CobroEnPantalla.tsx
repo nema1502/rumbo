@@ -3,11 +3,11 @@
 // luces: lo leyó, tocó pagar, entró. Cuando entra, la pantalla es verde de una vez, con el monto gigante, y la moneda cae en el frasco.
 // Un toque en cualquier lado sigue con la próxima persona de la fila.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
-import { Rolling } from "@/components/aura/Big.tsx";
-import { BrowserTint } from "@/components/aura/BrowserTint.tsx";
-import { isStill, tick } from "@/components/aura/camera.ts";
-import { Dial, type DialLight } from "@/components/aura/Dial.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Rolling } from "@/components/scene/Big.tsx";
+import { BrowserTint } from "@/components/scene/BrowserTint.tsx";
+import { isStill, tick } from "@/components/scene/camera.ts";
+import { Dial, type DialLight } from "@/components/scene/Dial.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import type { ChargePhase } from "@/lib/cobros/reglas.ts";

@@ -21,6 +21,7 @@ import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { csvCell, ensureStationCodes, regenerateStationCode, resolveStationCode, type StationAccess, type StationStand } from "./panel.ts";
 import { ClientIdTaken, checkedScannedAt, lockPassForScan, getRepo, type EventRecord, type Repo } from "./repo.ts";
+import { retentionInstalled } from "./retencion/schema.ts";
 import { isReadableDate } from "../lib/fecha-iso.ts";
 
 // ---------- La base ----------
@@ -349,6 +350,19 @@ export async function grantRoutePrizes(eventId: string, repo: Repo = getRepo()):
   return rows.length;
 }
 
+// El permiso histórico sigue contando, pero el permiso para la comunidad nunca se extiende al stand.
+// Para escribir, consultar después de lockPassForScan en la misma transacción que el cambio.
+async function erased(db: Db, passId: string): Promise<boolean> {
+  return (await retentionInstalled(db)) && !!(await db.one("SELECT 1 FROM retention_pass WHERE pass_id = ? AND erased_at IS NOT NULL", [passId]));
+}
+
+// Para las listas, decidir en la misma consulta que lee la visita (v).
+async function visibleVisitSql(): Promise<string> {
+  return (await retentionInstalled(getDb()))
+    ? "NOT EXISTS (SELECT 1 FROM retention_pass rp WHERE rp.pass_id = v.pass_id AND rp.erased_at IS NOT NULL)"
+    : "TRUE";
+}
+
 // ---------- Los sellos ----------
 
 export interface StandVisit {
@@ -415,6 +429,7 @@ export async function recordVisit(
   const before = await visitCount(pass.id);
   await getDb().transaction(async (tx) => {
     const access = await lockPassForScan(tx, pass.id, stand.eventId);
+    if (await erased(tx, pass.id)) throw new StandsError("not_found");
     if (input.clientId) {
       const prior = await tx.one("SELECT * FROM stand_visits WHERE client_id = ?", [input.clientId]);
       if (prior) {
@@ -479,7 +494,7 @@ async function displayOf(passId: string): Promise<{ alias: string | null; hidden
  */
 export async function getPassRoute(passId: string, repo: Repo = getRepo()): Promise<PassRoute | null> {
   const view = await repo.getPassView(passId);
-  if (!view || view.pass.revokedAt) return null;
+  if (!view || view.pass.revokedAt || (await erased(getDb(), passId))) return null;
   const stands = await listStands(view.event.id);
   if (stands.length === 0) return null;
   const visits = new Map((await all("SELECT * FROM stand_visits WHERE pass_id = ?", passId)).map((r) => [str(r.stand_id), rowToVisit(r)]));
@@ -510,6 +525,7 @@ function withRouteAccess<T>(passId: string, change: (tx: Db) => Promise<T>): Pro
   return getDb().transaction(async (tx) => {
     const access = await lockPassForScan(tx, passId);
     if (access !== "allowed") throw new StandsError(access === "revoked" ? "revoked" : "not_found");
+    if (await erased(tx, passId)) throw new StandsError("not_found");
     return change(tx);
   });
 }
@@ -561,11 +577,15 @@ export async function setDisplay(passId: string, input: { alias?: unknown; hidde
 export async function hideFromScreen(event: EventRecord, passId: string, repo: Repo = getRepo()): Promise<void> {
   const pass = await repo.getPass(passId);
   if (!pass || pass.eventId !== event.id) throw new StandsError("not_found");
-  await run(
-    `INSERT INTO route_display (pass_id, alias, hidden) VALUES (?, NULL, TRUE)
-     ON CONFLICT (pass_id) DO UPDATE SET alias = NULL, hidden = TRUE`,
-    pass.id,
-  );
+  await getDb().transaction(async (tx) => {
+    const access = await lockPassForScan(tx, pass.id, event.id);
+    if (access === "invalid" || (await erased(tx, pass.id))) throw new StandsError("not_found");
+    await tx.run(
+      `INSERT INTO route_display (pass_id, alias, hidden) VALUES (?, NULL, TRUE)
+       ON CONFLICT (pass_id) DO UPDATE SET alias = NULL, hidden = TRUE`,
+      [pass.id],
+    );
+  });
 }
 
 // ---------- El escáner del stand ----------
@@ -578,16 +598,17 @@ export async function hideFromScreen(event: EventRecord, passId: string, repo: R
 export async function standScanVisits(standId: string): Promise<ScanStandVisit[]> {
   return (
     await all(
-    `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent, per.name
-     FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
-     WHERE v.stand_id = ? ORDER BY v.scanned_at DESC`,
+      `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent,
+              CASE WHEN v.consent = 'granted' AND ${await visibleVisitSql()} THEN per.name END AS name
+       FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
+       WHERE v.stand_id = ? ORDER BY v.scanned_at DESC`,
       standId,
     )
   ).map((r) => ({
     passId: str(r.pass_id),
     at: isReadableDate(r.scanned_at) ? r.scanned_at : str(r.created_at),
     consent: str(r.consent) as ConsentState,
-    name: str(r.consent) === "granted" ? str(r.name) : null,
+    name: strOrNull(r.name),
   }));
 }
 
@@ -640,7 +661,7 @@ export async function getStandPanel(standId: string, repo: Repo = getRepo()): Pr
   const rows = await all(
     `SELECT v.pass_id, v.scanned_at, v.created_at, v.consent_at, v.rating, v.note, per.name, per.email
      FROM stand_visits v JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
-     WHERE v.stand_id = ? AND v.consent = 'granted' ORDER BY v.scanned_at DESC`,
+     WHERE v.stand_id = ? AND v.consent = 'granted' AND ${await visibleVisitSql()} ORDER BY v.scanned_at DESC`,
     standId,
   );
   // Una baja conserva la visita histórica, pero deja de compartir el contacto en el panel y su CSV.
@@ -676,7 +697,7 @@ export async function saveContactNote(standId: string, passId: string, input: { 
     const access = await lockPassForScan(tx, passId);
     const row = await tx.one("SELECT * FROM stand_visits WHERE stand_id = ? AND pass_id = ?", [standId, passId]);
     if (!row) throw new StandsError("no_visit");
-    if (access !== "allowed" || str(row.consent) !== "granted") throw new StandsError("no_consent");
+    if (access !== "allowed" || str(row.consent) !== "granted" || (await erased(tx, passId))) throw new StandsError("no_consent");
     let rating = row.rating === null || row.rating === undefined ? null : num(row.rating);
     let note = strOrNull(row.note) ?? "";
     if (input.rating !== undefined) {
@@ -763,9 +784,13 @@ export interface StandsReport {
 
 async function benefitCounts(benefitId: string): Promise<{ granted: number; redeemed: number }> {
   const granted = (
-    await one("SELECT COUNT(*) AS n FROM pass_benefits pb JOIN passes p ON p.id = pb.pass_id WHERE pb.benefit_id = ? AND p.status != 'pending'", benefitId)
+    await one(`SELECT COUNT(*) AS n FROM pass_benefits pb JOIN passes p ON p.id = pb.pass_id
+      WHERE pb.benefit_id = ? AND p.status != 'pending' AND (p.revoked_at IS NULL OR p.status = 'checked_in')`, benefitId)
   )?.n;
-  const redeemed = (await one("SELECT COUNT(DISTINCT pass_id) AS n FROM redemptions WHERE benefit_id = ? AND duplicate = FALSE", benefitId))?.n;
+  const redeemed = (
+    await one(`SELECT COUNT(DISTINCT r.pass_id) AS n FROM redemptions r JOIN passes p ON p.id = r.pass_id
+      WHERE r.benefit_id = ? AND r.duplicate = FALSE AND (p.revoked_at IS NULL OR p.status = 'checked_in')`, benefitId)
+  )?.n;
   return { granted: num(granted ?? 0), redeemed: num(redeemed ?? 0) };
 }
 
@@ -901,7 +926,8 @@ interface ScreenRow {
 async function screenRows(eventId: string, limit: number): Promise<ScreenRow[]> {
   // Lo que no se cuenta va también en GROUP BY: Postgres lo pide, y en SQLite no cambia nada (es uno por pase).
   const rows = await all(
-    `SELECT v.pass_id, COUNT(*) AS n, MAX(v.scanned_at) AS last_at, per.name, d.alias, d.hidden
+    `SELECT v.pass_id, COUNT(*) AS n, MAX(v.scanned_at) AS last_at, per.name, d.alias,
+            CASE WHEN ${await visibleVisitSql()} THEN d.hidden ELSE TRUE END AS hidden
      FROM stand_visits v
      JOIN passes p ON p.id = v.pass_id JOIN persons per ON per.id = p.person_id
      LEFT JOIN route_display d ON d.pass_id = v.pass_id

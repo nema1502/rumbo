@@ -2,21 +2,23 @@
 // la inscripción. Lo primero se toca (WhoSees), y lo demás se abre en la hoja.
 import type { Metadata } from "next";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { WhoSees } from "@/components/privacy/WhoSees.tsx";
 import { fill, formatDate } from "@/i18n/index.ts";
 import { privacidad } from "@/i18n/privacidad.ts";
 import { getLang, getT } from "@/i18n/server.ts";
 import { chainText } from "@/lib/cadena.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 
 /** El día en que los textos se compararon con el código por última vez. */
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-28";
 
 const PARTS = [
   ["keeps", "list"],
   ["seen", "people"],
+  ["profile", "people"],
   ["record", "observatory"],
   ["partners", "tools"],
   ["phone", "pass"],
@@ -30,7 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const [lang, t] = await Promise.all([getLang(), getT()]);
-  const { question, viewers, parts, noLimit, task, write, updated } = privacidad[lang];
+  const { question, viewers, parts, cloudflare, deadlines, task, write, updated } = privacidad[lang];
+  const check = turnstileSiteKey() !== null;
   const date = formatDate(lang, UPDATED, "UTC", { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
@@ -38,7 +41,7 @@ export default async function PrivacyPage() {
         title={t("nav.privacidad")}
         question={question}
         viewers={viewers}
-        diet={t("aura.dieta.sin", { cosas: t("aura.dieta.peanut").toLowerCase() })}
+        diet={t("escena.dieta.sin", { cosas: t("escena.dieta.peanut").toLowerCase() })}
         isle={<FlatMap look={RUMBO_LOOK} places={["food", "booths", "coffee", "stage"]} />}
       />
       <SceneMore>
@@ -47,10 +50,11 @@ export default async function PrivacyPage() {
             const [title, ...lines] = parts[part];
             const isTime = part === "time";
             return (
-              <Fold key={part} icon={icon} title={title} note={isTime && noLimit}>
+              <Fold key={part} icon={icon} title={title} note={isTime && deadlines}>
                 {lines.map((line) => (
                   <p key={line}>{chainText(line)}</p>
                 ))}
+                {part === "partners" && check && <p>{cloudflare}</p>}
                 {isTime && (
                   <a className="enlace" href="https://github.com/nema1502/rumbo/issues/40" target="_blank" rel="noopener">
                     {task}

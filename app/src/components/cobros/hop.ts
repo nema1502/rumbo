@@ -1,6 +1,6 @@
 // El salto: lo que se tocó en el estante cae en la bolsa. Se mueve una copia, y se borra al llegar: la cuenta ya cambió con el toque,
 // así que quien atiende puede tocar lo que sigue sin esperar a nadie.
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 
 const FLIGHT_MS = 430;
 /** Cuánto sube antes de caer, en píxeles. */

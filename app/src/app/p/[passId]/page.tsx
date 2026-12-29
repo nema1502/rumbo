@@ -6,9 +6,11 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import "@/components/stands/stands.css";
 import { VolverAPagar } from "@/components/cobros/VolverAPagar.tsx";
+import { Contar } from "@/components/Contar.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
 import { BotonCopiarEnlace } from "@/components/evento/BotonCopiarEnlace.tsx";
+import { EditCharacter } from "@/components/pass/EditCharacter.tsx";
 import { Credencial } from "@/components/evento/Credencial.tsx";
 import { CredencialGuardar } from "@/components/evento/CredencialGuardar.tsx";
 import { EquipoCredencial } from "@/components/evento/EquipoCredencial.tsx";
@@ -26,7 +28,7 @@ import { RutaCredencial } from "@/components/stands/RutaCredencial.tsx";
 import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
-import { LIGHT_COOKIE, isNightCookie } from "@/lib/luz-credencial.ts";
+import { LIGHT_COOKIE, isNightCookie, litInCookie } from "@/lib/luz-credencial.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passPath } from "@/server/evento/camino.ts";
@@ -55,7 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { passId } = await params;
-  const { k } = await searchParams;
+  const { k, luz } = await searchParams;
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
@@ -85,16 +87,19 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const look = view.path?.look ?? defaultLook(null);
   const shown = shownPass(view);
   // Si la puerta la leyó con la página cerrada, se abre como quedó, de noche, y amanece ahí.
-  const deNoche = view.checkedIn && isNightCookie((await cookies()).get(LIGHT_COOKIE)?.value);
+  const light = (await cookies()).get(LIGHT_COOKIE)?.value ?? (typeof luz === "string" ? luz : undefined);
+  const deNoche = view.checkedIn && isNightCookie(light);
 
   const copia = { lang, evento: event.name, detalle, live, view: shown };
 
   return (
-    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
+      <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>
         {view.path && !guide && <PassPath {...view.path} />}
         <MyThings look={look} />
+        {!guide && <EditCharacter seed={person.name} code={view.character} passId={pass.id} accessKey={key} lang={lang} />}
         <PassStub when={detalle} ticket={ticketType.name} number={view.number} total={view.total} team={view.team} diet={pass.diet} />
         {route && <RutaCredencial passId={pass.id} accessKey={key} initial={route} />}
         {team?.allowed && <EquipoCredencial passId={pass.id} accessKey={key} initial={team} />}

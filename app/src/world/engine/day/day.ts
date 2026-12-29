@@ -45,6 +45,7 @@ export class Day {
     this.fillRim();
     for (const moment of reading.moments) this.live(moment);
     if (this.stage.still) this.catchUp();
+    else this.cast.updateCharacters(state);
     this.report();
   }
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { escaner } from "../src/i18n/escaner.ts";
+import { readStationLink, stationLink } from "../src/lib/station-code.ts";
 
 // El módulo todavía no existe en la base: cada regla falla por la función que falta, no por el runner.
 const dispositivo = await import("../src/lib/escaner-dispositivo.ts").catch((error) => {
@@ -84,10 +85,23 @@ test("fragmento: normaliza doce caracteres, borra antes de usar, no acepta longi
     const location = { hash, pathname: "/scan", search: "?demo=1" };
     const llamadas = [];
     const history = { state: { previo: true }, replaceState(...args) { llamadas.push(args); location.hash = ""; } };
-    assert.equal(dispositivo.consumirCodigoFragmento(location, history), esperado);
+    assert.deepEqual(dispositivo.consumirCodigoFragmento(location, history), esperado && { code: esperado, from: null });
     assert.deepEqual(llamadas, hash ? [[{ previo: true }, "", "/scan?demo=1"]] : []);
     assert.equal(dispositivo.consumirCodigoFragmento(location, history), null);
   }
+});
+
+test("fragmento: en el evento de muestra dice también de qué credencial sale, y se borra entero de la dirección", () => {
+  for (const accessKey of ["LGa2R2k-4kiOm_whZ0F-hg", "con/barra+y&más=cosas"]) {
+    const from = { passId: "HEL4LT3Z", accessKey };
+    const location = { hash: stationLink("ABCDEFGHJKLM", from).slice("/scan".length), pathname: "/scan", search: "" };
+    const history = { state: null, replaceState: (_estado, _titulo, direccion) => void (location.va = direccion) };
+    assert.deepEqual(dispositivo.consumirCodigoFragmento(location, history), { code: "ABCDEFGHJKLM", from });
+    assert.equal(location.va, "/scan");
+  }
+  assert.equal(stationLink("ABCDEFGHJKLM"), "/scan#ABCDEFGHJKLM", "en los demás, solo el código");
+  assert.deepEqual(readStationLink("ABCDEFGHJKLM&de=HEL4LT3Z"), { code: "ABCDEFGHJKLM", from: null }, "sin la clave no sirve de nada");
+  assert.equal(readStationLink("ABC&de=HEL4LT3Z&k=clave"), null);
 });
 
 test("fragmento: abre una vez por el POST existente, después de restaurar la sesión; nunca calienta el hash", async () => {

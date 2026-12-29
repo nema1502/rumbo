@@ -25,9 +25,11 @@ interface PaidCrowdProps {
   isClosed: boolean;
   /** Otro lugar para la foto: la portada la muestra también a lo ancho. */
   room?: Room;
+  /** Quiénes son, si se sabe: en el juego de /auspiciar, la gente que se leyó recién. */
+  seeds?: readonly string[];
 }
 
-export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdProps) {
+export function PaidCrowd({ crowd, amount, isClosed, room = ROOM, seeds }: PaidCrowdProps) {
   const { places, people } = crowd;
   // Se mueve solo lo que pasa mientras se mira: cae quien entra, y si el auspicio cierra, las monedas que sobraron se van.
   const [atFirst] = useState({ people, isClosed });
@@ -61,7 +63,7 @@ export function PaidCrowd({ crowd, amount, isClosed, room = ROOM }: PaidCrowdPro
         </svg>
       )}
       <svg className="crowd-picture" viewBox={paper}>
-        <Cast people={people} />
+        <Cast people={people} {...(seeds && { seeds })} />
         {spots.map(({ seat, price, coin, opacity }) => (
           <g key={seat.index} className="crowd-seat" style={standAt(seat)} opacity={opacity}>
             {coin === "leaves" || coin === "back" ? (

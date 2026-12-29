@@ -1,6 +1,6 @@
 // De las preguntas a la espera: lo que comparten las dos formas de inscribirse.
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
-import { jump } from "@/components/aura/camera.ts";
+import { jump } from "@/components/scene/camera.ts";
 import type { Answers } from "./questions.ts";
 import type { SignUpProblem } from "./SignUpScene.tsx";
 

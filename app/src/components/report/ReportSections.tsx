@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { salesText, spokenMoney } from "@/components/cobros/words.ts";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
+import { keyHolder } from "@/components/sponsor/key-holder.ts";
 import type { SponsorReportData } from "@/server/informe/auspicio.ts";
 import "./report.css";
 
@@ -69,6 +70,7 @@ export function ReportSections({ t, lang, report: { benefits, stands, sales, tic
           ) : (
             <p>{t("informe.auspicio.sinLeer")}</p>
           )}
+          <p>{t(`informe.auspicio.quien.${keyHolder("sponsor", { own: { autoAuthorize: pool.sample, heldBy: pool.heldBy }, isPractice: false, isScripted: false })}`)}</p>
           <Link className="check-event" href={pool.path} prefetch={false}>
             {t("informe.auspicio.ver")}
           </Link>

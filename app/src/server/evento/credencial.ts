@@ -36,7 +36,10 @@ export interface CredentialBenefit {
   place?: PlaceId | null;
 }
 
+import { passCharacter } from "../personaje.ts";
+
 export interface CredentialView {
+  character?: string | null;
   pass: Pass;
   person: Person;
   event: EventRecord;
@@ -69,8 +72,8 @@ export interface CredentialView {
 }
 
 /** Lo que viaja a la pantalla, y a la copia que guarda el celular: una lista explícita, sin el correo de nadie ni el QR impreso. */
-export function shownPass({ pass, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
-  return { pass: { id: pass.id }, person: { name: person.name }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
+export function shownPass({ pass, character, person, ticketType, kind, number, total, paid, checkedIn, arrival, benefits, visit, path }: CredentialView): DatosCredencial {
+  return { pass: { id: pass.id }, person: { name: person.name, ...(character ? { character } : {}) }, ticketType: { name: ticketType.name }, kind, number, total, paid, checkedIn, arrival, benefits, visit, path };
 }
 
 // Una lectura puede tener hash antes de confirmarse, o ser un intento repetido.
@@ -135,7 +138,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   if (!view || view.pass.status === "pending") return null;
   if (view.pass.revokedAt) return { revoked: true, slug: view.event.slug };
 
-  const [checkIns, redemptions, catalog, passes, cupo, team, gate] = await Promise.all([
+  const [checkIns, redemptions, catalog, passes, cupo, team, gate, character] = await Promise.all([
     repo.listCheckInsForPass(passId),
     repo.listRedemptionsForPass(passId),
     repo.listBenefits(view.event.id),
@@ -143,6 +146,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
     readContractCapacity(askChain ? view.contractId : null),
     repo.getPassTeam(passId),
     liveGate(view),
+    passCharacter(passId),
   ]);
 
   const visit = gate && gate.station !== null ? await countedVisit(view) : null;
@@ -191,6 +195,7 @@ export async function loadCredentialUnchecked(passId: string, { chain: askChain 
   return {
     pass: view.pass,
     person: view.person,
+    character,
     event: view.event,
     ticketType: view.ticketType,
     kind: view.ticketType.credentialKind,

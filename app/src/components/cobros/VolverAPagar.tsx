@@ -5,7 +5,7 @@
 //
 // Antes de volver deja la credencial guardada en este celular, igual que al abrirla: con esa llave se firma el pago.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Dial } from "@/components/aura/Dial.tsx";
+import { Dial } from "@/components/scene/Dial.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { pendingBill } from "@/lib/cobros/este-celular.ts";
 import { guardar, type Copia } from "@/lib/credencial-local.ts";

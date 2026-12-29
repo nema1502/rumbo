@@ -78,7 +78,7 @@ export const mundo = {
     "mundo.lugar.teams.ayuda": "Se suman con un código. Hasta cinco.",
     "mundo.lugar.fountain.nombre": "El auspicio",
     "mundo.lugar.fountain.corto": "Auspicio",
-    "mundo.lugar.fountain.ayuda": "Una fuente que paga por cada persona que vino. Lo que sobra vuelve. Son dólares de prueba, en una cuenta de prueba que guarda Rumbo. Después de publicar ya no se puede sumar.",
+    "mundo.lugar.fountain.ayuda": "Una fuente que paga por cada persona que vino. Lo que sobra vuelve. Es plata de prueba: la pone quien auspicia desde su celular, o una cuenta de prueba. Después de publicar ya no se puede sumar.",
     "mundo.lugar.fountain.perPerson": "Por persona",
 
     // Cómo se ve: el mundo, el color y la bandera
@@ -191,7 +191,7 @@ export const mundo = {
     "mundo.lugar.teams.ayuda": "People join with a code. Up to five.",
     "mundo.lugar.fountain.nombre": "The sponsor",
     "mundo.lugar.fountain.corto": "Sponsor",
-    "mundo.lugar.fountain.ayuda": "A fountain that pays for each person who came. What is left goes back. These are test dollars, in a test account kept by Rumbo. It cannot be added after publishing.",
+    "mundo.lugar.fountain.ayuda": "A fountain that pays for each person who came. What is left goes back. It is test money: the sponsor puts it in from their phone, or a test account does. It cannot be added after publishing.",
     "mundo.lugar.fountain.perPerson": "Per person",
 
     "mundo.tema.island": "Island",

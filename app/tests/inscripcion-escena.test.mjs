@@ -14,11 +14,12 @@ function open(file, name, props) {
   const scene = componente(`components/entry/${file}`, {
     ...SCENE_PARTS,
     "react-dom": { flushSync: (change) => change() },
+    "next/script": { default: "Script" },
     "next/link": { default: "a" },
-    "@/i18n/client.tsx": { useT: () => t },
-    "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
-    "@/components/aura/Person.tsx": { Person: "Person" },
-    "@/components/aura/camera.ts": { jump: (change) => change(), tick() {} },
+    "@/i18n/client.tsx": { useT: () => t, useLang: () => "es" },
+    "@/components/scene/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+    "@/components/scene/Person.tsx": { Person: "Person" },
+    "@/components/scene/camera.ts": { jump: (change) => change(), tick() {} },
     "@/components/evento/VolverACredencial.tsx": { useLastPass: () => null },
     "./WaitingScene.tsx": { WaitingScene: "WaitingScene" },
   });
@@ -38,9 +39,9 @@ function open(file, name, props) {
   };
 }
 
-const openSample = (action) =>
+const openSample = (action, siteKey = null) =>
   open("SampleScene.tsx", "SampleScene", {
-    eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
+    siteKey, eventId: "ev_1", slug: "muestra", headline: { name: "Muestra", when: "Ahora", where: "Santa Cruz" },
     tickets: [{ id: "general", name: "General", price: "Gratis", isFree: true }], start: 0, action,
   });
 
@@ -79,9 +80,40 @@ test("lo escrito antes de que la página despierte vale: la inscripción sigue c
   person.send({ nombre: "A" });
   assert.ok(person.shows("evento.form.nombreCorto"), "un nombre de una letra no alcanza, y se dice");
   person.send({ nombre: "Ana Quispe" });
-  assert.ok(person.shows("aura.pregunta.email"));
+  assert.ok(person.shows("escena.pregunta.email"));
   person.send({ correo: "ana@example.com" });
   assert.deepEqual(given, [["Ana Quispe", "ana@example.com"]]);
+});
+
+test("el cuadro se monta al pedir el nombre y Voy usa ese comprobante después del correo", (t) => {
+  const sent = [];
+  let verify;
+  window.turnstile = {
+    ready() { throw new Error("turnstile.ready() is not compatible with async script loading"); },
+    render(_, options) { verify = options.callback; return "id"; },
+    remove() {},
+  };
+  t.after(() => { delete window.turnstile; });
+  const person = open("SignUpScene.tsx", "SignUpScene", {
+    siteKey: "publica", event: "Feria", ticket: null, amount: null, questions: ["name", "email"],
+    answers: { name: "", email: "", avoids: [], avoidsToo: "", contact: false },
+    problem: null, note: () => null, onGo: (_, form, token) => sent.push(token),
+  });
+  const first = nodes(person.render());
+  const script = first.find(({ type }) => type === "Script");
+  assert.ok(script, "el cuadro debe estar en la primera pregunta");
+  first.find(({ type, props }) => type === "div" && props.ref).props.ref.current = {};
+  script.props.onReady();
+  nodes(person.render());
+  person.render(); // Corre el efecto del cuadro que nodes acaba de montar.
+  verify("temprano");
+  person.send({ nombre: "A" });
+  assert.ok(person.shows("evento.form.nombreCorto"));
+  person.send({ nombre: "Ana Quispe" });
+  assert.ok(person.shows("escena.pregunta.email"));
+  assert.deepEqual(sent, []);
+  person.send({ correo: "ana@example.com" });
+  assert.deepEqual(sent, ["temprano"]);
 });
 
 test("el nombre del equipo, igual", () => {
@@ -89,5 +121,29 @@ test("el nombre del equipo, igual", () => {
   team.send({ equipo: "L" });
   assert.ok(team.shows("kit.equipo.errorNombre"));
   team.send({ equipo: "Los Cóndores" });
-  assert.ok(team.shows("aura.pregunta.name") && team.shows("Los Cóndores"));
+  assert.ok(team.shows("escena.pregunta.name") && team.shows("Los Cóndores"));
+});
+
+test("si el cuadro no carga se puede enviar la muestra, la inscripción individual y la del equipo", () => {
+  const sent = [];
+  const action = (_, data) => sent.push(data.get("turnstileToken"));
+  const sample = openSample(action, "publica");
+  sample.send({});
+  assert.deepEqual(sent, [null]);
+
+  const person = open("SignUpScene.tsx", "SignUpScene", {
+    siteKey: "publica", event: "Feria", ticket: null, amount: null, questions: ["name"],
+    answers: { name: "", email: "", avoids: [], avoidsToo: "", contact: false },
+    problem: null, note: () => null, onGo: (_, form, token) => sent.push(token),
+  });
+  person.send({ nombre: "Ana Quispe" });
+  assert.deepEqual(sent, [null, undefined]);
+
+  const team = open("TeamSignUp.tsx", "TeamSignUp", { siteKey: "publica", slug: "feria", event: "Feria", size: 3, action });
+  team.send({ equipo: "Los Cóndores" });
+  for (const [id, value] of [["nombre", "Ana Quispe"], ["correo", "ana@example.com"]]) {
+    nodes(team.render()).find(({ props }) => props.id === id && props.onValue).props.onValue(value);
+  }
+  team.send({});
+  assert.deepEqual(sent, [null, undefined, null]);
 });

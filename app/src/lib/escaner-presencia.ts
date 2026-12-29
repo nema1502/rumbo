@@ -3,7 +3,7 @@
 //
 // Lo que suma el escáner de una puerta de dos firmas: mirar que el QR firmado sea del pase que dice, su firma en cada
 // lectura, y la línea que dice si esa persona cuenta para el auspicio. Si algo falla, la lectura va a la cola como siempre.
-import type { QueueEntry } from "./cola.ts";
+import { nuevaEntrada, type QueueEntry, type ScanSession } from "./cola.ts";
 import { accountTag, isRevoked, type ScanGate, type ScanSnapshot } from "./escaner-api.ts";
 import { deviceKey } from "./llave-dispositivo.ts";
 import { deviceLetters, proveReading, type DeviceKey } from "./presencia-lectura.ts";
@@ -45,6 +45,22 @@ export function claimsAnotherPass(verification: QrVerification, { station, passe
   });
 }
 
+/** Una segunda lectura amarilla puede contar, pero no es otra entrada, ni siquiera en la cola sin señal. */
+export async function rereadPrinted(session: ScanSession, verification: QrVerification, qr: string, at: number, device: DeviceKey | null, read: readonly QueueEntry[]): Promise<QueueEntry | null> {
+  const { station, gate, passes, event } = session.snapshot;
+  if (station.kind !== "gate" || !gate || gate.full || gate.key === "retired" || !device) return null;
+  if (!verification.ok || !verification.signed || verification.signed.station !== gate.station) return null;
+  const { passId, signed } = verification;
+  const previous = read.filter((e) => e.passId === passId && e.status !== "rejected");
+  if (previous.some((e) => e.action === "presence")) return null;
+  const printed = passes.find((p) => p.id === passId)?.printedEntry || previous.some((e) => e.action === "checkin" && e.qr && parseQrPayload(e.qr)?.via === "printed");
+  if (!printed) return null;
+  const entry = nuevaEntrada({ eventId: event.id, stationId: station.id, code: session.code, token: session.token,
+    action: "presence", passId, benefitId: null, scannerId: session.scannerId, qr, at });
+  const reading = await withProof(entry, gate, signed, device);
+  return reading.proof ? reading : null;
+}
+
 /** La lectura con la firma de este celular, si el QR lo firmó el de la persona. Si no, la misma. */
 export async function withProof(entry: QueueEntry, gate: ScanGate | undefined, signed: SignedPresence | undefined, device: DeviceKey | null): Promise<QueueEntry> {
   if (!gate || !signed || !device) return entry;
@@ -61,7 +77,7 @@ export async function withProof(entry: QueueEntry, gate: ScanGate | undefined, s
  */
 const awaitsApproval = (gate: ScanGate): boolean => gate.key === "waiting" || gate.key === "none";
 
-/** Las seis letras de este celular, si espera que quien organiza lo autorice y ya hay un pozo para el que contar. */
+/** Las seis letras de este celular, si espera que lo autoricen y ya hay un pozo para el que contar. */
 export function waitingLetters(gate: ScanGate | undefined, device: DeviceKey | null): string | null {
   return device && gate && gate.station !== null && awaitsApproval(gate) ? deviceLetters(bytesToBase64url(device.publicKey)) : null;
 }

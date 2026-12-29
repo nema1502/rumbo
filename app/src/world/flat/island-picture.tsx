@@ -17,7 +17,7 @@ const isComponent = (type: unknown): type is (props: object) => ReactNode => typ
 /** Ya abiertos, los hijos quedan en listas, y React pide una clave en cada uno. */
 const withKey = (node: ReactNode, key: number): ReactNode => (isValidElement(node) && node.key === null ? cloneElement(node, { key }) : node);
 
-function unwrap(node: ReactNode): ReactNode {
+export function unwrap(node: ReactNode): ReactNode {
   if (Array.isArray(node)) return node.map((child, i) => withKey(unwrap(child), i));
   if (!isValidElement<{ children?: ReactNode }>(node)) return node;
   if (isComponent(node.type)) return unwrap(node.type(node.props));

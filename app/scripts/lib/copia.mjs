@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import postgres from "postgres";
+import { assertRehearsalTarget, rehearsalConfigured } from "../../src/server/base/ensayo.ts";
 import { tlsOptions } from "../../src/server/base/postgres.ts";
 
 /** Un motivo escrito acá, que se puede mostrar. */
@@ -32,6 +33,14 @@ export function backupKey() {
 
 function connect(variable) {
   const raw = process.env[variable] ?? "";
+  if (rehearsalConfigured()) {
+    need(variable === "DATABASE_URL", "no se restauran copias en el entorno de ensayo.");
+    try {
+      assertRehearsalTarget(raw);
+    } catch (error) {
+      throw new Problem(error.message);
+    }
+  }
   const url = URL.canParse(raw) ? new URL(raw) : null;
   need(url && ["postgres:", "postgresql:"].includes(url.protocol) && !/[?#\s]/.test(raw) && url.username && /^\/[\w-]+$/.test(url.pathname) && /^[\w.-]+$/.test(url.hostname),
     `${variable} tiene que ser postgres://usuario:clave@servidor:puerto/base, sin nada más.`);

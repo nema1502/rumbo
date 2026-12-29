@@ -78,7 +78,8 @@ Además, en cada compra el contrato del activo publica sus dos `transfer`: a qui
 Desde la raíz del repositorio, con Rust estable y el objetivo `wasm32v1-none`:
 
 ```bash
-cargo test --workspace     # 43 pruebas
+cargo test -p rumbo-pass   # 43 pruebas
+cargo test --workspace     # las de los cinco contratos, 110 en total
 stellar contract build     # target/wasm32v1-none/release/rumbo_pass.wasm, 11,2 KB
 ```
 

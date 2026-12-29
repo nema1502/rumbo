@@ -2,13 +2,13 @@
 // igual en el servidor, en el navegador y adentro de una imagen. En una página se importa de ../FlatMap.tsx, que trae los
 // colores que siguen al tema, y en una imagen, island-picture.tsx.
 import type { ReactNode } from "react";
-import { BUILDINGS } from "./Buildings.tsx";
+import { BUILDINGS, Lit } from "./Buildings.tsx";
 import { Plaza, Ring, RingLights } from "./Compass.tsx";
 import { Person, RingCrowd, insideFigures, waitingFigures } from "./Crowd.tsx";
 import { Bridge, Land, Shallows } from "./Land.tsx";
 import { Buoy, CountBadge, Flag, NextHalo, ViewerPin } from "./Marks.tsx";
 import { Traveller, gardenOf } from "./Nature.tsx";
-import { paintFor, type FlatLight } from "./palette.ts";
+import { obsidian, paintFor, type FlatLight } from "./palette.ts";
 import { Sky, Surroundings } from "./Surroundings.tsx";
 import { VIEW, placeOnPaper, round } from "./view.ts";
 import type { OptionalPlaceId, PlaceId, WorldLook } from "../types.ts";
@@ -20,12 +20,15 @@ export interface FlatMapProps {
   offered?: readonly OptionalPlaceId[];
   /** Cuántas personas entraron: están adentro, una figura por cada una. */
   inside?: number;
+  characters?: readonly (string | null)[];
   /** Cuántas faltan: esperan en el aro. */
   waiting?: number;
   /** Si quienes esperan ya se inscribieron. Sin pintar, son lugares libres. */
   painted?: boolean;
   /** La inscripción ya abrió: la puerta se abre. */
   open?: boolean;
+  /** Sin la puerta, para cuando hay una persona grande parada en su lugar: las dos torres le asoman como otro par de piernas. */
+  hasGate?: boolean;
   /** El número de cada lugar, en una etiqueta. World.tsx pone los suyos, que se leen a cualquier tamaño. */
   counts?: Partial<Record<PlaceId, number>>;
   /** El lugar que sigue en el camino de quien mira, y en cuál está. */
@@ -56,11 +59,13 @@ interface Standing {
 }
 
 export function FlatMap(props: FlatMapProps) {
-  const { look, places, offered = [], inside = 0, waiting = 0, painted = true, open = true, counts = {}, next, viewer } = props;
+  const { look, places, offered = [], inside = 0, waiting = 0, painted = true, open = true, hasGate = true, counts = {}, next, viewer } = props;
   const { mini = false, cover = false, light = "auto", paperFlag = false, label, className = "" } = props;
   const c = paintFor(look, light);
+  const isEclipse = light === "eclipse";
+  const rim = isEclipse ? obsidian(c) : c;
   const scale = mini ? MINI_SCALE : 1;
-  const present: PlaceId[] = ["gate", ...places];
+  const present: PlaceId[] = hasGate ? ["gate", ...places] : [...places];
   const outside = waitingFigures(waiting);
   const traveller = TRAVELLER[look.theme];
   const hasRingLights = look.theme === "orbit" && !mini;
@@ -72,11 +77,12 @@ export function FlatMap(props: FlatMapProps) {
     const building = (
       <g transform={`translate(${round(at.x)} ${round(at.y)}) scale(${scale})`}>
         <Building c={c} emblem={look.emblem} open={open} theme={look.theme} />
+        {isEclipse && <Lit id={id} />}
       </g>
     );
     return [{ key: id, y: at.y, draw: building }, ...(mini ? [] : gardenOf(id, at, c))];
   });
-  for (const figure of insideFigures(inside)) standing.push({ key: figure.key, y: figure.y, draw: <Person c={c} figure={figure} painted /> });
+  for (const figure of insideFigures(inside)) standing.push({ key: figure.key, y: figure.y, draw: <Person c={c} figure={figure} painted code={props.characters?.[figure.index]} /> });
 
   return (
     <svg
@@ -89,8 +95,8 @@ export function FlatMap(props: FlatMapProps) {
       {cover && <Sky theme={look.theme} c={c} mini={mini} />}
       <Surroundings theme={look.theme} c={c} mini={mini} />
       <Shallows {...land} />
-      <Ring c={c} side="back" mini={mini} />
-      {hasRingLights && <RingLights c={c} side="back" />}
+      <Ring c={rim} side="back" mini={mini} />
+      {hasRingLights && <RingLights c={rim} side="back" />}
       <RingCrowd c={c} theme={look.theme} figures={outside} side="back" painted={painted} />
       <Flag c={c} look={look} mini={mini} paper={paperFlag} />
       <Land {...land} />
@@ -106,8 +112,8 @@ export function FlatMap(props: FlatMapProps) {
       )}
       {offered.map((id) => <Buoy key={id} c={c} id={id} theme={look.theme} />)}
       {standing.sort((a, b) => a.y - b.y).map(({ key, draw }) => <g key={key} className="flat-standing">{draw}</g>)}
-      <Ring c={c} side="front" mini={mini} />
-      {hasRingLights && <RingLights c={c} side="front" />}
+      <Ring c={rim} side="front" mini={mini} />
+      {hasRingLights && <RingLights c={rim} side="front" />}
       <RingCrowd c={c} theme={look.theme} figures={outside} side="front" painted={painted} />
       {present.map((id) => counts[id] !== undefined && <CountBadge key={id} c={c} id={id} theme={look.theme} count={counts[id]} scale={scale} />)}
       {viewer && <ViewerPin c={c} id={viewer} scale={scale} overBadge={counts[viewer] !== undefined} />}

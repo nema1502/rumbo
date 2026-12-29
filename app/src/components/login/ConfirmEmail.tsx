@@ -4,9 +4,9 @@
 // un correo para revisarlos no confirman nada.
 import { useActionState, useEffect, useRef, useState } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { tick } from "@/components/aura/camera.ts";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { LostScene } from "@/components/lost/LostScene.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -19,14 +19,18 @@ type Step = "ask" | "failed" | "done" | "gone";
 /** Reemplaza a la ficha en la dirección: al recargar, o al cambiar de idioma, se sigue viendo que salió bien. */
 const DONE = "#listo";
 
-async function confirmEmail(): Promise<Step> {
+async function confirmEmail(showEvent: (name: string) => void): Promise<Step> {
   try {
-    const { ok, status } = await fetch("/api/confirmar", {
+    const response = await fetch("/api/confirmar", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token: location.hash.slice(1) }),
     });
-    if (!ok) return status === 400 ? "gone" : "failed";
+    if (!response.ok) return response.status === 400 ? "gone" : "failed";
+    if (response.headers.get("content-type")?.includes("application/json")) {
+      const data = await response.json();
+      if (typeof data?.eventName === "string") showEvent(data.eventName);
+    }
     history.replaceState(null, "", DONE);
     return "done";
   } catch {
@@ -37,10 +41,11 @@ async function confirmEmail(): Promise<Step> {
 export function ConfirmEmail() {
   const t = useT();
   const [step, setStep] = useState<Step>("ask");
+  const [eventName, setEventName] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const [, confirm, isBusy] = useActionState(async () => {
     tick();
-    setStep(await confirmEmail());
+    setStep(await confirmEmail(setEventName));
   }, undefined);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export function ConfirmEmail() {
             <h1 className="login-title a-la-vista" tabIndex={-1} ref={title}>
               {t("evento.confirmar.listo")}
             </h1>
+            {eventName && <p className="login-line">{t("evento.confirmar.evento", { evento: eventName })}</p>}
             <Why title={t("evento.confirmar.noLlega")}>
               <p>{t("evento.confirmar.noLlegaTexto")}</p>
             </Why>

@@ -16,6 +16,7 @@ import path from "node:path";
 import { dataDir, getEnv } from "../env.ts";
 import { aesSecrets, loadDataKey, plainSecrets } from "./cifrado.ts";
 import type { Db, Engine } from "./comun.ts";
+import { assertCurrentTarget, assertRehearsalTarget } from "./ensayo.ts";
 import { openPglite } from "./pglite.ts";
 import { openPostgres } from "./postgres.ts";
 import { openSqlite } from "./sqlite.ts";
@@ -46,6 +47,7 @@ export function dataEngine(): Engine {
  * que falta; sin eso la app no arranca (src/instrumentation.ts lo comprueba al levantar).
  */
 export function assertDataConfig(): Engine {
+  assertRehearsalTarget(process.env.DATABASE_URL);
   const engine = dataEngine();
   if (engine === "postgres") {
     if (!getEnv("DATABASE_URL")) {
@@ -70,15 +72,20 @@ function pgliteDir(): string | null {
 declare global {
   // Una sola conexión (o un solo pool) por proceso, que sobrevive a las recargas en caliente de next dev.
   var __rumboDb: Db | undefined;
+  var __rumboDbTarget: string | undefined;
 }
 
 export function getDb(): Db {
-  if (globalThis.__rumboDb) return globalThis.__rumboDb;
+  if (globalThis.__rumboDb) {
+    assertCurrentTarget(globalThis.__rumboDbTarget);
+    return globalThis.__rumboDb;
+  }
   const engine = assertDataConfig();
   let db: Db;
   if (engine === "postgres") db = openPostgres(getEnv("DATABASE_URL") as string, aesSecrets(loadDataKey()));
   else if (engine === "pglite") db = openPglite(pgliteDir(), aesSecrets(loadDataKey()));
   else db = openSqlite(path.join(dataDir(), "rumbo.db"), plainSecrets);
+  globalThis.__rumboDbTarget = process.env.RUMBO_ENSAYO_DESTINO;
   globalThis.__rumboDb = db;
   return db;
 }

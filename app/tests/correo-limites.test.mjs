@@ -70,6 +70,30 @@ async function confirmacionPendiente(t) {
   return { repo, pass, person, emailKey, mails, enviar, confirmar };
 }
 
+for (const lang of ["es", "en"]) for (const build of [buildPassEmail, buildImportedEmail]) {
+  test(`${build.name} (${lang}): la confirmación no incluye datos del evento ni del pase`, async () => {
+    const { mails, mailer } = fake();
+    const event = { name: "Ganaste 500 USDC", place: "Sitio falso", startsAt: new Date().toISOString(), timezone: "UTC" };
+    const person = { name: "Trampa", email: `${build.name}-${lang}@example.org` };
+    const mail = build({ event, person, ticketType: { priceUsdc: 0, credentialKind: "attendee" }, lang, url: "https://example.org/p/secreto" });
+    assert.equal(await correo.sendGuarded(mail, "falso", "pase", lang, mailer), "confirmation");
+    assert.doesNotMatch(JSON.stringify(mails), /Ganaste|USDC|Sitio falso|Trampa|secreto/);
+    assert.match(mails[0].text, new RegExp("/confirmar[?]lang=" + lang + "#"));
+  });
+}
+
+test("el POST válido devuelve solo el nombre del evento una vez, nunca el enlace ni datos personales", async t => {
+  const { confirmar, mails } = await confirmacionPendiente(t);
+  const respuesta = await confirmar();
+  assert.equal(respuesta.status, 200);
+  assert.deepEqual(await respuesta.json(), { eventName: "Evento de prueba" });
+  assert.equal(respuesta.headers.get("cache-control"), "no-store");
+  const repetida = await confirmar();
+  assert.equal(repetida.status, 400);
+  assert.equal(await repetida.text(), "");
+  assert.equal(mails.length, 2);
+});
+
 test("POST confirma la dirección pero no entrega la credencial dada de baja después del pedido", async t => {
   const { repo, pass, mails, confirmar } = await confirmacionPendiente(t);
   assert.equal(await repo.revokePass(pass.eventId, pass.id), true);
@@ -159,8 +183,12 @@ test("al cruzar medianoche se cobran los dos cupos el día del despacho, sin per
   demora.seguir();
   await Promise.all([pendiente, enviar(), enviar(), enviar()]);
   assert.equal(mails.length, 4);
-  const filas = await getDb().all("SELECT day_utc, attempts FROM mail_daily WHERE day_utc BETWEEN '2030-01-01' AND '2030-01-02' ORDER BY day_utc");
-  assert.deepEqual(filas.map(r => r.attempts), [1, 1, 3, 3]);
+  const filas = await getDb().all("SELECT day_utc, attempts FROM mail_daily WHERE day_utc BETWEEN '2030-01-01' AND '2030-01-02' ORDER BY day_utc, attempts");
+  assert.deepEqual(filas.map(r => [r.day_utc, r.attempts]), [
+    ["2030-01-01", 1], ["2030-01-01", 1],
+    ["2030-01-02", 0], // Una sola marca de entrega, sin gastar otro intento.
+    ["2030-01-02", 3], ["2030-01-02", 3],
+  ]);
 });
 
 test("si el evento se llena el nuevo día, se devuelve también la primera confirmación demorada", async t => {

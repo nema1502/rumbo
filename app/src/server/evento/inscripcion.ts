@@ -40,6 +40,7 @@ import { getOrCreateAccessKey } from "./acceso.ts";
 import { EventFull, IssueChanged, findStartedPass, issuePass, noSeatsLeft } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
 import { listOnlyEventAt } from "./por-lista.ts";
+import { checkTurnstile, type TurnstileFailure } from "../turnstile.ts";
 
 export interface RegistrationFields {
   name: string;
@@ -126,6 +127,7 @@ export type FailureReason =
   | "signature_expired"
   /** La credencial que ya le reservó una importación es de una entrada paga, y eligió la gratis: tiene que elegir la suya. */
   | "ticket_mismatch"
+  | TurnstileFailure
   /** El evento entra solo por lista (por-lista.ts): la inscripción la lleva quien organiza y acá nadie se inscribe por su cuenta. */
   | "list_only";
 
@@ -338,7 +340,10 @@ async function linkOwnAccount(repo: Repo, person: Person, account: string, confi
       continue;
     }
     const ofAccount = await repo.getWalletLinkByAccount(account);
-    if (ofAccount && ofAccount.personId !== person.id) return failed("wallet_taken", `la cuenta ${account} ya es de otra persona`);
+    if (ofAccount && ofAccount.personId !== person.id) {
+      if (await repo.reclaimErasedWallet(ofAccount, person.id)) return null;
+      return failed("wallet_taken", `la cuenta ${account} ya es de otra persona`);
+    }
     const ofPerson = await repo.getWalletLink(person.id);
     if (ofPerson) return ofPerson.publicKey === account ? null : failed("wallet_mismatch", `la persona ${person.id} ya tiene otra cuenta propia`);
     // Otro pedido pudo ligar algo entre la lectura y la escritura: se mira de nuevo.
@@ -426,7 +431,10 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
     const linked = await repo.getWalletLinkByAccount(own);
-    if (linked && linked.personId !== known?.id) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+    if (linked && linked.personId !== known?.id) {
+      if (!(await repo.isErasedPerson(linked.personId))) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+      if (known && await repo.getWalletLink(known.id)) return failed("wallet_mismatch", `la persona ${known.id} ya tiene otra cuenta propia`);
+    }
   }
 
   // La credencial lleva el nombre guardado de la persona: a quien escribió un correo ajeno le mostraría de quién es.
@@ -612,9 +620,11 @@ const listOnly = (slug: string): Extract<RegistrationResult, { kind: "failed" }>
  * la persona, ni el cupo, ni el freno de pedidos). Lo que pide quien organiza (agregar en la puerta, importar la
  * lista) no pasa por acá.
  */
-export async function publicRegistration(input: RegistrationInput): Promise<RegistrationResult> {
+export async function publicRegistration(input: RegistrationInput & { turnstileToken?: unknown }): Promise<RegistrationResult> {
   const closed = await listOnlyEventAt(getRepo(), input.slug);
   if (closed) return listOnly(closed.slug);
+  const rejection = await checkTurnstile(input);
+  if (rejection) return failed(rejection.reason, rejection.detail);
   return registerForEvent(input);
 }
 

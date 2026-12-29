@@ -40,6 +40,10 @@ async function persona() {
   rumboPass.status = async () => ({ has_pass: true, number: 1, checked_in: false, redeemed: [] });
 
   const { event, ticket } = await eventoDePrueba(repo);
+  for (const [index, name] of ["Desayuno", "Merienda"].entries()) {
+    const meal = await repo.createBenefit({ eventId: event.id, name, kind: "lunch", station: "Mesa compartida" });
+    await repo.linkBenefit(ticket.id, meal.id, index + 1);
+  }
   const { pass } = await publicRegistration({ slug: event.slug, ticketTypeId: ticket.id, name: datos.name, email: datos.email, diet: datos.diet, lang: "es" });
   const passId = pass.id;
   const stand = await createStand(event, { name: "Acme" }, repo);
@@ -69,6 +73,7 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
     record: queVe(aLaRed),
   };
   assert.deepEqual(quienVeQue, WHO_SEES);
+  assert.deepEqual(queVe(await enElPuesto("mesa")), WHO_SEES.food);
   assert.equal(aLaRed.length, 3, "la inscripción, la entrada y el canje");
 
   // "Quién sos, solo si querés", y al arrepentirse sale de su lista.
@@ -79,17 +84,25 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
 });
 
 test("cada tipo de puesto del escáner tiene quien lo cuente en la página", () => {
+  assert.match(privacidad.es.parts.seen.join(" "), /mesa entrega varias comidas/);
+  assert.match(privacidad.en.parts.seen.join(" "), /table serves several meals/);
   const tipos = leer("lib/escaner-api.ts").match(/export type StationKind = ([^;]+);/)[1];
-  assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "stand"], "si se suma otro, que la página diga qué ve");
+  assert.deepEqual([...tipos.matchAll(/"(\w+)"/g)].map(([, tipo]) => tipo).sort(), ["benefit", "gate", "mesa", "stand"], "si se suma otro, que la página diga qué ve");
 });
 
-test("si se empiezan a contar visitas al sitio, la página lo tiene que decir", () => {
-  const src = new URL("../src/", import.meta.url);
-  const indicadores = /analytics|page_?views?|sendBeacon|site_?visits?|web_?visits?|last_?visit|visitas?_(web|sitio)|ultima_?visita/i;
-  const archivos = readdirSync(src, { recursive: true }).filter((ruta) => /\.(tsx?|sql)$/.test(ruta) && !ruta.includes("privacidad"));
-  assert.deepEqual(archivos.filter((ruta) => indicadores.test(ruta) || indicadores.test(leer(ruta))), []);
-  assert.match(JSON.stringify(privacidad.es), /No contamos visitas/);
-  assert.match(JSON.stringify(privacidad.en), /We don't count visits/);
+test("el control de visitas detecta el contador público y la portada, sin otros rastreadores", () => {
+  const indicadores = /analytics|page_?views?|sendBeacon|site_?visits?|web_?visits?|last_?visit|visitas?_(web|sitio)/i;
+  const contadores = [];
+  for (const carpeta of ["src", "public"]) {
+    for (const archivo of readdirSync(carpeta, { recursive: true })) {
+      if (!/\.(tsx?|[cm]?jsx?|sql)$/.test(archivo)) continue;
+      const ruta = `${carpeta}/${archivo}`;
+      const codigo = readFileSync(ruta, "utf8");
+      assert.doesNotMatch(`${ruta}\n${codigo}`, indicadores, ruta);
+      if (/ultima_?visita|\/api\/contar|\.\/contar\.js/i.test(codigo)) contadores.push(ruta);
+    }
+  }
+  assert.deepEqual(contadores.sort(), ["public/contar-portada.js", "public/contar.js"]);
 });
 
 // ---------- Cómo se ve ----------
@@ -105,13 +118,21 @@ function textos(arbol) {
 for (const lang of ["es", "en"]) {
   const { question, viewers, parts } = privacidad[lang];
 
+  test(`la página explica el conteo y qué fecha queda en el celular (${lang})`, () => {
+    const texto = Object.values(parts).flat().join(" ");
+    assert.doesNotMatch(texto, /no contamos visitas|don't count visits/i);
+    assert.match(texto, lang === "es" ? /contamos visitas sin saber quién sos/i : /we count visits without knowing who you are/i);
+    assert.match(texto, lang === "es" ? /no mostramos publicidad/i : /we don't show ads/i);
+    assert.match(parts.phone.join(" "), lang === "es" ? /fecha de tu última visita/i : /date of your last visit/i);
+  });
+
   test(`al tocar a cada quien se ve lo que le llega; sin tu nombre, la persona queda sin pintar (${lang})`, () => {
     const escena = componente("components/privacy/WhoSees.tsx", {
       ...SCENE_PARTS,
       "@/components/album/EmptySea.tsx": { RUMBO_LOOK: {} },
-      "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
-      "@/components/aura/Person.tsx": { Person: "Person" },
-      "@/components/aura/camera.ts": { tick() {} },
+      "@/components/scene/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+      "@/components/scene/Person.tsx": { Person: "Person" },
+      "@/components/scene/camera.ts": { tick() {} },
     });
     const arbol = () => escena.render("WhoSees", { title: "Privacidad", question, viewers, diet: "Sin maní", isle: null });
     for (const viewer of VIEWERS) {
@@ -126,12 +147,42 @@ for (const lang of ["es", "en"]) {
     }
   });
 
-  test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
+  async function paginaVisible() {
     const { default: pagina } = await import("../src/app/privacidad/page.tsx");
     const pedido = { type: "request", phase: "render", headers: new Headers({ [LANG_HEADER]: lang }) };
     const arbol = await workAsyncStorage.run({ route: "/privacidad" }, () => workUnitAsyncStorage.run(pedido, pagina));
     const html = dibujar(() => createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, arbol), {}, lang);
-    const dice = html.replaceAll("&#x27;", "'");
+    return html.replaceAll("&#x27;", "'");
+  }
+
+  test(`explica los plazos, el aviso y las decisiones de cada persona (${lang})`, async () => {
+    const dice = (await paginaVisible()).replace(/<[^>]+>/g, " ");
+    assert.doesNotMatch(dice, /Sin plazo|No limit yet|Todavía no hay un plazo|There is no limit yet/);
+    const reglas = lang === "es" ? [
+      /misma lista.*marca.*evento.*correo/, /apagado por defecto/, /7 días.*lo que no comés/, /90 días.*nombre.*correo.*stands/,
+      /24 horas.*aviso a quien organiza/, /comunidad.*hasta que pidas salir/,
+      /En cualquier momento.*quien organiza.*incluso antes de que termine el evento/,
+      /certificado sigue siendo válido sin tu nombre.*elegís conservarlo/, /registro público.*archivos.*bajó/,
+    ] : [
+      /same list.*marker.*event.*email/, /off by default/, /7 days.*what you don't eat/, /90 days.*name.*email.*booths/,
+      /24 hours.*notice to the organizer/, /community.*until you ask to leave/,
+      /at any time.*organizer.*even before the event ends/,
+      /certificate stays valid without your name.*choose to keep it/, /public record.*files.*downloaded/,
+    ];
+    for (const regla of reglas) assert.match(dice, regla);
+  });
+
+  test(`la página abre, nombra a quienes trabajan con Rumbo y habla como el resto (${lang})`, async () => {
+    process.env.TURNSTILE_SITE_KEY = "publica";
+    delete process.env.TURNSTILE_SECRET_KEY;
+    const dice = await paginaVisible();
+    assert.doesNotMatch(dice, /Cloudflare/);
+    process.env.TURNSTILE_SECRET_KEY = "privada";
+    const activo = await paginaVisible();
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.TURNSTILE_SITE_KEY;
+    assert.match(activo, /Cloudflare/);
+    assert.ok(activo.includes(privacidad[lang].cloudflare));
     for (const texto of ["Vercel", "Supabase", "Pollar", "Stellar", ...Object.values(parts).flat()]) assert.ok(dice.includes(texto), texto);
     // Las palabras que no van en ningún texto (textos.test.mjs).
     assert.doesNotMatch(JSON.stringify(privacidad[lang]), /·|\b(hash|cadena|chain|blockchain|redes?|network|direcci[oó]n|address|wallet|billetera|token|nft|contrato|contract|xlm)\b/i);

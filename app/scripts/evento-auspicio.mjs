@@ -38,7 +38,7 @@ if (ownPayer) {
 globalThis.__rumboMailer = { kind: "none", send: async () => ({ id: null, outcome: "not_configured" }) };
 
 const { closeDb, dataEngine } = await import("../src/server/base/index.ts");
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, GUIDED_SAMPLE, GUIDED_CAPACITY: CAPACITY } = await import("../src/server/repo.ts");
 const { fundWithFriendbot, getSponsor, sendingLanes } = await import("../src/server/stellar.ts");
 const { solanaEnabled } = await import("../src/server/solana/index.ts");
 const { publishEvent } = await import("../src/server/kit/publicar.ts");
@@ -52,7 +52,6 @@ const { countPeople } = await import("../src/server/presencia/contar.ts");
 const { sampleDoor } = await import("../src/server/presencia/muestra.ts");
 const { openEventPool } = await import("../src/server/presencia/pozo-evento.ts");
 const { sampleName } = await import("../src/lib/nombres-muestra.ts");
-const { makeT } = await import("../src/i18n/index.ts");
 const { formatStationCode, stationCodesExpired } = await import("../src/lib/station-code.ts");
 const { MINIMO_ANOTADOS } = await import("../src/lib/voto/minimo.ts");
 const { voteOf } = await import("./lib/day-vote.mjs");
@@ -62,9 +61,7 @@ const { certified, readPass } = await import("./lib/stations.mjs");
 
 const SAMPLE = {
   es: {
-    name: makeT("es")("muestra.evento.titulo"),
-    description: "Un evento de muestra, para probar Rumbo de los dos lados: quien llega y quien atiende.",
-    organizer: "La comunidad",
+    ...GUIDED_SAMPLE.es,
     free: "Inscripción",
     paid: "Con almuerzo",
     shirt: ["Polera", "Stand de la comunidad"],
@@ -73,9 +70,7 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Código Selva", "Los Cóndores"],
   },
   en: {
-    name: makeT("en")("muestra.evento.titulo"),
-    description: "A sample event, to try both sides of Rumbo: the people who arrive and the people at the door.",
-    organizer: "The community",
+    ...GUIDED_SAMPLE.en,
     free: "Registration",
     paid: "With lunch",
     shirt: ["T-shirt", "Community stand"],
@@ -84,7 +79,6 @@ const SAMPLE = {
     projects: ["Quinua Labs", "Jungle Code", "The Condors"],
   },
 };
-const CAPACITY = 500;
 const LUNCH_PRICE = 10;
 /** Cada visita ocupa un lugar del auspicio, y el evento de muestra publicado lo prueba mucha gente. */
 const PLACES = args["from-demo"] ? 100 : 400;
@@ -98,6 +92,13 @@ const OPENS_WITH = 3;
 const AT_ONCE = 4;
 const RETRY_MS = 6000;
 const TRIES = 6;
+const insist = (what, work) => patiently(what, work, { tries: TRIES, note: console.log });
+/** Lo que contestó que no: si fue la red o alguien más tenía el turno, se prueba de nuevo; lo demás no se arregla insistiendo. */
+function orFail(result, message) {
+  const reason = result.error ?? result.reason;
+  if (!result.ok) throw Object.assign(new Error(`${message} (${reason}). ${result.detail ?? ""}`.trim()), { final: !["network", "busy", "usdc", "deploy_failed"].includes(reason) });
+  return result;
+}
 
 const repo = getRepo();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -111,13 +112,14 @@ async function prepareEvent(sample) {
   if (!event) {
     const startsAt = new Date();
     const endsAt = new Date(startsAt.getTime() + days * 86_400_000);
-    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false });
+    event = await repo.createEvent({ slug: args.slug, name: sample.name, description: sample.description, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(), place: "Santa Cruz de la Sierra", organizerName: sample.organizer, capacity: CAPACITY, published: false, countsInMetrics: false });
     console.log(`Created   The event: ${event.name} (/e/${event.slug})`);
   } else {
     // Un evento de verdad con ese nombre no se toca, y uno sin publicar que no hizo este guion tampoco.
     const gate = await getEventGate(event.id);
     if ((gate && !gate.autoAuthorize) || (!gate && (event.published || (await repo.listTicketTypes(event.id)).length > 0))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     if (stationCodesExpired(event)) throw new Error(`/e/${event.slug} is already over. Create another one with --slug`);
+    if (!(await repo.resumeSample(event.id, { guided: true }))) throw new Error(`/e/${event.slug} is another event. Choose a different name with --slug`);
     console.log(`Exists    The event: ${event.name} (/e/${event.slug})`);
   }
   await chooseGate(event.id, { autoAuthorize: true });
@@ -156,9 +158,12 @@ async function record(event, station, items) {
 async function bringPeople({ event, free, paid, shirt, lunch }, people) {
   await inTurns(people, AT_ONCE, async (person) => {
     const email = `${person.name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(" ", ".")}@example.com`;
-    const result = await registerForEvent({ slug: event.slug, ticketTypeId: (person.paid ? paid : free).id, name: person.name, email, lang: args.lang });
-    if (!result.pass) throw new Error(`${person.name} could not register (${result.reason ?? result.kind})`);
-    person.passId = result.pass.id;
+    person.passId = await insist(`${person.name} registers`, async () => {
+      const { pass, reason, kind } = await registerForEvent({ slug: event.slug, ticketTypeId: (person.paid ? paid : free).id, name: person.name, email, lang: args.lang });
+      if (pass) return pass.id;
+      // not_paid: el nodo que contesta todavía no vio llegar el USDC con que compra su entrada.
+      throw Object.assign(new Error(`${person.name} could not register (${reason ?? kind})`), { final: !["network", "not_paid", "no_usdc"].includes(reason) });
+    });
   });
 
   const stations = await scanStations(repo, event.id);
@@ -199,12 +204,10 @@ const seedFor = (who) => createHmac("sha256", process.env.STELLAR_GATE_SECRET ||
 async function openVote(event, sample) {
   let ballot = (await eventBallots(event.id)).find((b) => b.status === "open");
   if (!ballot) {
-    const result = await createBallot(repo, event, { question: sample.question, options: sample.projects, minEnrolled: OPENS_WITH }, OPENS_WITH, appAccount);
-    if (!result.ok) throw new Error(`the vote could not be opened (${result.error})`);
-    ballot = result.ballot;
+    const terms = { question: sample.question, options: sample.projects, minEnrolled: OPENS_WITH };
+    ({ ballot } = await insist("the vote", async () => orFail(await createBallot(repo, event, terms, OPENS_WITH, appAccount), "the vote could not be opened")));
   }
   const passes = {};
-  const insist = (what, work) => patiently(what, work, { tries: TRIES, note: console.log });
   const vote = await voteOf({ repo, event, passes, seedFor, insist, lane: lanesOf(AT_ONCE) });
   /** De a una, porque cada una cambia la lista. */
   async function join(people) {
@@ -225,20 +228,19 @@ async function openVote(event, sample) {
 
 async function main() {
   if (solanaEnabled()) throw new Error("this event only exists on Stellar, and RUMBO_CHAIN says solana");
-  if (ownPayer) await fundWithFriendbot(getSponsor().publicKey());
+  if (ownPayer) await insist("the test account", () => fundWithFriendbot(getSponsor().publicKey()));
   const sample = SAMPLE[args.lang] ?? SAMPLE.en;
   const all = await prepareEvent(sample);
   const { event } = all;
   await ensureStationCodes(event, repo);
   console.log("Publishing it: the contract of its door and the ones of its passes...");
-  const published = await publishEvent(repo, event);
-  if (!published.ok) throw new Error(`it could not be published (${published.reason}). ${published.detail ?? ""}`);
+  await insist("publishing", async () => orFail(await publishEvent(repo, await repo.getEventById(event.id)), "it could not be published"));
   console.log(`Published /e/${event.slug}`);
   const report = reportPath(await shareReport(event.id));
 
   console.log("Opening the pool: a test sponsor buys the USDC, opens its station and deposits...");
-  const opened = await openEventPool(event, { perPerson: "1", maxPeople: PLACES, advance: "0" }, { mostUsdc: PLACES });
-  if (!opened.ok) throw new Error(`the pool could not be opened (${opened.error}). Run this again: it continues from where it was`);
+  // Cada paso queda anotado: probar de nuevo sigue desde ahí.
+  await insist("the pool", async () => orFail(await openEventPool(event, { perPerson: "1", maxPeople: PLACES, advance: "0" }, { mostUsdc: PLACES }), "the pool could not be opened"));
   console.log("Opened    The sponsorship: 1 test USDC per person");
   // Con dos anotadas, quien llega ya puede votar: es la tercera.
   const [first, others] = [PEOPLE.slice(0, OPENS_WITH - 1), PEOPLE.slice(OPENS_WITH - 1)];

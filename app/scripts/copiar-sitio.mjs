@@ -1,6 +1,6 @@
 // Copies the landing (site/) into app/public/, so that one Next app serves the whole site: the landing at / and
 // /numeros (next.config.ts rewrites those two), and the app everywhere else. site/ is still the only source: what this
-// leaves in app/public/ is ignored by git.
+// leaves in app/public/ is ignored by git, and it is lighter than what is written there (servedText).
 //
 // It runs before next dev and next build (package.json). Whoever starts Next another way calls copySite() first:
 //
@@ -9,8 +9,8 @@
 //
 // A build uploaded to Vercel from app/ has no ../site: it uses the copy that travelled with it. With neither the
 // original nor a whole copy it fails, because the alternative is a site whose front page is a 404.
-import { cpSync, existsSync, mkdirSync, realpathSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,6 +38,22 @@ export const SITE_ENTRIES = [
   "datos",
 ];
 
+/** Comments are for whoever reads the code. In a script, only the ones that have whole lines for themselves: "//" is also in every address. */
+const COMMENTS = {
+  ".html": /[ \t]*<!--(?:(?!-->)[\s\S])*-->(?:\r?\n)?/g,
+  ".css": /[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/(?:\r?\n)?/g,
+  ".js": /^[ \t]*(?:\/\/.*|\/\*\*(?:(?!\*\/)[\s\S])*\*\/)[ \t]*(?:\r?\n|$)/gm,
+};
+
+/**
+ * What a phone downloads for one of the files of the landing: without comments and, in a page, with its style sheets inside. A sheet in
+ * its own file is one more trip to the server before anything is painted, and on a slow phone that is half a second.
+ */
+export function servedText(from, name) {
+  const text = readFileSync(join(from, name), "utf8").replace(COMMENTS[extname(name)], "");
+  return text.replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g, (_, sheet) => `<style>\n${servedText(from, sheet)}</style>`);
+}
+
 const missingIn = (dir) => SITE_ENTRIES.filter((name) => !existsSync(join(dir, name)));
 
 /**
@@ -63,8 +79,13 @@ export function copySite({ from = join(APP_DIR, "..", "site"), to = join(APP_DIR
   mkdirSync(to, { recursive: true });
   for (const name of SITE_ENTRIES) {
     rmSync(join(to, name), { recursive: true, force: true, maxRetries: 3 });
-    cpSync(join(from, name), join(to, name), { recursive: true });
+    if (extname(name) in COMMENTS) writeFileSync(join(to, name), servedText(from, name));
+    else cpSync(join(from, name), join(to, name), { recursive: true });
   }
+  // Only the same-origin copy counts visits. The separate site/ deployment stays untouched.
+  const index = join(to, "index.html");
+  const html = readFileSync(index, "utf8");
+  writeFileSync(index, html.replace("</body>", '<script type="module" src="/contar-portada.js" referrerpolicy="no-referrer"></script>\n</body>'));
   return "copied";
 }
 

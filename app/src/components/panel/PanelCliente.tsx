@@ -21,12 +21,14 @@ import type { SponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import type { PanelProposal } from "@/server/world/after-publish.ts";
 import { AuspicioPanel } from "./AuspicioPanel.tsx";
 import { BotonCopiar } from "./BotonCopiar.tsx";
+import { Recordatorio } from "./Recordatorio.tsx";
 import { CerrarSesion } from "./CerrarSesion.tsx";
 import { CompartirPanel } from "./CompartirPanel.tsx";
 import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
+import { DarVale } from "@/components/vales/DarVale.tsx";
 import { requestPersonLink } from "./person-link.ts";
 import { SendOnWhatsApp } from "./SendOnWhatsApp.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
@@ -61,6 +63,7 @@ function fechaHora(lang: Lang, timeZone: string, iso: string): string {
 export function PanelCliente({
   slug,
   initial,
+  canSendMail = false,
   publicado = false,
   porPreparar = [],
   recienSumado = false,
@@ -73,6 +76,7 @@ export function PanelCliente({
 }: {
   slug: string;
   initial: PanelState;
+  canSendMail?: boolean;
   publicado?: boolean;
   /** Los nombres de los tipos de credencial del equipo que quedan por preparar (se cerró la pestaña de publicar antes de terminar). */
   porPreparar?: string[];
@@ -317,8 +321,9 @@ export function PanelCliente({
         <Contador
           etiqueta={t("panel.contador.credenciales")}
           valor={counters.issued}
+          progreso={counters.occupied}
           total={counters.capacity}
-          detalle={counters.capacity ? t("panel.contador.deCupo", { total: counters.capacity }) : t("panel.contador.sinCupo")}
+          detalle={counters.capacity ? t("panel.contador.deCupo", { ocupados: counters.occupied, total: counters.capacity }) : t("panel.contador.sinCupo")}
           extra={
             counters.pendingPayment > 0 || counters.pendingSetup > 0 ? (
               <>
@@ -368,7 +373,7 @@ export function PanelCliente({
 
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
-      {auspicio && <AuspicioPanel slug={slug} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+      {auspicio && <AuspicioPanel slug={slug} evento={event.name} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
 
       {ventas && <VentasStands slug={slug} initial={ventas} />}
 
@@ -510,6 +515,7 @@ export function PanelCliente({
             </BotonEnlace>
           </div>
         </div>
+        {canSendMail && state.passes.length > 0 && <Recordatorio slug={slug} />}
         {state.passes.length === 0 ? (
           <Aviso>{t("panel.pases.vacio")}</Aviso>
         ) : visibles.length === 0 ? (
@@ -517,7 +523,7 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} benefits={state.benefits} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
@@ -759,7 +765,8 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
+function FilaPase({ pass, benefits, slug, evento, elegida, onElegir, onVencida }: {
+  benefits: PanelBenefitRow[];
   pass: PanelPass;
   slug: string;
   evento: string;
@@ -769,6 +776,7 @@ function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
 }) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
+  const disponibles = benefits.filter(b => b.remaining !== 0 && !pass.benefits.some(pb => pb.benefitId === b.id));
   const pedirEnlace = () => requestPersonLink(slug, pass.id, onVencida);
 
   async function darDeBaja() {
@@ -835,6 +843,9 @@ function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
             </>
           )}
         </span>
+      )}
+      {pass.status !== "pending" && !pass.revokedAt && baja !== "hecha" && disponibles.length > 0 && (
+        <DarVale slug={slug} passId={pass.id} benefits={disponibles} />
       )}
     </li>
   );

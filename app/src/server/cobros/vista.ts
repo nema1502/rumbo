@@ -1,6 +1,6 @@
 // Lo que muestra /pagar/<código> antes de saber quién la abrió: a quién se le paga y qué se lleva. Cuando la cuenta ya no
 // espera, solo en qué quedó: lo que compró alguien lo ve esa persona, con su credencial (pagar.ts, lookAtCharge).
-import { partOf, type DayPart } from "../../components/aura/hour.ts";
+import { partOf, type DayPart } from "../../components/scene/hour.ts";
 import type { ChargeItem, ChargePhase } from "../../lib/cobros/reglas.ts";
 import { phaseOf } from "../../lib/cobros/reglas.ts";
 import { isPublicKind } from "../../lib/credential-kinds.ts";

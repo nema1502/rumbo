@@ -5,14 +5,15 @@
 //
 // Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
 // se mueve cada cosa, pass.css.
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { NAME_ROOM } from "@/components/aura/big-name.ts";
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Big } from "@/components/scene/Big.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { NAME_ROOM } from "@/components/scene/big-name.ts";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { useBadge } from "@/components/badge/useBadge.ts";
 import { useEstadoCredencial } from "@/components/evento/CredencialAlDia.tsx";
 import { useQr } from "@/components/evento/QrRotante.tsx";
 import { pathOf, type PassPathData } from "@/components/world/path/stops.ts";
@@ -20,6 +21,7 @@ import { usePassDay } from "@/components/world/path/usePassDay.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { DatosCredencial } from "@/lib/credencial-local.ts";
 import { isStaffKind, kindLabelKey } from "@/lib/credential-kinds.ts";
+import type { GuideStepId } from "@/lib/guia-muestra.ts";
 import { lightCookie } from "@/lib/luz-credencial.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
@@ -61,9 +63,11 @@ interface PassSceneProps {
   accessKey?: string;
   /** Este navegador la dejó de noche, aunque la puerta ya la haya leído: amanece al abrirla. */
   opensAtNight?: boolean;
+  /** En el evento de muestra, los pasos que este navegador ya vio prendidos. Sin eso, ninguno es nuevo. */
+  litBefore?: readonly string[];
 }
 
-export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false }: PassSceneProps) {
+export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false, litBefore }: PassSceneProps) {
   const t = useT();
   const { name } = view.person;
   const { id: passId } = view.pass;
@@ -71,13 +75,20 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   const dial = useRef<HTMLDivElement>(null);
   const fountain = useRef<HTMLElement>(null);
   const { checkedIn, arrival, visit } = useEstadoCredencial();
-  const openedWithVisit = useRef(visit !== undefined && !opensAtNight);
+  /** La moneda ya estaba. Si el auspicio pagó con la credencial cerrada, cae al abrirla: lo que dibuja el servidor todavía no la tiene. */
+  const openedWithVisit = useRef(visit !== undefined && !opensAtNight && (litBefore?.includes("sponsor") ?? true));
+  const [isAwake, setAwake] = useState(false);
+  useEffect(() => setAwake(true), []);
   const { restaban } = useQr();
   const { look, places = NO_PLACES } = view.path ?? NO_PATH;
   const day = usePassDay(view.path ?? NO_PATH);
   const path = useMemo(() => pathOf(day), [day]);
-  const tour = useSampleTour(passId);
-  useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  const tour = useSampleTour({ passId, accessKey });
+  const leaveBy = useLendPass(tour !== null, { eventId: event.id, name, grant, accessKey });
+  const leave = (step: GuideStepId) => {
+    leaveBy(step);
+    if (step === "report") tour?.seeReport();
+  };
   useCloseFollow(tour !== null && !tour.isOver, scene);
 
   const { phase, isUp, hasLanded, isNews, flip, keep } = useArrival({
@@ -88,9 +99,13 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
     restsUp: tour === null && !day.isOver,
     crosses: () => tour !== null || justEntered(arrival?.at, Date.now()),
   });
-  const { lights, isCatchingUp } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded);
+  const seen = tour && litBefore ? tour.steps.flatMap(({ id }, i) => (litBefore.includes(id) ? [i] : [])) : undefined;
+  const { lights, isCatchingUp } = useLights(tour ? guideLights(tour.steps) : view.path ? pathLights(path) : doorLight(checkedIn), hasLanded, seen);
   const finale = useFinale(Boolean(tour?.isOver) && phase === "inside" && !isCatchingUp);
   const isGlowing = finale.isOpen && !isUp;
+  // La insignia tarda unos segundos. En el evento de muestra el final llega solo, así que se pide apenas entró; en uno de verdad, cuando
+  // abre la credencial encendida.
+  const badge = useBadge({ passId, accessKey, isWanted: checkedIn && (tour !== null || isGlowing), isShown: isGlowing });
 
   // Se llega desde el botón de la inscripción, que está al pie de otra pantalla: sin esto, la página se abría ya deslizada.
   useEffect(() => {
@@ -98,9 +113,11 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
   }, []);
 
   // Con qué luz queda, para la próxima vez que se abra. La copia guardada no tiene esa página.
+  const lit = tour?.steps.filter((_, i) => lights[i] === "on").map(({ id }) => id);
+  const light = accessKey && (phase === "night" || phase === "inside") ? lightCookie(passId, phase === "inside", lit) : null;
   useEffect(() => {
-    if (accessKey && (phase === "night" || phase === "inside")) document.cookie = lightCookie(passId, phase === "inside");
-  }, [accessKey, passId, phase]);
+    if (light) document.cookie = light;
+  }, [light]);
 
   const beside = useMemo(() => besideName(name), [name]);
   const isNight = phase === "night";
@@ -140,7 +157,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }
-        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onReport={tour?.seeReport} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
+        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onLeave={leave} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
       >
         <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
         <div ref={dial} className="pass-dial">
@@ -162,13 +179,13 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
         <div className="pass-me">
           <i className="pass-burst" />
-          <Person seed={name} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
-          {visit && phase === "inside" && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} />}
+          <Person seed={name} code={view.person.character} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
+          {visit && phase === "inside" && (isAwake || openedWithVisit.current) && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} onLeave={() => leave("sponsor")} />}
         </div>
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>
           {name}
         </h1>
-        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} />}
+        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} accessKey={accessKey} badge={badge} />}
         {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
         {tour && <StepsList tour={tour} lights={lights} />}
         <PassNews hasArrived={isNews} place={place} isPaid={hasLanded && !openedWithVisit.current} />

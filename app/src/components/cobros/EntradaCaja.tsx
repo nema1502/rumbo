@@ -1,7 +1,7 @@
 // La puerta de la caja, en el panel del stand: el propio stand con su frasco, lo de hoy en grande y un botón. Sin estado: la dibuja el
 // servidor con lo que haya en ese momento.
 import Link from "next/link";
-import "@/components/aura/scene.css";
+import "@/components/scene/scene.css";
 import type { T } from "@/i18n/index.ts";
 import type { Till } from "@/server/cobros/caja.ts";
 import type { WorldLook } from "@/world/types.ts";

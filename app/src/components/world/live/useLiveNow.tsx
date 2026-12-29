@@ -37,8 +37,8 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
   const lang = useLang();
   const isIdle = useIdle();
   const fullscreen = useFullscreen();
-  const { world, benefits, event, generatedAt } = state;
-  const now = useMemo(() => ({ world, served: benefits }), [world, benefits]);
+  const { world, benefits, event, generatedAt, characters } = state;
+  const now = useMemo(() => ({ world: characters ? { ...world, characters } : world, served: benefits }), [world, benefits, characters]);
   const count = (n: number) => formatAmount(lang, n);
   const time = formatDate(lang, generatedAt, event.timezone, { hour: "2-digit", minute: "2-digit" });
   // Se dice una vez, al abrir: si no, la cinta empezaría de nuevo con cada persona que entra.

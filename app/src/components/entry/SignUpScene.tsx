@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "./Turnstile.tsx";
 // Inscribirse a un evento, sin formulario: una pregunta por pantalla, en letra enorme. La persona espera de madera, sin pintar, y con
 // cada letra de su nombre se pinta una pieza: al terminar, es quien se va a ver en la credencial.
 //
@@ -6,10 +7,10 @@
 // (AccountSignUp.tsx).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { tick } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
@@ -29,6 +30,7 @@ export interface SignUpProblem {
 }
 
 interface SignUpSceneProps {
+  siteKey: string | null;
   tone: SceneTone;
   look: WorldLook;
   event: string;
@@ -49,7 +51,7 @@ interface SignUpSceneProps {
   busy?: string | null;
   /** Lo que va debajo del botón en cada pregunta, chico. */
   note(question: QuestionId, answers: Answers): ReactNode;
-  onGo(answers: Answers, form: HTMLElement | null): void;
+  onGo(answers: Answers, form: HTMLElement | null, turnstileToken?: string): void;
 }
 
 /** Si algo falló al final se vuelve a la última, y si el servidor no aceptó un dato, a ese. */
@@ -58,8 +60,9 @@ function firstQuestion(questions: readonly QuestionId[], { name }: Answers, prob
   return problem && name ? questions.length - 1 : 0;
 }
 
-export function SignUpScene({ tone, look, event, ticket, amount, isle, questions, answers: known, problem, community, back, busy, note, onGo }: SignUpSceneProps) {
+export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, questions, answers: known, problem, community, back, busy, note, onGo }: SignUpSceneProps) {
   const t = useT();
+  const check = useTurnstile(siteKey);
   const [answers, setAnswers] = useState(known);
   const [at, setAt] = useState(() => firstQuestion(questions, known, problem));
   const [wrong, setWrong] = useState<string | null>(problem?.question ? problem.text : null);
@@ -96,7 +99,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
     if (!trouble) tick(isLast ? 14 : undefined);
     if (!trouble && isLast) {
       field.current?.blur();
-      flushSync(() => onGo(given, form.current));
+      flushSync(() => onGo(given, form.current, check.take()));
     } else if (field.current) {
       // El foco pasa en el mismo toque: si no, el iPhone cierra el teclado y hay que volver a abrirlo.
       field.current.focus();
@@ -116,10 +119,11 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
         action={
           <>
             {problem && !problem.question && <Aviso tono="alerta">{problem.text}</Aviso>}
+            {check.widget}
             <div className="signup-go">
               {isLast && <PriceSticker t={t} amount={amount} />}
               <Boton type="submit" disabled={Boolean(busy) && isLast}>
-                {t(isLast ? (amount === null ? "aura.voy" : "aura.pagar") : "aura.seguir")}
+                {t(isLast ? (amount === null ? "escena.voy" : "escena.pagar") : "escena.seguir")}
               </Boton>
             </div>
             <div className="scene-note" role={busy ? "status" : undefined}>
@@ -131,7 +135,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
         <SceneBar event={event} aside={ticket} />
         <div className="ask" key={question}>
           <AskHead field={question === "diet" ? undefined : PERSON_FIELDS[question].id} back={at === 0 ? back : () => setAt(at - 1)}>
-            {t(`aura.pregunta.${question}`)}
+            {t(`escena.pregunta.${question}`)}
           </AskHead>
           {question === "diet" ? (
             <DietChips avoids={answers.avoids} avoidsToo={answers.avoidsToo} onChange={change} />
@@ -140,7 +144,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
               {...PERSON_FIELDS[question]}
               field={field}
               value={answers[question]}
-              example={t(`aura.pregunta.${question}.ejemplo`)}
+              example={t(`escena.pregunta.${question}.ejemplo`)}
               hasError={wrong !== null}
               onValue={(value) => change({ [question]: value })}
             />
@@ -149,7 +153,7 @@ export function SignUpScene({ tone, look, event, ticket, amount, isle, questions
           {asksContact && (
             <button type="button" className="extra toca" role="switch" aria-checked={answers.contact} onClick={() => change({ contact: !answers.contact })}>
               <i aria-hidden="true" />
-              <span>{t("aura.contacto", { comunidad: community })}</span>
+              <span>{t("escena.contacto", { comunidad: community })}</span>
             </button>
           )}
         </div>

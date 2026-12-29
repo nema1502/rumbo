@@ -5,13 +5,13 @@
 //
 // Acá solo se dibuja: en qué anda el pago lo decide usePago.ts.
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { isStill, tick } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Pop } from "@/components/aura/Pop.tsx";
-import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { isStill, tick } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Pop } from "@/components/scene/Pop.tsx";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { nameToChoose, rememberBill } from "@/lib/cobros/este-celular.ts";

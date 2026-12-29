@@ -13,11 +13,12 @@ import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion } from "@/lib/cerrar-sesion.ts";
 import { FirmaPollarCancelada, type Confirmacion } from "@/lib/pollar-confirmacion.ts";
 import { authorizesEnroll } from "@/lib/voto/nodo.ts";
+import { registrationDone } from "../../../public/contar.js";
 import { isNavigation } from "./asking.ts";
 
 export type WalletStep = "prueba" | "preparando" | "usdc" | "autorizando" | "anotando";
 /** Lo que contestó la persona. La entrada y el evento los pone el hook. */
-export type WalletAnswers = Pick<WalletRegistrationInput, "name" | "email" | "contact" | "diet">;
+export type WalletAnswers = Pick<WalletRegistrationInput, "name" | "email" | "contact" | "diet" | "turnstileToken">;
 
 /** Quien entró a Rumbo en este navegador, como lo sabe el servidor. */
 export interface OpenSession {
@@ -28,6 +29,7 @@ export interface OpenSession {
 }
 
 interface WalletSignUpOptions {
+  siteKey: string | null;
   pollarKey: string;
   session: OpenSession | null;
   slug: string;
@@ -47,6 +49,7 @@ export interface WalletSignUp {
   /** Lo que la persona tiene que autorizar para seguir. */
   confirmation: Confirmacion | null;
   result: WalletFormState;
+  retryCheck: ((token: string | null) => void) | null;
   signUp(answers: WalletAnswers): Promise<void>;
   signOut(): Promise<void>;
 }
@@ -58,7 +61,7 @@ const ACCOUNT_WAIT_MS = 90_000;
 const USDC_TRIES = 8;
 const USDC_EVERY_MS = 3000;
 
-export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: WalletSignUpOptions): WalletSignUp {
+export function useWalletSignUp({ siteKey, pollarKey, session, slug, ticketId, amount }: WalletSignUpOptions): WalletSignUp {
   const t = useT();
   const router = useRouter();
   // Sin sesión no hace falta cargar Pollar: se entra en /entrar.
@@ -67,8 +70,16 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
   // La cuenta que firma tiene que ser la de la sesión: nadie se inscribe con la de otra persona.
   const wallet = session && pollar.wallet?.address === session.publicKey ? pollar.wallet : null;
   const [step, setStep] = useState<WalletStep | null>(null);
+  const [retryCheck, setRetryCheck] = useState<WalletSignUp["retryCheck"]>(null);
   const [result, setResult] = useState<WalletFormState>({});
   const [isLate, setLate] = useState(false);
+
+  // Sin botón en esta pantalla: si el cuadro no carga seguimos por el límite estricto.
+  useEffect(() => {
+    if (!retryCheck) return;
+    const timer = setTimeout(() => retryCheck(null), 8000);
+    return () => clearTimeout(timer);
+  }, [retryCheck]);
 
   // Si Pollar tarda demasiado en crear la cuenta, se sigue igual: el servidor la crea.
   useEffect(() => {
@@ -126,7 +137,14 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
       } else {
         await wait(USDC_EVERY_MS);
       }
-      answer = await proveAndRegister(from, address, answers);
+      // Siteverify ya consumió la respuesta anterior. La espera muestra un cuadro nuevo por vuelta.
+      let turnstileToken;
+      if (siteKey) {
+        const fresh = await new Promise<string | null>((resolve) => setRetryCheck(() => resolve));
+        setRetryCheck(null);
+        turnstileToken = fresh ?? undefined;
+      }
+      answer = await proveAndRegister(from, address, { ...answers, turnstileToken });
     }
     if (answer?.needsTrustline) return { error: t("evento.cuenta.error.usdc") };
     return answer?.needsSignature ? authorize(from, address, answer.needsSignature) : answer;
@@ -139,6 +157,7 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
     step,
     confirmation: pollar.confirmacion,
     result,
+    retryCheck,
 
     async signUp(answers) {
       if (!client || !wallet || step !== null) return;
@@ -150,6 +169,7 @@ export function useWalletSignUp({ pollarKey, session, slug, ticketId, amount }: 
         if (answer) setResult(answer);
       } catch (error) {
         if (isNavigation(error)) {
+          registrationDone(slug);
           isLeaving = true;
           throw error;
         }

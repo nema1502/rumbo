@@ -145,6 +145,7 @@ const { buildLivePayload } = await import("../src/lib/qr-live.ts");
 const { WINDOW_SECONDS } = await import("../src/lib/qr-codec.ts");
 const { CIRCLE_TEST_USDC, rumboPass, getBalance, getHorizon, getTestAsset, initialTestUsdc, readDeployInfo, fromStroops, accountExists, submitClassic } = await import("../src/server/stellar.ts");
 const { sep53Digest } = await import("../src/server/cuenta-propia.ts");
+const { rumboBadge } = await import("../src/server/insignia/contrato.ts");
 const { Keypair, Networks, Operation, authorizeEntry, inspectAuthEntry, xdr } = await import("@stellar/stellar-sdk");
 
 // ---------- La transcripción ----------
@@ -164,6 +165,13 @@ const check = (ok, texto) => {
   log(`  ${ok ? "ok   " : "FAIL "} ${texto}`);
   if (!ok) fallas.push(texto);
   return ok;
+};
+/** Lee algo de la red hasta que esté: el nodo que contesta puede ir atrás del que lo anotó. Si en veinte segundos no llegó, va lo último que dijo. */
+const hasta = async (leer, llego) => {
+  for (const tope = Date.now() + 20_000; ; await sleep(1000)) {
+    const ahora = await leer();
+    if (llego(ahora) || Date.now() > tope) return ahora;
+  }
 };
 /** Las claves de acceso y la del panel no van a la transcripción. */
 const sinClave = (url) => String(url).replace(/([?&]k=)[^&\s]+/g, "$1...");
@@ -364,13 +372,8 @@ try {
   // 2. Las inscripciones
   const activo = getTestAsset();
   const saldo = async (cuenta) => Number((await getBalance(cuenta, activo.asset)) ?? 0);
-  /** El saldo después de un pago. Horizon se entera unos segundos más tarde que la red: si en veinte no llegó, va el que haya. */
-  const saldoCuando = async (cuenta, llego) => {
-    for (const tope = Date.now() + 20_000; ; await sleep(1000)) {
-      const ahora = await saldo(cuenta);
-      if (llego(ahora) || Date.now() > tope) return ahora;
-    }
-  };
+  /** El saldo después de un pago. Horizon se entera unos segundos más tarde que la red. */
+  const saldoCuando = (cuenta, llego) => hasta(() => saldo(cuenta), llego);
   const igualA = (esperado) => (ahora) => Math.abs(ahora - esperado) < 1e-6;
   // Quien organiza y Rumbo pueden cobrar otra entrada a la vez: pnpm demo todavía está armando su evento de muestra. Que esta compra
   // reparta justo lo que dice se comprueba aparte, en la transacción (reparto).
@@ -417,7 +420,13 @@ try {
   const [pedido = ""] = suCorreo();
   const token = /\/confirmar\?lang=en#([\w-]{43})/.exec(pedido)?.[1];
   check(Boolean(token) && !pedido.includes("/p/"), `the first email to a new address only asks to confirm it, without the link. It was written to app/${DATOS.replace(/^\.\//, "")}/correos (in test mode no email goes out)`);
-  check((await pedir("/confirmar?lang=en")).status === 200 && suCorreo().length === 1, "opening that page confirms nothing by itself: mail filters open links on their own");
+  // La primera visita compila la página, y mientras tanto next dev puede contestar otra cosa: se insiste, como quien recarga.
+  let abierta = await pedir("/confirmar?lang=en");
+  for (let i = 0; i < 5 && abierta.status !== 200; i++) {
+    await sleep(2000);
+    abierta = await pedir("/confirmar?lang=en");
+  }
+  check(abierta.status === 200 && suCorreo().length === 1, `opening that page confirms nothing by itself: mail filters open links on their own (${abierta.status}, ${suCorreo().length} email)`);
   const confirmado = await json("/api/confirmar", { token });
   check(confirmado.status === 200 && suCorreo().at(-1)?.includes(`/p/${paseGratis.id}?k=${encodeURIComponent(claveGratis)}`), "once confirmed, the email with the personal link is written");
   check((await json("/api/confirmar", { token })).status === 400, "that confirmation works only once");
@@ -474,6 +483,8 @@ try {
   check(svg.status === 200 && svg.res.headers.get("content-type")?.startsWith("image/svg+xml") && svg.cuerpo.includes(gratis.nombre) && svg.cuerpo.includes("CREDENCIAL IMPRESA"), `the SVG to print downloads with the name and marked as printed (${Buffer.byteLength(svg.cuerpo)} bytes)`);
   check((await pedir(`/api/pase/${paseGratis.id}?k=${"A".repeat(22)}`)).status === 404, "with another key the pass is a 404");
   check((await pedir(`/p/${paseGratis.id}`)).status === 404, "without a key the page is a 404 (it does not tell whether the pass exists)");
+  const desdeCasa = await json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis });
+  check(desdeCasa.status === 409 && desdeCasa.cuerpo.error === "outside", `${gratis.nombre} asks for the badge of the event from home: not yet, the door has not read them (${desdeCasa.status})`);
 
   // 4. El panel: la clave de organizador y los códigos de puesto
   paso("The organizer's panel: the key, the station codes and the counters before the event");
@@ -572,14 +583,37 @@ try {
 
   // 7. La cadena
   paso("The chain: status(), attendees() and info() of each contract");
-  const s1 = await rumboPass.status(contratoGratis, paseGratis.account);
-  const s2 = await rumboPass.status(contratoPago, pasePago.account);
+  const s1 = await hasta(() => rumboPass.status(contratoGratis, paseGratis.account), (s) => s.checked_in);
+  const s2 = await hasta(() => rumboPass.status(contratoPago, pasePago.account), (s) => s.redeemed.length > 0);
   check(s1.has_pass && s1.number === paseGratis.chainNumber && s1.checked_in && s1.redeemed.length === 0, `${gratis.nombre}: pass ${s1.number}, checked in, nothing redeemed (${JSON.stringify(s1)})`);
   check(s2.has_pass && s2.number === pasePago.chainNumber && s2.checked_in && s2.redeemed.length === 1, `${almuerzo.nombre}: pass ${s2.number}, checked in, lunch redeemed (${JSON.stringify(s2)})`);
-  const [a1, a2] = await Promise.all([rumboPass.attendees(contratoGratis), rumboPass.attendees(contratoPago)]);
+  const quienesEntraron = (contrato, cuenta) => hasta(() => rumboPass.attendees(contrato), (lista) => lista.includes(cuenta));
+  const [a1, a2] = await Promise.all([quienesEntraron(contratoGratis, paseGratis.account), quienesEntraron(contratoPago, pasePago.account)]);
   check(a1.includes(paseGratis.account) && a2.includes(pasePago.account), `attendees() of each contract includes who came in (${a1.length} and ${a2.length} accounts in all, counting other runs)`);
   const infoGratis = await rumboPass.info(contratoGratis);
   log(`  info(): the free contract has issued ${infoGratis.issued} passes and has ${infoGratis.checked_in} check-ins; the paid one has issued ${infoPago.issued} (this run included)`);
+
+  // 7b. La insignia de haber estado
+  paso(`The badge of having been there: the contract asks the door, and gives it to ${gratis.nombre}`);
+  inicio = Date.now();
+  const insignia = await hasta(() => json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis }), ({ cuerpo }) => cuerpo.state === "ready");
+  const suya = insignia.cuerpo.badge;
+  check(insignia.status === 200 && suya?.number === paseGratis.chainNumber && suya.canMove, `badge ${suya?.number}, the number of the pass, in ${((Date.now() - inicio) / 1000).toFixed(0)} s (contract ${suya?.contract})`);
+  if (/\/tx\/[0-9a-f]{64}$/.test(suya?.checkUrl ?? "")) tx(`badge of ${gratis.nombre} (claim, signed by nobody)`, suya.checkUrl.split("/").at(-1));
+  const enLaRed = await hasta(() => rumboBadge.badge(suya.contract, suya.number), (b) => b !== null);
+  check(enLaRed?.attendee === paseGratis.account && enLaRed.owner === paseGratis.account, "the network says that it belongs to the account that came in");
+  const otraMas = await json(`/api/pase/${paseGratis.id}/insignia`, { k: claveGratis });
+  check(JSON.stringify(otraMas.cuerpo.badge) === JSON.stringify(suya), "asking again gives the same one, without another transaction");
+  const ficha = await pedir(`/api/insignia/${suya.contract}/${suya.number}`);
+  check(ficha.status === 200 && ficha.cuerpo.image && !JSON.stringify(ficha.cuerpo).includes(gratis.nombre), `the card that a wallet reads is there, and it does not say the name: "${ficha.cuerpo.name}"`);
+  const dibujo = await fetch(`${BASE}/api/insignia/${suya.contract}/${suya.number}/imagen`, { signal: AbortSignal.timeout(60_000) });
+  check(dibujo.status === 200 && dibujo.headers.get("content-type") === "image/png", "and so is its picture");
+  const billetera = Keypair.random().publicKey();
+  const llevada = await json(`/api/pase/${paseGratis.id}/insignia/billetera`, { k: claveGratis, wallet: billetera });
+  check(llevada.status === 200 && llevada.cuerpo.badge?.wallet === billetera, `they take it to a wallet of their own (${billetera.slice(0, 4)}...${billetera.slice(-4)})`);
+  check((await hasta(() => rumboBadge.badge(suya.contract, suya.number), (b) => b?.owner === billetera))?.owner === billetera, "and the network says so");
+  const otraBilletera = await json(`/api/pase/${paseGratis.id}/insignia/billetera`, { k: claveGratis, wallet: Keypair.random().publicKey() });
+  check(otraBilletera.status === 409 && otraBilletera.cuerpo.error === "moved", `it moves only once (${otraBilletera.status} ${otraBilletera.cuerpo.error})`);
 
   // 8. El panel después del evento
   paso("The panel afterwards: the counters, the doubles and the comparison with the chain");
@@ -646,7 +680,7 @@ try {
   inicio = Date.now();
   const w1 = await inscribirPropia(propia, entradaGratis, prueba1.wallet);
   check(w1.status === 202 && w1.cuerpo.status === "needs_signature" && w1.cuerpo.fn === "register", `the registration returns the authorization of register, to be signed on the device (${w1.status}, in ${((Date.now() - inicio) / 1000).toFixed(0)} s)`);
-  check(await accountExists(propia.llave.publicKey()), "the sponsor account created it on the network, because the wallet had not done it yet");
+  check(await hasta(() => accountExists(propia.llave.publicKey()), Boolean), "the sponsor account created it on the network, because the wallet had not done it yet");
   const tipoCredencial = w1.cuerpo.authEntry ? inspectAuthEntry(xdr.SorobanAuthorizationEntry.fromXdr(w1.cuerpo.authEntry, "base64")).credentialType : null;
   check(tipoCredencial === "address", `what is given to sign uses the credentials from before CAP-71 (${tipoCredencial}), which every wallet understands`);
   check(!JSON.stringify(w1.cuerpo).includes("@example.com") && !JSON.stringify(w1.cuerpo).includes(propia.nombre), "what is given to sign has neither the name nor the email");
@@ -667,7 +701,7 @@ try {
   const ligada = pasePropio ? await repo.getWalletLink(pasePropio.personId) : null;
   check(ligada?.provider === "pollar" && ligada.publicKey === propia.llave.publicKey(), "the person is linked to that account, with pollar as the provider");
   check(pasePropio !== null && (await repo.getDevAccount(pasePropio.personId)) === null, "the server stored no key of this person");
-  const enCadena = await rumboPass.status(contratoGratis, propia.llave.publicKey());
+  const enCadena = await hasta(() => rumboPass.status(contratoGratis, propia.llave.publicKey()), (s) => s.has_pass);
   check(enCadena.has_pass && enCadena.number === pasePropio?.chainNumber, `status() of their own account: pass ${enCadena.number}`);
   const firmaRepetida = await firmar(w1b.cuerpo.requestId, await autorizar(w1b.cuerpo, propia.llave));
   check(firmaRepetida.status === 410, "sending the same authorization again does nothing");
@@ -709,7 +743,7 @@ try {
   const entro = sync3.cuerpo.results?.[0];
   check(sync3.status === 200 && entro?.status === "synced" && entro.txHash, `the check-in reached the contract in ${((Date.now() - inicio) / 1000).toFixed(0)} s`);
   if (entro?.txHash) tx(`check-in of ${propia.nombre} (check_in, signed by the door)`, entro.txHash);
-  check((await rumboPass.status(contratoGratis, propia.llave.publicKey())).checked_in, "status() says that their own account is checked in");
+  check((await hasta(() => rumboPass.status(contratoGratis, propia.llave.publicKey()), (s) => s.checked_in)).checked_in, "status() says that their own account is checked in");
 } catch (error) {
   // "fetch failed" solo no dice nada: la causa trae el código de red (ECONNREFUSED si la app se cerró en el medio).
   const causa = error?.cause?.code ? ` (${error.cause.code}${error.message === "fetch failed" ? `: is the app still running at ${BASE}?` : ""})` : "";

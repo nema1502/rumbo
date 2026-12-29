@@ -1,6 +1,6 @@
 "use client";
 // Un código que no abre ninguna caja: está mal escrito, quien organiza lo cambió, o el stand ya no está. Queda su lugar, punteado.
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { defaultLook } from "@/world/templates.ts";

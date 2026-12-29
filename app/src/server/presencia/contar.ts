@@ -51,18 +51,21 @@ const warn = (what: string, eventId: string, error: unknown) => console.warn(`[p
  * Guarda una lectura para contarla, si el evento tiene un pozo abierto y las firmas son de ese puesto. `signed` es lo que
  * dijo verifyQrSignature, y quien llama ya comparó su cuenta y su contrato con los del pase. Nunca lanza.
  */
-export async function noteReading(eventId: string, item: Pick<ScanItem, "clientId" | "passId" | "scannedAt" | "scannerId" | "proof">, signed: SignedPresence): Promise<void> {
-  if (!item.proof) return;
+export async function noteReading(eventId: string, item: Pick<ScanItem, "action" | "clientId" | "passId" | "scannedAt" | "scannerId" | "proof">, signed: SignedPresence): Promise<"synced" | "rejected" | "retry"> {
+  if (!item.proof) return "rejected";
   try {
     const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
-    if (!gate?.contractId || !isOpen(pool) || signed.station !== pool.station) return;
+    if (!gate?.contractId || !isOpen(pool) || signed.station !== pool.station) return "rejected";
     const reading = await checkProof({ networkPassphrase: NETWORK_PASSPHRASE, gate: gate.contractId }, signed, item.scannedAt, item.proof);
-    if (!reading) return;
+    if (!reading) return "rejected";
+    if (item.action === "presence" && await hasCounted(eventId, item.passId)) return "synced";
     // Un celular nuevo por credencial, como mucho: en el evento de muestra cada uno le cuesta una transacción al servidor.
     if (!(await hasReading(eventId, item.passId))) await noteScannerKey(eventId, reading.scanner, item.scannerId);
     await savePresence(eventId, { clientId: item.clientId, passId: item.passId, scannerKey: reading.scanner, reading });
+    return "synced";
   } catch (error) {
     warn("No se pudo guardar una lectura", eventId, error);
+    return "retry";
   }
 }
 
@@ -159,7 +162,8 @@ async function sendBatch(eventId: string, gate: string, batch: Presence[]): Prom
 
 // ---------- Autorizar y retirar celulares ----------
 
-export type ScannerResult = { ok: true } | { ok: false; error: "no_pool" | "not_found" | "closed" | "network" };
+/** sponsor: los celulares los autoriza quien auspicia, con la llave de su celular. Acá no hay con qué firmar. */
+export type ScannerResult = { ok: true } | { ok: false; error: "no_pool" | "not_found" | "closed" | "network" | "sponsor" };
 
 /** Saca de la lista a un celular que espera y que nadie reconoce. Lo que leyó no cuenta. */
 export async function discardScanner(eventId: string, key: string): Promise<ScannerResult> {
@@ -180,7 +184,10 @@ export async function retireScanner(eventId: string, key: string): Promise<Scann
   return changeTerm(eventId, key, (pool) => ({ from: seconds(pool.createdAt), until: now + RETIRE_MARGIN_SECONDS, saved: now }));
 }
 
-/** Un celular que quien organiza sacó de la Puerta deja también de contar: su ficha ya no vale, pero su firma seguiría valiendo en la red. */
+/**
+ * Un celular que quien organiza sacó de la Puerta deja también de contar: su ficha ya no vale, pero su firma seguiría valiendo en la red.
+ * Si la plata la puso quien auspicia con su celular, retirarlo también le toca a esa persona.
+ */
 export async function retirePhone(eventId: string, scannerId: string): Promise<void> {
   try {
     for (const { key, scannerId: owner, status } of await listScannerKeys(eventId)) if (owner === scannerId && status === "active") await retireScanner(eventId, key);
@@ -192,6 +199,7 @@ export async function retirePhone(eventId: string, scannerId: string): Promise<v
 async function changeTerm(eventId: string, key: string, term: (pool: { createdAt: string }, closesAt: number) => { from: number; until: number; saved: number }): Promise<ScannerResult> {
   const [gate, pool] = await Promise.all([getEventGate(eventId), getEventPool(eventId)]);
   if (!gate?.contractId || !gate.closesAt || !isOpen(pool)) return { ok: false, error: "no_pool" };
+  if (pool.heldBy === "phone") return { ok: false, error: "sponsor" };
   if (!(await getScannerKey(eventId, key))) return { ok: false, error: "not_found" };
   if (Date.parse(gate.closesAt) <= Date.now()) return { ok: false, error: "closed" };
   const { from, until, saved } = term(pool, seconds(gate.closesAt));

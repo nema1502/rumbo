@@ -1,0 +1,36 @@
+.metricas { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metricas .fila { justify-content: space-between; }
+.metricas nav { gap: 6px; }
+.metricas nav [aria-current] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.metricas-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.metricas-grid section { display: flex; flex-direction: column; padding: 18px; }
+.metricas-grid h2 { font: 600 1rem/1.25 var(--texto); color: var(--tinta-2); }
+.metricas-grid strong { font: 800 clamp(1.35rem, 3vw, 2rem)/1.2 var(--display); }
+.metricas-grid .fila { gap: 4px; margin-bottom: 12px; }
+.metricas-grid svg { width: 100%; height: 48px; margin-top: auto; overflow: visible; color: var(--verde); border-bottom: 1px solid var(--linea); }
+.metricas-grid section:first-child svg { color: var(--acento-texto); }
+.metricas .metricas-split { justify-content: start; gap: 8px 24px; padding: 12px 0; border-block: 1px solid var(--control); }
+.metricas table { margin-top: 12px; width: 100%; border-collapse: collapse; text-align: right; }
+.metricas :is(th, td) { padding: 10px 6px; border-bottom: 1px solid var(--linea); }
+.metricas th:first-child { text-align: left; }
+.metricas thead { color: var(--apagado); font-size: var(--auxiliar); }
+.metricas-tabla { overflow: auto; max-height: 65vh; }
+.metricas-tabla table { margin: 0; }
+.metricas-tabla th { min-width: 7rem; background: var(--papel); position: sticky; }
+.metricas-tabla thead th { top: 0; z-index: 1; }
+.metricas-tabla th:first-child { left: 0; white-space: nowrap; }
+.metricas-tabla thead th:first-child { z-index: 2; }
+@media (max-width: 860px) {
+  .metricas-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .metricas-grid section { padding: 12px; }
+  .metricas-grid h2 { min-height: 2.5em; }
+}
+@media (max-width: 560px) {
+  .metricas > section { padding: 14px 10px; }
+  .metricas table, .metricas thead { font-size: .85rem; }
+  .metricas :is(td, th) { padding: 10px 3px; }
+  .metricas > section table { table-layout: fixed; }
+  .metricas > section th:first-child { width: 40%; }
+  .metricas > section:last-child th:first-child { width: 28%; }
+  .metricas > section:last-child th { hyphens: auto; }
+}

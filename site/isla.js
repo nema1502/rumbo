@@ -1,6 +1,6 @@
-// La isla de la portada, viva: tocás un tipo de evento y cae la suya, tocás un lugar y te cuenta qué pasa ahí, y mientras nadie toca,
-// la gente cruza el puente de a una. El dibujo sale de la app (islas.js e isla.css, que arma app/scripts/isla-portada.mjs), y la
-// caída es solo CSS (viaje.css). Con movimiento reducido está entera y quieta, y todo lo demás anda igual.
+// La isla de la portada, viva: tocás una de las que están a lo lejos y viajás ahí, tocás un lugar y te cuenta qué pasa, y mientras nadie
+// toca, la gente entra de a una y la aguja muestra de qué se trata. El dibujo sale de la app (app/scripts/isla-portada.mjs) y la caída es
+// solo CSS (viaje.css). Con movimiento reducido está entera y quieta, y todo lo demás anda igual.
 (() => {
 const isla = document.getElementById("isla");
 const TEXTOS = {
@@ -34,13 +34,13 @@ const TEXTOS = {
     taller: "A sample workshop, drawn as an island with a beach. People wait around it, cross a bridge and come in through the gate.",
     gate: ["The gate", "One scan and they are in. Tap it to let someone in."],
     food: ["The food", "One lunch per person. A second one is refused."],
-    coffee: ["The coffee", "The sponsor pays for it, and sees how many were served."],
+    coffee: ["The coffee", "On the sponsor, who sees the count."],
     shirts: ["The T\u2011shirts", "Everyone picks up theirs once, and it is recorded."],
     raffle: ["The raffle", "Only people who really came in take part."],
     stage: ["The stage", "Speakers and helpers carry a pass too."],
     vote: ["The vote", "Only people who came in can vote: once, and in secret."],
     teams: ["The teams", "Start yours, or join one with a code."],
-    fountain: ["The sponsor", "It pays for each person who came. What is left goes back."],
+    fountain: ["The sponsor", "Pays per person who came. The rest goes back."],
   },
 };
 const pagina = document.documentElement;
@@ -67,8 +67,11 @@ function crear(etiqueta, clase, atributos = {}) {
 const lista = crear("div", "isla-lugares", { role: "toolbar" });
 let globo = crear("p", "isla-globo", { "aria-hidden": "true", hidden: "" });
 const aviso = crear("p", "oculto-visual", { role: "status" });
+const aguja = crear("span", "aguja", { "aria-hidden": "true", hidden: "" });
+aguja.innerHTML = '<svg viewBox="-12 -47 24 49"><path d="M0-45-8.5-23H8.5Z" fill="#fbf6ec"/><path d="M0 0-8.5-23H8.5Z" fill="#e8541e"/></svg>';
 papel.append(lista, globo);
 isla.append(aviso);
+portada.append(aguja);
 
 /** Vuelve a correr la animación de una clase. */
 function repetir(elemento, clase) {
@@ -77,7 +80,7 @@ function repetir(elemento, clase) {
   elemento.classList.add(clase);
 }
 
-// La que ya está en la página se guarda tal como llegó, para poder volver a ella. Las otras se bajan aparte (islas.js).
+// La que ya está en la página se guarda tal como llegó, para poder volver a ella. Las otras (islas.js), recién si alguien se acerca.
 let dibujo = hoja.querySelector(".isla-dibujo");
 const ISLAS = { [dibujo.dataset.tipo]: dibujo.outerHTML };
 let pedido;
@@ -87,6 +90,7 @@ const bajarLasOtras = () => (pedido ??= new Promise((listo) => {
   guion.onerror = () => { pedido = null; listo(); }; // sin señal queda la que está, y se puede volver a probar
   document.head.append(guion);
 }));
+for (const senia of ["pointerover", "touchstart", "focusin"]) isla.addEventListener(senia, bajarLasOtras, { once: true, passive: true });
 
 // Cada dibujo trae sus medidas: dónde está cada lugar, y por dónde camina la gente.
 const piezaDe = (lugar) => dibujo.querySelector(`.isla-lugar[data-lugar="${lugar}"]`);
@@ -108,7 +112,7 @@ let libres = []; // dónde se para cada quien que entra
 let caminatas = new Set();
 let reloj = 0;
 let aLaVista = false;
-let pausado = false;
+let pausado = pagina.classList.contains("pausado");
 
 const seMueve = () => !pausado && !quieto.matches;
 const hayMovimiento = () => aLaVista && !document.hidden && seMueve();
@@ -164,15 +168,17 @@ async function caminar(persona, puntos, apuro) {
   caminatas.delete(caminata);
 }
 
-/** Entra la próxima persona. Contesta si había alguien esperando. */
-function entrar(apuro = 1) {
+/** Entra la próxima persona. A quien hiciste pasar vos, que va más rápido, le contesta toda la isla. */
+function entrar(porVos = false) {
   const persona = esperan.shift();
-  if (!persona) return false;
+  if (!persona) return;
   const lugar = libres.shift();
+  const apuro = porVos ? APURO : 1;
   if (!seMueve()) {
     pararse(persona, lugar);
     sumar();
-    return true;
+    if (porVos) contestar();
+    return;
   }
   persona.classList.add("anda");
   persona.parentNode.append(persona); // adelante de quienes siguen esperando
@@ -180,13 +186,13 @@ function entrar(apuro = 1) {
   caminar(persona, camino, apuro)
     .then(() => {
       persona.classList.add("entro");
-      volarHastaLaCuenta();
-      pagar();
+      volarHastaLaCuenta(porVos ? 3 * ENTRE_RESPUESTAS - VUELA : 0);
+      if (porVos) contestar();
+      else pagar();
       return caminar(persona, [camino.at(-1), [0, PLAZA], lugar], apuro);
     })
     .then(() => pararse(persona, lugar))
     .catch(() => { /* eligieron otra isla mientras caminaba */ });
-  return true;
 }
 
 /** Ya llegó: deja la hoja de quienes caminan y queda en la isla, atrás de lo que tiene adelante. */
@@ -201,8 +207,10 @@ function pararse(persona, [x, y]) {
   suelo.insertBefore(persona, adelante);
 }
 
-/** Una ficha va de la puerta a la cuenta, y la cuenta sube recién cuando llega. */
-function volarHastaLaCuenta() {
+const VUELA = 780; // lo que tarda la ficha, en ms
+
+/** Una ficha va de la puerta a la cuenta, y la cuenta sube recién cuando llega. Si la isla está contestando, sale al final. */
+function volarHastaLaCuenta(espera) {
   const deEsta = dibujo;
   const [x, y, ancho] = cajaDe("gate");
   const ficha = crear("span", "isla-mas", { "aria-hidden": "true" });
@@ -212,12 +220,14 @@ function volarHastaLaCuenta() {
   papel.append(ficha);
   const [desde, hasta] = [ficha.getBoundingClientRect(), numero.getBoundingClientRect()];
   const [dx, dy] = [hasta.x + hasta.width / 2 - desde.x - desde.width / 2, hasta.y + hasta.height / 2 - desde.y - desde.height / 2];
-  const sale = "translate(-50%, -100%)";
+  const [dura, asoma] = [VUELA + espera, VUELA * 0.38];
+  const parada = "translate(-50%, -100%)"; // arriba de la puerta
   const vuelo = ficha.animate([
-    { transform: `${sale} scale(0.2)`, easing: "cubic-bezier(0.3, 1.5, 0.5, 1)" },
-    { transform: `${sale} translateY(-14px)`, offset: 0.38, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
-    { transform: `${sale} translate(${dx}px, ${dy}px) scale(0.8)` },
-  ], 780);
+    { transform: `${parada} scale(0.2)`, easing: "cubic-bezier(0.3, 1.5, 0.5, 1)" },
+    { transform: `${parada} translateY(-14px)`, offset: asoma / dura },
+    { transform: `${parada} translateY(-14px)`, offset: (asoma + espera) / dura, easing: "cubic-bezier(0.6, 0, 0.8, 0.4)" },
+    { transform: `${parada} translate(${dx + desde.width / 2}px, ${dy + desde.height}px) scale(0.8)` }, // justo sobre el número
+  ], dura);
   vuelo.finished.then(() => { if (deEsta === dibujo) sumar(); }).finally(() => ficha.remove());
 }
 
@@ -232,25 +242,52 @@ function pagar() {
   papel.append(moneda);
 }
 
+const ENTRE_RESPUESTAS = 380, SE_APAGAN = 900; // en ms
+let respuestas = []; // los relojes de lo que falta contestar
+let relojRespuestas = 0; // el que apaga todo
+let contestado = []; // los pedazos de la frase que ya encendió
+
+/** Una entrada hace todo lo que la frase dice, una cosa atrás de la otra: su almuerzo, lo que paga el auspicio y, con la ficha, la cuenta. */
+function contestar() {
+  const cada = seMueve() ? ENTRE_RESPUESTAS : 0;
+  respuestas.push(...PASOS.slice(0, -1).map((cual, i) => setTimeout(() => {
+    contestado.push(cual);
+    alumbrar();
+    if (cual === "food" || cual === "fountain") repetir(piezaDe(lugarDelPaso(cual)), "salta");
+    if (cual === "fountain" && seMueve()) pagar();
+  }, i * cada)));
+  // Si hiciste pasar a varias personas, la frase queda encendida hasta la última
+  clearTimeout(relojRespuestas);
+  relojRespuestas = setTimeout(callarRespuestas, 3 * cada + SE_APAGAN);
+}
+function callarRespuestas() {
+  for (const suyo of [relojRespuestas, ...respuestas]) clearTimeout(suyo);
+  respuestas = [];
+  contestado = [];
+  alumbrar();
+}
+
 function sumar() {
   numero.textContent = ++adentro;
   repetir(numero, "sube");
-  if (contando === "gate" && !relojPresentacion) {
+  if (contando === "gate") {
     yaEntro = true;
     contar("gate");
     callarSolo();
   }
   if (adentro === cupo) setTimeout(festejar, 250);
-  else presentar(); // si se había cortado, sigue donde estaba
 }
 
 /** La gente sale de a una mientras la isla se ve, y se queda donde está si no. */
 function seguir(espera = CADA) {
   clearTimeout(reloj);
   const anda = hayMovimiento();
+  portada.classList.toggle("dormida", !anda);
   for (const caminata of caminatas) anda ? caminata.play() : caminata.pause();
   if (anda && esperan.length) reloj = setTimeout(() => { entrar(); seguir(); }, espera);
-  if (!anda) descansar();
+  if (espera === CAIDA) asentada = performance.now() + CAIDA;
+  if (anda) presentarEn(600); // si se había cortado, sigue donde estaba
+  else if (!quieto.matches) guardarAguja();
 }
 
 // ---------- Cuando entraron todos ----------
@@ -310,8 +347,6 @@ function fraseDe(lugar) {
 
 /** El globo de un lugar. El de la puerta va al costado, para no tapar a quien entra. */
 function contar(lugar, titulo = texto(lugar)[0], frase = fraseDe(lugar)) {
-  const [x, y, ancho, alto] = cajaDe(lugar);
-  const lado = lugar === "gate" ? "costado" : y < 35 ? "abajo" : "arriba";
   if (lugar !== contando) {
     // Uno nuevo por lugar: si fuera el mismo, para el navegador la página habría pegado un salto.
     const otro = globo.cloneNode();
@@ -321,16 +356,39 @@ function contar(lugar, titulo = texto(lugar)[0], frase = fraseDe(lugar)) {
   const nombre = document.createElement("b");
   nombre.textContent = titulo;
   globo.replaceChildren(nombre, frase);
-  globo.dataset.lado = lado;
-  globo.style.setProperty("--x", `${lado === "costado" ? x : x + ancho / 2}cqw`);
-  globo.style.setProperty("--y", `${{ costado: y + alto * 0.55, abajo: y + alto, arriba: y }[lado]}%`);
   globo.hidden = false;
   contando = lugar;
+  alumbrar();
+  acomodar();
+}
+
+const AIRE = 8, PUNTA = 10; // entre el globo y el borde de la pantalla o un botón, y lo que asoma su punta
+const acotar = (minimo, valor, maximo) => Math.max(minimo, Math.min(valor, maximo));
+
+/** Pone el globo al lado de su lugar, entero en la pantalla y sin tapar ningún botón. Si se corre, su punta sigue marcando el lugar. */
+function acomodar() {
+  const hojaEnPantalla = papel.getBoundingClientRect(); // todo se mide desde su esquina
+  const [x, y, ancho, alto] = cajaDe(contando).map((parte, i) => (parte / 100) * (i % 2 ? hojaEnPantalla.height : hojaEnPantalla.width));
+  const lado = contando === "gate" ? "costado" : y < hojaEnPantalla.height * 0.35 ? "abajo" : "arriba";
+  globo.dataset.lado = lado;
+  globo.style.maxWidth = lado === "costado" ? `min(11rem, ${hojaEnPantalla.left + x - PUNTA - AIRE}px)` : "";
+  const [w, h] = [globo.offsetWidth, globo.offsetHeight];
+  const izquierda = lado === "costado" ? x - PUNTA - w : acotar(AIRE - hojaEnPantalla.left, x + ancho / 2 - w / 2, pagina.clientWidth - hojaEnPantalla.left - AIRE - w);
+  const queda = { costado: y + alto * 0.55 - h / 2, abajo: y + alto + 6, arriba: y - PUNTA - h }[lado];
+  // Los botones que tiene debajo le ponen piso: las islas a lo lejos y los dos de empezar. Y la cuenta, que es de lo que habla, techo
+  const enSuColumna = (r) => r.width && Math.abs(r.x + r.width / 2 - hojaEnPantalla.left - izquierda - w / 2) < (r.width + w) / 2 + AIRE;
+  const pisos = [...portada.querySelectorAll(".isla-tipos button, .cta a")].map((boton) => boton.getBoundingClientRect()).filter(enSuColumna).map((r) => r.top - AIRE - h);
+  const techos = [cuenta.getBoundingClientRect()].filter(enSuColumna).map((r) => r.bottom);
+  const arriba = Math.max(Math.min(queda + hojaEnPantalla.top, ...pisos), ...techos) - hojaEnPantalla.top;
+  globo.style.left = `${izquierda}px`;
+  globo.style.top = `${arriba}px`;
+  globo.style.setProperty("--punta", `${lado === "costado" ? acotar(16, queda + h / 2 - arriba, h - 9) : acotar(20, x + ancho / 2 - izquierda, w - 20)}px`);
 }
 function callar() {
   clearTimeout(seCalla);
   globo.hidden = true;
   contando = null;
+  alumbrar();
 }
 /** Con el dedo nada avisa que ya se leyó: el globo se va solo. */
 function callarSolo() {
@@ -344,58 +402,131 @@ function senalar(lugar) {
   repetir(piezaDe(lugar), "salta");
 }
 
-// Mientras nadie toque un lugar, el globo recorre lo que pasa en el día. Empieza apenas la isla terminó de caer, y sigue donde estaba
-// si se baja la página y se vuelve.
-const PRESENTA = ["gate", "food", "fountain", "vote"];
-const CADA_GLOBO = 2900;
-let falta = [...PRESENTA];
-let relojPresentacion = 0;
+// ---------- La aguja ----------
+
+// Mientras nadie toque la isla, la aguja de la brújula va adonde pasa cada cosa y enciende lo que la frase dice de ella. Termina
+// adentro del botón de probar. Empieza apenas la isla terminó de caer, y sigue donde estaba si se baja la página y se vuelve.
+const PASOS = ["gate", "food", "fountain", "stellar", "jugar"];
+const CADA_PASO = 1500;
+const VUELO = 640; // lo que tarda en llegar, en ms
+const probar = portada.querySelector(".jugar");
+const sello = portada.querySelector(".sello-stellar");
+const linea = portada.querySelector(".portada-linea");
+const pedazos = [...portada.querySelectorAll("[data-paso]")];
+let paso = 0;
+let relojPaso = 0;
 let relojInicio = 0;
+let asentada = 0; // cuándo termina de caer la isla, en ms desde que abrió la página
+let clavada = null; // dónde quedó la aguja: de ahí sale al próximo
+let senala = null; // el paso que está señalando
 
-/** La isla está cayendo: cuando termine, empieza a contar. */
-function presentarAlCaer() {
+/** Donde no hay fuente, lo que paga quien auspicia es el café. */
+const lugarDelPaso = (cual) => (cual === "fountain" && !piezaDe(cual) ? "coffee" : cual);
+
+/** De la frase se enciende lo que señala la aguja, lo que está contando el globo y lo que contestó la isla. */
+function alumbrar() {
+  for (const pedazo of pedazos) {
+    const cual = pedazo.dataset.paso;
+    pedazo.classList.toggle("suena", cual === senala || lugarDelPaso(cual) === contando || contestado.includes(cual));
+  }
+}
+
+/** Dónde se clava en cada paso, desde la esquina de la portada: la punta, para qué lado mira y de qué tamaño. */
+function blanco(cual) {
+  const base = portada.getBoundingClientRect();
+  const { left, right, top, width, height } = ({ stellar: sello, jugar: probar.firstElementChild }[cual] ?? papel).getBoundingClientRect();
+  const enElMedio = top + height / 2 - base.top;
+  if (cual === "jugar") return { x: left + width * 0.66 - base.left, y: enElMedio, giro: -90, tamanio: 0.35 }; // queda adentro del botón
+  if (cual === "stellar") {
+    const largo = aguja.firstChild.clientHeight + 24;
+    if (left < largo && pagina.clientWidth - right > largo) return { x: right + 10 - base.left, y: enElMedio, giro: 90 };
+    return { x: left - 8 - base.left, y: enElMedio, giro: -90, tamanio: acotar(0.5, left / largo, 1) }; // en un celular se achica hasta entrar
+  }
+  const [x, y, ancho, alto] = cajaDe(lugarDelPaso(cual));
+  const enElPapel = (px, py, giro) => ({ x: left + (px / 100) * width - base.left, y: top + (py / 100) * height - base.top, giro });
+  // A la puerta la señala desde el costado: arriba está la fuente, y por el medio pasa la gente
+  return cual === "gate" ? enElPapel(x - 1, y + alto * 0.55, -90) : enElPapel(x + ancho / 2, y - 1, 0);
+}
+const enElAire = ({ x, y, giro, tamanio = 1 }) => `translate(${x}px, ${y}px) rotate(${giro}deg) scale(${tamanio})`;
+
+/** Va volando hasta ahí. La primera vez aparece. */
+function volar(cual) {
+  const va = blanco(cual);
+  const sale = clavada ?? (va.giro ? { ...va, x: va.x - 90 } : { ...va, y: va.y - 90 });
+  aguja.hidden = false;
+  aguja.animate([
+    { transform: enElAire(sale), opacity: clavada ? 1 : 0, easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
+    { transform: enElAire(va), opacity: 1 },
+  ], { duration: VUELO, fill: "forwards" });
+  clavada = va;
+}
+function guardarAguja() {
+  clearTimeout(relojPaso);
+  relojPaso = 0;
+  aguja.hidden = true;
+  clavada = senala = null;
+  alumbrar();
+}
+
+function presentarEn(ms) {
   clearTimeout(relojInicio);
-  relojInicio = setTimeout(presentar, CAIDA);
+  relojInicio = setTimeout(presentar, ms);
 }
-
+/** Sin movimiento, la aguja queda clavada en la puerta: es la que invita a tocar. */
+function clavarEnLaPuerta() {
+  if (!quieto.matches || paso) return;
+  aguja.hidden = false;
+  aguja.style.transform = enElAire(blanco("gate"));
+}
 function presentar() {
-  if (relojPresentacion || !hayMovimiento()) return;
-  const lugar = falta.find(piezaDe);
-  falta = falta.slice(falta.indexOf(lugar) + 1);
-  if (!lugar) return;
-  senalar(lugar);
-  relojPresentacion = setTimeout(() => { relojPresentacion = 0; callar(); presentar(); }, CADA_GLOBO);
-}
-/** Se dejó de ver: el que estaba contando empieza de nuevo cuando se vuelva. */
-function descansar() {
-  if (!relojPresentacion) return;
-  clearTimeout(relojPresentacion);
-  relojPresentacion = 0;
-  falta.unshift(contando);
-  callar();
+  if (relojPaso || paso >= PASOS.length || contando || !hayMovimiento()) return;
+  const falta = asentada - performance.now();
+  if (falta > 0) return presentarEn(falta);
+  const cual = PASOS[paso];
+  volar(cual);
+  // Lo que señala contesta cuando ella llega
+  relojPaso = setTimeout(() => {
+    senala = cual;
+    alumbrar();
+    if (cual === "jugar") {
+      paso++;
+      guardarAguja();
+      repetir(probar, "late");
+      return;
+    }
+    if (cual === "stellar") repetir(numero, "sube");
+    else repetir(piezaDe(lugarDelPaso(cual)), "salta");
+    if (cual === "fountain") pagar();
+    relojPaso = setTimeout(() => {
+      paso++;
+      relojPaso = 0;
+      presentar();
+    }, CADA_PASO - VUELO);
+  }, VUELO * 0.8);
 }
 /** Alguien tocó un lugar, y sigue por su cuenta. */
 function terminarPresentacion() {
-  clearTimeout(relojPresentacion);
-  relojPresentacion = 0;
-  falta = [];
+  clearTimeout(relojInicio);
+  paso = PASOS.length;
+  guardarAguja();
   callar();
 }
 
-const lugarDe = (evento) => evento.target.closest?.(".isla-lugares button")?.dataset.lugar;
+/** El lugar que se tocó: en la isla, o en el pedazo de la frase que habla de él. */
+const lugarDe = ({ target }) => target.closest?.(".isla-lugares button")?.dataset.lugar ?? lugarDelPaso(target.closest?.(".portada-linea [data-paso]")?.dataset.paso);
 lista.addEventListener("pointerover", (e) => {
   if (e.pointerType !== "mouse" || !lugarDe(e)) return;
   terminarPresentacion();
   senalar(lugarDe(e));
 });
-papel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !relojPresentacion) callar(); });
-document.addEventListener("pointerdown", (e) => { if (contando && !relojPresentacion && !lugarDe(e)) callar(); });
-lista.addEventListener("click", (e) => {
+papel.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") callar(); });
+document.addEventListener("pointerdown", (e) => { if (contando && !lugarDe(e)) callar(); });
+for (const donde of [lista, linea]) donde.addEventListener("click", (e) => {
   const lugar = lugarDe(e);
   if (!lugar) return;
   terminarPresentacion();
   if (lugar === "gate") {
-    entrar(APURO);
+    entrar(true);
     aviso.textContent = esperan.length ? decir("entro", { n: cupo - esperan.length, cupo }) : texto("lleno");
   }
   senalar(lugar);
@@ -424,6 +555,7 @@ const CAIDA = 2600; // lo que tarda en estar armada, en ms: recién ahí sale la
 
 /** Cambia la isla que se ve, con su cielo, su color, sus lugares y su gente. */
 function poner(tipo) {
+  callarRespuestas();
   terminarPresentacion();
   for (const caminata of caminatas) caminata.cancel();
   caminatas = new Set();
@@ -435,16 +567,16 @@ function poner(tipo) {
   portada.dataset.world = dibujo.dataset.world;
   portada.dataset.accent = dibujo.dataset.accent;
   barra.content = getComputedStyle(portada).backgroundColor;
-  falta = [...PRESENTA];
+  paso = 0;
   preparar();
   contarTandas();
   ponerLugares();
   nombrar();
   seguir(CAIDA);
-  presentarAlCaer();
+  clavarEnLaPuerta();
 }
 
-/** El cielo nuevo se abre en un círculo desde el botón que se tocó. */
+/** El cielo nuevo se abre en un círculo desde la isla que se tocó, a lo lejos. */
 function abrirDesde(boton, cambiar) {
   if (!document.startViewTransition || !hayMovimiento()) return cambiar();
   const { x, y, width, height } = boton.getBoundingClientRect();
@@ -460,14 +592,24 @@ const SUS_ISLAS = [[".lectura-isla", ""], [".voto-isla", "-noche"], [".final-isl
 
 async function elegir(boton) {
   const { value: tipo } = boton;
-  for (const otro of tipos) otro.setAttribute("aria-pressed", String(otro === boton));
-  // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y en las demás escenas está su isla.
-  for (const [lugar, cual] of SUS_ISLAS) document.querySelector(lugar).src = `assets/viaje/isla-${tipo}${cual}.svg`;
-  for (const enlace of document.querySelectorAll("a[data-armar]")) enlace.setAttribute("href", `/armar?tipo=${tipo}`);
-  for (const nombre of document.querySelectorAll("[data-tipo]:is(span)")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
+  const deja = tipos.find((otro) => otro.getAttribute("aria-pressed") === "true");
+  if (boton === deja) return;
+  for (const otro of tipos) otro.classList.toggle("viaja", otro === boton); // contesta en el acto, aunque la otra todavía se esté bajando
   if (!ISLAS[tipo]) await bajarLasOtras();
-  if (!ISLAS[tipo] || boton.getAttribute("aria-pressed") !== "true") return; // no llegó, o mientras tanto eligió otra
+  if (!boton.classList.contains("viaja")) return; // mientras tanto eligió otra
+  boton.classList.remove("viaja");
+  if (!ISLAS[tipo]) return; // no llegó: se puede volver a probar
+  const tieneElFoco = document.activeElement === boton;
   abrirDesde(boton, () => {
+    // La que se deja queda a lo lejos, en el lugar de la que se tocó
+    deja.dataset.lado = boton.dataset.lado;
+    delete boton.dataset.lado;
+    for (const otro of tipos) otro.setAttribute("aria-pressed", String(otro === boton));
+    if (tieneElFoco) deja.focus({ preventScroll: true });
+    // Lo elegido viaja con la persona: los botones de armar dicen qué van a armar y llevan ahí, y en las demás escenas está su isla.
+    for (const [lugar, cual] of SUS_ISLAS) document.querySelector(lugar).src = `assets/viaje/isla-${tipo}${cual}.svg`;
+    for (const enlace of document.querySelectorAll("a[data-armar]")) enlace.setAttribute("href", `/armar?tipo=${tipo}`);
+    for (const nombre of document.querySelectorAll("[data-tipo]:is(span)")) nombre.textContent = nombreDe(boton, nombre.closest("[lang]").lang).toLowerCase();
     poner(tipo);
     aviso.textContent = decir("llego", { tipo: nombreDe(boton, pagina.lang), lugares: enumerar(), n: adentro, cupo });
   });
@@ -499,13 +641,23 @@ isla.querySelector(".isla-tipos").addEventListener("submit", (e) => {
 preparar();
 ponerLugares();
 nombrar();
-// Sin movimiento no hay presentación: queda abierto el globo de la puerta, que es el que invita a tocar.
-if (quieto.matches) contar("gate");
 
 new MutationObserver(nombrar).observe(pagina, { attributes: true, attributeFilter: ["lang"] });
 document.addEventListener("visibilitychange", () => seguir());
 document.addEventListener("rumbo:pausa", (e) => { pausado = e.detail; seguir(); });
 quieto.addEventListener("change", () => seguir());
+// Con otra medida, todo cambió de lugar. La barra del navegador, que se esconde al bajar, también avisa, y ahí no se movió nada.
+const medidas = () => `${innerWidth} ${portada.clientHeight}`;
+let mide = medidas();
+let reacomodo = 0;
+addEventListener("resize", () => {
+  if (mide === medidas()) return;
+  mide = medidas();
+  callar();
+  guardarAguja();
+  clearTimeout(reacomodo);
+  reacomodo = setTimeout(() => (quieto.matches ? clavarEnLaPuerta() : presentar()), 300);
+});
 
 const cuadro = () => new Promise(requestAnimationFrame);
 
@@ -529,13 +681,11 @@ async function caer() {
   if (!quieto.matches) await prepararLosCielos();
   contarTandas();
   dibujo.classList.add("cae");
-  presentarAlCaer();
-  setTimeout(bajarLasOtras, CAIDA); // para que ya estén cuando se toque un tipo
+  clavarEnLaPuerta();
   new IntersectionObserver((cambios) => {
     aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
-    isla.classList.toggle("dormida", !aLaVista);
     seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
-  }, { threshold: 0.25 }).observe(papel);
+  }, { threshold: [0, 0.25] }).observe(papel);
 }
 if (document.readyState === "complete") caer();
 else addEventListener("load", caer);

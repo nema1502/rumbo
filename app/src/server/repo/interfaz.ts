@@ -30,6 +30,7 @@ import type {
   RecordedRedemption,
   Redemption,
   RedemptionAdmission,
+  SampleProof,
   SyncMark,
   Team,
   TicketType,
@@ -49,6 +50,7 @@ export interface Repo {
   createEvent(input: NewEvent): Promise<EventRecord>;
   /** Lo mismo, pero si ese slug ya lo tiene otro evento devuelve null en vez de fallar (crear desde una plantilla prueba otro). */
   createEventIfSlugFree(input: NewEvent): Promise<EventRecord | null>;
+  resumeSample(id: string, proof: SampleProof): Promise<boolean>;
   supportsListOnly(): Promise<boolean>;
   updateEvent(id: string, patch: EventPatch): Promise<EventRecord>;
 
@@ -152,12 +154,16 @@ export interface Repo {
 
   // Cuentas de desarrollo (solo red de prueba)
   getDevAccount(personId: string): Promise<DevAccount | null>;
+  devAccountOwner(publicKey: string): Promise<string | null>;
   saveDevAccount(input: Omit<DevAccount, "createdAt">): Promise<DevAccount>;
   markDevAccountFunded(personId: string): Promise<void>;
 
   // Cuentas propias (Pollar): la cuenta ligada a cada persona, los desafíos y las autorizaciones por firmar
   getWalletLink(personId: string): Promise<WalletLink | null>;
   getWalletLinkByAccount(publicKey: string): Promise<WalletLink | null>;
+  /** Solo una identidad borrada puede ceder su vínculo sin confirmar el correo. */
+  isErasedPerson(personId: string): Promise<boolean>;
+  reclaimErasedWallet(link: WalletLink, personId: string): Promise<boolean>;
   /** Liga la cuenta a la persona. Si la persona ya tenía una o la cuenta ya era de otra, no cambia nada y devuelve false. */
   linkWallet(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean>;
   /**
@@ -207,6 +213,8 @@ export interface Repo {
   renameTeam(teamId: string, name: string): Promise<Team | null>;
 
   // Importaciones de lista
+  withImportLock<T>(eventId: string, prepare: (repo: Repo) => Promise<T>): Promise<T>;
+  listImportDuplicates(eventId: string, emails: readonly string[]): Promise<Set<string>>;
   createImportRun(input: { eventId: string; source: string; summary: Record<string, unknown> }): Promise<ImportRun>;
   getImportRun(id: string): Promise<ImportRun | null>;
   updateImportRun(id: string, summary: Record<string, unknown>): Promise<ImportRun>;

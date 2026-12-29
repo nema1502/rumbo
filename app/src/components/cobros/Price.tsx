@@ -1,7 +1,7 @@
 "use client";
 // Un monto, tan grande como entre en su lugar. Cuando cambia, ruedan las cifras que cambiaron.
 import type { CSSProperties } from "react";
-import { Rolling } from "@/components/aura/Big.tsx";
+import { Rolling } from "@/components/scene/Big.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { emWidth } from "@/lib/em-width.ts";
 import { price, spokenMoney } from "./words.ts";

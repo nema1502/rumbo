@@ -1,0 +1,46 @@
+/* La persona (Person.tsx): sus poses y su resplandor. Mide lo que diga --person de ancho; los pies quedan abajo. */
+.person { display: block; flex: none; width: var(--person, 120px); height: auto; max-width: none; overflow: visible; }
+.person-shadow { fill: #0f1c2e; opacity: 0.24; }
+/* La cinta de la credencial, del color del evento */
+.person-ribbon { stroke: var(--event, var(--marca-punta)); }
+.person-laugh { visibility: hidden; }
+
+/* El resplandor, de la piel hacia afuera */
+.person { --glow-1: #fffaf0; --glow-2: #ffd874; --glow-3: #f0a030; --glow-4: #e8541e; }
+.person-band { fill: var(--band); stroke: var(--band); transform-origin: 120px 200px; }
+
+/* Lo que gira, gira desde el hombro o la cadera */
+.person-arm-l { transform-origin: 83px 170px; }
+.person-arm-r { transform-origin: 157px 170px; }
+.person-head { transform-origin: 120px 146px; }
+.person-moves { transform-origin: 120px 326px; }
+
+/* Saludando: la mano arriba y la risa */
+[data-pose="wave"] .person-arm-r { transform: rotate(-128deg); }
+[data-pose="wave"] .person-laugh { visibility: visible; }
+[data-pose="wave"] .person-smile { visibility: hidden; }
+
+/* Dando: el brazo estirado hacia arriba */
+[data-pose="give"] .person-arm-r { transform: rotate(-100deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada tanto parpadea: es lo que la hace mirar. */
+  .person-eyes { transform-origin: 120px 95px; animation: person-blink 5.2s linear infinite; }
+  .person-band { animation: person-lit 460ms var(--c-aguja) backwards; animation-delay: calc(var(--band-order) * 70ms); }
+
+  [data-pose="walk"] .person-moves { animation: person-sway 760ms ease-in-out infinite alternate; }
+  [data-pose="walk"] .person-leg-l { animation: person-step 760ms ease-in-out infinite; }
+  [data-pose="walk"] .person-leg-r { animation: person-step 760ms ease-in-out -380ms infinite; }
+  [data-pose="walk"] .person-arm-l { animation: person-swing 760ms ease-in-out infinite alternate; }
+  [data-pose="walk"] .person-arm-r { animation: person-swing 760ms ease-in-out -760ms infinite alternate; }
+  [data-pose="walk"][data-seated] .person-moves { animation-duration: 1100ms; }
+
+  /* Saluda un rato y se queda con la mano en alto: en reposo no se mueve nada */
+  [data-pose="wave"] .person-arm-r { animation: person-wave 520ms ease-in-out 7 alternate; }
+}
+@keyframes person-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.08); } }
+@keyframes person-lit { from { transform: scale(0.6); opacity: 0; } }
+@keyframes person-sway { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes person-step { 0%, 55%, 100% { transform: none; } 28% { transform: translateY(-15px); } }
+@keyframes person-swing { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+@keyframes person-wave { from { transform: rotate(-118deg); } to { transform: rotate(-142deg); } }

@@ -340,6 +340,14 @@ export function registrationAttempts(): Limiter {
   return limiter("registration", { windowMs: 10 * MINUTE, perKey: 60, global: 600, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
 }
 
+/** Sin comprobante: un cuarto del tope por conexión. El total ya lo cuenta registrationAttempts. */
+export function unverifiedRegistrationAttempts(): Limiter {
+  const value = getEnv("TURNSTILE_UNVERIFIED_LIMIT")?.trim() ?? "";
+  const n = Number(value);
+  const perKey = /^\d+$/.test(value) && n >= 1 && n < 60 ? n : 15;
+  return limiter("registration-unverified", { windowMs: 10 * MINUTE, perKey, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 10 * MINUTE, forgetMs: HOUR });
+}
+
 /**
  * Los desafíos para probar una cuenta propia (cada uno es una fila en la base): ciento veinte por IP en diez minutos,
  * el doble que las inscripciones, porque quien se inscribe con su cuenta pide uno al entrar y otro al inscribirse.
@@ -409,6 +417,11 @@ export function phoneCertificateAttempts(): Limiter {
   return limiter("phone-certificate", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
 }
 
+/** Pedir la insignia de una credencial o llevarla a una billetera: treinta en diez minutos. Mientras la red no contesta, la pantalla vuelve a pedirla sola. */
+export function badgeAttempts(): Limiter {
+  return limiter("badge", { windowMs: 10 * MINUTE, perKey: 30, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
 /** Los celulares nuevos que se anotan en la puerta de un evento: cien por evento en una hora. Anotarse pide solo el código de la puerta. */
 export function newScannerKeys(): Limiter {
   return limiter("scanner-key", { windowMs: HOUR, perKey: 100, global: 1000, lockMs: HOUR, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
@@ -422,6 +435,27 @@ export function newScannerKeysFrom(): Limiter {
 /** Lo que el panel manda a la red por el pozo (abrirlo, autorizar, descartar o retirar un celular): cuarenta por evento en diez minutos. */
 export function sponsorshipActions(): Limiter {
   return limiter("sponsorship", { windowMs: 10 * MINUTE, perKey: 40, global: 600, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
+}
+
+/**
+ * Los juegos nuevos de /auspiciar: sesenta por conexión en una hora, porque un evento entero juega detrás del mismo wifi. Cuántos
+ * entran por día entre todos lo cuida la base (presencia/celular/juego.ts).
+ */
+export function sponsorGames(): Limiter {
+  return limiter("sponsor-game", { windowMs: HOUR, perKey: 60, global: Number.MAX_SAFE_INTEGER, lockMs: 10 * MINUTE, maxLockMs: 6 * HOUR, forgetMs: 6 * HOUR });
+}
+
+/**
+ * Los celulares que toman el enlace para auspiciar un evento: seis por evento en un día. A cada uno el servidor le crea su cuenta y le da
+ * su USDC de prueba. Alcanza para cambiar de idea, y no para invitar y arrepentirse hasta vaciar lo que se reparte.
+ */
+export function sponsorInvites(): Limiter {
+  return limiter("sponsor-invite", { windowMs: 24 * HOUR, perKey: 6, global: Number.MAX_SAFE_INTEGER, lockMs: 24 * HOUR, maxLockMs: 24 * HOUR, forgetMs: 24 * HOUR });
+}
+
+/** Lo que firma o pide un celular que auspicia: ochenta pedidos por cuenta en diez minutos. Cada uno puede costar una transacción. */
+export function sponsorActions(): Limiter {
+  return limiter("sponsor-action", { windowMs: 10 * MINUTE, perKey: 80, global: Number.MAX_SAFE_INTEGER, lockMs: 5 * MINUTE, maxLockMs: 30 * MINUTE, forgetMs: 2 * HOUR });
 }
 
 /**

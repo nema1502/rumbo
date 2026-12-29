@@ -42,7 +42,7 @@ cargo test --locked --workspace
 
 ## Open a pull request
 
-- One branch per issue, and one pull request against `main`.
+- One branch per issue, and one pull request against `main`. It is merged when CI is green and one of the two founders approves it.
 - Say what changes and how you tested it.
 - Every text people see goes in Spanish and English in the same pull request, in plain words: the tests reject technical terms on screen.
 - No keys, `.env` files, CSV files, real names or real emails. In tests, use `example.com`. The same goes for screenshots: no station codes, panel links or credential links.
@@ -62,6 +62,6 @@ Para algo más grande que un arreglo chico, abrí primero un issue y lo acordamo
 
 **Probar el cambio.** Antes de cada pull request, `pnpm typecheck`, `pnpm test` y `pnpm build`; si tocaste la base, también `pnpm test:pg`. Todo junto, con el contrato incluido: `bash scripts/check.sh` desde la raíz (en Windows, con Git Bash).
 
-**Entregarlo.** Una rama por issue y un pull request contra `main`, que diga qué cambia y cómo lo probaste. Los textos que ve la gente, en castellano y en inglés en el mismo cambio. Sin llaves, `.env`, archivos CSV, nombres ni correos reales, tampoco en las capturas.
+**Entregarlo.** Una rama por issue y un pull request contra `main`, que diga qué cambia y cómo lo probaste. Entra cuando el CI está en verde y lo aprueba uno de los dos fundadores. Los textos que ve la gente, en castellano y en inglés en el mismo cambio. Sin llaves, `.env`, archivos CSV, nombres ni correos reales, tampoco en las capturas.
 
 El detalle está en [app/MANUAL.md](app/MANUAL.md#cómo-aportar). Las fallas de seguridad van por [SECURITY.md](SECURITY.md), no por un issue.

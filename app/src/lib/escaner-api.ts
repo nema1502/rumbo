@@ -17,21 +17,39 @@ import type { ScanProof } from "./presencia-lectura.ts";
 import type { QrVerification } from "./qr-codec.ts";
 import type { QrGate } from "./qr-verify.ts";
 
-export type StationKind = "gate" | "benefit" | "stand";
+export type StationKind = "gate" | "benefit" | "stand" | "mesa";
 
-/** Un puesto: la puerta (check-in), la mesa de un beneficio (canje) o el stand de quien auspicia (visita). */
+/** Un canje que se puede entregar en una mesa, tal como lo muestra el selector del escáner. */
+export interface ScanMesaOption {
+  /** El id del beneficio: el canje que el escáner registra va con este id (items.benefitId). */
+  id: string;
+  /** El nombre del canje: en grande en el escáner mientras es el que se entrega. */
+  name: string;
+  /** Si es comida (isFoodBenefit): desde esa opción se ve la dieta de quien la trae. */
+  food?: boolean;
+  /** El tope del canje (150 poleras): cuántos quedan según el servidor y, si se pasó, por cuántos. Null si no tiene tope. */
+  stock?: { total: number; left: number; over?: number } | null;
+}
+
+/** Un puesto: la puerta (check-in), la mesa de un beneficio (canje), el stand de quien auspicia (visita) o una mesa entera (un código para los canjes que comparten mesa). */
 export interface ScanStation {
+  /** Solo local: esta mesa dejó de admitir lecturas. */
+  tableChanged?: true;
   /** Solo en la foto del puesto: huellas de bajas, nunca los ids o datos personales. */
   revoked?: string[];
-  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand. */
+  /** La opción usa las huellas calculadas con el id de la mesa, no el del canje. */
+  revocationScope?: string;
+  /** "gate" para la puerta; el id del beneficio para un puesto de canje; el id del stand para un stand; en una mesa compartida, la clave estable del grupo. */
   id: string;
   kind: StationKind;
-  /** El nombre del beneficio o de quien auspicia. Para la puerta va vacío: el escáner lo traduce. */
+  /** El nombre del beneficio, de quien auspicia o de la mesa. Para la puerta va vacío: el escáner lo traduce. */
   name: string;
-  /** Dónde está el puesto ("Mesa del almuerzo"), si quien organiza lo dijo. */
+  /** Dónde está el puesto ("Mesa del almuerzo"), si quien organizó lo dijo. */
   place: string | null;
   /** Si es un puesto de comida (almuerzo, refrigerio, cena): ahí se muestra la dieta de cada persona, en grande. */
   food?: boolean;
+  /** Solo en una mesa entera: lo que se puede entregar ahí. El escáner elige con el selector qué se entrega ahora. */
+  options?: ScanMesaOption[];
 }
 
 export const GATE_STATION: ScanStation = { id: "gate", kind: "gate", name: "", place: null };
@@ -51,6 +69,8 @@ export interface ScanEvent {
 
 /** Un pase, visto desde el escáner: quién es, qué trae y qué ya usó. Nunca el correo. */
 export interface ScanPassInfo {
+  /** Solo para la puerta, si la persona eligió un personaje. */
+  characterCode?: string;
   id: string;
   name: string;
   /** Los ids de los beneficios que trae el pase. */
@@ -71,6 +91,8 @@ export interface ScanPassInfo {
   visited?: Record<string, string>;
   /** Solo en un evento con puerta: el final de la cuenta de esta entrada. El QR que firma el celular tiene que ser de esa (claimsAnotherPass). */
   accountTag?: string;
+  /** Solo en la puerta de dos firmas: se puede releer para el auspicio sin volver a dar entrada. */
+  printedEntry?: true;
 }
 
 /** Cuántas letras de la cuenta viajan en la foto: alcanzan para que la de otra persona no coincida. */
@@ -85,12 +107,14 @@ export interface ScanGate extends QrGate {
   /** El puesto que cuenta a la gente para el auspicio. Null si no hay pozo, y siempre en las mesas y los stands. */
   station: number | null;
   /**
-   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que quien organiza la autorice;
+   * Cómo está la llave de este celular. "none": no mandó ninguna; "waiting": espera que la autoricen;
    * "active": sus lecturas cuentan; "retired": ya no cuentan. Con cualquiera de las cuatro, la gente entra igual.
    */
   key: "none" | "waiting" | "active" | "retired";
   /** Si el auspicio ya llegó a su tope de personas: desde ahí la gente entra igual y no se paga por ella. */
   full?: boolean;
+  /** Los celulares los autoriza quien auspicia, con su llave, y no quien organiza. */
+  sponsorDecides?: true;
   /** Solo en el evento de muestra. */
   sample?: true;
 }
@@ -138,7 +162,9 @@ export interface ScanSnapshot {
   session?: { token: string; expiresAt: string };
 }
 
-export type ScanAction = "checkin" | "redeem" | "visit";
+type VerdictAction = "checkin" | "redeem" | "visit";
+/** presence: solo la relectura para el auspicio, nunca una entrada. */
+export type ScanAction = VerdictAction | "presence";
 
 /**
  * Cómo se leyó la credencial, según lo comprobó el servidor: el QR del celular ("live"), el QR fijo de la
@@ -148,6 +174,8 @@ export type ScanVia = "live" | "printed" | "manual";
 
 /** Lo que el escáner registró y manda a sincronizar. */
 export interface ScanItem {
+  /** En la cola local, la composición comprobable de una mesa anterior a 050. */
+  mesaIds?: string[];
   /** El id que le puso el escáner: con el mismo id el servidor no registra dos veces. */
   clientId: string;
   action: ScanAction;
@@ -217,6 +245,7 @@ export interface SyncRequest extends OpenRequest {
 }
 
 export interface SyncResponse {
+  tableChanged?: true;
   results: ScanItemResult[];
   /**
    * Cuántos registros puede mandar el escáner la próxima vez: los que este servidor lleva a la red a la vez. No viene
@@ -285,6 +314,7 @@ export function isManualScannerId(scannerId: string | null | undefined): boolean
 
 /** Una persona encontrada en la puerta. El correo viene tapado ("a***@example.com"), nunca entero. */
 export interface DoorMatch {
+  characterCode?: string;
   passId: string;
   name: string;
   emailHint: string;
@@ -328,7 +358,7 @@ export function revocationTag(stationId: string, passId: string): string {
 }
 
 export function isRevoked(station: ScanStation, passId: string): boolean {
-  return station.revoked?.includes(revocationTag(station.id, passId)) ?? false;
+  return station.revoked?.includes(revocationTag(station.revocationScope ?? station.id, passId)) ?? false;
 }
 
 export type NoReason = "revoked" | "invalid" | "not_a_code" | "luma" | "expired" | "unknown" | "not_included" | "not_checked_in" | "sold_out";
@@ -349,11 +379,25 @@ export interface VerdictWho {
 
 /** Los tres veredictos: verde (entró, canjeado), amarillo (ya entró, ya canjeado) y rojo (no corresponde). */
 export type Verdict =
-  | ({ kind: "ok"; action: ScanAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
-  | ({ kind: "already"; action: ScanAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)
+  | ({ kind: "ok"; characterCode?: string; action: VerdictAction; passId: string; name: string | null; left?: number | null; via?: ReadVia } & VerdictWho)
+  | ({ kind: "already"; action: VerdictAction; passId: string; name: string | null; at: string; via?: ReadVia } & VerdictWho)
   | ({ kind: "no"; reason: NoReason; passId: string | null; name: string | null } & VerdictWho);
 
 const NOBODY: VerdictWho = { credential: null, team: null, diet: null };
+
+/**
+ * En una mesa entera (kind "mesa", un código para los canjes que comparten mesa), el puesto de canje que abre
+ * la opción elegida: un puesto de canje normal con el nombre del canje elegido, la mesa como dónde y la
+ * comida (o no) de esa opción. Así el veredicto, la dieta y el tope se deciden igual que siempre, con lo que
+ * el voluntario eligió entregar. Sin elección, la primera. Null si no es una mesa, si no trae opciones o si
+ * la elección no es de esa mesa.
+ */
+export function estacionDeOpcion(mesa: ScanStation, opcionId: string | null | undefined): ScanStation | null {
+  if (mesa.kind !== "mesa" || !mesa.options?.length) return null;
+  const opcion = opcionId === undefined || opcionId === null ? mesa.options[0] : mesa.options.find((o) => o.id === opcionId);
+  if (!opcion) return null;
+  return { id: opcion.id, kind: "benefit", name: opcion.name, place: mesa.place ?? mesa.name, ...(mesa.revoked ? { revoked: mesa.revoked, revocationScope: mesa.id } : {}), ...(opcion.food ? { food: true } : {}) };
+}
 
 /** Quién es la persona para el veredicto: su credencial, su equipo y, solo en un puesto de comida, su dieta. */
 export function whoIs(pass: ScanPassInfo | undefined, station: ScanStation): VerdictWho {
@@ -394,7 +438,7 @@ export function decideVerdict(
 
   if (station.kind === "gate") {
     if (checkedInAt) return { kind: "already", action: "checkin", passId, name, at: checkedInAt, ...via, ...who };
-    return { kind: "ok", action: "checkin", passId, name, ...via, ...who };
+    return { kind: "ok", action: "checkin", passId, name, ...via, ...who, ...(pass?.characterCode ? { characterCode: pass.characterCode } : {}) };
   }
 
   // En un stand, quien auspicia ve el nombre (si la persona aceptó) y nada más: ni su credencial ni su equipo.

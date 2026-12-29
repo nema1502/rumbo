@@ -1,4 +1,4 @@
-// Lo que el video dibuja y no filma: la isla y la marca. No hay copias: sale del mismo código que usa la app, así que si allá cambia
+// Lo que el video dibuja y no filma: la isla, la gente del principio y la marca. No hay copias: sale del mismo código que usa la app, así que si allá cambia
 // un color o el logo, acá también.
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
@@ -18,6 +18,7 @@ const TSX = { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX, target: ts
 registerHooks({
   resolve: (name, context, next) => next(name.startsWith("@/") ? pathToFileURL(join(SRC, name.slice(2))).href : name, context),
   load(url, context, next) {
+    if (url.endsWith(".css")) return { format: "module", source: "", shortCircuit: true };
     if (!url.endsWith(".tsx")) return next(url, context);
     const source = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), { compilerOptions: TSX }).outputText;
     return { format: "module", source, shortCircuit: true };
@@ -25,6 +26,7 @@ registerHooks({
 });
 
 const flat = (name) => import(pathToFileURL(join(SRC, "world", "flat", name)).href);
+const component = (name) => import(pathToFileURL(join(SRC, "components", name)).href);
 
 /** Lo mismo que FlatMap (src/world/flat/Island.tsx), con cada parte en su grupo para poder moverla sola. */
 async function island() {
@@ -66,6 +68,30 @@ async function island() {
   };
 }
 
+/** Un sábado de verdad: cuánta gente tenía su lugar, y cuánta entró (docs/replay.md). */
+const { confirmed: SIGNED_UP, entered: CAME } = JSON.parse(readFileSync(join(APP_DIR, "scripts", "data", "workshop-2026-08-22.json"), "utf8"));
+/** Una semilla por persona (person/look.ts), elegidas para que dos que están cerca no se parezcan. No es la lista de nadie. */
+const FOLK =
+  "Olga Gael Inti Zara Beto Ada Hugo Pilar Omar Abi Kiara Ismael Yola Iker Rosa Lucas Alex Ximena Coco Ruth Quique Nayra Bruno Noa Jazmín Kanti Kira Memo Iris Ramiro Cris Silvia Víctor Eva Lucho Carmen Mateo Emi Yara Tomi Gladys Nico Brisa Tomás Nina Elsa Teo Gina Walter".split(" ");
+/** El lugar para la foto, en puntos del cuadro. Se pasa apenas de los costados: parece que la gente sigue. */
+const ROOMS = { wide: { width: 1990, height: 800, most: 240 }, tall: { width: 1130, height: 1250, most: 300 } };
+
+/** La gente que se anotó, cada quien con su cara, y la figura de madera que queda en un lugar libre. Se paran como en la app. */
+async function crowd() {
+  const [{ Figure, PAPER }, { lookOf }, { paperOn }, { seatPeople }] = await Promise.all(
+    ["scene/person/Figure.tsx", "scene/person/look.ts", "sponsor/Cast.tsx", "sponsor/crowd-seats.ts"].map(component),
+  );
+  const figure = (props) => renderToStaticMarkup(h("svg", { viewBox: `0 ${-PAPER.above} ${PAPER.width} ${PAPER.height}` }, h(Figure, props)));
+  const seats = Object.entries(ROOMS).map(([shape, room]) => [shape, { width: room.width, rows: seatPeople(SIGNED_UP, SIGNED_UP, room).rows.map((row) => row.map((seat) => ({ ...seat, paper: paperOn(seat.size) }))) }]);
+  return {
+    signedUp: SIGNED_UP,
+    came: CAME,
+    people: FOLK.slice(0, SIGNED_UP).map((seed) => figure({ look: lookOf(seed) })),
+    wooden: figure({ look: lookOf(""), bare: true }),
+    seats: Object.fromEntries(seats),
+  };
+}
+
 const FPS = 30;
 /** Cuántos segundos más que en la app baila antes de frenar. */
 const DANCE = 0.5;
@@ -84,5 +110,5 @@ function landing() {
 }
 
 export async function art() {
-  return { ...(await island()), landing: landing(), colors: { cream: CREAM, tip: TIP_COLOR } };
+  return { ...(await island()), crowd: await crowd(), landing: landing(), colors: { cream: CREAM, tip: TIP_COLOR } };
 }

@@ -4,7 +4,7 @@
 // stand?") le llega a la persona en su propia credencial, no acá: este resumen solo muestra qué respondió.
 // Con el nombre únicamente de quien dijo que sí; del resto, apenas "Una visita" y la hora (el código de la
 // credencial no se muestra: no es un nombre y a quien atiende no le sirve).
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";

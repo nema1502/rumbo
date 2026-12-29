@@ -1,8 +1,8 @@
 // El informe que recibe quien auspicia, en una imagen: es de noche, y cada persona que vino levanta su luz. Debajo, tres cosas con su
 // número. Ningún nombre. Lo demás sigue al deslizar (ReportSections.tsx). Sin hooks.
 import type { ReactNode } from "react";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { BotonImprimir } from "@/components/panel/BotonImprimir.tsx";
 import { Ground } from "@/components/sponsor/Ground.tsx";
 import { Truth } from "@/components/sponsor/Truth.tsx";
@@ -19,9 +19,11 @@ interface ReportSceneProps {
   report: SponsorReportData;
   /** El botón para volver, si se llegó desde la credencial de muestra. Sin él, el botón es el de comprobarlo. */
   back?: ReactNode;
+  /** La puerta al juego de /auspiciar, si este servidor lo ofrece. */
+  door?: ReactNode;
 }
 
-export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
+export function ReportScene({ t, lang, report, back, door }: ReportSceneProps) {
   const { event, look, generatedAt, signedUp, cameIn, pool } = report;
   const day = formatDate(lang, generatedAt, event.timezone, { day: "numeric", month: "short" });
   const { each } = figuresFor(cameIn, signedUp);
@@ -52,7 +54,7 @@ export function ReportScene({ t, lang, report, back }: ReportSceneProps) {
         {t("panel.informe.titulo")}, {event.name}
       </h1>
       <ReportPicture t={t} lang={lang} report={report} ground={<Ground />} />
-      {(truths.length > 0 || back) && <Truth check={back ? t("pozo.comprobalo") : undefined}>{truths.join(" ")}</Truth>}
+      {(truths.length > 0 || back) && <Truth check={back ? t("pozo.comprobalo") : undefined} door={door}>{truths.join(" ")}</Truth>}
     </Scene>
   );
 }

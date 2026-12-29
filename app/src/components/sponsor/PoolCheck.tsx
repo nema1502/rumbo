@@ -1,11 +1,13 @@
-// "Comprobalo vos": cómo contar a la gente de un auspicio sin pasar por Rumbo, qué prueba y qué no, y cada pieza en el registro
+// "Comprobalo vos": quién tiene cada llave, qué prueba y qué no, cómo contar a la gente sin pasar por Rumbo, y cada pieza en el registro
 // público. Es lo que sigue al deslizar la página de un auspicio. Sin hooks.
 import Link from "next/link";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import type { PoolView } from "@/server/pozo.ts";
 import { Coded, Command, OutLink, Proofs } from "./check-parts.tsx";
-import { isMadeUp, type PoolCrowd, type PoolState, type WhoCounted } from "./pool-view.ts";
+import type { KeyHolder } from "./key-holder.ts";
+import { isMadeUp, type PoolCrowd, type PoolState } from "./pool-view.ts";
+import { WhoHolds } from "./WhoHolds.tsx";
 
 /** Los contratos de puerta y de pozo están solo en la red de prueba. */
 const explorer = (kind: "contract" | "account" | "tx", id: string) => `https://stellar.expert/explorer/testnet/${kind}/${id}`;
@@ -23,23 +25,17 @@ interface PoolCheckProps {
   pool: PoolView;
   state: PoolState;
   crowd: PoolCrowd;
-  counted: WhoCounted;
+  holder: KeyHolder;
   /** La transacción del último pago, si la mandó este servidor. */
   paidTx: string | null;
   /** La página del evento, si está a la vista de cualquiera. */
   eventPath: string | undefined;
 }
 
-export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventPath }: PoolCheckProps) {
+export function PoolCheck({ t, lang, pool, state, crowd, holder, paidTx, eventPath }: PoolCheckProps) {
   const amount = (value: number) => formatAmount(lang, value);
-  // Que quien auspicia cuente con sus celulares es lo que hace fuerte a la cuenta. Con cualquier otra persona contando, es su límite.
-  const isSponsorCounting = counted === "sponsor";
-  const proves = ["pozo.prueba.firmas", ...(isSponsorCounting ? ["pozo.cuenta.sponsor"] : []), "pozo.prueba.plata", "pozo.prueba.nombres"];
-  const provesNot = [
-    ...(isMadeUp(crowd) ? ["pozo.cuenta.scripted"] : []),
-    ...(isSponsorCounting ? [] : [`pozo.cuenta.${counted}`]),
-    "pozo.noPrueba.celulares",
-  ];
+  const proves = ["pozo.prueba.firmas", "pozo.prueba.plata", "pozo.prueba.nombres"];
+  const provesNot = [...(isMadeUp(crowd) ? ["pozo.cuenta.scripted"] : []), "pozo.noPrueba.celulares"];
   const pieces: Array<[string, string]> = [
     ["pozo.parte.auspicio", explorer("contract", pool.contract)],
     ...(paidTx ? [["pozo.parte.pago", explorer("tx", paidTx)] as [string, string]] : []),
@@ -52,6 +48,7 @@ export function PoolCheck({ t, lang, pool, state, crowd, counted, paidTx, eventP
     <SceneMore className="check">
       <h2 id="comprobar">{t("pozo.comprobalo")}</h2>
 
+      <WhoHolds t={t} holder={holder} />
       <Proofs title={t("pozo.prueba.titulo")} items={proves.map((key) => t(key))} areTrue />
       <Proofs title={t("pozo.noPrueba.titulo")} items={provesNot.map((key) => t(key))} />
 

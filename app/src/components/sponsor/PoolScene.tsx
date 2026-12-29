@@ -1,18 +1,19 @@
 // La página de un auspicio que paga por persona, en una imagen: cuánta gente se contó, cada una parada en su moneda, y la plata
 // partida en dos, lo que se pagó y lo que vuelve. Lo que cuesta creer se comprueba más abajo (PoolCheck.tsx). Sin hooks.
 import type { ReactNode } from "react";
-import { Big } from "@/components/aura/Big.tsx";
-import { PAPER } from "@/components/aura/person/Figure.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Big } from "@/components/scene/Big.tsx";
+import { PAPER } from "@/components/scene/person/Figure.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { formatAmount, type Lang, type T } from "@/i18n/index.ts";
 import type { PoolView } from "@/server/pozo.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { Ground } from "./Ground.tsx";
+import type { KeyHolder } from "./key-holder.ts";
+import { Money } from "./Money.tsx";
 import { PaidCrowd } from "./PaidCrowd.tsx";
 import { drawnCrowd, type PoolCrowd, type PoolState } from "./pool-view.ts";
 import { Truth } from "./Truth.tsx";
-import { Usdc } from "./Usdc.tsx";
 import "./sponsor-scene.css";
 import "./pool.css";
 
@@ -33,12 +34,18 @@ interface PoolSceneProps {
   state: PoolState;
   /** De dónde salió la gente: es lo que dice la línea de abajo. */
   crowd: PoolCrowd;
+  /** Quién tiene la llave. Si es quien auspicia, y nadie más, se dice de entrada. */
+  holder: KeyHolder;
   warnings: readonly Warning[];
+  /** En un auspicio del juego de /auspiciar, a quiénes se leyó: se ve a esa misma gente. */
+  played?: readonly string[] | null;
   /** El botón para volver, si se llegó desde la credencial. Sin él, el botón es el de comprobarlo. */
   back?: ReactNode;
+  /** La puerta al juego de /auspiciar, si este servidor lo ofrece. */
+  door?: ReactNode;
 }
 
-export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, back }: PoolSceneProps) {
+export function PoolScene({ t, lang, look, event, pool, state, crowd, holder, warnings, played, back, door }: PoolSceneProps) {
   const drawn = drawnCrowd(pool);
   const check = (
     <a className="boton boton-primario" href="#comprobar">
@@ -55,7 +62,7 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
       </div>
       <div className="sponsor-floor">
         <Ground />
-        <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} />
+        <PaidCrowd crowd={drawn} amount={formatAmount(lang, pool.perPerson)} isClosed={pool.closed} {...(played && played.length >= drawn.people && { seeds: played })} />
         <Money t={t} lang={lang} pool={pool} />
       </div>
       {warnings.map(({ id, text, why }) => (
@@ -64,8 +71,8 @@ export function PoolScene({ t, lang, look, event, pool, state, crowd, warnings, 
           <p>{why}</p>
         </details>
       ))}
-      <Truth check={back ? t("pozo.comprobalo") : undefined}>
-        {t(`pozo.verdad.${crowd}`)}
+      <Truth check={back ? t("pozo.comprobalo") : undefined} door={door}>
+        {t(`pozo.verdad.${crowd === "event" && holder === "phone" ? "phone" : crowd}`)}
         {drawn.each > 1 && <Each people={drawn.each} label={t("pozo.figura", { n: drawn.each })} />}
       </Truth>
     </Scene>
@@ -81,31 +88,5 @@ function Each({ people, label }: { people: number; label: string }) {
       </svg>
       = {people}
     </span>
-  );
-}
-
-/** Lo que se pagó y lo que vuelve: cada bloque mide lo que vale. Abajo, los números, que entran aunque el bloque sea finito. */
-function Money({ t, lang, pool: { released, pending, refund, closed } }: { t: T; lang: Lang; pool: PoolView }) {
-  const parts = [
-    { kind: "paid", label: "pozo.pago", amount: released, isShown: true },
-    { kind: "paying", label: "pozo.pagando", amount: pending, isShown: pending > 0 },
-    { kind: "back", label: closed ? "pozo.volvio" : "pozo.vuelve", amount: refund, isShown: refund > 0 },
-  ].filter((part) => part.isShown);
-  return (
-    <>
-      <div className="pool-bar" aria-hidden="true">
-        {parts.map(({ kind, amount }) => amount > 0 && <i key={kind} data-part={kind} style={{ flexGrow: amount }} />)}
-      </div>
-      <dl className="pool-sums">
-        {parts.map(({ kind, label, amount }) => (
-          <div key={kind} data-part={kind}>
-            <dt>{t(label)}</dt>
-            <dd>
-              <Usdc amount={formatAmount(lang, amount)} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </>
   );
 }

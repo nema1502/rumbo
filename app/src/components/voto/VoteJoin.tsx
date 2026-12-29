@@ -1,7 +1,7 @@
 "use client";
 // Antes de votar en un evento de verdad: anotarse en la lista, desde el celular con el que se va a votar. Las opciones se ven, y
 // todavía no se tocan.
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
 
 interface VoteJoinProps {

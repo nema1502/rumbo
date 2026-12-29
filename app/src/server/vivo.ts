@@ -11,7 +11,7 @@ import { getDb } from "./base/index.ts";
 import { isRafflePrize } from "./evento/incluye.ts";
 import type { BenefitKind, EventRecord } from "./repo.ts";
 import { effectiveTarget, getRouteGoal, listStands, routeRanking, LIVE_RANKING_SIZE, type RankingRow } from "./stands.ts";
-import { worldState } from "./vivo/isla.ts";
+import { recentCharacters, worldState } from "./vivo/isla.ts";
 import { countRaffleParticipants, getFrozenRaffle, type FrozenRaffle } from "./vivo/lista-sorteo.ts";
 
 export * from "./vivo/lista-sorteo.ts";
@@ -61,6 +61,8 @@ export interface LiveState {
   };
   /** Los totales que mueven la isla del evento. */
   world: WorldState;
+  /** Solo para el vivo: el día grabado conserva world sin personajes. */
+  characters?: WorldState["characters"];
 }
 
 const n = (value: unknown): number => Number(value ?? 0);
@@ -70,7 +72,7 @@ async function countPasses(eventId: string): Promise<Pick<LiveState, "issued" | 
   const row = await getDb().one(
     `SELECT SUM(CASE WHEN status != 'pending' THEN 1 ELSE 0 END) AS issued,
             SUM(CASE WHEN status = 'checked_in' THEN 1 ELSE 0 END) AS entered
-     FROM passes WHERE event_id = ?`,
+     FROM passes WHERE event_id = ? AND (revoked_at IS NULL OR status = 'checked_in')`,
     [eventId],
   );
   return { issued: n(row?.issued), entered: n(row?.entered) };
@@ -90,7 +92,7 @@ async function tallies(eventId: string): Promise<Tallies> {
     db.all(
       `SELECT b.id AS id, COUNT(*) AS n FROM pass_benefits pb
        JOIN benefits b ON b.id = pb.benefit_id JOIN passes p ON p.id = pb.pass_id
-       WHERE b.event_id = ? AND p.status != 'pending' GROUP BY b.id`,
+       WHERE b.event_id = ? AND p.status != 'pending' AND (p.revoked_at IS NULL OR p.status = 'checked_in') GROUP BY b.id`,
       [eventId],
     ),
     db.all(
@@ -151,6 +153,10 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
   ]);
   const raffle = hasRaffle || frozen ? { eligible: frozen?.total ?? eligible, frozen: frozen !== null } : null;
   const { slug, name, startsAt, endsAt, timezone, place, venue } = event;
+  const [world, characters] = await Promise.all([
+    worldState(event, { ...passes, served: benefits, raffle }),
+    event.published && passes.entered ? recentCharacters(event.id) : null,
+  ]);
   return {
     generatedAt: new Date().toISOString(),
     event: { slug, name, startsAt, endsAt, timezone, place, venue },
@@ -161,6 +167,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     benefits,
     route,
     raffle: { eligible, frozen },
-    world: await worldState(event, { ...passes, served: benefits, raffle }),
+    world,
+    ...(characters && { characters }),
   };
 }

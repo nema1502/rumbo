@@ -5,6 +5,7 @@
 // bundle de producción.
 import fs from "node:fs";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
+import { assertCurrentTarget } from "./ensayo.ts";
 import { appDir } from "../env.ts";
 import type { SecretCodec } from "./cifrado.ts";
 import { migrationsDir, normalizePgRow, toDollarParams, withoutNul, type Db, type Row, type SqlValue } from "./comun.ts";
@@ -29,8 +30,15 @@ class PgliteDb implements Db {
     this.closeFn = closeFn;
   }
 
+  private async dispatch<T>(send: (runner: Runner) => Promise<T>): Promise<T> {
+    assertCurrentTarget();
+    const runner = await this.runner();
+    assertCurrentTarget();
+    return send(runner);
+  }
+
   async all(sql: string, params: readonly SqlValue[] = []): Promise<Row[]> {
-    const result = await (await this.runner()).query<Row>(toDollarParams(sql), withoutNul(params));
+    const result = await this.dispatch((r) => r.query<Row>(toDollarParams(sql), withoutNul(params)));
     return result.rows.map(normalizePgRow);
   }
 
@@ -39,17 +47,22 @@ class PgliteDb implements Db {
   }
 
   async run(sql: string, params: readonly SqlValue[] = []): Promise<number> {
-    return (await (await this.runner()).query(toDollarParams(sql), withoutNul(params))).affectedRows ?? 0;
+    return (await this.dispatch((r) => r.query(toDollarParams(sql), withoutNul(params)))).affectedRows ?? 0;
   }
 
   async exec(script: string): Promise<void> {
-    await (await this.runner()).exec(script);
+    await this.dispatch((r) => r.exec(script));
   }
 
   async transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
-    if (this.inTransaction) return fn(this);
-    const pg = (await this.runner()) as PGlite;
-    return pg.transaction(async (tx) => fn(new PgliteDb(async () => tx, this.secrets, true, async () => undefined)));
+    const work = async (tx: Db) => {
+      assertCurrentTarget();
+      const result = await fn(tx);
+      assertCurrentTarget();
+      return result;
+    };
+    if (this.inTransaction) return work(this);
+    return this.dispatch((pg) => (pg as PGlite).transaction(async (tx) => work(new PgliteDb(async () => tx, this.secrets, true, async () => undefined))));
   }
 
   close(): Promise<void> {
@@ -59,10 +72,12 @@ class PgliteDb implements Db {
 
 /** PGlite en `dir` (null: en memoria), con las migraciones de migrations-pg aplicadas. */
 export function openPglite(dir: string | null, secrets: SecretCodec): Db {
+  assertCurrentTarget();
   let ready: Promise<PGlite> | null = null;
   const open = (): Promise<PGlite> =>
     (ready ??= (async () => {
       const { PGlite } = (await import(/* webpackIgnore: true */ PGLITE_MODULE)) as typeof import("@electric-sql/pglite");
+      assertCurrentTarget();
       if (dir) fs.mkdirSync(dir, { recursive: true });
       const pg = await PGlite.create(dir ?? undefined);
       await migratePostgres(new PgliteDb(async () => pg, secrets, false, async () => undefined), migrationsDir("postgres", appDir()));

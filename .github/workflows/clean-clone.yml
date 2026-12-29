@@ -16,6 +16,8 @@ on:
       - app/scripts/setup-dev.mjs
       - app/scripts/seed.mjs
       - app/scripts/e2e-testnet.mjs
+      - app/scripts/dos-mesas.mjs
+      - app/scripts/votacion-testnet.mjs
       - app/scripts/presence.mjs
       - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
@@ -23,12 +25,15 @@ on:
       - app/scripts/fair.mjs
       - app/scripts/un-dia.mjs
       - app/scripts/prueba-escaner.mjs
+      - app/scripts/prueba-mcp.mjs
       - app/scripts/lib/app-for-run.mjs
       - app/scripts/lib/browser.mjs
       - app/scripts/lib/day-*.mjs
       - app/scripts/lib/door-phones.mjs
       - app/scripts/lib/fair-data.mjs
+      - app/scripts/lib/patience.mjs
       - app/scripts/lib/presence-network.mjs
+      - app/scripts/lib/refused-vote.mjs
       - app/scripts/lib/requirements.mjs
       - app/src/components/escaner/Escaner.tsx
 
@@ -72,20 +77,34 @@ jobs:
           show() { sed 's/k=[^&]*/k=(hidden)/' "$RUNNER_TEMP/demo.log"; }
           for _ in $(seq 150); do
             if grep -q "Rumbo is running" "$RUNNER_TEMP/demo.log"; then
-              show
-              exit 0
+              running=1
+              break
             fi
             kill -0 "$demo" 2> /dev/null || break
             sleep 4
           done
           show
-          echo "::error::pnpm demo did not start"
+          if [ -z "${running:-}" ]; then
+            echo "::error::pnpm demo did not start"
+            exit 1
+          fi
+          # El evento guiado es lo primero que se abre: con su auspicio, su votación y su informe, o esto no sirve.
+          for _ in $(seq 60); do
+            if grep "The sponsorship of the guided event is open" "$RUNNER_TEMP/demo.log"; then
+              exit 0
+            fi
+            grep "is missing something" "$RUNNER_TEMP/demo.log" && break
+            sleep 5
+          done
+          tail -n 30 data/demo-guided.log | sed 's/k=[^& ]*/k=(hidden)/g'
+          echo "::error::The guided sample event did not get ready"
           exit 1
       - run: pnpm verify
       - run: pnpm race
       - run: pnpm vote
       - run: pnpm presence
       - run: pnpm door
+      - run: pnpm badge
       - run: pnpm crowd
       - run: pnpm replay
       - run: pnpm fair
@@ -102,3 +121,14 @@ jobs:
           tail -n 60 data/demo.log | sed 's/k=[^& ]*/k=(hidden)/g'
           echo "::error::The scanner did not pass its test in Chrome"
           exit 1
+      # Cuánta memoria pide la demo después de todo lo de arriba: tiene que entrar en una laptop común.
+      - name: How much memory the demo takes
+        if: runner.os == 'Linux'
+        run: ps -eo rss,args --sort=-rss | grep "[n]ext" | awk '{ total += $1 } NR <= 4 { print int($1 / 1024) " MB", $2, $3, $4 } END { print int(total / 1024) " MB in total" }'
+      # Armar y llevar un evento desde un asistente. Levanta su propio servidor, así que primero se apaga la demo.
+      - name: The MCP server, from an assistant
+        if: runner.os == 'Linux'
+        run: |
+          pkill -f scripts/demo.mjs || true
+          pkill -f "next dev" || true
+          pnpm e2e:mcp

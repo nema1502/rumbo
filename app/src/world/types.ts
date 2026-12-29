@@ -80,10 +80,15 @@ export interface WorldPlan {
 
 // ---------- Lo que está pasando ----------
 
-/** Los totales de un momento del evento. Nada más: ni nombres, ni quién hizo qué. */
+/** Hasta esta cantidad de gente inscripta, cada muñeco es una persona. */
+export const MAX_FIGURES = 300;
+
+/** Los totales de un momento del evento, sin nombres ni identificadores personales. */
 export interface WorldState {
   registered: number;
   entered: number;
+  /** Solo en vivo: últimas entradas, de la más antigua a la más reciente. Null deja el muñeco de siempre. */
+  characters?: readonly (string | null)[];
   /** Cuánto se entregó en cada mesa. Falta la que el evento no tiene. */
   handed: Partial<Record<TableId, number>>;
   /** Los sellos de la ruta de stands. */

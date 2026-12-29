@@ -5,7 +5,7 @@
 // Un evento que entra solo por lista no tiene inscripción: vuelve a su página, que dice quién la lleva.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { SignUp } from "@/components/entry/SignUp.tsx";
 import type { OpenSession } from "@/components/entry/useWalletSignUp.ts";
 import { PollarSolana } from "@/components/evento/PollarSolana.tsx";
@@ -20,6 +20,7 @@ import { organizerFromCookies } from "@/server/organizador.ts";
 import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
 import { solanaPollarKey } from "@/server/solana/pollar.ts";
+import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { registerAction } from "./actions.ts";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +70,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
     <>
       <SignUp
         {...place}
+        siteKey={turnstileSiteKey()}
         action={registerAction}
         slug={slug}
         event={event.name}
@@ -82,7 +84,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
       {/* Solo en Solana con Pollar configurado: entrar con la cuenta propia. La entrada paga todavía no se cobra así. */}
       {solanaKey && ticket.priceUsdc === 0 && (
         <SceneMore>
-          <PollarSolana pollarKey={solanaKey} slug={slug} ticketId={ticket.id} paid={false} />
+          <PollarSolana siteKey={turnstileSiteKey()} pollarKey={solanaKey} slug={slug} ticketId={ticket.id} paid={false} />
         </SceneMore>
       )}
     </>

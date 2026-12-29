@@ -2,10 +2,11 @@
 // Lo que paga el auspicio porque esta persona vino: una moneda que sale de la fuente de la isla y cae sobre su cabeza, con el monto de
 // verdad. Se anima solo cuando acaba de pasar. Después queda ahí, y lleva a la página del auspicio.
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { CountedVisit } from "@/server/presencia/puerta.ts";
+import { useNewTab } from "./useNewTab.ts";
 
 /** Un respiro después de que la persona pisó y se prendieron sus luces: la plata va al final. pass.css cuenta lo mismo. */
 const WAITS_MS = 400;
@@ -20,10 +21,13 @@ interface SponsorCoinProps {
   isNew: boolean;
   /** La fuente de la isla. */
   fountain: RefObject<HTMLElement | null>;
+  /** Va a la página del auspicio. */
+  onLeave: () => void;
 }
 
-export function SponsorCoin({ visit, isNew, fountain }: SponsorCoinProps) {
+export function SponsorCoin({ visit, isNew, fountain, onLeave }: SponsorCoinProps) {
   const t = useT();
+  const newTab = useNewTab();
   const amount = formatAmount(useLang(), visit.perPerson);
   const coin = useRef<HTMLElement>(null);
   const startsNew = useRef(isNew);
@@ -47,7 +51,7 @@ export function SponsorCoin({ visit, isNew, fountain }: SponsorCoinProps) {
   }, [fountain]);
 
   return (
-    <a className="pass-coin" data-new={isNew || undefined} href={visit.path} target="_blank" rel="noopener" aria-label={t("pase.moneda.aria", { monto: amount })}>
+    <a className="pass-coin" data-new={isNew || undefined} href={visit.path} target={newTab} rel="noopener" onClick={onLeave} aria-label={t("pase.moneda.aria", { monto: amount })}>
       <b ref={coin} data-dato>
         +{amount}
       </b>

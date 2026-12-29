@@ -9,6 +9,7 @@ import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, type Lang } from "@/i18n/index.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import type { StandContact, StandPanel } from "@/server/stands.ts";
+import { DarVale } from "@/components/vales/DarVale.tsx";
 import { Logo } from "./RutaCredencial.tsx";
 
 const POLL_MS = 5000;
@@ -68,6 +69,8 @@ export function PanelStandCliente({ codigo, initial, caja }: { codigo: string; i
         <Cifra etiqueta={t("stands.panel.esperando")} valor={numbers.waiting} />
         {benefit && <Cifra etiqueta={t("stands.panel.canjes", { beneficio: benefit.name })} valor={benefit.redeemed} detalle={benefit.granted > 0 ? t("stands.panel.canjesDe", { total: benefit.granted }) : undefined} tono="amarillo" />}
       </div>
+
+      {benefit && <DarVale key={benefit.id} codigo={codigo} benefit={benefit.name} />}
 
       <section className="panel-seccion">
         <div className="pases-cabecera">

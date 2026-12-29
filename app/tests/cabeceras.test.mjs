@@ -8,7 +8,7 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
 
-const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/pagar/:path*", "/vivo/:path*", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/pagar/:path*", "/vivo/:path*", "/auspiciar/:token", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
 const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 
@@ -20,6 +20,9 @@ for (const [ruta, referente, camara = "camera=()"] of [
   ["/e/feria?vista=1", "no-referrer"],
   ["/scan", "no-referrer", "camera=(self)"],
   ["/scan/puerta", "no-referrer", "camera=(self)"],
+  // El juego lo abre cualquiera; el enlace de quien auspicia un evento lleva su secreto en la dirección.
+  ["/auspiciar", "strict-origin-when-cross-origin"],
+  ["/auspiciar/secreto", "no-referrer"],
 ]) {
   test(`protección efectiva de ${ruta}`, async () => {
     const { headers } = await nextTesting.unstable_getResponseFromNextConfig({ url: `https://example.com${ruta}`, nextConfig: config });
@@ -56,6 +59,19 @@ for (const [archivo, enlace] of [
   });
 }
 
+test("las métricas y sus datos no se guardan ni se indexan", async () => {
+  const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
+  for (const ruta of ["/metricas", "/api/metricas"]) {
+    const { headers } = await nextTesting.unstable_getResponseFromNextConfig({ url: `https://example.com${ruta}`, nextConfig: config });
+    assert.equal(headers.get("Cache-Control"), "private, no-store");
+    assert.equal(headers.get("X-Robots-Tag"), "noindex, nofollow");
+    assert.equal(headers.get("Referrer-Policy"), "no-referrer");
+    assert.equal(headers.get("X-Frame-Options"), "DENY");
+    assert.equal(headers.get("X-Content-Type-Options"), "nosniff");
+    assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"));
+  }
+});
+
 test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y sin marco", async () => {
   const reglas = await config.headers();
   const de = (source) => Object.fromEntries(reglas.filter((r) => r.source === "/:path*" || r.source === source).flatMap((r) => r.headers).map((h) => [h.key, h.value]));
@@ -82,6 +98,8 @@ test("robots.txt no deja indexar las credenciales, la verificación, los stands,
   const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
   assert.match(robots, /^User-agent: \*$/m);
   for (const ruta of ["/p", "/v", "/stand", "/pagar", "/vivo", "/admin", "/entrar", "/confirmar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
+  // El enlace de quien auspicia no. El juego, que vive en /auspiciar, sí.
+  assert.match(robots, /^Disallow: \/auspiciar\/$/m);
   assert.ok(!/^Disallow: \/$/m.test(robots), "la landing y la página del evento sí se indexan");
   assert.match(robots, /^Sitemap: https:\/\/rumbo-eventos\.vercel\.app\/sitemap\.xml$/m);
 });

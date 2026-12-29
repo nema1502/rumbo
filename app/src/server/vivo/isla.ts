@@ -2,9 +2,10 @@
 // falta. Son conteos: por acá no pasa ningún nombre, ni el código de una credencial, ni la hora de un voto.
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { handedOut, type Served } from "../../world/tables.ts";
-import type { WorldSponsor, WorldState, WorldVote } from "../../world/types.ts";
+import { MAX_FIGURES, type WorldSponsor, type WorldState, type WorldVote } from "../../world/types.ts";
 import { getDb } from "../base/index.ts";
 import { describeForLog } from "../log.ts";
+import { eventCharacters } from "../personaje.ts";
 import type { PoolView } from "../pozo.ts";
 import { eventPoolNumbers } from "../presencia/pozo-evento.ts";
 import { getEventPool, isOpen, presenceCounts, type OpenPool } from "../presencia/tablas.ts";
@@ -15,6 +16,26 @@ import { forgetCopy, readBallot } from "../voto/lectura.ts";
 import type { Ballot } from "../voto/tabla.ts";
 import { eventBallots } from "../voto/votacion.ts";
 import { remembered } from "./memoria.ts";
+
+/** Solo las entradas más recientes, en orden de llegada. Un lugar vacío no desplaza a quien viene detrás. */
+export function recentCharacters(eventId: string) {
+  return orNothing("los personajes", eventId, async (id) => {
+    const codes = await eventCharacters(id);
+    if (!codes.size) return null;
+    const rows = await getDb().all(
+      `SELECT CASE WHEN d.hidden = TRUE OR p.revoked_at IS NOT NULL THEN NULL ELSE p.id END AS visible
+       FROM passes p LEFT JOIN route_display d ON d.pass_id = p.id
+       WHERE p.event_id = ? AND p.status = 'checked_in'
+       ORDER BY COALESCE(p.checked_in_at, p.activated_at, p.created_at) DESC, p.id DESC LIMIT ?`,
+      [id, MAX_FIGURES],
+    );
+    const characters = rows.reverse().map(({ visible }) => {
+      const code = codes.get(String(visible));
+      return code ? `${code.slice(0, -1)}0` : null;
+    });
+    return characters.some(Boolean) ? characters : null;
+  });
+}
 
 /** Lo que la pantalla en vivo ya contó. */
 export interface AlreadyCounted {

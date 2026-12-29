@@ -2,11 +2,11 @@
 // En este servidor la credencial queda en la cuenta propia: primero se entra, y después se vuelve a esta misma entrada.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Aviso, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
@@ -34,7 +34,7 @@ export function SignInFirst({ tone, look, event, isle, isPaid, href, problem, ba
       action={
         <>
           {problem && <Aviso tono="alerta">{problem}</Aviso>}
-          <BotonEnlace href={href}>{t("aura.entrar")}</BotonEnlace>
+          <BotonEnlace href={href}>{t("escena.entrar")}</BotonEnlace>
           <Link className="enlace scene-note" href={back}>
             {t("evento.form.volver")}
           </Link>
@@ -44,9 +44,9 @@ export function SignInFirst({ tone, look, event, isle, isPaid, href, problem, ba
       <SceneBar event={event} />
       <div className="ask">
         <BigName height={110} most={52}>
-          {t("aura.entraPrimero")}
+          {t("escena.entraPrimero")}
         </BigName>
-        <Why title={t("aura.porque")}>
+        <Why title={t("escena.porque")}>
           <p>{t(isPaid ? "evento.cuenta.bajadaPago" : "evento.cuenta.bajadaGratis")}</p>
           <p>{t("evento.cuenta.custodia")}</p>
         </Why>

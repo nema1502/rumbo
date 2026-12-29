@@ -1,8 +1,8 @@
 "use client";
 // Lo que vendió el stand: el frasco con una moneda por venta, lo de hoy en grande y, al deslizar, venta por venta. Nunca quién compró.
 import { useEffect, useRef } from "react";
-import { Scene, SceneMore } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";

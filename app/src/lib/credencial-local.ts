@@ -9,7 +9,7 @@ import type { LiveGate } from "./qr-live.ts";
 // Lista explícita: no guardar la clave del enlace, el QR impreso ni el objeto completo del servidor (shownPass).
 export type DatosCredencial = Pick<CredentialView, "kind" | "number" | "total" | "paid" | "checkedIn" | "arrival" | "benefits" | "visit" | "path"> & {
   pass: { id: string; diet?: string | null };
-  person: { name: string };
+  person: { name: string; character?: string };
   ticketType: { name: string };
   team?: string | null;
 };
