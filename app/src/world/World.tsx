@@ -129,7 +129,8 @@ function drawnMidnight(midnight: MidnightNotice | null): number | "lit" | null {
 }
 
 export function World(props: WorldProps) {
-  const { mode, name, template, city, look, places, options, names, capacity, hour, frame, panels = NO_PANELS, selected = null, party = false, midnight = null, label, onPlace } = props;
+  const { mode, name, template, city, look, places, options, names, capacity, hour, frame, panels = NO_PANELS } = props;
+  const { selected = null, party = false, midnight = null, label, onPlace } = props;
   const t = useT();
   const building = mode === "build";
   const open = props.open ?? !building;

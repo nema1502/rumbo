@@ -90,7 +90,10 @@ export function FlatMap(props: FlatMapProps) {
     );
     return [{ key: id, y: at.y, draw: building }, ...(mini ? [] : gardenOf(id, at, c))];
   });
-  for (const figure of insideFigures(inside)) standing.push({ key: figure.key, y: figure.y, draw: <g className="flat-inside"><Person c={c} figure={figure} painted code={props.characters?.[figure.index]} /></g> });
+  for (const figure of insideFigures(inside)) {
+    const person = <Person c={c} figure={figure} painted code={props.characters?.[figure.index]} />;
+    standing.push({ key: figure.key, y: figure.y, draw: <g className="flat-inside">{person}</g> });
+  }
 
   return (
     <svg

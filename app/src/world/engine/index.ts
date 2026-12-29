@@ -1,6 +1,20 @@
 // El motor de la isla. Esto es lo único que se importa desde afuera, y siempre con import() adentro de un efecto: pesa, y
 // solo lo necesita quien tiene placa de video (World.tsx).
-import { THEME_IDS, type MidnightNotice, type OptionalPlaceId, type PinTarget, type PlaceId, type PlaceOptions, type Rect, type Sight, type WorldLook, type WorldNews, type WorldProps, type WorldState } from "../types.ts";
+import {
+  THEME_IDS,
+  type MidnightNotice,
+  type OptionalPlaceId,
+  type PinTarget,
+  type PlaceId,
+  type PlaceOptions,
+  type Rect,
+  type Sight,
+  type WorldLook,
+  type WorldNews,
+  type WorldProps,
+  type WorldState,
+} from "../types.ts";
+import { displayFontReady } from "../display-font.ts";
 import type { Option } from "./day/columns.ts";
 import { Engine } from "./engine.ts";
 import { loadTheme } from "./themes/index.ts";
@@ -90,7 +104,9 @@ export async function createWorld(
   setup: WorldSetup,
   onEvent: (event: WorldEvent) => void,
 ): Promise<WorldEngine> {
-  const engine = new Engine(canvas, await loadTheme(setup.look.theme), setup, onEvent);
+  // El año se escribe con la letra de la app: si la pantalla se abre en plena medianoche, todavía puede estar llegando.
+  const [theme] = await Promise.all([loadTheme(setup.look.theme), setup.midnight ? displayFontReady() : null]);
+  const engine = new Engine(canvas, theme, setup, onEvent);
   await engine.start();
   return engine;
 }

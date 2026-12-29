@@ -70,7 +70,15 @@ async function Screen({ event, acceso, query }: { event: EventRecord; acceso: Sc
   return (
     <>
       <Contar page="/vivo/[slug]" slug={event.slug} />
-      <PantallaVivo slug={event.slug} initial={initial} acceso={acceso} island={island} day={day} view={view} rehearsal={typeof rehearsal === "string" ? rehearsal : null} />
+      <PantallaVivo
+        slug={event.slug}
+        initial={initial}
+        acceso={acceso}
+        island={island}
+        day={day}
+        view={view}
+        rehearsal={typeof rehearsal === "string" ? rehearsal : null}
+      />
     </>
   );
 }

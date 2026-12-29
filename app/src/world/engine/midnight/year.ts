@@ -11,7 +11,6 @@ import { createStreaks, setShare, streakShape, type Aim, type Streaks } from "./
 const litAt = ({ x, y, digit }: Dot, start: number): number => DIGITS_AT[digit]! + WRITE_SECONDS * Math.min(1, Math.max(0, (x - start) * 1.1 + (y + 0.5) * 0.35));
 
 const DRIP_AGE_GLSL = /* glsl */ `
-uniform float uYearAt;
 uniform float uDensity;
 // Cae, se apaga y vuelve a salir de otro foco, cada una a su ritmo.
 float ageNow() {

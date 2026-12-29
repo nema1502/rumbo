@@ -134,7 +134,13 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
         {isOver ? (
           <Ending name={event.name} world={world} />
         ) : (
-          <EnteredCount name={event.name} entered={shown.entered} registered={shown.registered} time={time} status={midnight?.phase === "soon" ? <SmallClock count={midnight.count} /> : status} />
+          <EnteredCount
+            name={event.name}
+            entered={shown.entered}
+            registered={shown.registered}
+            time={time}
+            status={midnight?.phase === "soon" ? <SmallClock count={midnight.count} /> : status}
+          />
         )}
         {!isOver && (
           <div className="live-corner">
