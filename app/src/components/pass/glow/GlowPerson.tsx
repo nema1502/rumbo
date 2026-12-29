@@ -15,8 +15,8 @@ const SOFT = [[3.4, 1], [7, 0.42], [11, 0.24], [16, 0.13], [22, 0.07]] as const;
 /** Los de más cerca se mueven con la ropa: si no, al volar se sale de su propio filo. */
 const FOLLOW = 3;
 
-export function GlowPerson({ seed, finish }: { seed: string; finish: HeroFinish }) {
-  const look = lookOf(seed);
+export function GlowPerson({ seed, code, finish }: { seed: string; code?: string | null; finish: HeroFinish }) {
+  const look = lookOf(seed, code);
   const [cloth, ...body] = heroShape(look);
   const [still, whole] = [body.join(""), [cloth, ...body].join("")];
   const line = (reach: number) => ({ strokeWidth: reach * 2, strokeLinejoin: "round", strokeLinecap: "round" }) as const;
