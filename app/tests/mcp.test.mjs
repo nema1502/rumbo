@@ -297,7 +297,7 @@ for (const lang of ["es", "en"]) test(`resend_links ${lang}: 429 y resultados mi
   const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
   const datos = await eventoDePrueba(repo);
   const { id, slug } = datos.event;
-  const mailer = new ResendMailer("re_synthetic", "rumbo@mail.test");
+  const mailer = new ResendMailer("re_synthetic", "rumbo@example.org");
   const { llamar, cerrar } = await cliente({ organizerKey: await getOrCreateOrganizerKey(id), mailer });
   t.after(cerrar);
   const fallido = `fallo-${lang}@mail.test`;

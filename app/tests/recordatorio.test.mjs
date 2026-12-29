@@ -20,12 +20,12 @@ test("sin servicio real de correo no se ofrece reenviar, tampoco con configuraci
   for (const lang of ["es", "en"]) {
     const boton = /Reenviar enlaces|Resend links/;
     assert.doesNotMatch(dibujar(PanelCliente, props, lang), boton);
-    for (const mailer of [new correo.DevMailer(), new correo.ResendMailer("", "rumbo@mail.test"), new correo.ResendMailer("re_test", "")]) {
+    for (const mailer of [new correo.DevMailer(), new correo.ResendMailer("", "rumbo@example.org"), new correo.ResendMailer("re_test", "")]) {
       const canSendMail = correo.canSendMail(mailer);
       assert.equal(canSendMail, false);
       assert.doesNotMatch(dibujar(PanelCliente, { ...props, canSendMail }, lang), boton);
     }
-    assert.equal(correo.canSendMail(new correo.ResendMailer("re_test", "rumbo@mail.test")), true);
+    assert.equal(correo.canSendMail(new correo.ResendMailer("re_test", "rumbo@example.org")), true);
   }
 });
 
@@ -45,7 +45,7 @@ test("solo el panel del evento y desde el propio sitio; la muestra no corta la t
     return Response.json({ id: "ok" });
   };
   process.env.RUMBO_MAILER = "resend";
-  process.env.RESEND_FROM = "rumbo@mail.test";
+  process.env.RESEND_FROM = "rumbo@example.org";
   process.env.RESEND_API_KEY = "re_synthetic";
   async function pedir(k, status, origin = "http://localhost") {
     const request = await pedido(`http://localhost/api/admin/${slug}/recordatorio?k=${k}&lang=en`, { headers: { origin } });
