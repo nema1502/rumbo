@@ -92,7 +92,7 @@ export function FlatMap(props: FlatMapProps) {
   });
   for (const figure of insideFigures(inside)) {
     const person = <Person c={c} figure={figure} painted code={props.characters?.[figure.index]} />;
-    standing.push({ key: figure.key, y: figure.y, draw: <g className="flat-inside">{person}</g> });
+    standing.push({ key: figure.key, y: figure.y, draw: isLit ? <g className="flat-inside">{person}</g> : person });
   }
 
   return (

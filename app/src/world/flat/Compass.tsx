@@ -94,18 +94,25 @@ const PLAZA_MARKS = 40;
  * en la medianoche de fin de año, gira hasta el norte (world.css).
  */
 export function Plaza({ c, mini, spins = false }: { c: Paint; mini: boolean; spins?: boolean }) {
+  const needle = (
+    <>
+      <path d="M0-45 11 0 0-5-11 0Z" fill={c("point")} />
+      <path d="M0 45-11 0 0 5 11 0Z" fill={c("plazaLine")} />
+    </>
+  );
   return (
     <>
       <ellipse cy="2.5" {...lying(PLAZA_RADIUS)} fill={c("creamShade")} />
       <ellipse {...lying(PLAZA_RADIUS)} fill={c("plaza")} />
       {!mini && <path d={dialMarks(PLAZA_MARKS, PLAZA_RADIUS - 4, PLAZA_RADIUS - 9)} stroke={c("plazaLine")} strokeWidth="1.2" opacity=".7" />}
       <ellipse {...lying(PLAZA_RADIUS - 12)} fill="none" stroke={c("plazaLine")} strokeWidth={mini ? 2.6 : 1.5} opacity=".8" />
-      <g transform={`scale(1 ${TILT})`}>
-        <g className={spins ? "flat-needle" : undefined} transform={`rotate(${HEADING})`}>
-          <path d="M0-45 11 0 0-5-11 0Z" fill={c("point")} />
-          <path d="M0 45-11 0 0 5 11 0Z" fill={c("plazaLine")} />
+      {spins ? (
+        <g transform={`scale(1 ${TILT})`}>
+          <g className="flat-needle" transform={`rotate(${HEADING})`}>{needle}</g>
         </g>
-      </g>
+      ) : (
+        <g transform={`scale(1 ${TILT}) rotate(${HEADING})`}>{needle}</g>
+      )}
       {!mini && <Garland c={c} />}
     </>
   );
