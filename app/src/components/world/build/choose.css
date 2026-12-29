@@ -56,6 +56,20 @@ body:has(.choose) .cabecera { background: none; border: 0; }
 .choose small { padding: 1px 10px; border-radius: 999px; background: var(--acento); color: var(--sobre-color); font-weight: 700; font-size: 0.78rem; }
 .choose a:active { scale: 0.95; }
 
+/* El mapa simple: una pieza en la esquina que las islas dejan libre. Punteada si no está puesto, como en la bandeja, y llena si está. */
+.choose .choose-simple {
+  position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: grid; justify-items: center;
+  gap: 5px; padding: 0; border: 0; background: none; color: var(--tinta-2); font: 600 0.8rem/1.2 var(--texto); cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.choose-simple > span {
+  display: grid; place-items: center; width: 48px; height: 48px; border: 2px dashed var(--control); border-radius: 17px; color: var(--apagado);
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s, border-color 0.2s;
+}
+.choose-simple[aria-checked="true"] { color: var(--tinta); }
+.choose-simple[aria-checked="true"] > span { border: 2px solid transparent; background: var(--acento); color: var(--sobre-color); }
+.choose-simple:active > span { transform: scale(0.88); }
+
 /* A lo ancho: tres de cada lado, y la brújula grande en el medio. */
 @media (min-aspect-ratio: 1/1) {
   .choose {
@@ -82,6 +96,7 @@ body:has(.choose) .cabecera { background: none; border: 0; }
 @media (hover: hover) {
   .choose a:hover { scale: 1.09; }
   .choose a:hover strong { color: var(--acento-texto); }
+  .choose-simple:hover > span { transform: translateY(-3px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

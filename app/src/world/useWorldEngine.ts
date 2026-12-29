@@ -1,7 +1,9 @@
-// El motor adentro de React: cuándo se baja, cómo se entera de lo que cambia y cuándo se suelta. Nadie más lo importa.
+// El motor adentro de React: cuándo se baja, cómo se entera de lo que cambia y cuándo se suelta. Nadie más lo importa. Con el mapa
+// simple (simple-map.ts) no se baja: ni al adelantarlo ni al abrir la isla.
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./engine/index.ts";
 import { hasGraphicsCard } from "./graphics.ts";
+import { isMapSimple, noteStruggle, savesData, useSimpleMap } from "./simple-map.ts";
 import type { Rect, Sight } from "./types.ts";
 
 export interface EngineInputs extends WorldSetup {
@@ -18,6 +20,11 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function watchMotion(onChange: () => void): () => void {
   const query = matchMedia(REDUCED_MOTION);
+  // Un Safari de antes del 14 solo tiene la forma vieja de avisar.
+  if (!query.addEventListener) {
+    query.addListener(onChange);
+    return () => query.removeListener(onChange);
+  }
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 }
@@ -32,18 +39,22 @@ export const useStill = (): boolean =>
 
 const loadEngine = () => import("./engine/index.ts");
 
-/** Si pidió gastar pocos datos, el motor se baja recién cuando hace falta. */
-const savesData = (): boolean => "connection" in navigator && (navigator.connection as { saveData?: boolean } | undefined)?.saveData === true;
+/** Si acá se baja el motor. Con el mapa simple ni se pregunta por la placa: probarla ya cuesta. */
+export const wantsEngine = (): boolean => !isMapSimple() && hasGraphicsCard();
+
+/** Lo que tardó cada parte queda en la línea de tiempo del navegador, y de ahí no sale: con ella se ve qué traba al abrir la isla. */
+const TIMES = { asked: "rumbo:isla:pedida", loaded: "rumbo:isla:bajada", shown: "rumbo:isla:armada" } as const;
 
 /**
  * Baja el motor antes de que haga falta, cuando la página ya no tiene nada mejor que hacer: así, al elegir un evento, la isla
- * aparece en el momento. Devuelve cómo arrepentirse.
+ * aparece en el momento. Con el mapa simple no hace falta nunca, y si se pidió gastar pocos datos, recién al abrirla y con su mundo
+ * solo. Devuelve cómo arrepentirse.
  */
 export function warmUpEngine(): () => void {
-  if (savesData()) return () => {};
+  if (isMapSimple() || savesData()) return () => {};
   const load = () => {
     // Si ahora no se puede, se vuelve a pedir cuando haga falta.
-    if (hasGraphicsCard()) loadEngine().then(({ loadWorlds }) => loadWorlds()).catch(() => {});
+    if (wantsEngine()) loadEngine().then(({ loadWorlds }) => loadWorlds()).catch(() => {});
   };
   if (!("requestIdleCallback" in window)) {
     const timer = setTimeout(load, 600);
@@ -69,12 +80,19 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
     latest.current = { inputs, onEvent };
   });
 
+  const isSimple = useSimpleMap();
+  // Quien vuelve a pedir la isla en tres dimensiones la tiene de nuevo, aunque recién no haya llegado.
+  useEffect(() => {
+    if (!isSimple) setGaveUp(false);
+  }, [isSimple]);
+
   const { mode, look } = inputs;
   // Crear y soltar van en el mismo efecto: en desarrollo React lo corre dos veces, y al salir hay que devolver la placa.
   useEffect(() => {
     const box = host.current;
     if (!box) return;
-    if (gaveUp || !hasGraphicsCard()) return setComing(false);
+    // Se pregunta acá, y no se mira lo que se dibujó: lo primero que sale es lo del servidor, que no sabe qué aparato es.
+    if (gaveUp || !wantsEngine()) return setComing(false);
     setComing(true);
     const canvas = document.createElement("canvas");
     canvas.tabIndex = 0;
@@ -85,14 +103,20 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
     let running: WorldEngine | null = null;
     const hear = (event: WorldEvent): void => {
       if (left) return;
-      if (event.kind === "gaveUp") setGaveUp(true);
-      else latest.current.onEvent(event);
+      if (event.kind !== "gaveUp") return latest.current.onEvent(event);
+      // Solo al armar: en la pared se dibuja mucho más grande, y que una vez no llegue no quiere decir que acá tampoco.
+      if (event.isSlow && latest.current.inputs.mode === "build") noteStruggle();
+      setGaveUp(true);
     };
     const start = async (): Promise<void> => {
+      performance.mark(TIMES.asked);
       const { createWorld } = await loadEngine();
       if (left) return;
+      performance.measure(TIMES.loaded, TIMES.asked);
+      performance.mark(TIMES.loaded);
       running = await createWorld(canvas, latest.current.inputs, hear);
       if (left) return running.close();
+      performance.measure(TIMES.shown, TIMES.loaded);
       setEngine(running);
       setComing(false);
     };
@@ -107,7 +131,7 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
       canvas.remove();
       setEngine(null);
     };
-  }, [host, gaveUp, mode, look.theme]);
+  }, [host, gaveUp, isSimple, mode, look.theme]);
 
   useUpdates(engine, host, inputs);
   return { engine, isComing };

@@ -6,9 +6,11 @@ import { useEffect, type MouseEvent, type Ref } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { TEMPLATES, type TemplateId } from "@/lib/plantillas.ts";
 import { FlatMap, FlatSky } from "@/world/FlatMap.tsx";
+import { useSimpleMap } from "@/world/simple-map.ts";
 import { TEMPLATE_WORLDS, defaultLook } from "@/world/templates.ts";
 import type { OptionalPlaceId, WorldPlan } from "@/world/types.ts";
 import { warmUpEngine } from "@/world/useWorldEngine.ts";
+import { SimpleMapPiece } from "./SimpleMap.tsx";
 import { newIslandHref } from "./address.ts";
 import { openFrom } from "./open-from.ts";
 import "./choose.css";
@@ -29,8 +31,9 @@ interface ChooseEventProps {
 
 export function ChooseEvent({ title, kept, without, onChoose }: ChooseEventProps) {
   const t = useT();
-  // Mientras se elige, el motor se va bajando: la isla que se toque aparece en el momento.
-  useEffect(warmUpEngine, []);
+  const isSimple = useSimpleMap();
+  // Mientras se elige, el motor se va bajando: la isla que se toque aparece en el momento. Con el mapa simple no hace falta.
+  useEffect(() => (isSimple ? undefined : warmUpEngine()), [isSimple]);
   const follow = (event: MouseEvent<HTMLAnchorElement>, id: TemplateId) => {
     // Con Ctrl o con la rueda se pide otra pestaña: de eso se ocupa el navegador.
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -61,6 +64,7 @@ export function ChooseEvent({ title, kept, without, onChoose }: ChooseEventProps
           })}
         </ul>
       </div>
+      <SimpleMapPiece />
     </section>
   );
 }

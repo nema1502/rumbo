@@ -13,6 +13,8 @@ export const mundoArmar = {
     // Elegir el tipo de evento
     "mundo.armar.que": "¿Qué armamos?",
     "mundo.armar.seguir": "Seguir",
+    "mundo.armar.mapa": "Mapa simple",
+    "mundo.armar.mapa.ayuda": "La isla dibujada, sin 3D: abre antes y gasta menos datos.",
 
     // Lo de arriba: el nombre, la gente, el día y la ciudad
     "mundo.armar.isla": "Tu isla: {tipo}",
@@ -110,7 +112,7 @@ export const mundoArmar = {
     "mundo.armar.unMomento": "Un momento",
     "mundo.armar.opciones": "Más opciones",
     "mundo.armar.guardar": "Guardar para después",
-    "mundo.armar.guardarAyuda": "Nadie lo ve todavía.",
+    "mundo.armar.guardarAyuda": "Sin publicarlo.",
     "mundo.armar.detalles": "Todos los detalles",
     "mundo.armar.volverALaIsla": "Volver a la isla",
     "mundo.armar.problema": "Todavía no se publicó",
@@ -125,6 +127,8 @@ export const mundoArmar = {
 
     "mundo.armar.que": "What are we making?",
     "mundo.armar.seguir": "Continue",
+    "mundo.armar.mapa": "Simple map",
+    "mundo.armar.mapa.ayuda": "The island as a drawing, with no 3D: it opens sooner and uses less data.",
 
     "mundo.armar.isla": "Your island: {tipo}",
     "mundo.armar.dibujo": "The island of {evento}, with {lugares}.",
@@ -215,7 +219,7 @@ export const mundoArmar = {
     "mundo.armar.unMomento": "One moment",
     "mundo.armar.opciones": "More options",
     "mundo.armar.guardar": "Save for later",
-    "mundo.armar.guardarAyuda": "Nobody sees it yet.",
+    "mundo.armar.guardarAyuda": "Without publishing.",
     "mundo.armar.detalles": "All the details",
     "mundo.armar.volverALaIsla": "Back to the island",
     "mundo.armar.problema": "Not published yet",

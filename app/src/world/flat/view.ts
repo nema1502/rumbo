@@ -105,7 +105,8 @@ export function smoothPath(points: readonly Point[]): string {
     const next = points[(i + 1) % points.length]!;
     return `Q${round(point.x)} ${round(point.y)} ${middle(point, next)}`;
   });
-  return `M${middle(points.at(-1)!, points[0]!)}${curves.join("")}Z`;
+  // Con el índice y no con .at(-1), que un navegador de 2021 no tiene: este dibujo es lo que queda justo ahí, donde el motor no anda.
+  return `M${middle(points[points.length - 1]!, points[0]!)}${curves.join("")}Z`;
 }
 
 /** Una mancha de borde irregular, siempre la misma para los mismos números: agua, nubes, manchas del pasto. */

@@ -11,6 +11,7 @@ import type { PublishProgress } from "@/server/kit/publicar.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
 import { Icon } from "@/world/icons.tsx";
 import type { PlaceId } from "@/world/types.ts";
+import { useSimpleMap } from "@/world/simple-map.ts";
 import { World, skyLight } from "@/world/World.tsx";
 import { CompartirEvento } from "./CompartirEvento.tsx";
 import { usePublicar, type Problema } from "./usePublicar.ts";
@@ -44,7 +45,7 @@ export function Publicando({ slug, initial, autoStart, event }: PublicandoProps)
   const { name, city, capacity, hour, world, credentials } = event;
   const { published } = avance;
   const [hueco, frame] = useFreeFrame();
-  const light = skyLight(world.look.theme, hour, "build");
+  const light = useSimpleMap() ? "night" : skyLight(world.look.theme, hour, "build");
   const borrador = `/admin/${encodeURIComponent(slug)}/armar`;
 
   // Cuando abre, la pantalla cambia entera: el foco va al título, para que el lector de pantalla diga que ya está.

@@ -27,9 +27,12 @@ function stars(count: number, seed: number): string {
   }).join("");
 }
 
+/** Con el eclipse la noche es casi negra en los dos mundos: del evento queda el color de sus nebulosas, y las estrellas grandes son de oro. */
+const ECLIPSE_NIGHT = "#070a12";
+
 /** El fondo de una tapa: el color del evento con unas nubes o, en órbita, la noche con sus estrellas. */
-export function Sky({ theme, c, mini }: { theme: ThemeId; c: Paint; mini: boolean }) {
-  if (theme === "island") {
+export function Sky({ theme, c, mini, isEclipse = false }: { theme: ThemeId; c: Paint; mini: boolean; isEclipse?: boolean }) {
+  if (theme === "island" && !isEclipse) {
     return (
       <>
         <rect {...SKY} fill={c("tint")} />
@@ -39,12 +42,12 @@ export function Sky({ theme, c, mini }: { theme: ThemeId; c: Paint; mini: boolea
   }
   return (
     <>
-      <rect {...SKY} fill={c("deep")} />
-      <path d={NEBULAS} fill={c("deepLight")} opacity=".55" />
+      <rect {...SKY} fill={isEclipse ? ECLIPSE_NIGHT : c("deep")} />
+      <path d={NEBULAS} fill={c(isEclipse ? "tint" : "deepLight")} opacity=".55" />
       <g fill="none" stroke={c("foam")} strokeLinecap="round">
         {!mini && <path d={stars(200, 3)} strokeWidth="1.2" opacity=".55" />}
         <path d={stars(80, 41)} strokeWidth={mini ? 3 : 2} opacity=".75" />
-        <path d={stars(24, 97)} strokeWidth={mini ? 4.6 : 3.2} />
+        <path d={stars(24, 97)} stroke={isEclipse ? c("gold") : undefined} strokeWidth={mini ? 4.6 : 3.2} />
       </g>
     </>
   );
