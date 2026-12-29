@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { centsOf, typedFrom, typedText } from "@/lib/cobros/monto.ts";
 import { MAX_CHARGE_CENTS, PRODUCT_NAME_MAX, type Product } from "@/lib/cobros/reglas.ts";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 import { Good } from "./goods/Good.tsx";
 import { thingOf } from "./goods/things.ts";
@@ -26,36 +27,31 @@ export function HojaProducto({ producto, error, alGuardar, alSacar, alCerrar }: 
   const [nombre, setNombre] = useState(producto.name ?? "");
   const [escrito, setEscrito] = useState(typedFrom(producto.cents ?? 0));
   const [guardando, setGuardando] = useState(false);
-  const hoja = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const cents = centsOf(escrito);
   const lista = nombre.trim() !== "" && cents > 0;
   const thing = thingOf(nombre);
 
   useEffect(() => {
-    hoja.current?.showModal();
+    openDialog(dialog.current);
     // Con el nombre ya elegido lo que falta es el precio: el teclado del celular no tiene que taparlo.
-    if (producto.name) hoja.current?.focus();
+    if (producto.name) dialog.current?.focus();
     else campo.current?.focus();
   }, [producto.name]);
 
-  /** Con close() el foco vuelve a lo que se había tocado. */
-  function cerrar() {
-    hoja.current?.close();
-    alCerrar();
-  }
   async function hacer(que: () => Promise<boolean>) {
     if (guardando) return;
     setGuardando(true);
-    if (await que()) cerrar();
+    if (await que()) dialog.current?.close();
     else setGuardando(false);
   }
   const guardar = () => lista && void hacer(() => alGuardar({ ...(producto.id ? { id: producto.id } : {}), name: nombre, cents, tone: producto.tone }));
 
   return (
-    <dialog ref={hoja} className="till-sheet" tabIndex={-1} data-light="day" aria-label={t(producto.id ? "cobros.mesa.cambiarUna" : "cobros.producto.pegar", { nombre })} onCancel={cerrar} onClick={(e) => e.target === hoja.current && cerrar()}>
+    <dialog ref={dialog} className="till-sheet" tabIndex={-1} data-light="day" aria-label={t(producto.id ? "cobros.mesa.cambiarUna" : "cobros.producto.pegar", { nombre })} onClose={alCerrar} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
       <div className="till-sheet-inside">
-        <button type="button" className="round-button till-close" aria-label={t("cobros.producto.cerrar")} onClick={cerrar}>
+        <button type="button" className="round-button till-close" aria-label={t("cobros.producto.cerrar")} onClick={() => dialog.current?.close()}>
           <Icon name="close" />
         </button>
         <div className="new-good">
