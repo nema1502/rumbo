@@ -3,7 +3,7 @@
 // lugar. Son planos duros, sin degradés ni filtros.
 import type { ReactNode } from "react";
 import type { HairStyle, PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, blend, dusk, faceShape, groomed, lift, seen, skirtShape, spotted, strip, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, blend, dusk, faceShape, groomed, lift, liningOf, seen, skirtShape, spotted, strip, trousersOf, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 /* ---------- Geometría ---------- */
 
@@ -29,12 +29,18 @@ function disc(x: number, y: number, r: number): string {
 
 /* ---------- Los tres acabados ---------- */
 
-interface Cloth { cape: string; fold: string; foldBy: number; lit: string; litBy: number; suit: string; suitLit: string; lining: string; glow: string; glowBy: number; gold: string; goldLit: string; goldDark: string; band: string; rim: string; rimLow: string; dress: number }
+interface Cloth { cape: string; fold: string; foldBy: number; lit: string; litBy: number; suit: string; suitLit: string; legLit?: string; lining: string; glow: string; glowBy: number; gold: string; goldLit: string; goldDark: string; band: string; rim: string; rimLow: string; dress: number }
 const FINISH: Record<HeroFinish, Cloth> = {
   black: { cape: "#120F17", fold: "#000000", foldBy: 0.6, lit: "#37303F", litBy: 1, suit: "#17141C", suitLit: "#332D3B", lining: "#0B0509", glow: "var(--sky-2)", glowBy: 0.5, gold: GOLD, goldLit: "#FFF0BF", goldDark: "#9A5F12", band: "#1A1006", rim: "var(--sky-4)", rimLow: "var(--sky-3)", dress: 0.62 },
   color: { cape: "var(--event)", fold: "#2A0710", foldBy: 0.34, lit: "var(--event-light)", litBy: 0.75, suit: "#15131B", suitLit: "#35303E", lining: "#170A12", glow: "var(--event)", glowBy: 0.2, gold: GOLD, goldLit: "#FFF0BF", goldDark: "#9A5F12", band: "#1C0F14", rim: "#FFF3DF", rimLow: "var(--sky-4)", dress: 0.7 },
   chrome: { cape: "#EEF0F6", fold: "#7C8BAA", foldBy: 0.62, lit: "#FFFFFF", litBy: 1, suit: "#303B54", suitLit: "#8694B1", lining: "#1B2338", glow: "#7487AE", glowBy: 0.28, gold: "#DCE3EF", goldLit: "#FFFFFF", goldDark: "#5B6883", band: "#2A3550", rim: "#FFFFFF", rimLow: "#C9D5EC", dress: 0.85 },
 };
+
+/** La tela de cada quien. Con la ropa que eligió, la capa va forrada de su color, y las piernas del de abajo. */
+function clothOf(look: PersonLook, finish: HeroFinish): Cloth {
+  const [cloth, lining, trousers] = [FINISH[finish], liningOf(look), trousersOf(look)];
+  return { ...cloth, ...(lining && { lining: lining.dark, glow: lining.mid, glowBy: 0.82, dress: 0.92 }), ...(trousers && { legLit: trousers.lit }) };
+}
 
 /* ---------- La capa y el cuerpo ---------- */
 
@@ -91,7 +97,7 @@ const MANE = "M96 20 144 20C150 34 149 48 156 60 163 74 178 84 200 85 190 96 176
 const MANE_LOCKS = "M98 24C90 40 93 54 88 68 82 84 83 102 92 118 99 106 102 92 99 78 96 62 98 46 102 36ZM142 24C150 40 147 54 151 68 155 82 154 96 147 108 141 98 139 86 141 74 143 60 142 46 138 36Z";
 /** Lo que asoma de cada corte, para el contorno. */
 const UNDER = { ear: EAR_HAIR, long: MANE + MANE_LOCKS, braids: NAPE + both(BRAID + BRAID_TAIL) };
-const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [98, 17], braids: [98, 17], bun: [106, -3], curls: [90, 22] };
+const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [98, 17], braids: [98, 17], bun: [106, -3], curls: [90, 22], short: [97, 15], hat: [100, 8], chullo: [97, 20] };
 
 /** La cabeza se dibuja en su papel y se apoya acá: metida en el cuello, que es lo que da peso a los hombros. Sentada mide lo mismo que parada. */
 const HEAD_AT: Spot = { k: 1.04, x: -4.8, y: 1.8 };
@@ -151,7 +157,7 @@ function shift([a, b, c]: Curve, off: number): Curve {
 const Legs = ({ c }: { c: Cloth }) => (
   <>
     <P d={both(LEG)} fill={c.suit} />
-    <P d={both("M112 158H120L112 200 101 246 96 246 105 200Z")} fill={c.suitLit} />
+    <P d={both("M112 158H120L112 200 101 246 96 246 105 200Z")} fill={c.legLit ?? c.suitLit} />
     <P d={both(BOOT)} fill={c.suit} />
     <P d={both("M80 253 90 252 84 300 80 312 70 322 76 306Z")} fill={c.suitLit} />
     <P d={both("M75 249 106 245 105 250 75.6 254Z")} fill={c.gold} />
@@ -295,7 +301,7 @@ function Under({ look: { under }, c }: { look: PersonLook; c: Cloth }) {
 }
 
 /** El peinado o el sombrero de siempre, tallado en planos: el lado oscuro, un plano que toma la luz de la hora y el filo de arriba. */
-function Hair({ look: { hair, hairColor, under }, c }: { look: PersonLook; c: Cloth }): ReactNode {
+function Hair({ look: { hair, hairColor, under, brim }, c }: { look: PersonLook; c: Cloth }): ReactNode {
   const dark = dusk(hairColor, 0.55), mid = dusk(hairColor, 0.95);
   const top = "M95 24C92 4 103 -7 120 -7S148 4 145 24C144.5 7 137 -3.8 120 -3.8S95.5 7 95 24Z";
   switch (hair) {
@@ -342,7 +348,7 @@ function Hair({ look: { hair, hairColor, under }, c }: { look: PersonLook; c: Cl
         <P d={top} fill={c.rim} />
       </>
     );
-    case "hat": return <SaoHat color={hairColor} rim={c.rim} hair={under?.color} />;
+    case "hat": return <SaoHat color={hairColor} rim={c.rim} hair={under?.color ?? brim} />;
     case "headscarf": return (
       <>
         <path d={HAIR.headscarf + "M120 8C106 8 98 18 98 32 98 48 108 59 120 61 132 59 142 48 142 32 142 18 134 8 120 8Z"} fillRule="evenodd" fill={mid} />
@@ -387,7 +393,7 @@ const SeatedLegs = ({ c }: { c: Cloth }) => (
     <P d={both(SHIN)} fill={c.suit} />
     <P d={both("M99 266 111 266 106 302 94 314 98 300Z")} fill={c.suitLit} />
     <P d={THIGHS} fill={c.suit} />
-    <P d={both("M78 240 90 230 113 231 115 250 98 262 82 256Z")} fill={c.suitLit} />
+    <P d={both("M78 240 90 230 113 231 115 250 98 262 82 256Z")} fill={c.legLit ?? c.suitLit} />
     <P d={both("M90 230 113 231 115 250 104 240Z")} fill={c.suit} by={0.6} />
     <P d={both("M83 273 115 275 114 281 83.5 279Z")} fill={c.gold} />
     <P d={both("M76 232 72 240 76 262 84 268 83 300 72 318H77L87 301 88 266 80.5 259 76.5 241 80 232Z")} fill={c.rimLow} />
@@ -420,7 +426,7 @@ const Upper = ({ look, c }: { look: PersonLook; c: Cloth }) => {
 
 export function Cape({ look: person, finish }: HeroProps): ReactNode {
   const look = groomed(person);
-  const c = FINISH[finish];
+  const c = clothOf(look, finish);
   if (look.wheelchair) return (
     <>
       <g className="hero-wind">

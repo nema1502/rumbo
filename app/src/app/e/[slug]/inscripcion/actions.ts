@@ -18,7 +18,7 @@ import { clientKey, walletChallengeAttempts } from "@/server/limites.ts";
 import { withoutEmails } from "@/server/log.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
-import { accountCharacter, applyAccountCharacter } from "@/server/personaje.ts";
+import { applyAccountCharacter } from "@/server/personaje.ts";
 import { getRepo } from "@/server/repo.ts";
 import {
   RegistrationNotFound,
@@ -113,7 +113,7 @@ type Created = Extract<RegistrationResult, { kind: "created" }>;
 async function toPass({ pass, accessKey }: Created): Promise<never> {
   try {
     const organizer = await organizerFromCookies(getRepo());
-    if (organizer && await accountCharacter(organizer.id)) await applyAccountCharacter(organizer, pass.id);
+    if (organizer) await applyAccountCharacter(organizer, pass.id);
   } catch {
     // El pase ya está emitido: una preferencia no puede impedir llegar a la credencial.
     console.warn("[personaje] No se pudo copiar la preferencia.");

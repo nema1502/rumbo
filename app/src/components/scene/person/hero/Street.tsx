@@ -5,7 +5,7 @@
 // después del resplandor y encima la tela, un poco más chica. Lo que asoma es el filo, más ancho donde más pega.
 import type { ReactNode } from "react";
 import { shade, type HairStyle, type PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, move, seen, settle, skirtShape, spotted, tuck, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, GOLDEN, Hoops, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 // ---------------------------------------------------------------------------------------------------------------- Cuentas
 
@@ -140,7 +140,7 @@ const HEAD_SHAPES: Record<HairStyle, readonly string[]> = {
 /** Debajo de un sombrero o de un gorro, la nuca del pelo largo termina escondida en el ala. */
 const LONG_UNDER = tuck(LONG, 26);
 const UNDER_SHAPES = { ear: [settle(EAR_HAIR, FACE_AT)], long: [LONG_UNDER, LOCK_L, LOCK_R], braids: [NAPE, BRAID_BACK, BRAID_FRONT] };
-const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [100, 24], braids: [100, 24], bun: [108, 1], curls: [92, 28] };
+const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [100, 24], braids: [100, 24], bun: [108, 1], curls: [92, 28], short: [99, 21], hat: [101, 14], chullo: [98, 25] };
 /** El corte que lleva, a la vista o debajo del sombrero. */
 const cutOf = ({ hair, under }: PersonLook) => under?.cut ?? hair;
 
@@ -154,12 +154,17 @@ export function streetShape(look: PersonLook): string[] {
 
 // ------------------------------------------------------------------------------------------------------------------ Piezas
 
-/** El forro es del color de su ropa de siempre. */
-const liningOf = ({ top }: PersonLook, paint: Paint) => dusk(seen(top, 0.34), paint.lining);
+/** El forro es del color de su ropa de siempre. El de la negra, de oro. */
+const innerOf = (look: PersonLook, paint: Paint) => (liningOf(look) === GOLDEN ? GOLDEN.mid : dusk(seen(look.top, 0.34), paint.lining));
+/** Con la ropa que eligió va más encendido, y el pantalón del color de abajo. */
+function paintOf(look: PersonLook, finish: HeroFinish): Paint {
+  const [paint, lining, trousers] = [PAINT[finish], liningOf(look), trousersOf(look)];
+  return { ...paint, ...(lining && { lining: 0.92 }), ...(trousers && { pants: { base: trousers.dark, plane: trousers.mid, deep: dusk(trousers.dark, 0.5) } }) };
+}
 
 /** La cola de la campera, abierta atrás de las piernas o de la silla. */
 const Tail = ({ look, paint }: { look: PersonLook; paint: Paint }) => {
-  const lining = liningOf(look, paint);
+  const lining = innerOf(look, paint);
   return look.wheelchair ? (
     <>
       <Lit d={TAIL_SEATED} to={[121, 180]} fill={lining} paint={paint} rim={0.8} />
@@ -229,7 +234,7 @@ const Seated = ({ paint }: { paint: Paint }) => (
 const Jacket = ({ look, paint }: { look: PersonLook; paint: Paint }) => (
   <>
     <Lit d={JACKET} to={[132, 176]} fill={paint.jacket.base} paint={paint} rim={0.8} />
-    <path d={OPENING} fill={liningOf(look, paint)} />
+    <path d={OPENING} fill={innerOf(look, paint)} />
     <path d="M121 88L135 88L140 174L126 174Z" fill={paint.under} opacity=".6" />
     <path d={slim("M146 96L160 88L166 118L163 154L141 159Z")} fill={paint.jacket.plane} />
     <path d={slim("M160 88L172 92L170 138L168 158L163 154L166 118Z")} fill={paint.jacket.deep} />
@@ -326,7 +331,7 @@ const Locks = ({ color }: { color: string }) => (
 );
 
 /** Lo que va adelante: peinado o sombrero, con su color. Dos planos por cabeza: el de luz y el de sombra. */
-function Hair({ look: { hair, hairColor, under }, paint }: { look: PersonLook; paint: Paint }) {
+function Hair({ look: { hair, hairColor, under, brim }, paint }: { look: PersonLook; paint: Paint }) {
   const [light, dark] = [lift(hairColor, 0.2), shade(hairColor, 0.62)];
   const lit = (d: string, rim = 1.2, to: Anchor = [130, 42]) => <Lit d={d} to={to} fill={hairColor} paint={paint} rim={rim} />;
   const cap = <path d="M108 7L121 3L112 13L102 22Z" fill={light} />;
@@ -342,7 +347,7 @@ function Hair({ look: { hair, hairColor, under }, paint }: { look: PersonLook; p
     case "braids":
       return <>{lit(CAP)}{cap}</>;
     case "hat":
-      return <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={paint.edge} hair={under?.color} /></g>;
+      return <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={paint.edge} hair={under?.color ?? brim} /></g>;
     case "headscarf":
       return (
         <>
@@ -370,7 +375,7 @@ function Hair({ look: { hair, hairColor, under }, paint }: { look: PersonLook; p
 
 export function Street({ look: person, finish }: HeroProps): ReactNode {
   const look = groomed(person);
-  const paint = PAINT[finish];
+  const paint = paintOf(look, finish);
   const { hair, under, wheelchair, skirt } = look;
   const flower = look.flower && FLOWERS[hair];
   return (
@@ -385,7 +390,7 @@ export function Street({ look: person, finish }: HeroProps): ReactNode {
         <Jacket look={look} paint={paint} />
         <RightArm look={look} paint={paint} />
         <LeftArm paint={paint} />
-        <path d={LINING} fill={liningOf(look, paint)} />
+        <path d={LINING} fill={innerOf(look, paint)} />
         {[COLLAR, mirror(COLLAR)].map((d, i) => <Lit key={d} d={d} to={i ? [146, 110] : [95, 110]} fill={paint.jacket.plane} paint={paint} rim={1.6} />)}
         <g transform={tilted}>
           <HairBehind look={look} paint={paint} />

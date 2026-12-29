@@ -38,7 +38,7 @@ function openPass({ tour = null, litBefore, ...state }) {
     "@/components/scene/Big.tsx": { Big: "Big" },
     "@/components/scene/BigName.tsx": { BigName: "BigName" },
     "@/components/scene/Dial.tsx": { Dial: "Dial" },
-    "@/components/scene/Person.tsx": { Person: "Person" },
+    "./wardrobe/OwnPerson.tsx": { OwnPerson: "Person" },
     "@/components/scene/Scene.tsx": { Scene: ({ action, children }) => ({ type: "Scene", props: { children: [children, action] } }) },
     "@/components/scene/SceneBar.tsx": { SceneBar: "SceneBar" },
     "@/components/evento/CredencialAlDia.tsx": { useEstadoCredencial: () => now },

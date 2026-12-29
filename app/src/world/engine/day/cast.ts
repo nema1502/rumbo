@@ -1,5 +1,5 @@
 // Quiénes están en la isla. Pone a cada quien donde dicen los totales, le busca dónde quedarse y le da vida mientras
-// espera. Un muñeco no es nadie en particular: es una de las personas que entraron.
+// espera. Un muñeco cualquiera no es nadie en particular: es una de las personas que entraron. Quien armó su personaje entra con él.
 import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
 import { wayAcross } from "../crowd/paths.ts";
 import { cheer, createPerson, finishRoute, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
@@ -37,6 +37,8 @@ export class Cast {
   private nextEntry = 0;
   private firstEntry = 0;
   private characters: WorldState["characters"];
+  /** La entrada de quien ganó el sorteo. */
+  private champion: number | null = null;
 
   constructor(stage: DayStage) {
     this.stage = stage;
@@ -65,9 +67,14 @@ export class Cast {
   updateCharacters(state: WorldState): void {
     this.characters = state.characters;
     this.firstEntry = state.entered - (state.characters?.length ?? 0);
+    this.champion = state.champion === undefined ? null : this.firstEntry + state.champion;
     for (const person of this.stage.crowd.people) {
       if (person.role === "inside" || person.role === "arriving") this.dress(person);
     }
+  }
+
+  isChampion(person: Person): boolean {
+    return this.champion !== null && person.entry === this.champion;
   }
 
   /** Se asigna al salir del aro, no al llegar: en el puente pueden adelantarse. */

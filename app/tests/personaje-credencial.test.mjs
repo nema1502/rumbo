@@ -16,8 +16,8 @@ test("el personaje viaja con la copia de su credencial y no en las de otras pers
   const key = await getOrCreateAccessKey(a.pass.id);
   const read = async ({ pass }) => shownPass(await loadCredential(pass.id, await getOrCreateAccessKey(pass.id), { chain: false })).person;
   assert.deepEqual(await read(a), { name: a.person.name });
-  assert.equal(await savePassCharacter(a.pass.id, key, "16h132"), true);
-  assert.deepEqual(await read(a), { name: a.person.name, character: "16h132" });
+  assert.equal(await savePassCharacter(a.pass.id, key, "2644010302"), true);
+  assert.deepEqual(await read(a), { name: a.person.name, character: "2644010302" });
   assert.deepEqual(await read(b), { name: b.person.name });
   assert.equal(await savePassCharacter(a.pass.id, key, null), true);
   assert.deepEqual(await read(a), { name: a.person.name });
@@ -30,9 +30,9 @@ test("la figura encendida usa la elección y vuelve al nombre cuando se borra", 
   const { GlowPerson } = await import("../src/components/pass/glow/GlowPerson.tsx");
   for (const finish of ["black", "color", "chrome"]) {
     const draw = (seed, code) => renderToStaticMarkup(createElement(GlowPerson, { seed, code, finish }));
-    const chosen = draw("Beto", "16h132");
+    const chosen = draw("Beto", "2644010302");
     assert.ok(chosen !== draw("Beto", null));
-    assert.ok(chosen === draw("Lía", "16h132"));
+    assert.ok(chosen === draw("Lía", "2644010302"));
     assert.ok(draw("Beto", null) === draw("Beto", "invalid"));
   }
 });

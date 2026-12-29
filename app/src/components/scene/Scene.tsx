@@ -54,10 +54,10 @@ export function Scene({ tone, look, isle, action, menu = false, sky, label, clas
   );
 }
 
-/** Lo que sigue al deslizar: una hoja que asoma al pie de la escena. En dibujos y pocas palabras. */
-export function SceneMore({ children, className = "" }: { children: ReactNode; className?: string }) {
+/** Lo que sigue al deslizar: una hoja que asoma al pie de la escena. En dibujos y pocas palabras. `isNight`: es de noche siempre, como su escena. */
+export function SceneMore({ children, className = "", isNight = false }: { children: ReactNode; className?: string; isNight?: boolean }) {
   return (
-    <div className={`scene-more ${className}`}>
+    <div className={`scene-more ${className}`} data-light={isNight ? "night" : undefined}>
       <div className="scene-more-inside">{children}</div>
     </div>
   );

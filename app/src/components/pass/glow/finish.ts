@@ -3,6 +3,7 @@
 // pantalla, el marco quieto, la imagen y el video, y por eso los cuatro muestran la misma.
 import { ACCENTS } from "../../../world/flat/palette.ts";
 import type { AccentId } from "../../../world/types.ts";
+import { decodeCharacter } from "../../scene/person/character.ts";
 import { DIAL, ECLIPSE, LOW_ECLIPSE, type Middle } from "./layout.ts";
 import type { Lean } from "./lean.ts";
 import { lettersOn, lightOf, skyAt, type Sky, type SkyLight } from "./sky.ts";
@@ -77,15 +78,20 @@ export function dressOf(finish: FinishId, hour: number, accent: AccentId, eventL
 
 const KEY = "rumbo.finish";
 
-/** La que eligió en este navegador. Sin elegir, o si no deja guardar nada, la negra. */
-export function keptFinish(): FinishId {
+/** La que eligió en este navegador, o null si no eligió ninguna o no deja guardar nada. */
+export function chosenFinish(): FinishId | null {
   try {
     const kept = localStorage.getItem(KEY);
-    return FINISHES.find((finish) => finish === kept) ?? FINISHES[0];
+    return FINISHES.find((finish) => finish === kept) ?? null;
   } catch {
-    return FINISHES[0];
+    return null;
   }
 }
+/** El de un personaje armado. Sin personaje, la negra. */
+export const finishOf = (character: string | null | undefined): FinishId => FINISHES[decodeCharacter(character)?.finish ?? 0]!;
+
+/** Sin elegir, la negra. */
+export const keptFinish = (): FinishId => chosenFinish() ?? FINISHES[0];
 
 export function keepFinish(finish: FinishId): void {
   try {

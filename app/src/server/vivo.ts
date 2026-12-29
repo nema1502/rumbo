@@ -63,6 +63,7 @@ export interface LiveState {
   world: WorldState;
   /** Solo para el vivo: el día grabado conserva world sin personajes. */
   characters?: WorldState["characters"];
+  champion?: WorldState["champion"];
 }
 
 const n = (value: unknown): number => Number(value ?? 0);
@@ -153,7 +154,7 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
   ]);
   const raffle = hasRaffle || frozen ? { eligible: frozen?.total ?? eligible, frozen: frozen !== null } : null;
   const { slug, name, startsAt, endsAt, timezone, place, venue } = event;
-  const [world, characters] = await Promise.all([
+  const [world, dressed] = await Promise.all([
     worldState(event, { ...passes, served: benefits, raffle }),
     event.published && passes.entered ? recentCharacters(event.id) : null,
   ]);
@@ -168,6 +169,6 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     route,
     raffle: { eligible, frozen },
     world,
-    ...(characters && { characters }),
+    ...dressed,
   };
 }

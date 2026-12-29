@@ -4,9 +4,11 @@
 import { useEffect, useState } from "react";
 import { NoCopy } from "@/components/lost/NoCopy.tsx";
 import { OfflineMark } from "@/components/lost/OfflineMark.tsx";
+import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
 import { MyThings } from "@/components/pass/MyThings.tsx";
 import { PassSheet } from "@/components/pass/PassSheet.tsx";
 import { PassStub } from "@/components/pass/PassStub.tsx";
+import { startFinish } from "@/components/pass/wardrobe/saving.ts";
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { I18nProvider, useT } from "@/i18n/client.tsx";
 import { dictionaries } from "@/i18n/index.ts";
@@ -53,7 +55,7 @@ function Abierta({ copia: { view, live, evento, detalle } }: { copia: Copia }) {
   const look = view.path?.look ?? defaultLook(null);
   return (
     <>
-      <Credencial view={view} evento={{ id: "", name: evento, timezone: NO_ZONE }} live={live}>
+      <Credencial view={view} figure={<GlowPerson seed={view.person.name} code={view.person.character} finish={startFinish(view.person.character)} />} evento={{ id: "", name: evento, timezone: NO_ZONE }} live={live}>
         <PassSheet look={look}>
           {view.path && <PassPath {...view.path} />}
           <MyThings look={look} />

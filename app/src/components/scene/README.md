@@ -22,7 +22,8 @@ Cada pantalla que ve la gente en Rumbo es una escena: el mundo del evento de bor
 | `Dial` | El aro de la brújula. Adentro va el QR, o la aguja que busca. `lights` es el avance: una luz por paso, y con todas el aro se cierra. Con el QR la punta queda quieta arriba, como en la mira de la puerta, y gira el aro. Si el QR espera a que alguien lo lea (`seek`), la punta busca a esa persona |
 | `Big` | El número gigante. Cuando cambia, ruedan solo las cifras que cambiaron. `Rolling` es eso mismo para un número que va en otro lado, como un precio |
 | `BigName` | Un nombre, tan grande como entre. `big-name.ts` calcula el tamaño con lo que mide cada letra (`lib/em-width.ts`) |
-| `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas |
+| `Person` | Una persona de cuerpo entero. La semilla es su nombre: la misma da siempre la misma persona, en todas las pantallas. Con `code`, el personaje que armó (`person/character.ts`). En la credencial, en la cuenta y en el perfil va en grande, con otra figura: `person/Hero.tsx`, con su luz atrás (`pass/glow/GlowPerson.tsx`) |
+| `Dice` | El dado: da otra persona. Gira cada vez que se lo toca |
 | `Why` | El "?" redondo, para lo que hay que explicar |
 | `camera.ts` | Pasar de una pantalla a otra: `travel` se acerca o se aleja, `wave` cambia la luz y con `jump`, además, la persona salta a su lugar nuevo. Lo que pasa una sola vez espera con `whenWatched` a que la pantalla esté a la vista |
 | `hour.ts` | A qué parte del día corresponde cada hora. Es la única tabla: la usan las escenas, el cielo de cada isla y la credencial del final |

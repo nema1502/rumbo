@@ -49,7 +49,8 @@ test("solo entradas propias y eventos creados; una isla por evento y el total de
   assert.deepEqual((await project(repo, organizer, { ...input, passIds: ["privado", "ajeno"] })).badges, []);
 });
 
-test("cada lectura respeta la lista del panel y del entorno; sin columna o con configuración dudosa no se muestra nada", async () => {
+test("cada lectura respeta la lista del panel y del entorno, como la página de eventos; sin la columna no se muestra nada", async (t) => {
+  t.mock.method(console, "warn", () => {});
   const { repo, input, event } = escenario();
   const hidden = async () => {
     assert.deepEqual(await eligible(repo, organizer), { passes: [], events: [] });
@@ -66,14 +67,42 @@ test("cada lectura respeta la lista del panel y del entorno; sin columna o con c
     event.listOnly = false;
     process.env.RUMBO_LIST_ONLY_EVENTS = "fiesta";
     await hidden();
+    // Una dirección que ya no es de nadie no protege a ningún evento: no puede vaciar los perfiles de todo el mundo
     process.env.RUMBO_LIST_ONLY_EVENTS = "desconocido";
-    await hidden();
+    assert.equal((await eligible(repo, organizer)).events.length, 1);
+    event.name = "Meetup @ Santa Cruz";
+    assert.deepEqual((await eligible(repo, organizer)).events.map(({ name }) => name), [event.name], "una arroba suelta no es un correo");
+    event.name = "Fiesta";
     delete process.env.RUMBO_LIST_ONLY_EVENTS;
     repo.supportsListOnly = async () => false;
     await hidden();
   } finally {
     delete process.env.RUMBO_LIST_ONLY_EVENTS;
   }
+});
+
+test("si la cuenta no se puede confirmar se avisa que puede faltar algo", async (t) => {
+  const { repo } = escenario();
+  repo.listPassesOf = async () => [];
+  assert.ok(!("isPartial" in (await eligible(repo, organizer))));
+  t.mock.method(globalThis, "__rumboPollarPerson", async () => ({ kind: "unavailable" }));
+  assert.equal((await eligible(repo, organizer)).isPartial, true);
+});
+
+test("quien pidió que borren sus datos de un evento sale de su propia página, y el borrado de rutina no le saca la insignia", async () => {
+  const { getDb } = await import("../src/server/base/index.ts");
+  const repo = getRepo();
+  const sample = await eventoDePrueba(repo);
+  const { pass } = await paseDePrueba(repo, sample, { email });
+  await repo.updatePass(pass.id, { status: "checked_in" });
+  const input = { ...text, passIds: [pass.id], eventIds: [] };
+  const names = async () => (await project(repo, organizer, input)).badges.map(({ name }) => name);
+  assert.deepEqual(await names(), [sample.event.name]);
+  await getDb().run("INSERT INTO retention_pass (pass_id, erased_at) VALUES (?, ?)", [pass.id, "2026-12-01T00:00:00.000Z"]);
+  assert.deepEqual(await names(), [sample.event.name]);
+  await getDb().run("UPDATE retention_pass SET requested_at = ? WHERE pass_id = ?", ["2026-12-01T00:00:00.000Z", pass.id]);
+  assert.deepEqual(await names(), []);
+  assert.ok(!(await eligible(repo, organizer)).passes.some(({ id }) => id === pass.id), "el editor tampoco la ofrece");
 });
 
 test("un cambio a solo por lista durante la consulta oculta insignias y eventos en esa misma lectura", async () => {

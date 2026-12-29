@@ -46,8 +46,8 @@
 }
 .free-tag { position: absolute; left: 9px; bottom: 9px; padding: 5px 11px 6px; border-radius: 999px; rotate: -4deg; background: #fff7ec; color: #0f1c2e; font: 800 0.95rem/1 var(--display); letter-spacing: -0.02em; pointer-events: none; }
 
-/* Vos, parada sobre el aro, afuera de la puerta */
-.cover-person { --person: calc(var(--isle) * 0.255); position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.155); top: calc(var(--isle-top) + var(--isle) * 0.3); }
+/* Vos, parada sobre el aro, afuera de la puerta. La ropa que vuela no llega al borde de un celular */
+.cover-person { --person: calc(var(--isle) * 0.255); position: absolute; left: calc(var(--isle-at, 50%) + var(--isle) * 0.125); top: calc(var(--isle-top) + var(--isle) * 0.3); }
 
 /* Vacío no hay nada que asome: la tapa es la pantalla entera */
 .scene.empty-cover:has(+ .scene-more) { min-height: calc(100svh + 8px); }

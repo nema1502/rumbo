@@ -1,15 +1,17 @@
 // La pantalla de /cuenta: tu evento de tapa, con vos parada adelante, y al deslizar el álbum: los que vienen, los de antes, con
-// la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. Quien solo arma
-// eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
+// la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. A vos se te toca para
+// vestirte (pass/wardrobe). Quien solo arma eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
 import type { ReactNode } from "react";
-import { Person } from "@/components/scene/Person.tsx";
+import { OwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
 import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";
 import type { Lang, T } from "@/i18n/index.ts";
 import type { MyCredential, MyEvent } from "@/server/cuenta.ts";
 import { hourIn } from "@/world/clock.ts";
+import { CoverPerson } from "./CoverPerson.tsx";
 import { EmptyCover } from "./EmptyCover.tsx";
+import { RUMBO_LOOK } from "./EmptySea.tsx";
 import { IslandCover } from "./IslandCover.tsx";
 import { InstallRumbo } from "./InstallRumbo.tsx";
 import { BuildTile, IslandGrid, IslandTile } from "./IslandGrid.tsx";
@@ -21,8 +23,10 @@ export interface AccountAlbumProps {
   t: T;
   lang: Lang;
   now: number;
-  /** El nombre de quien entró, o vacío si no se sabe. */
+  /** Cómo se llama quien entró, o vacío si no se sabe: el nombre de la credencial de la tapa o, sin ninguna, el de su cuenta. */
   name: string;
+  /** El personaje que armó, si armó uno. */
+  character: string | null;
   credentials: readonly MyCredential[];
   events: readonly MyEvent[];
   islands: ReadonlyMap<string, EventIsland>;
@@ -34,7 +38,7 @@ export interface AccountAlbumProps {
   account: ReactNode;
 }
 
-export function AccountAlbum({ t, lang, now, name, credentials, events, islands, samplePath, notice, account }: AccountAlbumProps) {
+export function AccountAlbum({ t, lang, now, name, character, credentials, events, islands, samplePath, notice, account }: AccountAlbumProps) {
   const mine = shelve(credentials, ({ event }) => event, now);
   const cover = mine.next ?? mine.past[0];
   const running = inOrder(events, now).map((own) => <OwnTile key={own.event.id} t={t} lang={lang} now={now} island={islands.get(own.event.id)} {...own} />);
@@ -55,7 +59,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
   ].filter(({ tiles }) => tiles.length > 0);
 
   return (
-    <>
+    <OwnCharacter name={name} saved={character} look={(cover && islands.get(cover.event.id)?.look) ?? RUMBO_LOOK}>
       {cover ? (
         <IslandCover
           title={t("album.titulo")}
@@ -63,7 +67,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
           when={lineOf(cover)}
           island={islands.get(cover.event.id)}
           hour={hourOf(cover)}
-          stamp={<Person className="cover-person" seed={cover.holder} pose={cover.arrivedAt ? "wave" : "stand"} glow={cover.arrivedAt ? 1 : 0} />}
+          stamp={<CoverPerson name={name} character={character} hasArrived={cover.arrivedAt !== null} />}
           action={
             <BotonEnlace href={cover.href} grande prefetch={false}>
               {t(mine.next ? "album.abrirQr" : "album.recuerdo")}
@@ -73,7 +77,7 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
       ) : (
         <EmptyCover
           title={t("album.vacio")}
-          stamp={name && <Person className="cover-person" seed={name} pose="wave" />}
+          stamp={<CoverPerson name={name} character={character} />}
           action={
             <>
               <BotonEnlace href={samplePath} grande>
@@ -92,6 +96,6 @@ export function AccountAlbum({ t, lang, now, name, credentials, events, islands,
         <InstallRumbo />
         {account}
       </SceneMore>
-    </>
+    </OwnCharacter>
   );
 }

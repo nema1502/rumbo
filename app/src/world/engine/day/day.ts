@@ -42,10 +42,10 @@ export class Day {
     const reading = this.ledger.receive(state, this.now);
     if (!reading.follow) return this.start(state);
     for (const table of reading.rounds) this.cast.newRound(table);
+    this.cast.updateCharacters(state);
     this.fillRim();
     for (const moment of reading.moments) this.live(moment);
     if (this.stage.still) this.catchUp();
-    else this.cast.updateCharacters(state);
     this.report();
   }
 
@@ -137,13 +137,17 @@ export class Day {
     }
   }
 
-  /** Quien está más cerca pasa al frente. No es quien ganó: la isla no sabe nombres, y el cartel dice la credencial. */
+  /**
+   * Quien ganó pasa al frente. Si su muñeco no está en la isla va otro, el que está más cerca de los que no son nadie en particular: nunca
+   * el personaje que armó otra persona. Si todos armaron el suyo no pasa nadie, y queda el cartel, que dice la credencial.
+   */
   private callWinner(): void {
     if (!this.stage.has("raffle")) return;
     const { crowd, timeline } = this.stage;
     const front = this.stage.pointAt("raffle", { x: 0, z: 1.9 });
     const free = crowd.only("inside").filter((person) => !person.busy);
-    const winner = free.sort((a, b) => distance(a, front) - distance(b, front))[0];
+    const anyone = free.filter((person) => !person.look.character).sort((a, b) => distance(a, front) - distance(b, front));
+    const winner = free.find((person) => this.cast.isChampion(person)) ?? anyone[0];
     if (!winner) return;
     winner.busy = true;
     this.stage.spots.leave(winner);
