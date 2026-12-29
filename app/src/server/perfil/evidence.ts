@@ -9,6 +9,7 @@ import { archivedReceipt } from "../evidencia.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { badgesReady, collectionAt, findBadge } from "../insignia/tabla.ts";
 import { accountCharacter, charactersOf } from "../personaje.ts";
+import { canAskPollar } from "../pollar-persona.ts";
 import type { EventRecord, Organizer, Pass, Repo } from "../repo.ts";
 import { retentionInstalled } from "../retencion/schema.ts";
 
@@ -16,7 +17,8 @@ import { retentionInstalled } from "../retencion/schema.ts";
  * Delegar la resolución de identidad al álbum, incluida la cuenta sin billetera.
  * Proyectar solo las filas de pases: el álbum no necesita cargar titulares,
  * generar claves ni construir enlaces personales para esta consulta.
- * `isPartial`: Pollar no contestó, y pueden faltar los pases que solo se encuentran por el correo.
+ * `isPartial`: Pollar no contestó, y pueden faltar los pases que solo se encuentran por el correo. Un servidor sin su clave
+ * los encuentra siempre por la cuenta: ahí no falta ninguno.
  */
 async function ownedPasses(repo: Repo, organizer: Organizer): Promise<{ passes: Pass[]; isPartial: boolean }> {
   const projection: Repo = Object.create(repo);
@@ -28,7 +30,7 @@ async function ownedPasses(repo: Repo, organizer: Organizer): Promise<{ passes: 
   const { person } = await myCredentials(projection, organizer);
   const passes = rows.filter(pass => !pass.revokedAt);
   const gone = await erasedOnRequest(passes);
-  return { passes: passes.filter(({ id }) => !gone.has(id)), isPartial: person.kind === "unavailable" };
+  return { passes: passes.filter(({ id }) => !gone.has(id)), isPartial: person.kind === "unavailable" && canAskPollar() };
 }
 
 /** Los pases que alguien pidió borrar, ya borrados. Sin esto, su página seguiría diciendo su nombre al lado de ese evento. */

@@ -106,6 +106,18 @@ test("si Pollar no contesta no se ofrece guardar, y la insignia elegida no se pi
   assert.equal((await readPublic(repo, id(href))).badges.length, 1);
 });
 
+test("en un servidor sin la clave de Pollar el perfil se arma igual, con los pases de la cuenta", async (t) => {
+  const usual = globalThis.__rumboPollarPerson;
+  t.after(() => { globalThis.__rumboPollarPerson = usual; });
+  globalThis.__rumboPollarPerson = undefined;
+  const persona = await cuenta();
+  const { pass } = await paseDePrueba(repo, await eventoDePrueba(repo), { account: persona.publicKey });
+  await repo.updatePass(pass.id, { status: "checked_in" });
+  assert.deepEqual((await readEditor(repo, persona)).passes.map(({ id }) => id), [pass.id]);
+  const href = await saveProfile(repo, persona, { ...perfil, passIds: [pass.id] });
+  assert.equal((await readPublic(repo, id(href))).badges.length, 1);
+});
+
 test("apagar no depende de la evidencia, no toca otra cuenta y nunca revive el enlace anterior", async () => {
   const persona = await cuenta();
   const otra = await cuenta();
