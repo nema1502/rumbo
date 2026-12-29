@@ -209,10 +209,11 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 
 /* Del último minuto a los fuegos, la isla se mira y no se lee. */
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"], [data-midnight="fireworks"]) :is(.world-signs, .world-columns) { opacity: 0; }
-.world-signs { transition: opacity 0.5s; }
-/* El saludo se apoya sobre el año. */
+.world[data-midnight] .world-signs { transition: opacity 0.5s; }
+/* El saludo se apoya sobre el año. Su sombra es marrón: con negro, un fuego blanco que se abre atrás queda gris. */
 .world-greeting {
-  position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap; text-shadow: 0 0 0.5em #000;
+  position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap;
+  text-shadow: 0 0 0.12em #2a1200, 0 0 0.4em #2a1200;
   font: 800 min(11vh, 12.5vw)/0.9 var(--display); letter-spacing: -0.03em;
 }
 .world-greeting span { display: block; }
@@ -222,7 +223,7 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 
 /* La isla dibujada. Desde las doce atrás va el negro, y el oro lo ponen sus luces. */
 .world[data-midnight]:not([data-midnight="soon"]) { background: radial-gradient(ellipse at 50% 60%, #140b03, #000 62%); }
-.world .flat-sky { transition: opacity 1.5s; }
+.world[data-midnight] .flat-sky { transition: opacity 1.5s; }
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"]) .flat-sky { opacity: 0.22; }
 .world:is([data-midnight="fireworks"], [data-midnight="golden"]) .flat-sky { opacity: 0; transition: none; }
 /* Mientras se cuenta y durante los fuegos la isla baja, para hacerle lugar al cielo. */
@@ -234,7 +235,7 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 .flat .flat-needle { transform: rotate(0deg); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .world-paper { transition: transform 1.2s var(--suave); }
+  .world[data-midnight] .world-paper { transition: transform 1.2s var(--suave); }
   .world[data-midnight="fireworks"] .world-paper { transition: none; animation: flat-closer 4.9s calc(8.9s + var(--late, 0s)) var(--suave); }
   .world[data-midnight="golden"] .flat-year { transition: top 1.4s var(--suave), width 1.4s var(--suave); }
   .world[data-midnight="fireworks"] .flat-year g { animation: flat-lit 0.5s calc(var(--at) + var(--late, 0s)) steps(5, end) backwards; }

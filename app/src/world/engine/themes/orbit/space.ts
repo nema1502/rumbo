@@ -22,20 +22,14 @@ export class Space implements Surroundings {
   private readonly debris: Debris;
   private readonly ripples = new Ripples();
   private readonly waves = new Waves(this.ripples);
-
   private readonly dust: Dust;
 
   constructor(uniforms: WorldUniforms, materials: Materials) {
     this.backdrop = new Backdrop(materials.accent);
-    this.dust = createDust(uniforms, this.ripples);
     this.debris = new Debris(materials);
-    this.object.add(
-      this.backdrop.object,
-      createBelly(uniforms),
-      this.debris.mesh,
-      this.waves.mesh,
-      this.dust.points,
-    );
+    this.object.add(this.backdrop.object, createBelly(uniforms), this.debris.mesh, this.waves.mesh);
+    this.dust = createDust(uniforms, this.ripples);
+    this.object.add(this.dust.points);
   }
 
   step(tick: Tick, view: Viewpoint): void {

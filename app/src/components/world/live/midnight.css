@@ -21,7 +21,7 @@
 .live[data-moment] .live-hole { position: absolute; inset: 0; margin: 0; }
 .live[data-moment][data-kind="day"] .live-hole { inset: 0 0 calc(var(--foot) + var(--edge)); }
 .live[data-moment][data-kind="live"] .live-dock { visibility: hidden; }
-.live-main { transition: opacity 0.6s; }
+.live[data-midnight] .live-main { transition: opacity 0.6s; }
 
 /* Las luces que quedan: un círculo alrededor de la plaza, más chico con cada número. */
 @property --mid-reach { syntax: "<number>"; inherits: true; initial-value: 130; }
@@ -33,9 +33,9 @@
 .live[data-midnight="lastTen"] .mid-dusk { opacity: 1; }
 .live[data-midnight="dark"] .mid-dusk { z-index: 4; opacity: 1; background: #000; }
 
-/* ---------- La noche dorada: los paneles y los carteles van con ella ---------- */
+/* ---------- Desde las doce, los paneles y los carteles también son de negro y oro ---------- */
 
-.live[data-midnight="golden"] {
+.live:is([data-midnight="fireworks"], [data-midnight="golden"]) {
   --papel: #060402; --tarjeta: #171006; --linea: #4b3511; --control: #a88443; --foco: #ffd27a; --tinta: #fff7ec; --tinta-2: #dccba6; --apagado: #c3b18b;
   --acento: #f5c451; --acento-hover: #ffd27a; --acento-texto: #ffd27a; --acento-chip: #ffe3a0; --acento-suave: #33240a;
   --verde: #f5c451; --verde-chip: #ffe3a0; --verde-suave: #2b1e08;
