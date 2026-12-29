@@ -40,7 +40,7 @@ for (const atStand of [false, true]) {
     assert.equal((await claim(foreign)).status, 400);
     const used = await use(token);
     assert.equal(used.status, 200);
-    assert.deepEqual(await used.json(), { ok: true });
+    assert.deepEqual(await used.json(), { ok: true, benefit: "Libro" });
     assert.equal((await use(token)).status, 409);
     assert.deepEqual((await repo.listPassBenefits(pass.id)).map(b => [b.id, b.chainIndex, b.source]), [[prize.id, 0, "manual"]]);
     assert.deepEqual(await repo.listRedemptionsForPass(pass.id), []);
