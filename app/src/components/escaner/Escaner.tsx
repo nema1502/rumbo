@@ -748,8 +748,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
         const station = snapshot.station;
         // Con el QR que firma el celular, falta que el pase sea de esa cuenta: el número va sin firmar.
-        const lecturas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
-        if (claimsAnotherPass(verification, snapshot, lecturas)) verification = { ok: false, reason: "bad_signature" };
+        if (verification.ok && verification.signed && claimsAnotherPass(verification, snapshot, await c.list(snapshot.event.id))) verification = { ok: false, reason: "bad_signature" };
         const local = verification.ok ? (await c.usage(snapshot.event.id)).get(verification.passId) : undefined;
         let resultado = decideVerdict(verification, station, pass, local);
         const pendiente = canjeSinEntrada(verification, snapshot, local);
@@ -769,8 +768,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         }
         let nota: SponsorNote | null = null;
         if (resultado.kind === "already" && resultado.action === "checkin") {
-          const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, lecturas);
-          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== station.id) return;
+          const leidas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
+          const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, leidas);
+          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
           if (lectura) await guardarLectura(lectura);
         } else if (resultado.kind === "ok") {
           const signed = verification.ok ? verification.signed : undefined;

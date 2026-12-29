@@ -207,6 +207,7 @@ Not done yet:
 - That the sponsor signs with a wallet they already have, instead of a key made in their browser, so that losing the browser does not lose the key. We have not tested whether wallets can sign those calls.
 - More than one pool per event, and counting at the booths and not only at the door.
 - Closing from the app a pool that was opened with the test account.
+- Reading again someone who came in with a printed pass, so that they count.
 - A test of the new QR with real phones: low brightness, reflections and broken glass. It has 333 letters instead of 274, and we have only read it from a clean picture, in Chrome.
 
 The bytes that each phone signs are the same in the contract and in TypeScript. They are in [`presencia-mensajes.ts`](../app/src/lib/presencia-mensajes.ts), and both sides are tested against [the same file](../contracts/rumbo-gate/vectors.json).
