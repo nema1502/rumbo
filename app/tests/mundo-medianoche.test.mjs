@@ -200,11 +200,25 @@ test("quien abre la pantalla a las doce ya encuentra la ronda hecha, y sin nadie
   assert.equal(empty.crowd.only("inside").length, 0);
 });
 
+test("a oscuras termina de entrar quien venía por el puente: a las doce están todos juntos", () => {
+  const { crowd, day, run } = plaza(10, 5);
+  day.receive({ registered: 15, entered: 14, handed: {}, stamps: 0, sponsor: null, vote: null, raffle: null, ended: false });
+  run(3.4);
+  assert.ok(crowd.only("arriving").length > 0, "todavía vienen");
+  day.gather(true);
+  const inside = crowd.only("inside");
+  assert.equal(inside.length, 14);
+  assert.ok(inside.every((person) => person.hasPass && person.gear === 0 && person.route.length === 0 && away(person) < 6));
+  run(8);
+  assert.equal(crowd.only("inside").length, 14, "y nadie entra dos veces");
+});
+
 test("a las doce salta toda la gente que entró, y nadie más: en el aro se espera", () => {
   const { stage, crowd, run } = plaza(15, 8);
   stage.joy = show.joyAt(0);
   const jumped = new Set();
-  run(4, () => crowd.people.forEach((person) => person.lift > 0 && jumped.add(person)));
+  // Quien está en silla de ruedas se sacude en el asiento, con los brazos arriba.
+  run(4, () => crowd.people.forEach((person) => (person.lift > 0 || (person.look.wheelchair && person.squash.velocity !== 0)) && jumped.add(person)));
   assert.deepEqual([...jumped].map(({ role }) => role), Array(15).fill("inside"));
   assert.ok(crowd.only("inside").every(({ cheering }) => cheering > 0), "con los brazos arriba");
   assert.ok(crowd.only("waiting").every(({ cheering, lift }) => cheering === 0 && lift === 0));

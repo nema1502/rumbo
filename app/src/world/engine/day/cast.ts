@@ -2,7 +2,7 @@
 // espera. Un muñeco no es nadie en particular: es una de las personas que entraron.
 import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
 import { wayAcross } from "../crowd/paths.ts";
-import { cheer, createPerson, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
+import { cheer, createPerson, finishRoute, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
 import { chosenLook, randomLook } from "../crowd/wardrobe.ts";
 import { angleOf, distance, polar, radians, TAU, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
@@ -134,10 +134,11 @@ export class Cast {
 
   /**
    * Falta un minuto para el año nuevo: quien no está haciendo nada va a la plaza, y hacen una ronda alrededor de la brújula. Con
-   * `atOnce` ya están ahí: la pantalla se abrió después.
+   * `atOnce` ya están ahí, también quien venía por el puente: es a oscuras, o la pantalla recién se abre.
    */
   gather(atOnce: boolean): void {
     const { crowd, spots, still } = this.stage;
+    if (atOnce) for (const person of crowd.only("arriving")) finishRoute(person);
     const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND.rows.length * ROUND.perRow);
     const rows = Math.ceil(free.length / ROUND.perRow);
     const around = (person: Person): number => (angleOf(person) - ROUND.from + TAU) % TAU;

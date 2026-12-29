@@ -164,6 +164,12 @@ export function sendAlong(person: Person, route: Point[], onArrive: (() => void)
   person.watching = null;
 }
 
+/** Termina su camino en el acto: es para cuando nadie está mirando. */
+export function finishRoute(person: Person): void {
+  Object.assign(person, { route: [], gear: 0, hover: 0 });
+  arrive(person);
+}
+
 export function movePerson(person: Person, dt: number): void {
   person.size.step(dt);
   if (person.route.length > 0) walk(person, dt);
