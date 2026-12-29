@@ -16,6 +16,7 @@ import { guestSignupEnabled, pollarPublishableKey } from "@/server/accounts.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { isFoodBenefit } from "@/server/kit/plantillas.ts";
+import { canSendMail } from "@/server/mailer.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { pollarPerson } from "@/server/pollar-persona.ts";
 import { getRepo } from "@/server/repo.ts";
@@ -71,6 +72,7 @@ export default async function RegistrationPage({ params, searchParams }: { param
       <SignUp
         {...place}
         siteKey={turnstileSiteKey()}
+        mailEnabled={canSendMail()}
         action={registerAction}
         slug={slug}
         event={event.name}
