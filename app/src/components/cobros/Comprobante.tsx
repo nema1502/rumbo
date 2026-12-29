@@ -53,7 +53,7 @@ export function Comprobante({ recibo, recien, quien, look }: Props) {
         action={
           <>
             {quien && (
-              <a className="boton receipt-pass" href={quien.href}>
+              <a className="boton boton-primario receipt-pass" href={quien.href}>
                 {t("cobros.comprobante.credencial")}
               </a>
             )}

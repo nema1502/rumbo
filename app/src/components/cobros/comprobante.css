@@ -3,7 +3,7 @@
 .receipt > .scene-rings { display: none; }
 .receipt .scene-stage { padding-top: calc(24px + env(safe-area-inset-top)); }
 .receipt .scene-action { padding-top: 0; }
-.receipt-pass { background: var(--puerta-tinta); color: var(--puerta-listo); }
+.boton-primario.receipt-pass, .boton-primario.receipt-pass:hover { background: var(--puerta-tinta); color: var(--puerta-listo); }
 .receipt .fair-note { color: var(--puerta-tinta); }
 
 /* ---------- La estampilla ---------- */

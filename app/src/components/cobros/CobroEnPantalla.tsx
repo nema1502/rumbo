@@ -115,7 +115,7 @@ export function CobroEnPantalla({ cobro, origen, caja, look, sinSenal, error, al
           {monto}
           {stand(frasco)}
           <div className="scene-action">
-            <button type="button" className="boton paid-go" autoFocus aria-describedby={titulo} onClick={alSeguir}>
+            <button type="button" className="boton boton-primario paid-go" autoFocus aria-describedby={titulo} onClick={alSeguir}>
               {t("cobros.siguiente")}
             </button>
           </div>
