@@ -61,7 +61,7 @@ test("cada pieza va y vuelve en diez letras, sola y con todas las demás al tope
 });
 
 test("un código roto, de otra versión o con una pieza que no existe nunca reemplaza al nombre", () => {
-  for (const code of [undefined, null, 2000000000, ["2000000000"], "", "200000000", "20000000000", "2000000000\n", " 2000000000", "1000000000", "3000000000", "2A00000000", "2!00000000", "2700000000", "20b0000000", "200c000000", "2000700000", "20000d0000", "2000009000", "2000000w00", "2000000040", "2000000003", "100000", "16h132"]) {
+  for (const code of [undefined, null, 2000000000, ["2000000000"], "", "200000000", "20000000000", "2000000000\n", " 2000000000", "1000000000", "3000000000", "2A00000000", "2!00000000", "2700000000", "20a0000000", "200c000000", "2000700000", "20000d0000", "2000009000", "2000000w00", "2000000040", "2000000003", "100000", "16h132"]) {
     assert.equal(decodeCharacter(code), null, String(code));
     assert.deepEqual(lookOf("Lía", code), lookOf("Lía"));
   }
@@ -83,9 +83,9 @@ test("el sombrero de cada quien lleva abajo su pelo, y al sacárselo vuelve con 
   const covered = HEADS.flatMap(([hair], head) => (hair === "hat" ? [wear({ ...pink, head })] : []));
   assert.equal(covered.length, 4);
   for (const { under, brim, hairColor } of covered) assert.deepEqual([under?.color ?? brim, hairColor], ["#E77FA8", CLOTH_COLORS[0]]);
-  const chullo = withHead(pink, HEADS.findIndex(([hair]) => hair === "chullo"));
-  assert.equal(wear(chullo).hairColor, "#C9543A", "la lana llega de su color, y no del que tenía el sombrero");
-  assert.equal(wear(withHead(chullo, 0)).hairColor, "#E77FA8");
+  const scarf = withHead(pink, HEADS.findIndex(([hair]) => hair === "headscarf"));
+  assert.equal(wear(scarf).hairColor, "#086958", "la tela llega de su color, y no del que tenía el sombrero");
+  assert.equal(wear(withHead(scarf, 0)).hairColor, "#E77FA8");
 });
 
 test("el botón del color cambia siempre lo que se ve, y da la vuelta entera sin repetir", () => {
@@ -96,14 +96,19 @@ test("el botón del color cambia siempre lo que se ve, y da la vuelta entera sin
     assert.equal(new Set(shown).size, shown.length);
     const [now, next] = [{ ...BASE, head }, recolored({ ...BASE, head })];
     assert.notDeepEqual(wear(now), wear(next), String(HEADS[head]));
-    assert.equal(paintOf(now) === "cloth", HEADS[head].length === 1 && ["hat", "headscarf", "chullo"].includes(HEADS[head][0]));
+    assert.equal(paintOf(now) === "cloth", HEADS[head].length === 1 && ["hat", "headscarf"].includes(HEADS[head][0]));
   }
 });
 
 /** Un dado que sale siempre distinto y siempre igual en cada corrida. */
 const dice = () => { let seed = 7; return (count) => ((seed = (seed * 48271) % 2147483647) % count); };
 
-test("el dado da otra persona cada vez, de las que le tocan a su nombre, y no reparte la silla de ruedas, el pañuelo ni el chullo", () => {
+test("ninguna cabeza de las que se ofrecen es el sello de un lugar: el gorro de lana queda para las fotos de grupo", () => {
+  assert.equal(HEADS.length, 10);
+  assert.ok(!HEADS.some(([hair]) => hair === "chullo"));
+});
+
+test("el dado da otra persona cada vez, de las que le tocan a su nombre, y no reparte la silla de ruedas ni el pañuelo", () => {
   for (const [name, wheelchair] of [["Ana Rojas", false], ["Beto Mejía", false], ["Alex Cruz", true]]) {
     const roll = dice();
     let now = { ...characterOf(name), wheelchair, finish: 1 };

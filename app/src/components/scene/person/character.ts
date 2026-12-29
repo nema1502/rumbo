@@ -20,15 +20,15 @@ export const OUTFITS: readonly (readonly [top: string, bottom: string, skirt: bo
 type Cut = NonNullable<PersonLook["under"]>["cut"];
 /** Lo que va en la cabeza, sin su color: el peinado, o lo que lleva puesto y el pelo que le asoma. Un sombrero solo va con el pelo corto. */
 export const HEADS: readonly (readonly [hair: HairStyle, under?: Cut])[] = [
-  ["short"], ["curls"], ["long"], ["bun"], ["braids"], ["hat"], ["hat", "ear"], ["hat", "long"], ["hat", "braids"], ["headscarf"], ["chullo"],
+  ["short"], ["curls"], ["long"], ["bun"], ["braids"], ["hat"], ["hat", "ear"], ["hat", "long"], ["hat", "braids"], ["headscarf"],
 ];
-/** Los que el dado no da: dicen de quién es alguien, o de dónde viene. Los elige quien los lleva. */
-const OWN_CHOICE: readonly HairStyle[] = ["headscarf", "chullo"];
+/** Lo que el dado no da, porque dice de quién es alguien: lo elige quien lo lleva. El chullo está en las fotos de grupo, y no se ofrece. */
+const OWN_CHOICE: readonly HairStyle[] = ["headscarf"];
 export const isOwnChoice = (head: number): boolean => OWN_CHOICE.includes(HEADS[head]![0]);
 
 /** Los del pelo. Los primeros se parecen mucho entre ellos: a la vista se ofrecen los de HAIR_TURNS. */
 export const HAIR_COLORS = ["#1B1410", "#241A20", "#2B1D15", "#3E2718", "#5A3A22", "#7A4A26", "#C4C6C8", "#E77FA8", "#7750D0", "#2FB5A8", "#DDB062", "#B4532A"] as const;
-/** Los de lo que se lleva puesto: la cinta del sombrero, la tela del pañuelo, la lana del chullo. */
+/** Los de lo que se lleva puesto: la cinta del sombrero y la tela del pañuelo. */
 export const CLOTH_COLORS = ["#F5C451", "#35455A", "#086958", "#E9DCC0", "#C9543A", "#151515", "#7750D0"] as const;
 /** El pelo corto que asoma debajo de un sombrero, si nadie dice otro. */
 const USUAL_HAIR = 3;
@@ -58,7 +58,7 @@ export interface Character {
   finish: number;
 }
 
-const isCovered = (hair: HairStyle): boolean => hair === "hat" || hair === "headscarf" || hair === "chullo";
+const isCovered = (hair: HairStyle): boolean => hair === "hat" || hair === "headscarf";
 
 /** Cómo se ve ese personaje. Sentada no lleva pollera: atraviesa el asiento. */
 export function wear({ skin, head, hair: own, cloth, outfit, figure, face, glasses, wheelchair, flower, lashes, hoops, skirt, vivid }: Character): PersonLook {
@@ -148,7 +148,7 @@ export const withoutFinish = (code: string): string => `${code.slice(0, -1)}0`;
 /** De un toque al que sigue: negro, castaño, claro, rubio, cobrizo, gris, rosado, violeta y turquesa. */
 const HAIR_TURNS = [0, 3, 5, 10, 11, 6, 7, 8, 9] as const;
 /** En la palma del sombrero el crema no se nota. */
-const CLOTH_TURNS: Partial<Record<HairStyle, readonly number[]>> = { hat: [0, 1, 2, 4, 5], headscarf: [2, 3, 4, 6, 0, 1, 5], chullo: [4, 1, 2, 6, 0, 5] };
+const CLOTH_TURNS: Partial<Record<HairStyle, readonly number[]>> = { hat: [0, 1, 2, 4, 5], headscarf: [2, 3, 4, 6, 0, 1, 5] };
 
 /** De qué es el color que se ve en esa cabeza: del pelo, o de lo que la cubre. */
 export const paintOf = ({ head }: Pick<Character, "head">): "hair" | "cloth" => (isCovered(HEADS[head]![0]) && !HEADS[head]![1] ? "cloth" : "hair");

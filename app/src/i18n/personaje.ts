@@ -29,7 +29,6 @@ export const personaje = {
     "personaje.cabeza.7": "Sombrero con pelo largo",
     "personaje.cabeza.8": "Sombrero con trenzas",
     "personaje.cabeza.9": "Pañuelo",
-    "personaje.cabeza.10": "Chullo",
 
     "personaje.color": "Cambiar el color. Ahora: {color}",
     "personaje.pelo.0": "negro",
@@ -103,7 +102,6 @@ export const personaje = {
     "personaje.cabeza.7": "Hat with long hair",
     "personaje.cabeza.8": "Hat with braids",
     "personaje.cabeza.9": "Headscarf",
-    "personaje.cabeza.10": "Wool hat with earflaps",
 
     "personaje.color": "Change the color. Now: {color}",
     "personaje.pelo.0": "black",
