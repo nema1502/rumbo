@@ -51,6 +51,30 @@ test("si solo llegó otra visita, falta el dato de navegadores del día", async 
   assert.equal(data.totals.browsers, null);
 });
 
+test("quien solo entra con su cuenta para inscribirse no figura como que organiza; cuenta desde el día en que creó su primer evento", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2024-05-10T16:00:00Z") });
+  const cuentas = [];
+  for (const publicKey of ["asiste-1", "asiste-2", "organiza"]) {
+    cuentas.push(await repo.upsertOrganizer({ publicKey, provider: "pollar" }));
+    await countLogin(Date.now());
+  }
+  const cifras = async () => {
+    const data = await dashboard("7");
+    const { Metricas } = await import("../src/components/metricas/Metricas.tsx");
+    const tarjetas = dibujar(Metricas, { data, lang: "es" }).split('<section class="tarjeta">').map((tarjeta) => /^<h2>([^<]+)<\/h2><div class="fila"><strong>([^<]+)</.exec(tarjeta)?.slice(1)).filter(Boolean);
+    return { ...Object.fromEntries(tarjetas), hoy: data.days.at(-1) };
+  };
+  const deEntrada = await cifras();
+  assert.deepEqual([deEntrada.hoy.logins, deEntrada.hoy.organizers, deEntrada["Crearon su primer evento"]], [3, 3, "0"]);
+  t.mock.timers.tick(20 * 86400000);
+  for (const slug of ["primero", "segundo"]) {
+    await repo.createEvent({ slug, name: "Feria", organizerName: "Grupo", place: "La Paz", startsAt: "2024-06-02T10:00:00Z", organizerId: cuentas[2].id });
+    t.mock.timers.tick(86400000);
+  }
+  const despues = await cifras();
+  assert.deepEqual([despues["Crearon su primer evento"], despues["Eventos creados"]], ["1", "2"], "la cuenta es de hace tres semanas, y organiza desde estos días");
+});
+
 test("período anterior, visitas, recorrido, asistencia y descarga solo del equipo", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: today - 13 * 86400000 });
   await countPublic({ tipo: "visita", pagina: "/", navegador: "primera" });
@@ -80,7 +104,7 @@ test("período anterior, visitas, recorrido, asistencia y descarga solo del equi
   assert.doesNotMatch(JSON.stringify(data), /Oculto|privado/);
   const { Metricas } = await import("../src/components/metricas/Metricas.tsx");
   const html = dibujar(Metricas, { data, lang: "es" });
-  for (const pattern of [/25\s*%/, /\+4/, /Borrador/, /<svg/, /Propias/, /Importadas/, /formato=csv/]) assert.match(html, pattern);
+  for (const pattern of [/25\s*%/, /\+4/, /Borrador/, /<svg/, /En la web o en la puerta/, /Con una lista/, /formato=csv/]) assert.match(html, pattern);
   assert.doesNotMatch(html, /Oculto|\/admin\//);
   process.env.RUMBO_ACCOUNTS = "pollar";
   process.env.NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY = "prueba";

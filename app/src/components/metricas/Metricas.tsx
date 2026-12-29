@@ -3,8 +3,8 @@ import type { Lang } from "@/i18n/types.ts";
 import { periods, type Dashboard } from "@/server/metricas.ts";
 import "./metricas.css";
 
-const highlights = ["views", "browsers", "logins", "organizers", "events", "issued", "checkedIn", "raffleEvents"] as const;
-const columns = [...highlights, "selfRegistered", "imported"] as const;
+const highlights = ["views", "browsers", "logins", "creators", "events", "issued", "checkedIn", "raffleEvents"] as const;
+const columns = [...highlights, "organizers", "selfRegistered", "imported"] as const;
 const steps = ["eventViews", "opened", "completed", "checkedIn"] as const;
 
 // Escala propia desde cero. Un hueco corta la línea; un día aislado queda como punto.
@@ -77,7 +77,7 @@ export function Metricas({ data, lang }: { data: Dashboard; lang: Lang }) {
         <thead><tr><th scope="col">{t.step}</th><th scope="col">{t.count}</th><th scope="col">{t.share}</th></tr></thead>
         <tbody>{steps.map((key, i) => {
           const count = totals[key], prior = totals[steps[i-1]];
-          return <tr key={key}><th scope="row">{key === "checkedIn" ? t.attended : t[key]}</th><td>{show(count)}</td>
+          return <tr key={key}><th scope="row">{t[key]}</th><td>{show(count)}</td>
             <td>{!i ? "—" : percent(lang, count !== null && prior ? count / prior : null)}</td></tr>;
         })}</tbody>
       </table>
