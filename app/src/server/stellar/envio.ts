@@ -35,6 +35,8 @@ export interface SubmitHooks {
    * transacción no entró ni va a entrar, y su hash se puede olvidar.
    */
   onRejected?: () => void | Promise<void>;
+  /** Este intento no tuvo efecto: rechazo, vencimiento comprobado o FAILED en la red. Nunca ante un corte incierto. */
+  onFailed?: () => Promise<void>;
 }
 
 /** El gancho corre justo antes del envío, después de preparar, simular y firmar. Si falla, no se manda nada. */
@@ -114,9 +116,11 @@ export async function sendAndWait(
   }
   if (cut === null && sent?.status === "TRY_AGAIN_LATER") {
     await hooks.onRejected?.();
+    if (hooks.onFailed) await hooks.onFailed();
     throw new SubmissionRejected("La red está ocupada y no tomó la transacción: reintentá más tarde", null);
   }
   if (cut === null && sent?.status === "ERROR") {
+    if (hooks.onFailed) await hooks.onFailed();
     const result = sent.errorResult ? sent.errorResult.result.type : sent.status;
     const Failure = result === "txBadSeq" ? StaleSequence : SubmissionRejected;
     throw new Failure(`La red no aceptó la transacción (${result})`, null, describeEvents(sent.diagnosticEvents));
@@ -151,7 +155,10 @@ export async function sendAndWait(
       final = await ask(8);
     }
   }
-  if (final === "expired") throw new ExpiredTransaction(`La transacción ${hash} no se confirmó y ya venció: no entró`, null);
+  if (final === "expired") {
+    if (hooks.onFailed) await hooks.onFailed();
+    throw new ExpiredTransaction(`La transacción ${hash} no se confirmó y ya venció: no entró`, null);
+  }
   if (typeof final === "string") {
     throw new ContractError(`La transacción ${hash} no se confirmó a tiempo`, null, cut === null ? null : cut instanceof Error ? cut.message : String(cut));
   }
@@ -159,6 +166,7 @@ export async function sendAndWait(
   if (final.status === rpc.Api.GetTransactionStatus.SUCCESS) {
     return { hash, ledger: final.ledger, returnValue: final.returnValue ? scValToNative(final.returnValue) : undefined };
   }
+  if (final.status === rpc.Api.GetTransactionStatus.FAILED && hooks.onFailed) await hooks.onFailed();
   const detail = describeEvents(final.diagnosticEventsXdr);
   const code = contractCodeOf(final.diagnosticEventsXdr) ?? parseContractCode(detail ?? "");
   const Failure = code === null ? OutdatedSimulation : ContractError;

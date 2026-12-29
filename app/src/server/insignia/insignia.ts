@@ -12,7 +12,7 @@ import { arrivalOf, type Arrival } from "../evento/llegada.ts";
 import { isListOnly } from "../evento/por-lista.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getRepo, type EventRecord, type PassView } from "../repo.ts";
-import { SubmissionRejected, isPermanentContractError, type AuthSigner } from "../stellar.ts";
+import { isPermanentContractError, type AuthSigner } from "../stellar.ts";
 import { BADGE_WASM, badgeChain, badgeErrorOf, type BadgeOnChain } from "./contrato.ts";
 import { badgesReady, badgeRecord, beginBurn, burnAccess, cancelPendingBurn, collectionAt, findCollection, saveBadge, saveBurn, saveCollection, saveWallet, wasBurned, type BadgeCollection, type SavedBadge } from "./tabla.ts";
 
@@ -191,6 +191,12 @@ export async function burnBadge(view: PassView, key: unknown): Promise<BurnResul
       return current;
     };
     let created = false;
+    // Cada intento confirmado sin efecto libera solo su marca antes de volver
+    // a simular. No se llama ante un corte con resultado incierto.
+    const cancelAttempt = async () => {
+      if (created) await cancelPendingBurn(saved);
+      created = false;
+    };
     try {
       await checkAccess();
       // La espera del canal y cada simulación (incluido un reintento) ocurren antes de pedir la firma.
@@ -203,20 +209,17 @@ export async function burnBadge(view: PassView, key: unknown): Promise<BurnResul
       };
       await badgeChain().burn(saved.contract, guarded, saved.number, async () => {
         await checkAccess();
-        if (await beginBurn(saved)) created = true;
+        created = await beginBurn(saved);
         // La baja o el cambio de cuenta pueden llegar mientras la base guarda el pendiente.
         // Este control debe ser lo último antes de enviar.
         try {
           await checkAccess();
         } catch (error) {
-          if (created) await cancelPendingBurn(saved);
+          await cancelAttempt();
           throw error;
         }
-      });
+      }, cancelAttempt);
     } catch (error) {
-      // Un rechazo explícito garantiza que no entró. Un corte no, y un intento
-      // anterior sin resolver tampoco se descarta por el rechazo de este.
-      if (created && error instanceof SubmissionRejected) await cancelPendingBurn(saved);
       if (error instanceof BurnDenied) return error.reason;
       const now = await currentOwner(view, saved);
       if (now === null) return "burned";

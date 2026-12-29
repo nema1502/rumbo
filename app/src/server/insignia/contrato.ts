@@ -140,8 +140,8 @@ export const rumboBadge = {
     return invoke(contract, "transfer", badgeArgs.transfer(from.address, to, number), [from]);
   },
   /** La borra quien la tiene. El contrato conserva la entrada y deja la insignia sin dueña. */
-  burn(contract: string, from: AuthSigner, number: number, beforeSend: () => Promise<void>): Promise<TxResult> {
-    return invoke(contract, "burn", badgeArgs.burn(from.address, number), [from], { onSubmitted: beforeSend });
+  burn(contract: string, from: AuthSigner, number: number, beforeSend: () => Promise<void>, onFailed: () => Promise<void>): Promise<TxResult> {
+    return invoke(contract, "burn", badgeArgs.burn(from.address, number), [from], { onSubmitted: beforeSend, onFailed });
   },
   /** Lo que dice la red de una insignia, o null si nunca se dio. */
   async badge(contract: string, number: number): Promise<BadgeOnChain | null> {

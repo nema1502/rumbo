@@ -247,12 +247,13 @@ for (const momento of ["firma", "envío"]) {
   }
 }
 
-for (const caso of ["corte", "TRY_AGAIN_LATER", "ERROR", "pendiente anterior"]) {
+for (const caso of ["corte", "TRY_AGAIN_LATER", "ERROR", "FAILED", "pendiente anterior", "FAILED con pendiente anterior"]) {
   test(`burn no reenvía a ciegas y solo quita su pendiente ante un rechazo definitivo: ${caso}`, async () => {
     const ana = await alguien(await unEvento());
     await pide(ana);
     const corte = caso === "corte";
-    const previo = caso === "pendiente anterior";
+    const previo = caso.endsWith("pendiente anterior");
+    const fallo = caso.startsWith("FAILED");
     if (previo) {
       red.falla.burn = new Error("sin conexión");
       assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
@@ -270,18 +271,19 @@ for (const caso of ["corte", "TRY_AGAIN_LATER", "ERROR", "pendiente anterior"]) 
         result: { auth: [], retval: xdr.ScVal.scvVoid() },
       }),
       sendTransaction: async () => {
-        if (++envios > 1) return { status: "PENDING" };
+        if (++envios > 1 || fallo) return { status: "PENDING" };
         if (corte) throw new Error("sin conexión");
         return { status: caso === "ERROR" ? "ERROR" : "TRY_AGAIN_LATER" };
       },
       pollTransaction: async () => {
         consultas++;
+        if (fallo) return { status: "FAILED", ledger: 2, resultXdr: { result: { type: "txFailed" } }, diagnosticEventsXdr: [] };
         return { status: "SUCCESS", ledger: 2 };
       },
     };
     try {
       const { resultado } = await capturarConsola(() => borra(ana));
-      assert.deepEqual([resultado.status, envios, consultas], [corte ? 200 : 503, 1, corte ? 1 : 0]);
+      assert.deepEqual([resultado.status, envios, consultas], fallo ? [503, 2, 2] : [corte ? 200 : 503, 1, corte ? 1 : 0]);
       for (let i = 0; i < 2; i++) assert.equal((await pide(ana)).status, corte ? 404 : 200);
       assert.equal(Boolean(await findBadge(ana.id)), !corte && !previo);
     } finally {
