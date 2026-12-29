@@ -15,6 +15,7 @@ import { SqlRepo } from "./repo/sql.ts";
 // Todo lo que se les puede pedir a los datos, y quien lo cumple.
 export type { Repo } from "./repo/interfaz.ts";
 export { SqlRepo, SqliteRepo, checkedScannedAt, lockPassForScan } from "./repo/sql.ts";
+export { GUIDED_CAPACITY, GUIDED_SAMPLE, SEED_SLUG, SEED_SAMPLE } from "./repo/sql.ts";
 
 // La forma de cada dato.
 export type {

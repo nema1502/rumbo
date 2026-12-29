@@ -17,7 +17,7 @@ process.chdir(APP_DIR);
 loadEnv();
 
 const { Keypair } = await import("@stellar/stellar-sdk");
-const { getRepo } = await import("../src/server/repo.ts");
+const { getRepo, SEED_SLUG: SLUG, SEED_SAMPLE } = await import("../src/server/repo.ts");
 const { readDeployInfo } = await import("../src/server/stellar.ts");
 const { isSolanaAddress, solanaEnabled } = await import("../src/server/solana/index.ts");
 const { saveWorld } = await import("../src/server/world/tables.ts");
@@ -31,26 +31,17 @@ const paidContract = solana ? null : (deploy?.events.paid?.contract ?? null);
 // En Solana, sin cuenta de quien organiza: la venta y la comisión van a la tesorería (SOLANA_TREASURY).
 const organizerAccount = solana ? null : (deploy?.accounts.organizer ?? (process.env.STELLAR_ORGANIZER_SECRET ? Keypair.fromSecret(process.env.STELLAR_ORGANIZER_SECRET).publicKey() : null));
 const refresh = process.argv.includes("--refresh");
-const SLUG = "hackaton-comunidad";
 // Lo que se lee del evento de muestra es contenido, no interfaz: no se traduce solo con el idioma de quien mira.
 const SAMPLE = {
   es: {
-    name: "Hackatón de la comunidad",
-    description: "Un día entero para construir en equipo. Inscribite gratis, o sumá el almuerzo.",
-    organizer: "La comunidad",
-    free: "Inscripción",
-    paid: "Con almuerzo",
+    ...SEED_SAMPLE.es,
     lunch: ["Almuerzo", "Mesa del almuerzo"],
     shirt: ["Polera talle M", "Stand de la comunidad"],
     prize: ["Premio del sorteo", "Escenario"],
     question: "¿Qué proyecto se lleva el premio del público?",
   },
   en: {
-    name: "Community hackathon",
-    description: "A whole day to build as a team. Register for free, or add lunch.",
-    organizer: "The community",
-    free: "Registration",
-    paid: "Full day",
+    ...SEED_SAMPLE.en,
     lunch: ["Lunch", "Lunch table"],
     shirt: ["T-shirt, size M", "Community stand"],
     prize: ["Raffle prize", "Stage"],
@@ -67,6 +58,7 @@ let event = await repo.getEventBySlug(SLUG);
 if (!event) {
   event = await repo.createEvent({
     slug: SLUG,
+    countsInMetrics: false,
     name: sample.name,
     description: sample.description,
     startsAt,
@@ -83,6 +75,7 @@ if (!event) {
   await saveWorld(event.id, { look: defaultLook("hackaton"), booths: null, topic: null, perPerson: null }, "remove");
   console.log(`Created   The sample event: ${event.name} (/e/${event.slug})`);
 } else {
+  if (!(await repo.resumeSample(event.id, { seedContract: freeContract }))) throw new Error(`/e/${SLUG} is another event. The sample was not updated`);
   const patch = {};
   if ((!event.contractId || refresh) && freeContract && event.contractId !== freeContract) patch.contractId = freeContract;
   if (!event.organizerAccount && organizerAccount) patch.organizerAccount = organizerAccount;
