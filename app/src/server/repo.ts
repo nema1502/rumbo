@@ -82,8 +82,9 @@ declare global {
 
 /** El repo de la base que pide RUMBO_REPO (src/server/base): SQLite, Postgres o PGlite. */
 export function getRepo(): Repo {
+  const db = getDb();
   if (globalThis.__rumboRepo) return globalThis.__rumboRepo;
-  const repo = new SqlRepo(getDb());
+  const repo = new SqlRepo(db);
   globalThis.__rumboRepo = repo;
   return repo;
 }
