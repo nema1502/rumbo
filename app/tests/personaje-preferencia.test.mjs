@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { componente } from "./lib/componente.mjs";
 
 test("la cuenta no usa el personaje del celular; una credencial solo lo propone al editar", async t => {
-  const values = new Map([["rumbo.character","112322"]]);
+  const values = new Map([["rumbo.character","2112300002"]]);
   const sent = [];
   const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", { configurable:true, value:{
@@ -26,21 +26,21 @@ test("la cuenta no usa el personaje del celular; una credencial solo lo propone 
   assert.equal(account.code,null);
   await account.onSave(null);
   assert.deepEqual(sent, []);
-  await panel({seed:"Ana",lang:"es",code:"123412"}).onSave("123412");
+  await panel({seed:"Ana",lang:"es",code:"2123400001"}).onSave("2123400001");
   assert.deepEqual(sent, []);
-  await account.onSave("123412");
-  assert.equal(values.get("rumbo.character"),"112322");
+  await account.onSave("2123400001");
+  assert.equal(values.get("rumbo.character"),"2112300002");
   const pass = {seed:"B",lang:"en",passId:"p",accessKey:"test",code:null};
   const guest = panel(pass);
-  assert.equal(guest.code,"112322");
-  assert.equal(panel({...pass,code:"100000"}).code,"100000");
-  await assert.rejects(guest.onSave("123400"));
-  assert.equal(values.get("rumbo.character"),"112322");
-  await guest.onSave("123400");
-  assert.equal(values.get("rumbo.character"),"123400");
+  assert.equal(guest.code,"2112300002");
+  assert.equal(panel({...pass,code:"2000000000"}).code,"2000000000");
+  await assert.rejects(guest.onSave("2123400000"));
+  assert.equal(values.get("rumbo.character"),"2112300002");
+  await guest.onSave("2123400000");
+  assert.equal(values.get("rumbo.character"),"2123400000");
   await guest.onSave(null);
   assert.equal(values.has("rumbo.character"),false);
   assert.deepEqual(sent.map(([url,body])=>{assert.equal(url,"/api/personaje");return body}),[
-    {code:"123412"}, ...["123400","123400",null].map(code=>({passId:"p",key:"test",code})),
+    {code:"2123400001"}, ...["2123400000","2123400000",null].map(code=>({passId:"p",key:"test",code})),
   ]);
 });

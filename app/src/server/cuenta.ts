@@ -3,6 +3,7 @@
 // las de la persona que tiene ligada esa cuenta (wallet_links): la liga pudo nacer de un correo escrito a mano.
 import { getOrCreateAccessKey } from "./evento/acceso.ts";
 import { claimAccountGrants, listCoorganizedEventIds } from "./coorganizar.ts";
+import { charactersOf } from "./personaje.ts";
 import { pollarPerson, type PollarPerson } from "./pollar-persona.ts";
 import type { EventRecord, Organizer, Pass, Repo } from "./repo.ts";
 
@@ -15,6 +16,8 @@ export interface MyCredential {
   arrivedAt: string | null;
   /** La página de la credencial, con su clave. */
   href: string;
+  /** El personaje que armó para ella, si armó uno. */
+  character?: string;
 }
 
 export interface MyCredentials {
@@ -35,16 +38,19 @@ export async function myCredentials(repo: Repo, organizer: Organizer): Promise<M
   const person = await pollarPerson(organizer.publicKey);
   const known = person.kind === "confirmed" ? await repo.getPersonByEmail(person.email) : null;
   const passes = (await repo.listPassesOf({ personId: known?.id ?? null, account: organizer.publicKey })).filter(isUsable);
+  const characters = await charactersOf(passes.map(({ id }) => id));
   const found = await Promise.all(
     passes.map(async (pass): Promise<MyCredential | null> => {
       const view = await repo.getPassView(pass.id);
       if (!view || !view.event.published) return null;
+      const character = characters.get(pass.id);
       return {
         passId: pass.id,
         event: view.event,
         holder: view.person.name,
         arrivedAt: pass.status === "checked_in" ? pass.checkedInAt : null,
         href: credentialHref(pass.id, await getOrCreateAccessKey(pass.id)),
+        ...(character ? { character } : {}),
       };
     }),
   );

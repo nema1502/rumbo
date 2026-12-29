@@ -64,9 +64,9 @@ const LOCKS = {
   long: "M66 62C50 92 50 124 60 146 72 134 80 100 82 68ZM174 62C190 92 190 124 180 146 168 134 160 100 158 68Z",
 } as const;
 /** El pelo que asoma debajo de un sombrero o de un gorro, por delante. */
-const Under = ({ look: { hair, under } }: { look: PersonLook }) => (
+const Under = ({ look: { hair, under, brim } }: { look: PersonLook }) => (
   <>
-    {(under || hair === "hat") && <path d={under && under.cut !== "braids" ? LOCKS.long : LOCKS.short} fill={under?.color ?? "#3E2718"} />}
+    {(under || hair === "hat") && <path d={under && under.cut !== "braids" ? LOCKS.long : LOCKS.short} fill={under?.color ?? brim ?? "#3E2718"} />}
     {under?.cut === "braids" && <Braids color={under.color} />}
   </>
 );
@@ -133,9 +133,9 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
       <Shine d="M74 62C82 48 94 40 108 36" color={color} />
     </>
   ),
-  chullo: (color, dark) => (
+  chullo: (color) => (
     <>
-      <path d="M57 78 51 132C51 143 62 146 67 137L84 100ZM183 78 189 132C189 143 178 146 173 137L156 100Z" fill={dark} />
+      <path d="M57 78 51 132C51 143 62 146 67 137L84 100ZM183 78 189 132C189 143 178 146 173 137L156 100Z" fill={color} />
       <path d="M57 88C52 46 84 26 104 16 112 12 128 12 136 16 156 26 188 46 183 88 150 74 90 74 57 88Z" fill={color} />
       <circle cx="120" cy="11" r="12" fill={GOLD} />
       <path d="M58 84C90 70 150 70 182 84" fill="none" stroke={GOLD} strokeWidth="6" />
@@ -149,6 +149,6 @@ export const Hair = ({ look }: { look: PersonLook }) => (
     <Under look={look} />
     {STYLES[look.hair](look.hairColor, shade(look.hairColor, 0.78))}
     {look.hoops && look.hair !== "headscarf" && <Hoops />}
-    {look.flower && <Flower />}
+    {look.flower && look.hair !== "headscarf" && <Flower />}
   </>
 );

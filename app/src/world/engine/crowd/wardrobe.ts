@@ -1,5 +1,5 @@
 // En vivo se usa el personaje elegido. Para el resto se sortea como siempre.
-import { lookOf } from "../../../components/scene/person/look.ts";
+import { decodeCharacter, wear } from "../../../components/scene/person/character.ts";
 import { GREEN } from "../kit/palette.ts";
 import { between, pick, type Random } from "../kit/random.ts";
 
@@ -38,7 +38,8 @@ export interface Look {
 }
 
 export function chosenLook(look: Look, code: string): Look {
-  return { ...look, ...lookOf("", code), character: code, backpack: null };
+  const own = decodeCharacter(code);
+  return own ? { ...look, ...wear(own), character: code, backpack: null } : look;
 }
 
 const chance = (probability: number, random: Random): boolean => random() < probability;

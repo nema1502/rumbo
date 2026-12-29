@@ -13,7 +13,7 @@ function panel(props) {
 
 test("prueba piezas, combina los dos extras y conserva el personaje si falla guardar", async () => {
   const saves = [];
-  const { draw, click, button, modal } = panel({ lang: "es", code: "16hc00", onSave: async code => {
+  const { draw, click, button, modal } = panel({ lang: "es", code: "26a40c0000", onSave: async code => {
     saves.push(code);
     if (saves.length === 1) throw Error();
   } });
@@ -27,7 +27,7 @@ test("prueba piezas, combina los dos extras y conserva el personaje si falla gua
   assert.ok(modal.open);
   assert.ok(draw().some(n => n.props.role === "alert" && n.props.children));
   await click("Guardar");
-  assert.deepEqual(saves, ["100032", "100032"]);
+  assert.deepEqual(saves, ["2004000322", "2004000322"]);
   assert.ok(!modal.open);
   click("Armar mi personaje");
   click("Volver al de mi nombre");
@@ -45,5 +45,6 @@ test("sin elección sigue el nombre; tirar el dado mantiene el acabado", async t
   click("Create my character");
   click("Roll the dice");
   await click("Save");
-  assert.deepEqual(saves, [null, "100001"]);
+  assert.equal(saves[0], null);
+  assert.match(saves[1], /^2[0-9a-z]{8}1$/);
 });

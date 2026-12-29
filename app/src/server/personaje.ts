@@ -1,14 +1,18 @@
-import { decodeCharacter } from "../components/scene/person/look.ts";
-import { getDb, type Db, type SqlValue } from "./base/index.ts";
+// El personaje que cada quien arma a su gusto (components/scene/person/character.ts): dónde queda guardado y quién lo puede cambiar.
+//
+// Cada credencial tiene el suyo, y la cuenta, si la persona tiene una, también: así lo hereda en el evento que viene. Con el enlace de una
+// credencial se cambia esa y ninguna otra. Con la cuenta abierta es uno solo: cambia en la cuenta y en todas las credenciales que son suyas.
+import { decodeCharacter } from "../components/scene/person/character.ts";
+import { getDb, marks, type Db, type SqlValue } from "./base/index.ts";
 import { verifyAccessKey } from "./evento/acceso.ts";
 import { pollarPerson } from "./pollar-persona.ts";
 import { SqlRepo, type Organizer } from "./repo.ts";
 
 // Mientras falta la 054 se sigue dibujando por nombre. Los demás errores no se ocultan.
-async function characters(sql: string, id: string): Promise<Map<string, string>> {
+async function characters(sql: string, params: SqlValue[], db: Db = getDb()): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   try {
-    for (const row of await getDb().all(sql, [id])) {
+    for (const row of await db.all(sql, params)) {
       if (decodeCharacter(row.code)) result.set(String(row.id), String(row.code));
     }
   } catch (error) {
@@ -17,17 +21,32 @@ async function characters(sql: string, id: string): Promise<Map<string, string>>
   return result;
 }
 
-export async function accountCharacter(organizerId: string): Promise<string | null> {
-  return (await characters("SELECT organizer_id AS id, code FROM account_characters WHERE organizer_id = ?", organizerId)).get(organizerId) ?? null;
+export async function accountCharacter(organizerId: string, db?: Db): Promise<string | null> {
+  return (await characters("SELECT organizer_id AS id, code FROM account_characters WHERE organizer_id = ?", [organizerId], db)).get(organizerId) ?? null;
 }
 
 export async function passCharacter(passId: string): Promise<string | null> {
-  return (await characters("SELECT pass_id AS id, code FROM pass_characters WHERE pass_id = ?", passId)).get(passId) ?? null;
+  return (await characters("SELECT pass_id AS id, code FROM pass_characters WHERE pass_id = ?", [passId])).get(passId) ?? null;
 }
 
 const active = "p.status <> 'pending' AND p.revoked_at IS NULL";
 export function eventCharacters(eventId: string): Promise<Map<string, string>> {
-  return characters(`SELECT p.id, c.code FROM passes p JOIN pass_characters c ON c.pass_id = p.id WHERE p.event_id = ? AND ${active}`, eventId);
+  return characters(`SELECT p.id, c.code FROM passes p JOIN pass_characters c ON c.pass_id = p.id WHERE p.event_id = ? AND ${active}`, [eventId]);
+}
+
+/** El de cada una de esas credenciales, para quien ya sabe que son suyas. */
+export async function charactersOf(passIds: readonly string[]): Promise<Map<string, string>> {
+  if (passIds.length === 0) return new Map();
+  return characters(`SELECT pass_id AS id, code FROM pass_characters WHERE pass_id IN (${marks(passIds)})`, [...passIds]);
+}
+
+/** El de la cuenta. Si nunca eligió uno ahí, el último que armó en una credencial a nombre de esa cuenta, con su enlace y sin entrar. */
+async function characterToInherit(organizer: Organizer, db?: Db): Promise<string | null> {
+  const own = await accountCharacter(organizer.id, db);
+  if (own) return own;
+  const made = await characters(`SELECT p.id, c.code FROM passes p JOIN pass_characters c ON c.pass_id = p.id JOIN events e ON e.id = p.event_id
+    WHERE p.account = ? AND e.published = TRUE AND ${active} ORDER BY p.created_at DESC, p.id LIMIT 1`, [organizer.publicKey], db);
+  return [...made.values()][0] ?? null;
 }
 
 // La misma selección para poner y quitar. En Postgres se bloquean los pases en orden estable.
@@ -53,31 +72,42 @@ export async function savePassCharacter(passId: string, key: string, code: strin
   });
 }
 
-// Como en cuenta.ts, sin crear enlaces: solo la cuenta del pase o el correo que confirmó Pollar.
-async function save(organizer: Organizer, code: string | null, passId?: string): Promise<void> {
+/** Lo que es de esa cuenta: como en cuenta.ts, sus pases o los del correo que confirmó Pollar, y sin crear enlaces. */
+async function onOwn<Result>(organizer: Organizer, work: (tx: Db, owned: string, params: SqlValue[]) => Promise<Result>): Promise<Result> {
   const person = await pollarPerson(organizer.publicKey);
-  await getDb().transaction(async (tx) => {
+  return getDb().transaction(async (tx) => {
     // Una inscripción que coincide con un cambio no debe volver a copiar la elección anterior.
     if (tx.dialect === "postgres") await tx.one("SELECT id FROM organizers WHERE id = ? FOR UPDATE", [organizer.id]);
     const known = person.kind === "confirmed" ? await new SqlRepo(tx).getPersonByEmail(person.email) : null;
-    const params = [organizer.publicKey, known?.id ?? null];
-    const owned = "(p.account = ? OR p.person_id = ?)";
-    if (passId !== undefined) {
-      const row = await tx.one("SELECT code FROM account_characters WHERE organizer_id = ?", [organizer.id]);
-      if (row && decodeCharacter(row.code)) await project(tx, String(row.code), `${owned} AND p.id = ?`, [...params, passId]);
-      return;
-    }
-    if (code === null) await tx.run("DELETE FROM account_characters WHERE organizer_id = ?", [organizer.id]);
-    else await tx.run(`INSERT INTO account_characters (organizer_id, code) VALUES (?, ?)
-      ON CONFLICT (organizer_id) DO UPDATE SET code = excluded.code`, [organizer.id, code]);
-    await project(tx, code, owned, params);
+    return work(tx, "(p.account = ? OR p.person_id = ?)", [organizer.publicKey, known?.id ?? null]);
   });
 }
 
-export function saveAccountCharacter(organizer: Organizer, code: string | null): Promise<void> {
-  return save(organizer, code);
+async function keep(tx: Db, organizer: Organizer, code: string | null, owned: string, params: SqlValue[]): Promise<void> {
+  if (code === null) await tx.run("DELETE FROM account_characters WHERE organizer_id = ?", [organizer.id]);
+  else await tx.run(`INSERT INTO account_characters (organizer_id, code) VALUES (?, ?)
+    ON CONFLICT (organizer_id) DO UPDATE SET code = excluded.code`, [organizer.id, code]);
+  await project(tx, code, owned, params);
 }
 
-export function applyAccountCharacter(organizer: Organizer, passId: string): Promise<void> {
-  return save(organizer, null, passId);
+export function saveAccountCharacter(organizer: Organizer, code: string | null): Promise<void> {
+  return onOwn(organizer, (tx, owned, params) => keep(tx, organizer, code, owned, params));
+}
+
+/** Lo armó en una credencial, con su cuenta abierta: queda también en la cuenta. Falso si esa credencial es de otra persona, y ahí no cambia nada. */
+export function carryToAccount(organizer: Organizer, passId: string, code: string | null): Promise<boolean> {
+  return onOwn(organizer, async (tx, owned, params) => {
+    const isOwn = await tx.one(`SELECT p.id FROM passes p WHERE p.id = ? AND ${active} AND ${owned}`, [passId, ...params]);
+    if (isOwn) await keep(tx, organizer, code, owned, params);
+    return Boolean(isOwn);
+  });
+}
+
+/** Se inscribió con su cuenta: la credencial nueva sale con su personaje. */
+export async function applyAccountCharacter(organizer: Organizer, passId: string): Promise<void> {
+  if (!(await characterToInherit(organizer))) return;
+  await onOwn(organizer, async (tx, owned, params) => {
+    const code = await characterToInherit(organizer, tx);
+    if (code) await project(tx, code, `${owned} AND p.id = ?`, [...params, passId]);
+  });
 }

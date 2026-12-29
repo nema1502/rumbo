@@ -15,8 +15,8 @@ const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { hideFromScreen } = await import("../src/server/stands.ts");
 const { liveStateFor, dayFor } = await import("../src/server/vivo/compartida.ts");
 const repo = getRepo();
-const code = "16hc32";
-const visible = "16hc30";
+const code = "26440c0302";
+const visible = "26440c0300";
 
 async function pass(d, chosen, minute) {
   const { pass } = await paseDePrueba(repo, d);
@@ -31,31 +31,31 @@ test("la pared solo suma códigos visibles en orden de entrada, sin acabado ni d
   await pass(d, code);
   await pass(d, null, 2);
   assert.ok(!("characters" in await liveStateFor("panel", event)));
-  await pass(d, "100001", 5);
+  await pass(d, "2000000001", 5);
   await pass(d, code, 1);
   await hideFromScreen(event, await pass(d, code, 3));
   await repo.revokePass(event.id, await pass(d, code, 4));
   const live = await liveStateFor("screen", event);
-  assert.deepEqual(live.characters, [visible, null, null, null, "100000"]);
+  assert.deepEqual(live.characters, [visible, null, null, null, "2000000000"]);
   assert.deepEqual([live.issued, live.entered, live.world.entered], [6, 5, 5]);
   const sample = await liveStateFor("sample", event);
   assert.deepEqual(sample.characters, live.characters);
   const { crowd } = island({ ...sample.world, characters: sample.characters }, false);
   chosen(crowd.only("inside")[0], visible);
-  chosen(crowd.only("inside").at(-1), "100000");
+  chosen(crowd.only("inside").at(-1), "2000000000");
   assert.ok(!("characters" in await liveStateFor("panel", { ...event, published: false })));
-  assert.doesNotMatch(JSON.stringify(await dayFor("panel", event)), /characters|16hc3/);
+  assert.doesNotMatch(JSON.stringify(await dayFor("panel", event)), /characters|26440c/);
 });
 
 test("solo viajan las últimas 300 entradas; a igual hora el orden es estable y el total no cambia", async () => {
   const d = await eventoDePrueba(repo, { beneficio: false });
-  await pass(d, "100001", 1);
+  await pass(d, "2000000001", 1);
   for (let i = 0; i < 298; i++) await pass(d, null, 2);
   const a = await pass(d, code, 3);
-  const b = await pass(d, "10da02", 3);
+  const b = await pass(d, "20530a0002", 3);
   const live = await liveStateFor("panel", d.event);
   assert.equal(live.entered, 301);
-  assert.deepEqual(live.characters, [...Array(298).fill(null), ...(a < b ? [visible, "10da00"] : ["10da00", visible])]);
+  assert.deepEqual(live.characters, [...Array(298).fill(null), ...(a < b ? [visible, "20530a0000"] : ["20530a0000", visible])]);
 });
 
 function island(state, still) {
@@ -76,7 +76,7 @@ function chosen(person, code) {
 test("al abrir y al cruzar el puente se ve el personaje; la polera no lo tapa y al ocultarlo desaparece", () => {
   const { crowd, day } = island(initial, false);
   chosen(crowd.only("inside")[0], visible);
-  const next = { ...initial, entered: 3, characters: [null, "10da00", visible] };
+  const next = { ...initial, entered: 3, characters: [null, "20530a0000", visible] };
   day.receive(next);
   day.step(0, 3);
   assert.equal(crowd.only("inside")[0].look.top, "#123456");

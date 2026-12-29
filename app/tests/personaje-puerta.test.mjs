@@ -13,7 +13,7 @@ const { decideVerdict } = await import("../src/lib/escaner-api.ts");
 const { addAtDoor, searchDoor } = await import("../src/server/puerta.ts");
 const { createStand, recordVisit } = await import("../src/server/stands.ts");
 const repo = getRepo();
-const code = "16h132";
+const code = "2644010302";
 
 async function fixture() {
   const data = await eventoDePrueba(repo);

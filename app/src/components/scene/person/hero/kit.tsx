@@ -71,8 +71,25 @@ export const groomed = (look: PersonLook): PersonLook => ({
   ...look,
   hairColor: isCovered(look) ? look.hairColor : apart(look.hairColor, look.skin),
   under: look.under && { ...look.under, color: apart(look.under.color, look.skin) },
+  ...(look.brim && { brim: apart(look.brim, look.skin) }),
 });
 const isCovered = ({ hair }: PersonLook): boolean => hair === "hat" || hair === "chullo" || hair === "headscarf";
+
+/** Una tela en tres tonos: el suyo, donde le da la luz y donde no. */
+export interface Fabric {
+  mid: string;
+  lit: string;
+  dark: string;
+}
+/** Más oscura que esto es negra, y lo negro va siempre con oro. */
+const BLACK = 0.1;
+/** El forro y el pantalón de quien eligió su ropa. Null si le tocó por su nombre, o si es la negra: ahí van los de siempre, que son de oro y de noche. */
+export function liningOf({ vivid, top }: PersonLook): Fabric | null {
+  if (!vivid || brightness(top) < BLACK) return null;
+  const cloth = seen(top, 0.36);
+  return { mid: dusk(cloth, 0.9), lit: lift(cloth, 0.32), dark: dusk(cloth, 0.43) };
+}
+export const trousersOf = ({ vivid, bottom }: PersonLook): Fabric | null => (vivid && brightness(bottom) > BLACK ? { mid: dusk(bottom, 0.62), lit: dusk(bottom, 0.96), dark: dusk(bottom, 0.32) } : null);
 
 /** Las piezas de pelo de cada figura suben hasta la coronilla. Debajo de un sombrero o de un gorro terminan escondidas en el ala. */
 export const tuck = (d: string, least = 20): string => move(d, (x, y) => [x, Math.max(y, least)]);
@@ -205,7 +222,7 @@ export function Face({ look, rim }: { look: PersonLook; rim: string }) {
   const extra = Math.max(0, 0.55 - brightness(skin)) * 0.7;
   const [base, lit, dim] = [lift(skin, extra * 0.45), lift(skin, 0.16 + extra), dusk(skin, 0.76)];
   const ink = dusk(skin, 0.16);
-  const browColor = isCovered(look) ? look.under?.color : look.hairColor;
+  const browColor = isCovered(look) ? (look.under?.color ?? look.brim) : look.hairColor;
   // El color va sobre el suyo: coral en las pieles claras y vino en las oscuras, con la luz justa para que se vea desde lejos
   const mouth = look.lashes ? blend(blend(skin, brightness(skin) > 0.55 ? "#B93A45" : "#BE2F55", 0.62), "#FFD0A0", extra * 0.35) : blend(blend(skin, "#B4473F", 0.42), "#FFD0A0", extra * 0.5);
   return (

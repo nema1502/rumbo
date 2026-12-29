@@ -124,7 +124,8 @@ const Glasses = () => (
 const Head = ({ look, bare }: { look: PersonLook; bare: boolean }) => (
   <g className="person-head">
     <rect x="106" y="136" width="28" height="18" rx="8" fill={shade(bare ? WOOD : look.skin, 0.8)} />
-    {!bare && look.hair !== "headscarf" && <><circle cx="60" cy="99" r="12" fill={look.skin} /><circle cx="180" cy="99" r="12" fill={shade(look.skin, 0.84)} /></>}
+    {/* El pañuelo y las orejeras del chullo las tapan */}
+    {!bare && look.hair !== "headscarf" && look.hair !== "chullo" && <><circle cx="60" cy="99" r="12" fill={look.skin} /><circle cx="180" cy="99" r="12" fill={shade(look.skin, 0.84)} /></>}
     <path d={HEAD} fill={bare ? WOOD : look.skin} />
     <path d={HEAD_DARK} fill={shade(bare ? WOOD : look.skin, 0.8)} opacity=".5" />
     {bare ? (

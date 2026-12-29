@@ -1,5 +1,6 @@
 // Los totales que mueven la isla de un evento (WorldState): lo que la pantalla en vivo ya cuenta, y lo que a la isla le
 // falta. Son conteos: por acá no pasa ningún nombre, ni el código de una credencial, ni la hora de un voto.
+import { withoutFinish } from "../../components/scene/person/character.ts";
 import { stationCodesExpireAt } from "../../lib/station-code.ts";
 import { handedOut, type Served } from "../../world/tables.ts";
 import { MAX_FIGURES, type WorldSponsor, type WorldState, type WorldVote } from "../../world/types.ts";
@@ -31,7 +32,7 @@ export function recentCharacters(eventId: string) {
     );
     const characters = rows.reverse().map(({ visible }) => {
       const code = codes.get(String(visible));
-      return code ? `${code.slice(0, -1)}0` : null;
+      return code ? withoutFinish(code) : null;
     });
     return characters.some(Boolean) ? characters : null;
   });

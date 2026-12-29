@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { pase } from "@/i18n/pase.ts";
 import { Person } from "../scene/Person.tsx";
-import { characterCounts, characterOf, decodeCharacter, encodeCharacter, type Character } from "../scene/person/look.ts";
+import { HEADS, OUTFITS, SKINS } from "../scene/person/character.ts";
+import { characterOf, decodeCharacter, encodeCharacter, rollCharacter, type Character } from "../scene/person/look.ts";
 import { FINISHES } from "./glow/finish.ts";
 import "./character-picker.css";
 
@@ -28,6 +29,7 @@ const copy = {
   },
 };
 
+const counts = { head: HEADS.length, skin: SKINS.length, outfit: OUTFITS.length };
 const roll = (count: number) => Math.floor(Math.random() * count);
 
 export function CharacterPicker({ seed, code, finish, onSave, lang }: CharacterPickerProps) {
@@ -46,10 +48,7 @@ export function CharacterPicker({ seed, code, finish, onSave, lang }: CharacterP
   }
 
   function shuffle() {
-    setDraft({
-      skin: roll(characterCounts.skin), head: roll(characterCounts.head), outfit: roll(characterCounts.outfit),
-      glasses: !!roll(2), wheelchair: !!roll(2), finish: current.finish,
-    });
+    setDraft(rollCharacter(seed, current, roll));
   }
 
   async function save() {
@@ -78,8 +77,8 @@ export function CharacterPicker({ seed, code, finish, onSave, lang }: CharacterP
             <Person seed={seed} code={draft && encodeCharacter(draft)} />
             <div className="character-parts">
               {(["head", "skin", "outfit"] as const).map(part => {
-                const count = characterCounts[part];
-                const step = (by: number) => setDraft({ ...current, [part]: (current[part] + count + by) % count });
+                const count = counts[part];
+                const step = (by: number) => setDraft({ ...current, [part]: (current[part] + count + by) % count, ...(part === "outfit" && { vivid: true }) });
                 return (
                   <div key={part}>
                     <strong>{t[part]}</strong>

@@ -9,7 +9,7 @@ const { getOrCreateAccessKey, newAccessKey } = await import("../src/server/event
 const { POST } = await import("../src/app/api/personaje/route.ts");
 const { accountCharacter, passCharacter, eventCharacters, applyAccountCharacter } = await import("../src/server/personaje.ts");
 const repo = getRepo();
-const code = "16h132";
+const code = "2644010302";
 
 async function post(body, status, headers = {}) {
   const res = await POST(await pedido("http://localhost/api/personaje", { body, headers }));
@@ -48,7 +48,7 @@ test("la sesión alcanza solo los pases publicados y vigentes de la cuenta o del
     assert.equal(await passCharacter(pass.id), null);
     await post({ code, passId: pass.id, key: await getOrCreateAccessKey(pass.id) }, 404);
   }
-  for (const body of [{}, { code: 100000 }, { code: "100003" }, { code: null, organizerId: organizer.id }, { code: null, email: ajeno.person.email }]) {
+  for (const body of [{}, { code: 2000000000 }, { code: "2000000003" }, { code: null, organizerId: organizer.id }, { code: null, email: ajeno.person.email }]) {
     await post(body, 400, { cookie });
   }
   await post({ code: null }, 403, { cookie, origin: "https://otro.example" });
@@ -70,9 +70,8 @@ test("la clave solo cambia su pase; la sesión no reemplaza una clave incorrecta
   const evento = await eventoDePrueba(repo);
   const { pass } = await paseDePrueba(repo, evento, { account: organizer.publicKey });
   const auth = { passId: pass.id, key: await getOrCreateAccessKey(pass.id) };
-  await post({ ...auth, code }, 200, { cookie });
-  assert.equal(await accountCharacter(organizer.id), null);
-  await applyAccountCharacter(organizer, pass.id);
+  await post({ ...auth, code }, 200);
+  assert.equal(await accountCharacter(organizer.id), null, "con el enlace solo, la cuenta de nadie cambia");
   await post({ ...auth, code: "" }, 400);
   await post({ ...auth, key: newAccessKey(), code: null }, 404, { cookie });
   await post({ ...auth, passId: "ZZZZZZZZ", code: null }, 404);
@@ -83,6 +82,54 @@ test("la clave solo cambia su pase; la sesión no reemplaza una clave incorrecta
   await repo.revokePass(pass.eventId, pass.id);
   await post({ ...auth, code: null }, 404);
   assert.deepEqual(await eventCharacters(pass.eventId), new Map());
+});
+
+const other = "20530a0000";
+
+test("con la cuenta abierta, lo que se arma en una credencial llega a la cuenta y a las demás que son suyas, y vestir la de otra persona no la toca", async () => {
+  globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
+  const { organizer, cookie } = await cuenta();
+  const mine = [await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey }), await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey })];
+  const friend = await paseDePrueba(repo, await eventoDePrueba(repo));
+  const auth = async ({ pass }) => ({ passId: pass.id, key: await getOrCreateAccessKey(pass.id) });
+  await post({ ...(await auth(mine[0])), code }, 200, { cookie });
+  assert.equal(await accountCharacter(organizer.id), code);
+  assert.deepEqual(await Promise.all(mine.map(({ pass }) => passCharacter(pass.id))), [code, code]);
+  // Le prestó el celular a alguien: su cuenta sigue abierta, y la credencial es de otra persona
+  await post({ ...(await auth(friend)), code: other }, 200, { cookie });
+  assert.equal(await passCharacter(friend.pass.id), other);
+  assert.equal(await accountCharacter(organizer.id), code);
+  await post({ ...(await auth(mine[1])), code: null }, 200, { cookie });
+  assert.equal(await accountCharacter(organizer.id), null);
+  assert.deepEqual(await Promise.all(mine.map(({ pass }) => passCharacter(pass.id))), [null, null]);
+});
+
+test("si la cuenta no se puede poner al día, lo que armó igual queda en la credencial", async (t) => {
+  globalThis.__rumboPollarPerson = async () => { throw new Error("sin respuesta"); };
+  t.after(() => { globalThis.__rumboPollarPerson = async () => ({ kind: "unavailable" }); });
+  t.mock.method(console, "warn", () => {});
+  const { organizer, cookie } = await cuenta();
+  const { pass } = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
+  await post({ passId: pass.id, key: await getOrCreateAccessKey(pass.id), code }, 200, { cookie });
+  assert.equal(await passCharacter(pass.id), code);
+  assert.equal(await accountCharacter(organizer.id), null);
+});
+
+test("lo que armó con el enlace, sin entrar, lo hereda en el evento que viene; el que eligió en la cuenta manda", async () => {
+  globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
+  const { organizer, cookie } = await cuenta();
+  const first = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
+  await applyAccountCharacter(organizer, first.pass.id);
+  assert.equal(await passCharacter(first.pass.id), null, "sin nada elegido, sigue el de su nombre");
+  await post({ passId: first.pass.id, key: await getOrCreateAccessKey(first.pass.id), code: other }, 200);
+  const next = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
+  const friend = await paseDePrueba(repo, await eventoDePrueba(repo));
+  for (const { pass } of [next, friend]) await applyAccountCharacter(organizer, pass.id);
+  assert.deepEqual([await passCharacter(next.pass.id), await passCharacter(friend.pass.id)], [other, null]);
+  await post({ code }, 200, { cookie });
+  const last = await paseDePrueba(repo, await eventoDePrueba(repo), { account: organizer.publicKey });
+  await applyAccountCharacter(organizer, last.pass.id);
+  assert.equal(await passCharacter(last.pass.id), code);
 });
 
 test("si deja de estar publicado entre la validación y la escritura no confirma un cambio inexistente", async t => {
@@ -106,10 +153,10 @@ test("si deja de estar publicado entre la validación y la escritura no confirma
     });
     try { return await fn(tx); } finally { hook.mock.restore(); }
   }));
-  await post({ ...auth, code: "100000" }, 404);
+  await post({ ...auth, code: "2000000000" }, 404);
   assert.equal(interrupted, true);
   assert.equal(await passCharacter(pass.id), code);
   await repo.updateEvent(pass.eventId, { published: true });
-  await post({ ...auth, code: "100000" }, 200);
-  assert.equal(await passCharacter(pass.id), "100000");
+  await post({ ...auth, code: "2000000000" }, 200);
+  assert.equal(await passCharacter(pass.id), "2000000000");
 });

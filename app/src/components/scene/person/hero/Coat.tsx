@@ -3,7 +3,7 @@
 // pocos planos cortados a cuchillo. Se mira a 115 px de ancho, así que manda la silueta.
 import type { ReactNode } from "react";
 import { shade, type HairStyle, type PersonLook } from "../look.ts";
-import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, move, seen, settle, skirtShape, spotted, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
+import { EAR_HAIR, EarHair, Face, Flower, GOLD, Hoops, Needles, SAO, SaoHat, Skirt, TIP, dusk, faceShape, groomed, lift, liningOf, move, seen, settle, skirtShape, spotted, trousersOf, tuck, type Curve, type HeroFinish, type HeroProps, type SkirtCut, type Spot } from "./kit.tsx";
 
 /** El filo: la luz de la hora en que llegó. Afuera la más encendida, adentro la más clara. */
 const [RIM_OUT, RIM_IN] = ["var(--sky-3, #ff8a3c)", "var(--sky-4, #ffd9a0)"];
@@ -31,6 +31,12 @@ const CLOTHS: Record<HeroFinish, Cloth> = {
     legs: "#2B3166", legsLit: "#6E7BB8", boots: "#232A5E", bootsLit: "#6E7BB8", trim: "#FFFFFF", trimDark: "#6E7BB8",
   },
 };
+
+/** La tela de cada quien. Con la ropa que eligió, su color va en el forro, que es lo que muestra el viento, y en las piernas. */
+function clothOf(look: PersonLook, finish: HeroFinish): Cloth {
+  const [cloth, lining, trousers] = [CLOTHS[finish], liningOf(look), trousersOf(look)];
+  return { ...cloth, ...(lining && { lining: lining.mid, liningLit: lining.lit, liningDark: lining.dark }), ...(trousers && { legs: trousers.dark, legsLit: trousers.lit }) };
+}
 
 /* ---- La silueta ---- */
 
@@ -113,7 +119,7 @@ const UNDER = {
   long: { behind: tuck(BEHIND.long!), front: tuck(HAIR.long) + LOCK },
   braids: { behind: "", front: tuck(HAIR.braids) + BRAID_L + BRAID_R },
 };
-const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [92, 22], braids: [92, 22], bun: [101, -4], curls: [86, 23] };
+const FLOWERS: Partial<Record<HairStyle, readonly [x: number, y: number]>> = { long: [92, 22], braids: [92, 22], bun: [101, -4], curls: [86, 23], short: [91, 18], hat: [93, 11], chullo: [89, 21] };
 
 const POMPOM = "M114 -22 L121 -18 L122 -11 L114 -6 L106 -11 L107 -18 Z";
 
@@ -185,7 +191,7 @@ function Legs({ look, c }: { look: PersonLook; c: Cloth }) {
 
 function Torso({ look, c, finish }: { look: PersonLook; c: Cloth; finish: HeroFinish }) {
   // Lo de abajo del abrigo es de su color de siempre: así no son todas el mismo abrigo
-  const shirt = dusk(seen(look.top, 0.3), finish === "black" ? 0.5 : 0.62);
+  const shirt = dusk(seen(look.top, 0.3), look.vivid ? 0.74 : finish === "black" ? 0.5 : 0.62);
   return (
     <>
       <path d={TORSO} fill={shirt} />
@@ -311,7 +317,7 @@ function Head({ look, c }: { look: PersonLook; c: Cloth }) {
         <Face look={look} rim={RIM_IN} />
       </g>
       {under && <Under cut={under.cut} color={under.color} trim={c.trim} />}
-      {hair === "hat" && <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={RIM_IN} hair={under?.color} /></g>}
+      {hair === "hat" && <g transform={spotted(FACE_AT)}><SaoHat color={hairColor} rim={RIM_IN} hair={under?.color ?? look.brim} /></g>}
       {hair === "braids" && <Braids color={hairColor} trim={c.trim} />}
       {hair === "headscarf" ? <Scarf color={shade(hairColor, 0.9)} /> : hair !== "hat" && <><Lit d={HAIR[hair]} fill={shade(hairColor, 0.88)} by={1.6} rim={RIM_IN} />{PLANES[hair](hairColor)}</>}
       <g transform={spotted(FACE_AT)}><Hoops look={look} /></g>
@@ -380,7 +386,7 @@ function Chair({ c }: { c: Cloth }) {
 
 export function Coat({ look: person, finish }: HeroProps) {
   const look = groomed(person);
-  const c = CLOTHS[finish];
+  const c = clothOf(look, finish);
   const { wind, lower, upper } = shapes(look);
   const head = matrix(headAt(look));
   // Un hilo de luz por todo el borde: del lado oscuro es lo único que la separa del eclipse. En cromo el fondo es claro, y el hilo es de plata
