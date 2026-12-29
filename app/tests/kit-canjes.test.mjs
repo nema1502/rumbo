@@ -94,6 +94,25 @@ test("el nombre y la mesa se cortan como en el borrador, y un tope fuera de 1 a 
   }
 });
 
+test("al juntar canjes en una mesa, o sumarle uno, la respuesta ya trae el código que abre ese grupo", async () => {
+  const event = await eventoPublicado();
+  const [desayuno, almuerzo, cena] = await Promise.all(["Desayuno", "Almuerzo", "Cena"].map((name) => repo.createBenefit({ eventId: event.id, name, kind: "lunch", station: name })));
+  /** Le cambia la mesa a un canje, y devuelve los códigos de mesa que muestra el panel al guardar. */
+  const mover = async (benefit, station) => {
+    const { status, cuerpo } = await editar(event, { action: "edit", benefitId: benefit.id, station, stock: null });
+    assert.equal(status, 200);
+    return cuerpo.state.stations.filter((s) => s.kind === "mesa" && s.station === "Mesa 1").map((s) => [s.station, s.benefitName, s.code]);
+  };
+  assert.deepEqual(await mover(desayuno, "Mesa 1"), [], "con un solo canje no hace falta otro código");
+  const [[mesa, nombres, code], ...mas] = await mover(almuerzo, "Mesa 1");
+  assert.deepEqual([mesa, nombres.split(", ").sort(), mas], ["Mesa 1", ["Almuerzo", "Desayuno"], []]);
+  const [[, conCena, nuevo]] = await mover(cena, "Mesa 1");
+  assert.deepEqual(conCena.split(", ").sort(), ["Almuerzo", "Cena", "Desayuno"]);
+  assert.notEqual(nuevo, code, "el código de dos no abre un grupo de tres");
+  assert.equal(await resolveStationCode(code, repo), null);
+  assert.equal((await resolveStationCode(nuevo, repo)).mesaBenefits.length, 3);
+});
+
 test("sin acceso al panel contesta 401, y un canje de otro evento contesta 404 sin tocarlo", async () => {
   const event = await eventoPublicado();
   const { benefit } = await asistenteYCanje(event);

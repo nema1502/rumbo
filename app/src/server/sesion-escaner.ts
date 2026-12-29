@@ -165,6 +165,12 @@ export async function revokeScanner(eventId: string, code: string, scannerId: st
   return changed > 0;
 }
 
+/** Si a ese celular lo sacaron de ese puesto. Solo mira: lo pregunta una ficha vencida, que no mueve ninguna vista. */
+export async function isScannerRevoked(eventId: string, code: string, scannerId: string): Promise<boolean> {
+  if (!(await conTabla())) return false;
+  return Boolean(await getDb().one("SELECT 1 AS yes FROM scanner_sessions WHERE event_id = ? AND code = ? AND scanner_id = ? AND revoked_at IS NOT NULL", [eventId, code, scannerId]));
+}
+
 /** Olvida a los celulares de un código que se cambió: no van a ningún puesto nuevo, y su baja no queda huérfana. */
 export async function forgetScanners(eventId: string, code: string): Promise<void> {
   if (await conTabla()) await getDb().run("DELETE FROM scanner_sessions WHERE event_id = ? AND code = ?", [eventId, code]);

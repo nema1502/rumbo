@@ -45,16 +45,17 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
   const cierre = lang === "es" ? {
     boton: "Cerrar pozo de prueba", durante: "Cerrando…",
     confirmar: "¿Pagar lo pendiente y devolver el resto a la cuenta de prueba? No se puede deshacer.",
-    esperar: "La puerta todavía admite lecturas atrasadas. Volvé a intentar más tarde.",
+    esperar: "Todavía no llegó la hora de cierre. Probá en un minuto.",
   } : {
     boton: "Close test pool", durante: "Closing…",
     confirmar: "Pay the outstanding amount and return the rest to the test account? This cannot be undone.",
-    esperar: "The gate still accepts late readings. Try again later.",
+    esperar: "It is not closing time yet. Try again in a minute.",
   };
   const [state, setState] = useState(initial);
   /** Lo que se está pidiendo: la acción, o la llave del celular. */
   const [enCurso, setEnCurso] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** Lo que no salió, y de qué pedido. */
+  const [error, setError] = useState<{ action: Pedido["action"]; texto: string } | null>(null);
   const url = `/api/admin/${slug}/auspicio`;
 
   const traer = useCallback(async () => {
@@ -76,6 +77,7 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
   }, [traer]);
 
   async function pedir(pedido: Pedido) {
+    const avisar = (texto: string) => setError({ action: pedido.action, texto });
     setEnCurso("key" in pedido ? pedido.key : pedido.action);
     setError(null);
     try {
@@ -83,11 +85,11 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
       if (res.status === 401) return onVencida();
       const data = (await res.json()) as { state?: SponsorshipState; error?: string };
       if (data.state) return setState(data.state);
-      setError(data.error === "too_early" ? cierre.esperar : t(ERRORES.has(data.error ?? "") ? `panel.auspicio.error.${data.error}` : "panel.auspicio.error.red"));
+      avisar(data.error === "too_early" ? cierre.esperar : t(ERRORES.has(data.error ?? "") ? `panel.auspicio.error.${data.error}` : "panel.auspicio.error.red"));
       // Lo que llegó a hacerse queda: la tarjeta dice desde dónde sigue.
       await traer();
     } catch {
-      setError(t("panel.auspicio.error.red"));
+      avisar(t("panel.auspicio.error.red"));
     } finally {
       setEnCurso(null);
     }
@@ -100,6 +102,8 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
   const monto = (valor: number) => t("panel.auspicio.monto", { n: formatAmount(lang, valor) });
   const cierra = formatDate(lang, state.closesAt, timezone, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const vencido = Date.parse(state.closesAt) <= Date.now();
+  // El cierre pudo entrar aunque se haya perdido la respuesta: si la tarjeta ya lo muestra, no hay nada que avisar.
+  const aviso = error && !(error.action === "close" && numbers?.closed) ? error.texto : null;
   const estado = vencido || numbers?.closed ? "terminado" : numbers && numbers.people >= numbers.maxPeople ? "completo" : "abierto";
 
   return (
@@ -198,7 +202,7 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
           </div>
         </>
       )}
-      {error && <Aviso tono="alerta">{error}</Aviso>}
+      {aviso && <Aviso tono="alerta">{aviso}</Aviso>}
       <p className="apagado chico">{t("panel.auspicio.cierra", { fecha: cierra })}</p>
     </Tarjeta>
   );

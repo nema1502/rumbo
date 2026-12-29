@@ -109,7 +109,7 @@ test("fragmento: abre una vez por el POST existente, después de restaurar la se
   assert.match(codigo, /consumirCodigoFragmento\(location, history\)/);
   assert.match(codigo, /fase !== "abriendo"/);
   assert.match(codigo, /codigoEnlaceRef.current = null;\s*setCodigo\(code\);\s*void abrirCodigo\(code\)/);
-  assert.match(codigo, /postJson[^\n]*\("\/api\/scan\/open", \{ code, scannerId \}/);
+  assert.match(codigo, /postJson[^\n]*\("\/api\/scan\/open", \{ code, scannerId\b/);
   assert.doesNotMatch(codigo, /location\.href|console\.(log|warn|error)/);
   assert.match(codigo, /urlsRecursosSeguros/);
 });

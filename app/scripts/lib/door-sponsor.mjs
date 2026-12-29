@@ -72,7 +72,7 @@ export function sponsorsFromTheirPhones({ base, ask, good, title, say, note, exp
   // ---------- El juego ----------
 
   async function game() {
-    title("9. Anyone can be the sponsor: the practice event, with a key that stays on their phone");
+    title("10. Anyone can be the sponsor: the practice event, with a key that stays on their phone");
     if (!(await good("the practice event", "/api/auspiciar")).deal) {
       await makePractice();
       say("There was no practice event: made with one command, which can be run again without repeating anything");
@@ -163,7 +163,7 @@ export function sponsorsFromTheirPhones({ base, ask, good, title, say, note, exp
     expect("who gets paid", terms.organizer, organizer);
     expect("who authorizes, in the panel", (await sponsorship()).authorizedBy, "sponsor");
 
-    title("11. The door reads two people, and only the sponsor can make them count");
+    title("12. The door reads two people, and only the sponsor can make them count");
     const people = [];
     for (const name of ["Dani", "Eva"]) people.push(await register(name));
     const door = await openDoor();

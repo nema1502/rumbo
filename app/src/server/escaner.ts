@@ -26,7 +26,7 @@ import { eventCharacters } from "./personaje.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { getDb } from "./base/index.ts";
-import { SCAN_SESSION_TTL_MS, issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
+import { SCAN_SESSION_TTL_MS, isScannerRevoked, issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
 import { normalizeStationCode, stationCodesExpired } from "../lib/station-code.ts";
 import { ClientIdTaken, RevokedPass, InvalidScannedAt, type CheckIn, type EventRecord, type PassView, type Repo, type SyncMark } from "./repo.ts";
 import { claimRoutePrize, isRoutePrize, recordVisit, StandsError, standScanVisits } from "./stands.ts";
@@ -130,7 +130,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
   const checkedIn = new Map<string, string>();
   const printed = new Set<string>();
   for (const checkIn of checkIns) {
-    if (checkIn.via === "printed" && !checkIn.duplicate) printed.add(checkIn.passId);
+    if (checkIn.via === "printed") printed.add(checkIn.passId);
     const previous = checkedIn.get(checkIn.passId);
     if (!previous || checkIn.scannedAt < previous) checkedIn.set(checkIn.passId, checkIn.scannedAt);
   }
@@ -421,11 +421,12 @@ async function syncItem(repo: Repo, event: EventRecord, station: SyncStation, it
     if (!view.contractId) return result("rejected", null, "evento sin contrato");
     if (item.action === "redeem") return await syncRedeem(repo, event, item, view, view.contractId, chain, read);
     if (item.action === "presence") {
-      // Nunca admitir desde una relectura: la entrada impresa puede seguir pendiente de llegar a la red.
       if (view.pass.revokedAt || !read.signed || !item.proof) return result("rejected", null, UNVERIFIED_READ);
-      const printed = (await repo.listCheckInsForPass(item.passId)).filter((row) =>
-        row.via === "printed" && !row.duplicate && Date.parse(row.scannedAt) <= Date.parse(item.scannedAt));
-      if (!printed.some((row) => row.synced)) {
+      const entries = await repo.listCheckInsForPass(item.passId);
+      // Haber leído la impresa es lo que deja releer, también si fue un doble: esa persona ya había entrado por otra puerta, y esta no lo sabía.
+      const printed = entries.filter((row) => row.via === "printed" && Date.parse(row.scannedAt) <= Date.parse(item.scannedAt));
+      // Nunca admitir desde una relectura: antes tiene que estar en la red una entrada suya, la impresa o la otra. Un doble dice que está.
+      if (printed.length === 0 || !entries.some((row) => row.synced || row.duplicate)) {
         return printed.some((row) => !row.error || !PERMANENT_ERRORS.has(row.error)) ? result("retry", null, "en curso") : result("rejected", null, UNVERIFIED_READ);
       }
       const status = await noteReading(event.id, item, read.signed);
@@ -858,8 +859,10 @@ export async function authorizeScanRequest(repo: Repo, request: Request, mode?: 
       // abrir", que no se puede. Así el celular suelta la lista en vez de guardarla para siempre.
       const vieja = await readScanSession(token, 0);
       const puesto = vieja ? await lookupScanStation(vieja.code, repo) : null;
-      const termino = puesto !== null && puesto.event.id === vieja?.eventId && stationCodesExpired(puesto.event);
-      return unauthorized(termino ? "expired" : "session_expired");
+      if (!vieja || puesto?.event.id !== vieja.eventId) return unauthorized("session_expired");
+      if (stationCodesExpired(puesto.event)) return unauthorized("expired");
+      // Con la ficha vencida el celular vuelve a abrir solo, con el código que tiene. A uno que sacaron se le dice eso, y no vuelve.
+      return unauthorized((await isScannerRevoked(vieja.eventId, vieja.code, vieja.scannerId)) ? "session_revoked" : "session_expired");
     }
     const access = await lookupScanStation(session.code, repo, mode === "sync" ? body.mesaIds : undefined);
     // El código se cambió desde el panel: la sesión que lo llevaba se cierra con él.

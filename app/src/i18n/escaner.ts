@@ -21,7 +21,8 @@ export const escaner = {
     "escaner.demasiadosIntentos": "Demasiados intentos. Esperá unos minutos y probá de nuevo.",
     "escaner.codigoVencido": "Este código venció: el evento terminó hace más de un día.",
     "escaner.puestoCerrado": "Este código ya no vale. Lo que registraste queda guardado acá: volvé a abrir este mismo puesto con su código nuevo y se manda solo. Si abrís otro puesto antes, queda sin registrar.",
-    "escaner.sesionVencida": "La sesión de este puesto venció: volvé a abrirlo con su código. Lo que registraste queda guardado acá.",
+    "escaner.sesionVencida": "La sesión de este puesto venció. Lo que registraste queda guardado acá.",
+    "escaner.sesionVencidaPuerta": "La sesión venció. Seguí leyendo: todo queda guardado acá.",
     "escaner.sacadoDelPuesto": "Te sacaron de este puesto. Lo que registraste queda guardado acá y sale cuando vuelvas a abrirlo con el código.",
     "escaner.quedanSinMandar": "Sin mandar todavía: {n}.",
     "escaner.volverAAbrir": "Volver a abrir el puesto",
@@ -91,7 +92,8 @@ export const escaner = {
     "escaner.auspicio.cuenta": "Cuenta para el auspicio",
     "escaner.auspicio.cuentaAlAutorizar": "Cuenta cuando autoricen este celular",
     "escaner.auspicio.completo": "El auspicio ya está completo",
-    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio: la próxima, con la credencial en el celular",
+    "escaner.auspicio.releer": "Para que cuente, leé ahora la de su celular",
+    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio",
     "escaner.auspicio.noCuentaEscaner": "Este celular no cuenta para el auspicio",
 
     // El respaldo manual de la puerta
@@ -143,7 +145,8 @@ export const escaner = {
     "escaner.demasiadosIntentos": "Too many attempts. Wait a few minutes and try again.",
     "escaner.codigoVencido": "This code has expired: the event ended more than a day ago.",
     "escaner.puestoCerrado": "This code is no longer valid. What you recorded stays saved here: open this same station again with its new code and it goes out on its own. If you open another station first, it stays unrecorded.",
-    "escaner.sesionVencida": "This station's session has expired: open it again with its code. What you recorded stays saved here.",
+    "escaner.sesionVencida": "This station's session has expired. What you recorded stays saved here.",
+    "escaner.sesionVencidaPuerta": "The session has expired. Keep scanning: it all stays saved here.",
     "escaner.sacadoDelPuesto": "You were removed from this station. What you recorded stays saved here and goes out when you open it again with its code.",
     "escaner.quedanSinMandar": "Not sent yet: {n}.",
     "escaner.volverAAbrir": "Open the station again",
@@ -213,7 +216,8 @@ export const escaner = {
     "escaner.auspicio.cuenta": "Counts for the sponsor",
     "escaner.auspicio.cuentaAlAutorizar": "Counts once this phone is authorized",
     "escaner.auspicio.completo": "The sponsorship is already full",
-    "escaner.auspicio.noCuentaPersona": "Does not count for the sponsor: next time, with the pass on their phone",
+    "escaner.auspicio.releer": "To make it count, scan the pass on their phone now",
+    "escaner.auspicio.noCuentaPersona": "Does not count for the sponsor",
     "escaner.auspicio.noCuentaEscaner": "This phone does not count for the sponsor",
 
     // The manual backup at the gate
