@@ -35,7 +35,7 @@ import { pollarPerson } from "../pollar-persona.ts";
 import { emailKey, getRepo, normalizeEmail, type EventRecord, type Pass, type Person, type Repo, type TicketType } from "../repo.ts";
 import { ensureTicketTypeContract } from "../kit/publicar.ts";
 import { NETWORK_PASSPHRASE, UsdcUnavailable, chargesOtherAsset, getTestAsset, isContractError, prepareChannels, rumboPass, walletChain, type SubmitHooks } from "../stellar.ts";
-import { solanaEnabled } from "../solana/index.ts";
+import { isSolanaAddress } from "../solana/index.ts";
 import { getOrCreateAccessKey } from "./acceso.ts";
 import { EventFull, IssueChanged, findStartedPass, issuePass, noSeatsLeft } from "./emitir.ts";
 import { buildPassEmail } from "./correo.ts";
@@ -359,10 +359,10 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   let ticketType = await repo.getTicketType(input.ticketTypeId);
   // Las credenciales de oradores, jurado, voluntarios y demás se entregan por invitación: no se piden desde la página.
   if (!ticketType || ticketType.eventId !== event.id || !isPublicKind(ticketType.credentialKind)) throw new RegistrationNotFound("ticket");
-  // En un servidor nuevo, los canales se crean mientras friendbot crea la cuenta de la persona.
-  prepareChannels();
   // El de la entrada, o el del evento. Si el evento abrió antes de que esta entrada tuviera el suyo, se crea ahora.
   let contractId = await ensureTicketTypeContract(repo, event, ticketType);
+  const chain = isSolanaAddress(contractId) ? "solana" : "stellar";
+  if (chain === "stellar") prepareChannels();
   let paid = ticketType.priceUsdc > 0;
   const name = input.name.trim();
 
@@ -378,12 +378,12 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   let own: string | null = null;
   // En Solana no hay cuenta propia que firme: se corta antes de gastar el desafío y de ligar la cuenta a un correo,
   // que después dejaría a esa persona sin poder inscribirse (el wallet_required de más abajo).
-  if (input.wallet && solanaEnabled()) return failed("wallet_invalid", "en Solana no hay cuenta propia");
+  if (input.wallet && chain === "solana") return failed("wallet_invalid", "en Solana no hay cuenta propia");
   if (input.wallet) {
     const proof = await verifyWalletProof(repo, input.wallet);
     if (!proof.ok) return failed("wallet_invalid", `la prueba de la cuenta no vale (${proof.why})`);
     own = proof.publicKey;
-  } else if (input.selfService && pollarEnabled() && (paid || !guestSignupEnabled())) {
+  } else if (input.selfService && pollarEnabled(chain) && (paid || !guestSignupEnabled())) {
     return failed("wallet_required", "con Pollar prendido, quien se inscribe entra con su cuenta");
   }
 
@@ -470,6 +470,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
       // Una credencial del equipo cuyo tipo todavía no tenía contrato (el evento acaba de abrir): se crea ahora.
       try {
         contractId = await ensureTicketTypeContract(repo, event, own);
+        if (isSolanaAddress(contractId) !== (chain === "solana")) return failed("misconfigured", "la entrada pertenece a otra red");
       } catch (error) {
         return failed("network", describe(error));
       }
@@ -495,7 +496,7 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   // La persona ya tiene su cuenta propia: el servidor no puede firmar por ella, y otra cuenta le daría otro pase.
   if (await repo.getWalletLink(person.id)) return failed("wallet_required", `la persona ${person.id} tiene cuenta propia: se inscribe ella`);
 
-  const accounts = getAccountProvider(repo);
+  const accounts = getAccountProvider(repo, chain);
   try {
     const account = await accounts.getOrCreateForPerson(person.id, paid ? ticketType.priceUsdc : 0);
     const signer = await accounts.authSigner(person.id);

@@ -30,6 +30,9 @@ import {
   type UsdcPurchase,
 } from "./stellar.ts";
 
+type AccountChain = "stellar" | "solana";
+const defaultChain = (): AccountChain => solanaEnabled() ? "solana" : "stellar";
+
 export type AccountProviderKind = "dev" | "pollar" | "passkey";
 
 export interface AccountProvider {
@@ -69,9 +72,12 @@ export class DevAccountProvider implements AccountProvider {
   readonly kind = "dev" as const;
   private readonly repo: Repo;
 
-  constructor(repo: Repo) {
+  private readonly chain?: AccountChain;
+
+  constructor(repo: Repo, chain?: AccountChain) {
     assertTestnet();
     this.repo = repo;
+    this.chain = chain;
   }
 
   async getForPerson(personId: string): Promise<string | null> {
@@ -79,8 +85,9 @@ export class DevAccountProvider implements AccountProvider {
   }
 
   async getOrCreateForPerson(personId: string, usdc = 0): Promise<string> {
+    const solana = (this.chain ?? defaultChain()) === "solana";
     let account = await this.repo.getDevAccount(personId);
-    const spare = account ? null : await takeSpareAccount(personId);
+    const spare = account || solana ? null : await takeSpareAccount(personId);
     account ??= spare;
     if (!account) {
       const keypair = Keypair.random();
@@ -89,7 +96,7 @@ export class DevAccountProvider implements AccountProvider {
     }
     // En Solana la cuenta de la persona no se fondea ni acepta nada: el servidor paga cada transacción y la
     // compra acuña su saldo de prueba. La llave sigue haciendo falta para firmar la compra.
-    if (solanaEnabled()) return account.publicKey;
+    if (solana) return account.publicKey;
     const keypair = Keypair.fromSecret(account.secretKey);
     let hasUsdc = false;
     // La que ya estuvo en la red (la de quien vuelve, o una de repuesto) puede no estar más: la red de prueba se reinicia.
@@ -173,7 +180,7 @@ export class DevAccountProvider implements AccountProvider {
   }
 
   async signAndSubmit(personId: string, tx: Transaction): Promise<TxResult> {
-    if (solanaEnabled()) throw new Error("En Solana no se mandan transacciones de Stellar: la capa de Solana firma y manda (src/server/solana).");
+    if ((this.chain ?? defaultChain()) === "solana") throw new Error("En Solana no se mandan transacciones de Stellar: la capa de Solana firma y manda (src/server/solana).");
     return submitSponsored(tx, [await this.authSigner(personId)]);
   }
 }
@@ -187,9 +194,9 @@ export class SignsOnDevice extends Error {
 }
 
 /** Pollar está prendido: RUMBO_ACCOUNTS=pollar y la clave publicable de la app de Pollar. Sin las dos, el modo de prueba. */
-export function pollarEnabled(): boolean {
+export function pollarEnabled(chain: AccountChain = defaultChain()): boolean {
   // En Solana el modo de cuentas es siempre el de prueba: Pollar custodia cuentas de Stellar.
-  if (solanaEnabled()) return false;
+  if (chain === "solana") return false;
   return getEnv("RUMBO_ACCOUNTS") === "pollar" && Boolean(getEnv("NEXT_PUBLIC_POLLAR_PUBLISHABLE_KEY"));
 }
 
@@ -262,11 +269,19 @@ declare global {
   var __rumboAccounts: AccountProvider | undefined;
 }
 
-export function getAccountProvider(repo: Repo = getRepo()): AccountProvider {
+const providers = new WeakMap<Repo, Partial<Record<AccountChain, AccountProvider>>>();
+
+/** La red del evento manda; sin ella se conserva la configuración del servidor. */
+export function getAccountProvider(repo: Repo = getRepo(), chain: AccountChain = defaultChain()): AccountProvider {
   if (globalThis.__rumboAccounts) return globalThis.__rumboAccounts;
-  const kind = getEnv("RUMBO_ACCOUNTS", "dev");
-  // Sin la clave publicable, Pollar no puede andar en el navegador: queda el modo de prueba.
-  const provider: AccountProvider = solanaEnabled() ? new DevAccountProvider(repo) : pollarEnabled() ? new PollarAccountProvider(repo) : kind === "passkey" ? new PasskeyAccountProvider() : new DevAccountProvider(repo);
-  globalThis.__rumboAccounts = provider;
+  const cached = providers.get(repo) ?? {};
+  if (cached[chain]) return cached[chain];
+
+  let provider: AccountProvider;
+  if (pollarEnabled(chain)) provider = new PollarAccountProvider(repo, new DevAccountProvider(repo, chain));
+  else if (chain === "stellar" && getEnv("RUMBO_ACCOUNTS") === "passkey") provider = new PasskeyAccountProvider();
+  else provider = new DevAccountProvider(repo, chain);
+  cached[chain] = provider;
+  providers.set(repo, cached);
   return provider;
 }

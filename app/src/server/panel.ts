@@ -20,7 +20,7 @@ import { isRafflePrize } from "./evento/incluye.ts";
 import { getDb, jsonParam, readJson, type Db } from "./base/index.ts";
 import { shortAccount } from "./coorganizar.ts";
 import { BUSY, tryExclusive } from "./compartido.ts";
-import { explorerUrl, reportNetwork } from "./explorador.ts";
+import { explorerUrl, eventReportNetwork } from "./explorador.ts";
 import { describeForLog } from "./log.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import {
@@ -940,7 +940,7 @@ export interface ContractBenefit {
  * cualquiera cuenta los canjes en el explorador, sin pasar por Rumbo. En Solana no hay llamadas a redeem que contar.
  */
 export async function contractBenefits(ticketTypes: TicketType[], repo: Repo = getRepo()): Promise<ContractBenefit[]> {
-  if (reportNetwork() === "solana") return [];
+  if (eventReportNetwork(ticketTypes.map(t => t.contractId)) === "solana") return [];
   const names = new Map<number, string>();
   for (const benefit of (await Promise.all(ticketTypes.map((t) => repo.listTicketTypeBenefits(t.id)))).flat()) names.set(benefit.chainIndex, benefit.name);
   return [...names].map(([index, name]) => ({ index, name })).sort((a, b) => a.index - b.index);
@@ -1060,7 +1060,7 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     errors: [],
   };
 
-  const network = reportNetwork();
+  const network = eventReportNetwork(contractIds);
   let matchesGate: Awaited<ReturnType<typeof gateVerifier>> | null = null;
   if (network !== "solana") {
     try {
@@ -1078,7 +1078,7 @@ export async function refreshFromChain(event: EventRecord, repo: Repo = getRepo(
     try {
       const [info, attendees] = await Promise.all([rumboPass.info(contractId), rumboPass.attendees(contractId)]);
       const known = attendees.filter((a) => accounts.has(a)).length;
-      const benefits = await contractBenefits(own, repo);
+      const benefits = network === "solana" ? [] : await contractBenefits(own, repo);
       let error = null;
       if (matchesGate && info.gate && !matchesGate(contractId, info.gate)) {
         error = "gate_mismatch";

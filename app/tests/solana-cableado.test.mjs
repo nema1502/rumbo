@@ -192,8 +192,8 @@ test("en Solana las cuentas son las de prueba aunque estén las variables de Pol
   assert.equal(await walletChain.hasTestTrustline("G-no-importa"), true);
   await walletChain.topUpTestUsdc("G-no-importa", 10);
   assert.equal(await withSponsorLock(async () => 42), 42);
-  await assert.rejects(rumboPass.prepare("x", "register", "G"), /Solana/);
-  await assert.rejects(rumboPass.submitSigned("x", "buy", "G", null), /Solana/);
+  await assert.rejects(rumboPass.prepare("2".repeat(44), "register", "G"), /Solana/);
+  await assert.rejects(rumboPass.submitSigned("2".repeat(44), "buy", "G", null), /Solana/);
   for (const name of Object.keys(process.env)) assert.ok(!/^STELLAR_.*SECRET$/.test(name), name);
 });
 
@@ -340,4 +340,56 @@ test("lo visible dice Solana y no Stellar, y el nombre de un evento no se toca",
     assert.match(insignia, /Stellar Meetup/, "el nombre del evento queda como lo escribieron");
   }
   assert.equal(solanaText("Abrilo en stellar.expert: Soroban cobra en XLM en Stellar"), "Abrilo en Solana Explorer: Solana cobra en SOL en Solana");
+});
+
+for (const entrada of ["inscripción", "lista"]) {
+  test(`la ${entrada} de Solana no usa cuentas Stellar aunque el servidor ofrezca Pollar`, async (t) => {
+    const event = await eventoPublicado();
+    const tipo = (await repo.listTicketTypes(event.id)).find((p) => p.priceUsdc === 0 && p.credentialKind === "attendee");
+    const email = `mixta.${n}@example.com`;
+    process.env.RUMBO_CHAIN = "stellar";
+    t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+    t.mock.method(globalThis, "fetch", async () => { throw new Error("sin red"); });
+    assert.equal(pollarEnabled(), true);
+    if (entrada === "inscripción") {
+      const result = await registerForEvent({ slug: event.slug, ticketTypeId: tipo.id, name: "Prueba", email, lang: "es", selfService: true });
+      assert.equal(result.kind, "created", JSON.stringify(result));
+      assert.ok(isSolanaSignature(result.txHash));
+    } else {
+      const lista = imp.parseGuests(`name,email,approval_status\nPrueba,${email},approved\n`);
+      const prepared = await imp.prepareImport(repo, event, lista, { statuses: ["approved"], mapping: {}, defaultTypeId: tipo.id });
+      const result = await imp.activateBatch(repo, event, prepared.run.id, 5, imp.defaultImportDeps("es", "http://localhost:3000", repo));
+      assert.equal(result.activated, 1, JSON.stringify(result));
+      assert.equal(result.failed, 0);
+    }
+    assert.equal((await repo.listPasses(event.id)).length, 1);
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
+  });
+}
+
+test("la inscripción mixta conserva el nombre si el correo no está confirmado", async (t) => {
+  const event = await eventoPublicado();
+  const tipo = (await repo.listTicketTypes(event.id)).find((p) => p.priceUsdc === 0 && p.credentialKind === "attendee");
+  process.env.RUMBO_CHAIN = "stellar";
+  t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+  const email = "resguardo@example.com";
+  const person = await repo.upsertPerson({ email, name: "Original" });
+  const result = await registerForEvent({ slug: event.slug, ticketTypeId: tipo.id, name: "Otro", email, lang: "es", selfService: true });
+  assert.deepEqual(result, { kind: "failed", reason: "email_unconfirmed", detail: `la persona ${person.id} ya está con otro nombre` });
+  assert.deepEqual(await repo.getPersonById(person.id), person);
+  assert.deepEqual(await repo.listPasses(event.id), []);
+  assert.equal(await repo.getDevAccount(person.id), null);
+});
+
+test("un evento mixto con pases Solana se verifica sin puerta de Stellar", async t => {
+  const event = await eventoPublicado();
+  process.env.RUMBO_CHAIN = "stellar";
+  t.after(() => { process.env.RUMBO_CHAIN = "solana"; });
+  const result = await refreshFromChain(event, repo);
+  assert.deepEqual(result.errors, []);
+  assert.ok(result.contracts.length > 0);
+  for (const contract of result.contracts) {
+    assert.equal(contract.error, null);
+    assert.deepEqual(contract.benefits, []);
+  }
 });
