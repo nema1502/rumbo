@@ -46,6 +46,8 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
   const medal = useMemo(() => medalFace({ look, places, at, timezone: event.timezone, number: place, engraved: [event.name, fullDate] }), [look, places, at, event.timezone, event.name, place, fullDate]);
   return (
     <GlowCard
+      key={view.person.character}
+      character={view.person.character}
       look={look}
       places={places}
       others={others}

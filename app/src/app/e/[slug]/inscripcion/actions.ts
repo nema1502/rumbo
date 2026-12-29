@@ -17,6 +17,8 @@ import { isAccountKey, issueChallenge } from "@/server/cuenta-propia.ts";
 import { clientKey, walletChallengeAttempts } from "@/server/limites.ts";
 import { withoutEmails } from "@/server/log.ts";
 import { credentialHref } from "@/server/cuenta.ts";
+import { organizerFromCookies } from "@/server/organizador.ts";
+import { accountCharacter, applyAccountCharacter } from "@/server/personaje.ts";
 import { getRepo } from "@/server/repo.ts";
 import {
   RegistrationNotFound,
@@ -106,7 +108,14 @@ function stateFor(t: T, result: RegistrationResult, values: FormState["values"])
 type Created = Extract<RegistrationResult, { kind: "created" }>;
 
 /** Inscripta: la credencial ocupa el lugar de la espera. */
-function toPass({ pass, accessKey }: Created): never {
+async function toPass({ pass, accessKey }: Created): Promise<never> {
+  try {
+    const organizer = await organizerFromCookies(getRepo());
+    if (organizer && await accountCharacter(organizer.id)) await applyAccountCharacter(organizer, pass.id);
+  } catch {
+    // El pase ya está emitido: una preferencia no puede impedir llegar a la credencial.
+    console.warn("[personaje] No se pudo copiar la preferencia.");
+  }
   redirect(credentialHref(pass.id, accessKey));
 }
 
@@ -148,7 +157,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     return { error: t("evento.error.red"), values };
   }
 
-  if (result.kind === "created") toPass(result);
+  if (result.kind === "created") return toPass(result);
   return stateFor(t, result, values) ?? {};
 }
 
@@ -204,7 +213,7 @@ export async function walletRegisterAction(input: WalletRegistrationInput): Prom
     console.error("[inscripcion]", error);
     return { error: t("evento.error.red"), values };
   }
-  if (result.kind === "created") toPass(result);
+  if (result.kind === "created") return toPass(result);
   return stateFor(t, result, values) ?? {};
 }
 
@@ -219,6 +228,6 @@ export async function walletSignAction(input: { slug: string; requestId: string;
     console.error("[inscripcion] firma", error);
     return { error: t("evento.error.red") };
   }
-  if (result.kind === "created") toPass(result);
+  if (result.kind === "created") return toPass(result);
   return stateFor(t, result, undefined) ?? {};
 }
