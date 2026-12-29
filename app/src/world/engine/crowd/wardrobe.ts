@@ -1,5 +1,6 @@
 // En vivo se usa el personaje elegido. Para el resto se sortea como siempre.
 import { decodeCharacter, wear } from "../../../components/scene/person/character.ts";
+import { strawOf } from "../../../components/scene/person/look.ts";
 import { GREEN } from "../kit/palette.ts";
 import { between, pick, type Random } from "../kit/random.ts";
 
@@ -39,7 +40,10 @@ export interface Look {
 
 export function chosenLook(look: Look, code: string): Look {
   const own = decodeCharacter(code);
-  return own ? { ...look, ...wear(own), character: code, backpack: null } : look;
+  if (!own) return look;
+  const worn = wear(own);
+  // De la cinta para acá no se ve: el sombrero es del color de su palma, como en su credencial
+  return { ...look, ...worn, ...(worn.hair === "hat" && { hairColor: strawOf(worn.hairColor) }), character: code, backpack: null };
 }
 
 const chance = (probability: number, random: Random): boolean => random() < probability;

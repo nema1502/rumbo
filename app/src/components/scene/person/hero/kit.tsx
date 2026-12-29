@@ -1,7 +1,7 @@
 // Lo que comparten las tres figuras de la credencial encendida (Coat, Cape y Street): las cuentas para mover trazos, la luz sobre cada
 // color, la cara, el sombrero de saó, la falda larga y la hilera de agujas. Todo son planos duros de un solo color, sin degradés ni
 // filtros: se copia a una imagen y a un video leyendo los estilos ya calculados (pass/glow/picture.ts).
-import { shade, type PersonLook } from "../look.ts";
+import { PALM, shade, type PersonLook } from "../look.ts";
 
 /** La laca negra, la del color del evento y la de cromo: las mismas de la credencial (pass/glow/finish.ts). */
 export type HeroFinish = "black" | "color" | "chrome";
@@ -285,7 +285,7 @@ export const SAO = SAO_CROWN + SAO_BRIM;
 export function SaoHat({ color, rim, hair = "#2A1A10" }: { color: string; rim: string; hair?: string }) {
   // El que era azul conserva su color en la cinta: la palma es siempre palma
   const isGold = brightness(color) > 0.5;
-  const palm = isGold ? "#EBC578" : "#DCC391";
+  const palm = isGold ? "#EBC578" : PALM;
   const [dark, mesh] = [dusk(palm, 0.52), dusk(palm, 0.66)];
   return (
     <>

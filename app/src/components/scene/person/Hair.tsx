@@ -1,7 +1,7 @@
 // Lo que va en la cabeza de cada persona: el pelo, o el sombrero, el pañuelo o el chullo. La luz viene de la izquierda, como en
 // los edificios de la isla (world/flat/Buildings.tsx).
 import type { ReactNode } from "react";
-import { shade, type HairStyle, type PersonLook } from "./look.ts";
+import { shade, strawOf, type HairStyle, type PersonLook } from "./look.ts";
 
 const [CREAM, GOLD] = ["#FBF6EC", "#F5C451"];
 
@@ -117,15 +117,18 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
       <Shine d="M80 58C88 46 98 40 108 38" color={color} />
     </>
   ),
-  hat: (color, dark) => (
-    <>
-      <path d="M80 58C76 22 92 6 120 6S164 22 160 58Z" fill={color} />
-      <Shadow d="M136 8C154 14 163 30 160 58H140C146 40 144 22 136 8Z" color={color} />
-      <ellipse cx="120" cy="60" rx="84" ry="15" fill={color} />
-      <path d="M36 60C36 68 74 75 120 75S204 68 204 60C204 66 166 70 120 70S36 66 36 60Z" fill={dark} />
-      <path d="M79 42C100 50 140 50 161 42L160 58C140 64 100 64 80 58Z" fill={dark} />
-    </>
-  ),
+  hat: (color, dark) => {
+    const straw = strawOf(color);
+    return (
+      <>
+        <path d="M80 58C76 22 92 6 120 6S164 22 160 58Z" fill={straw} />
+        <Shadow d="M136 8C154 14 163 30 160 58H140C146 40 144 22 136 8Z" color={straw} />
+        <ellipse cx="120" cy="60" rx="84" ry="15" fill={straw} />
+        <path d="M36 60C36 68 74 75 120 75S204 68 204 60C204 66 166 70 120 70S36 66 36 60Z" fill={shade(straw, 0.78)} />
+        <path d="M79 42C100 50 140 50 161 42L160 58C140 64 100 64 80 58Z" fill={straw === color ? dark : color} />
+      </>
+    );
+  },
   headscarf: (color) => (
     <>
       <path fillRule="evenodd" d={HEADSCARF + FACE_HOLE} fill={color} />

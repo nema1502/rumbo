@@ -458,6 +458,31 @@ test("en la copia guardada, sin conexión, es la misma figura y no se la toca", 
   assert.ok(html.includes(dibujar(GlowPerson, props)) && !html.includes("<button"));
 });
 
+test("el sombrero que se elige es el que queda en todos lados: de palma, y el color va en la cinta", async () => {
+  const { Person } = await import("../src/components/scene/Person.tsx");
+  const { recolored, wear } = await import("../src/components/scene/person/character.ts");
+  const { PALM } = await import("../src/components/scene/person/look.ts");
+  const { chosenLook, randomLook } = await import("../src/world/engine/crowd/wardrobe.ts");
+  const crown = /d="M80 58C76 22 92 6 120 6S164 22 160 58Z" fill="([^"]+)"/, ribbon = /d="M79 42C100 50 140 50 161 42L160 58C140 64 100 64 80 58Z" fill="([^"]+)"/;
+  let now = { ...characterOf("Beto Mejía"), head: HEADS.findIndex(([hair]) => hair === "hat"), cloth: 0 };
+  const seen = new Map();
+  for (; !seen.has(now.cloth); now = recolored(now)) {
+    const code = encodeCharacter(now);
+    const small = dibujar(Person, { seed: "", code });
+    seen.set(now.cloth, [crown.exec(small)[1], ribbon.exec(small)[1]]);
+    const [straw, band] = seen.get(now.cloth);
+    const { hairColor } = wear(now);
+    // El dorado es dorado entero. Los demás se ven como en la figura grande
+    if (hairColor === "#F5C451") assert.equal(straw, hairColor);
+    else {
+      assert.deepEqual([straw, band], [PALM, hairColor]);
+      assert.ok(dibujar(GlowPerson, { seed: "", code, finish: "black" }).includes(`fill="${PALM}"`));
+    }
+    assert.equal(chosenLook(randomLook(), code).hairColor, straw, "y en la pared");
+  }
+  assert.equal(seen.size, 5);
+});
+
 test("la figura grande viene dibujada con cada página: quien solo muestra su QR no baja sus trazos", () => {
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   for (const path of ["app/p/[passId]/page.tsx", "components/evento/CredencialGuardada.tsx"]) assert.match(read(path), /<Credencial [^\n]*figure=\{<GlowPerson /, path);

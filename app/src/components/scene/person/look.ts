@@ -176,6 +176,11 @@ export function rollCharacter(seed: string, now: Character, roll: (count: number
   return characterFrom(look, now.finish);
 }
 
+/** La palma del sombrero de saó. */
+export const PALM = "#DCC391";
+/** De qué color se ve un sombrero: de palma, porque el que lleva es el de la cinta. El dorado es dorado entero. */
+export const strawOf = (color: string): string => (color === "#F5C451" ? color : PALM);
+
 /** El mismo color, en sombra (menos de 1) o más claro. */
 export function shade(hex: string, by: number): string {
   const part = (at: number) => Math.min(255, Math.round(parseInt(hex.slice(at, at + 2), 16) * by)).toString(16).padStart(2, "0");
