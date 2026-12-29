@@ -33,7 +33,7 @@ export interface StoryInHand {
   film: File | null;
   isFilming: boolean;
   /** Donde se ve cuánto falta. Va por afuera de React: son casi doscientos cuadros, y la credencial tiene cientos de piezas. */
-  meter: RefObject<HTMLElement | null>;
+  meter: RefObject<SVGSVGElement | null>;
   open(): void;
   close(): void;
   /** Este celular no pudo abrir su propio video. */
@@ -47,7 +47,7 @@ export function useStory(maker: StoryMaker): StoryInHand {
   const [hasFailed, setFailed] = useState(false);
   const [film, setFilm] = useState<File | null>(null);
   const [isFilming, setFilming] = useState(false);
-  const meter = useRef<HTMLElement>(null);
+  const meter = useRef<SVGSVGElement>(null);
   const made = useRef<{ story: Story; film?: File | null } | null>(null);
   const working = useRef<Promise<void>>(Promise.resolve());
 

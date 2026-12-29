@@ -63,10 +63,12 @@ export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dr
         {hasFailed && <p role="alert">{t("pase.imagen.error")}</p>}
         {film && <video ref={play} autoPlay loop muted playsInline aria-hidden="true" onError={dropFilm} />}
         {isFilming && (
-          // Se llena mientras se hace el video. El número no se dice: cambiaría treinta veces por segundo
-          <span ref={meter} className="story-meter" role="img" aria-label={t("pase.video")}>
-            <Icon name="play" />
-          </span>
+          // Se llena mientras se hace el video. Va vacío: con un triángulo adentro parecía un botón, y no hay nada que tocar. El número no se
+          // dice, porque cambiaría treinta veces por segundo
+          <svg ref={meter} className="story-meter" viewBox="0 0 44 44" role="img" aria-label={t("pase.video")}>
+            <circle cx="22" cy="22" r="17" />
+            <circle cx="22" cy="22" r="17" pathLength="1" />
+          </svg>
         )}
       </div>
       <div className="story-actions">
