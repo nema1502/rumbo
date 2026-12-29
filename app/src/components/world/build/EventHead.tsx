@@ -6,6 +6,7 @@ import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import type { WorldPlan } from "@/world/types.ts";
 import { Dice } from "./Dice.tsx";
+import { markFirstChange } from "./firstChange.ts";
 import { openerId, type BuildAction, type CardId } from "./state.ts";
 import { focusOn } from "./useFocusCare.ts";
 import { clock, dayOf, shortDay, timeOf } from "./when.ts";
@@ -62,7 +63,11 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
             enterKeyHint="done"
             data-asked={isNameAsked || undefined}
             onKeyDown={finishOnEnter}
-            onChange={(event) => dispatch({ type: "write", change: { name: event.target.value.replaceAll("\n", " ") } })}
+            onChange={(event) => {
+              const next = event.target.value.replaceAll("\n", " ");
+              dispatch({ type: "write", change: { name: next } });
+              if (next !== name) markFirstChange("name");
+            }}
           />
         </label>
         <Dice dispatch={dispatch} />

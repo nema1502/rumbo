@@ -1,3 +1,7 @@
+"use client";
+
+// Una sola referencia de cliente para el 404: Next también lo incluye en rutas válidas.
+// Así SceneBar y BrowserTint no piden la entrada de /admin (con la billetera) al armar.
 // Cuando algo no está: el mar de noche sin ninguna isla. La aguja busca un rato y termina apuntando al botón, que es por donde se
 // sigue. Lo usan la página que no existe, la credencial que no abre y la copia que el celular ya no tiene.
 import type { ReactNode } from "react";

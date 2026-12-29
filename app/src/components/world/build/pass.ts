@@ -2,7 +2,7 @@
 // guardar (los de la plantilla): lo que se ve acá es lo que la gente recibe.
 import type { Lang, T } from "../../../i18n/index.ts";
 import { TEMPLATES, benefitDef, slotName } from "../../../lib/plantillas.ts";
-import { joinList } from "../../../server/evento/fecha.ts";
+import { joinList } from "../../../i18n/format.ts";
 import { givenTo, hasPlace } from "../../../world/credentials.ts";
 import { MEAL_IDS } from "../../../world/places.ts";
 import type { OptionalPlaceId, WorldPlan } from "../../../world/types.ts";

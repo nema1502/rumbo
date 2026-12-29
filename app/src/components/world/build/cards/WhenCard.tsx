@@ -8,6 +8,7 @@ import { suggestedDates } from "@/world/plan.ts";
 import { TEMPLATE_WORLDS } from "@/world/templates.ts";
 import type { WorldPlan } from "@/world/types.ts";
 import { Chips, PickerChip } from "../fields.tsx";
+import { markFirstChange } from "../firstChange.ts";
 import type { BuildAction } from "../state.ts";
 import { HOURS, clock, dayOf, endSentence, shortDay, timeOf } from "../when.ts";
 import { Card } from "./Card.tsx";
@@ -29,6 +30,7 @@ export function WhenCard({ plan, today, lastsMs, dispatch }: WhenCardProps) {
   const time = timeOf(startsAtLocal);
   const change = (next: { day?: string; time?: string }) => {
     dispatch({ type: "write", change: { startsAtLocal: `${next.day ?? day}T${next.time ?? time}` } });
+    if (next.day !== undefined && next.day !== day) markFirstChange("date");
   };
 
   const days = suggestedDates(TEMPLATE_WORLDS[template].weekday, new Date(today));
