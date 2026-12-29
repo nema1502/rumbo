@@ -24,12 +24,12 @@ export function BurnActions({ passId, accessKey, onCancel, onBusy, onChange }: B
     else setStep("failed");
   };
   return (
-    <footer className="badge-actions">
+    <footer className="badge-actions badge-burn">
       <p id="badge-warning" className="badge-line">{t("insignia.borrar.aviso")}</p>
       <button type="button" className="boton boton-primario" aria-describedby="badge-warning" disabled={pending} onClick={onCancel} autoFocus>
         {t("insignia.borrar.cancelar")}
       </button>
-      <button type="button" className="boton boton-primario" aria-describedby="badge-warning" aria-busy={pending || undefined} disabled={pending} onClick={confirm}>
+      <button type="button" className="boton boton-secundario" aria-describedby="badge-warning" aria-busy={pending || undefined} disabled={pending} onClick={confirm}>
         {t(pending ? "insignia.borrar.espera" : "insignia.borrar.confirmar")}
       </button>
       {step === "failed" && <p className="badge-line" role="alert" data-wrong="">{t("insignia.borrar.error")}</p>}
