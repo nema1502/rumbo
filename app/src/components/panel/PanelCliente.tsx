@@ -27,6 +27,7 @@ import { EditarEvento } from "./EditarEvento.tsx";
 import { EnlaceDelEvento } from "./EnlaceDelEvento.tsx";
 import { Contador } from "./Contador.tsx";
 import { CasillaImpresion, ImprimirElegidas } from "./ImprimirPases.tsx";
+import { DarVale } from "@/components/vales/DarVale.tsx";
 import { requestPersonLink } from "./person-link.ts";
 import { SendOnWhatsApp } from "./SendOnWhatsApp.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
@@ -510,7 +511,7 @@ export function PanelCliente({
         ) : (
           <ul className="tabla-pases">
             {visibles.map((pass) => (
-              <FilaPase key={pass.id} pass={pass} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
+              <FilaPase key={pass.id} pass={pass} benefits={state.benefits} slug={slug} evento={event.name} elegida={elegidas.has(pass.id)} onElegir={elegirPase} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
         )}
@@ -752,7 +753,8 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
   );
 }
 
-function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
+function FilaPase({ pass, benefits, slug, evento, elegida, onElegir, onVencida }: {
+  benefits: PanelBenefitRow[];
   pass: PanelPass;
   slug: string;
   evento: string;
@@ -762,6 +764,7 @@ function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
 }) {
   const t = useT();
   const [baja, setBaja] = useState<"lista" | "enviando" | "hecha" | "error">("lista");
+  const disponibles = benefits.filter(b => b.remaining !== 0 && !pass.benefits.some(pb => pb.benefitId === b.id));
   const pedirEnlace = () => requestPersonLink(slug, pass.id, onVencida);
 
   async function darDeBaja() {
@@ -828,6 +831,9 @@ function FilaPase({ pass, slug, evento, elegida, onElegir, onVencida }: {
             </>
           )}
         </span>
+      )}
+      {pass.status !== "pending" && !pass.revokedAt && baja !== "hecha" && disponibles.length > 0 && (
+        <DarVale slug={slug} passId={pass.id} benefits={disponibles} />
       )}
     </li>
   );
