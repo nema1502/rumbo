@@ -63,6 +63,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 - **Sign people up for free**, or bring your guest list from Luma or Bevy. Nobody needs a wallet.
 - **Run the door and every table from the volunteers' phones**, with a QR that changes every 20 seconds. If the Wi-Fi drops, it keeps working and syncs later.
 - **Hand out each thing once.** A contract refuses the second lunch, whoever sends it.
+- **Let each booth charge with its own QR**, in test dollars. People pay with one tap from their pass, and neither the booth nor the organizer is told who bought what.
 - **Let the people who came vote in secret**, with a proof made on their own phone.
 - **Let the sponsor pay per person who came.** You send them a link. From their own phone they put the USDC in a contract, and choose which phones can count. What is left goes back.
 - **Take your badge home, like a POAP.** There is no link to claim it: the contract asks the door if it read you, and [without that it gives none](docs/badge.md).
@@ -94,7 +95,7 @@ pnpm install && pnpm demo
 
 It takes a minute or two. It creates test accounts, contracts and a sample event of your own on testnet, and prints the links to open. If port 3000 is taken: `pnpm demo --port 3001`.
 
-Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off. The first six link to their transactions. The last three send too many, and compare the totals with the contracts:
+Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off. The first six link to their transactions. The last four send too many, and compare the totals with the network:
 
 | Command | What it shows | Takes |
 |---|---|---|
@@ -106,6 +107,7 @@ Then check what we say. Each command runs against Stellar testnet and exits with
 | `pnpm badge` | A badge for the people the door let in, and for nobody else. Five attempts to cheat, sent for real and refused | 1 min |
 | `pnpm crowd` | Twenty people sign up at the same moment, and one phone reads them all | 1 min |
 | `pnpm replay` | A real workshop, again: 49 confirmed, 35 checked in, 35 USDC paid. Invented names | 4 min |
+| `pnpm fair` | A whole fair: six booths charge twenty made-up people with their own QR, sixty times, and somebody tries to charge twice, to change the price and to find out who bought. Every cent has to match, in the panel and on the network | 2 min 30 s |
 | `pnpm day --people 24 --minutes 6` | A whole hackathon with made-up people, to watch on the wall. With no options, 150 people in three hours | 8 min |
 
 GitHub runs all of them on a [clean Linux, macOS and Windows machine](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), whenever the demo changes and once a day.
@@ -161,13 +163,14 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
 <details>
-<summary><b>The other twelve changes, with their dates and pull requests</b></summary>
+<summary><b>The other thirteen changes, with their dates and pull requests</b></summary>
 
 | What | When | Where |
 |---|---|---|
 | Your event is an island: build it by tapping, watch it live, and play the day again | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | Every screen as a scene: the pass at night, the sunrise when you walk in, the gate, the vote and the report. A front page that you travel instead of reading, and a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | One website, one sign-in, and a sample event that you can play | Dec 26 and 27 | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
+| Each booth of a fair charges with its own QR, in test dollars, and people pay with one tap from their pass | Dec 27 to 29 | [#283](https://github.com/nema1502/rumbo/pull/283) |
 | A real workshop of 22 August, replayed minute by minute, and a whole day of a sample hackathon: 142 made-up people and 1,115 transactions | Dec 27 | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
 | The technical paper and its animations | Dec 27 | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | Circle's testnet USDC, bought on Stellar's own exchange, and contracts that GitHub builds and signs | Dec 18 to 27 | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
@@ -193,7 +196,8 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
   - With few voters, a secret vote can be guessed, so the app asks for ten at least.
   - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on a real iPhone, or on many phones at a real venue. In Safari, on Apple's iPhone 17 simulator, the sample event and the sponsor's game ran from start to end; a simulator has no camera.
-  - The sponsor's page and the badge were tried in Chrome, at the size of a phone, not yet on a real one.
+  - A booth charges test dollars only. Our server keeps its account, and the ones that people buy with: a booth cannot take its money out yet, and there are no refunds.
+  - The sponsor's page, the badge and the booth's till were tried in Chrome, at the size of a phone, not yet on a real one.
   - Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (today it goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 

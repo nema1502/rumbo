@@ -63,6 +63,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 - **Inscribe gratis**, o trae tu lista de invitados de Luma o de Bevy. Nadie necesita una billetera.
 - **Maneja la puerta y cada mesa desde el celular de quienes ayudan**, con un QR que cambia cada 20 segundos. Si se cae el wifi, sigue andando y sincroniza después.
 - **Entrega cada cosa una sola vez.** Un contrato rechaza el segundo almuerzo, lo mande quien lo mande.
+- **Cada stand cobra con su propio QR**, en dólares de prueba. La gente paga con un toque desde su credencial, y ni al stand ni a quien organiza se les dice quién compró qué.
 - **Deja votar en secreto a quienes fueron**, con una prueba hecha en su propio celular.
 - **Quien auspicia paga por cada persona que fue.** Le mandás un enlace. Desde su propio celular pone el USDC en un contrato y elige qué celulares pueden contar. Lo que sobra vuelve.
 - **Te llevás tu insignia, como un POAP.** No hay enlace para pedirla: el contrato le pregunta a la puerta si te leyó, y [sin eso no la da](docs/badge.md) (en inglés).
@@ -94,7 +95,7 @@ pnpm install && pnpm demo
 
 Tarda uno o dos minutos. Crea cuentas de prueba, contratos y un evento de muestra tuyo en la red de prueba, e imprime los enlaces para abrir. Si el puerto 3000 está ocupado: `pnpm demo --port 3001`.
 
-Después comprobá lo que decimos. Cada comando corre contra la red de prueba de Stellar y termina con error si algo no da. Los seis primeros enlazan sus transacciones. Los tres últimos mandan demasiadas, y comparan los totales con los contratos:
+Después comprobá lo que decimos. Cada comando corre contra la red de prueba de Stellar y termina con error si algo no da. Los seis primeros enlazan sus transacciones. Los cuatro últimos mandan demasiadas, y comparan los totales con la red:
 
 | Comando | Qué muestra | Tarda |
 |---|---|---|
@@ -106,6 +107,7 @@ Después comprobá lo que decimos. Cada comando corre contra la red de prueba de
 | `pnpm badge` | Una insignia para quien pasó por la puerta, y para nadie más. Cinco intentos de trampa, mandados de verdad y rechazados | 1 min |
 | `pnpm crowd` | Veinte personas se inscriben en el mismo momento, y un solo celular las lee a todas | 1 min |
 | `pnpm replay` | Un taller de verdad, otra vez: confirmaron 49, entraron 35, se pagan 35 USDC. Con nombres inventados | 4 min |
+| `pnpm fair` | Una feria entera: seis stands le cobran con su propio QR a veinte personas inventadas, sesenta veces, y alguien intenta cobrar dos veces, cambiar el precio y averiguar quién compró. Cada centavo tiene que coincidir, en el panel y en la red | 2 min 30 s |
 | `pnpm day --people 24 --minutes 6` | Una hackatón entera con gente inventada, para mirar en la pared. Sin opciones, 150 personas en tres horas | 8 min |
 
 GitHub los corre todos en una [máquina limpia de Linux, de macOS y de Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml), cada vez que cambia la demo y una vez por día.
@@ -161,13 +163,14 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
 <details>
-<summary><b>Los otros doce cambios, con su fecha y sus pull requests</b></summary>
+<summary><b>Los otros trece cambios, con su fecha y sus pull requests</b></summary>
 
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | Tu evento es una isla: se arma tocando, se mira en vivo y el día se repite | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213) |
 | Cada pantalla es una escena: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Una portada que se recorre en vez de leerse, y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | Una sola web, un solo ingreso, y un evento de muestra que se juega | 26 y 27 dic | [#173](https://github.com/nema1502/rumbo/pull/173), [#200](https://github.com/nema1502/rumbo/pull/200) |
+| Cada stand de una feria cobra con su propio QR, en dólares de prueba, y la gente paga con un toque desde su credencial | 27 al 29 dic | [#283](https://github.com/nema1502/rumbo/pull/283) |
 | Un taller de verdad del 22 de agosto, repetido minuto a minuto, y un día entero de una hackatón de muestra: 142 personas inventadas y 1.115 transacciones | 27 dic | [#197](https://github.com/nema1502/rumbo/pull/197), [#199](https://github.com/nema1502/rumbo/pull/199), [#213](https://github.com/nema1502/rumbo/pull/213) |
 | El documento técnico y sus animaciones | 27 dic | [#208](https://github.com/nema1502/rumbo/pull/208) |
 | El USDC de Circle en la red de prueba, comprado en el propio mercado de Stellar, y contratos que GitHub compila y firma | 18 al 27 dic | [#120](https://github.com/nema1502/rumbo/pull/120), [#174](https://github.com/nema1502/rumbo/pull/174), [#204](https://github.com/nema1502/rumbo/pull/204) |
@@ -193,7 +196,8 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
   - Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas.
   - Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo.
   - El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone de verdad ni en muchos celulares en un lugar de verdad. En Safari, en el simulador de Apple de un iPhone 17, el evento de muestra y el juego de quien auspicia anduvieron de punta a punta; un simulador no tiene cámara.
-  - La página de quien auspicia y la insignia se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
+  - Un stand cobra solo dólares de prueba. Su cuenta, y las cuentas con las que la gente compra, las guarda nuestro servidor: un stand todavía no puede sacar su plata, y no hay devoluciones.
+  - La página de quien auspicia, la insignia y la caja del stand se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
   - El ingreso con Google depende de [Pollar](https://pollar.xyz).
 - **Falta:** el correo con la credencial (hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
