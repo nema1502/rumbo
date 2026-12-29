@@ -37,7 +37,8 @@ export function DarVale({ slug, pass, gifts, onVencida }: DarValeProps) {
     try {
       const { status, data } = await postJson<{ token?: string }>(`/api/admin/${encodeURIComponent(slug)}/vales`, { passId: pass.id, benefitId: prize.id }, TIMEOUT_MS);
       if (status === 401) onVencida();
-      if (data?.token) setVoucher({ prize, url: `${location.origin}/vale#${data.token}` });
+      // La dirección del evento va a la vista, para recibirlo en su isla. La ficha, después del #: no llega al servidor hasta que se lo confirma.
+      if (data?.token) setVoucher({ prize, url: `${location.origin}/vale?e=${encodeURIComponent(slug)}#${data.token}` });
       else setProblem(status === 409 ? t.gone : t.failed);
     } catch {
       setProblem(t.failed);

@@ -7,11 +7,14 @@ import { vales } from "../src/i18n/vales.ts";
 import { componente, nodes } from "./lib/componente.mjs";
 
 const pieza = (type) => (props) => ({ type, props: { ...props, children: [props.title, props.line, props.children, props.action] } });
+const RUMBO_LOOK = { theme: "island", accent: "orange", emblem: "compass", logoUrl: null };
 const PIEZAS = {
-  "@/components/album/EmptySea.tsx": { RUMBO_LOOK: {} },
+  "@/components/album/EmptySea.tsx": { RUMBO_LOOK },
+  "@/components/badge/Medal.tsx": { Medal: "Medal" },
   "@/components/lost/LostScene.tsx": { LostScene: pieza("LostScene") },
   "@/components/scene/BigName.tsx": { BigName: pieza("BigName") },
   "@/components/scene/Scene.tsx": { Scene: pieza("Scene") },
+  "@/components/scene/SceneBar.tsx": { SceneBar: "SceneBar" },
   "@/components/scene/camera.ts": { tick() {} },
   "@/world/FlatMap.tsx": { FlatMap: "FlatMap" },
 };
@@ -65,8 +68,8 @@ for (const lang of ["es", "en"]) test(`tocar el premio saca su QR; al cerrarlo s
   assert.equal(boton("Gorra")["aria-label"], lang === "es" ? "Dar Gorra a Ana Quiroga" : "Give Gorra to Ana Quiroga");
   await tocar("Gorra");
   assert.deepEqual(pedidos, [["POST", "/api/admin/feria/vales", { passId: "P1", benefitId: "B" }]]);
-  assert.equal(de("path")[0].d, drawQr("https://ejemplo.test/vale#ficha", "Byte").path);
-  assert.deepEqual(de("a").map(({ href }) => href), ["https://ejemplo.test/vale#ficha"], "sin otro celular a mano, se abre acá");
+  assert.equal(de("path")[0].d, drawQr("https://ejemplo.test/vale?e=feria#ficha", "Byte").path);
+  assert.deepEqual(de("a").map(({ href }) => href), ["https://ejemplo.test/vale?e=feria#ficha"], "sin otro celular a mano, se abre acá");
   boton(t.close).onClick();
   assert.equal(de("path").length, 0);
   await tocar("Gorra");
@@ -122,6 +125,23 @@ for (const lang of ["es", "en"]) test(`abrir el QR no confirma nada; al tocar ll
   assert.deepEqual(vacia.dice(), [t.missing, t.missingLine]);
   cuentas.push(palabras(vacia));
   assert.ok(Math.max(...cuentas) <= 20, cuentas.join(", "));
+});
+
+test("se recibe en la isla del evento, con su nombre arriba, y la medalla cae recién cuando el premio es suyo", async () => {
+  const event = { name: "Feria del libro", look: { ...RUMBO_LOOK, accent: "pink" }, places: ["food", "stage"] };
+  const pagina = recibir({ props: { event } });
+  const enLaIsla = (tipo) => nodes(pagina.de("Scene")[0].isle).filter(({ type }) => type === tipo).map(({ props }) => props);
+  const [{ look, places, open }] = enLaIsla("FlatMap");
+  assert.deepEqual([look, places, open, pagina.de("Scene")[0].look], [event.look, event.places, false, event.look]);
+  assert.equal(pagina.de("SceneBar")[0].event, "Feria del libro");
+  assert.equal(enLaIsla("Medal").length, 0);
+  await confirmar(pagina);
+  assert.equal(enLaIsla("FlatMap")[0].open, true);
+  assert.deepEqual(enLaIsla("Medal").map((medalla) => [medalla.look, medalla.legend]), [[event.look, "Libro"]], "con lo que ganó grabado");
+
+  // Un enlace que no dice de qué evento viene: la isla de Rumbo, y ningún nombre arriba.
+  const sinEvento = recibir();
+  assert.deepEqual([sinEvento.de("Scene")[0].look, sinEvento.de("Scene")[0].menu, sinEvento.de("SceneBar")], [RUMBO_LOOK, true, []]);
 });
 
 test("si se corta la conexión, el mismo botón vuelve a probar", async () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/dibujar.mjs"; // Le enseña a Node a leer una página
 import { entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 
 entornoDePrueba();
@@ -9,6 +10,17 @@ const { createStand, recordVisit } = await import("../src/server/stands.ts");
 const { POST: panel } = await import("../src/app/api/admin/[slug]/vales/route.ts");
 const { POST: stand } = await import("../src/app/api/stand/[codigo]/vales/route.ts");
 const { POST: claim } = await import("../src/app/api/vales/route.ts");
+const { default: pagina } = await import("../src/app/vale/page.tsx");
+
+test("la página del vale lee la isla del evento que dice el enlace, y de uno sin publicar no cuenta nada", async () => {
+  const repo = getRepo();
+  const { event } = await eventoDePrueba(repo);
+  const abrir = async (e) => (await pagina({ searchParams: Promise.resolve({ e }) })).props.event;
+  const { name, look, places } = await abrir(event.slug);
+  assert.deepEqual([name, look.accent, places], [event.name, "orange", ["food"]]);
+  await repo.updateEvent(event.id, { published: false });
+  for (const e of [event.slug, "no-existe", undefined, [event.slug, "otro"]]) assert.equal(await abrir(e), undefined);
+});
 
 for (const atStand of [false, true]) {
   test(`vale del ${atStand ? "stand" : "panel"}: requiere permiso y suma el canje una vez, sin retirarlo`, async () => {

@@ -1,3 +1,22 @@
-/* Recibir un premio (VoucherScene.tsx): la tapa de una isla, como en el álbum */
+/* Recibir un premio (VoucherScene.tsx): la tapa de una isla, como en el álbum. En un celular la isla es más grande y baja hasta las letras; si
+   el navegador no sabe medir el alto que se ve (svh, de 2022), queda la del álbum. */
+@supports (height: 1svh) {
+  @media (max-width: 599px), (max-width: 899px) and (min-height: 501px) {
+    .scene.voucher { --isle: min(140vw, 620px, (100svh - 330px) * 1.33); --isle-top: max(54px, 50svh - 310px); --medal: 60%; }
+  }
+}
 .voucher-problem { color: var(--alerta); }
 .voucher .boton[disabled] { background: var(--acento); color: var(--sobre-color); }
+
+/* Cuando es suyo la isla se apaga y la medalla le cae en el medio: de noche el oro se ve solo. Lo que se ganó va del mismo oro */
+.voucher-medal { position: absolute; left: 50%; top: 50%; width: var(--medal, 54%); margin: calc(var(--medal, 54%) / -2) 0 0 calc(var(--medal, 54%) / -2); }
+.voucher-medal::before { content: ""; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(245, 196, 81, 0.6) 56%, rgba(245, 196, 81, 0.16) 80%, transparent); }
+.voucher-medal .medal { position: relative; display: block; width: 100%; overflow: visible; }
+.voucher:has(.voucher-medal) h1 { color: #f5c451; }
+.voucher .a-la-vista:focus { outline: none; }
+.voucher:has(.voucher-medal) .scene-isle { translate: 0 7%; }
+.voucher:has(.voucher-medal) .scene-isle > .flat { opacity: 0.4; }
+@media (prefers-reduced-motion: no-preference) {
+  .voucher .scene-isle { transition: translate var(--t-viaja) var(--c-asiento); }
+  .voucher .scene-isle > .flat { transition: opacity var(--t-viaja) linear; }
+}
