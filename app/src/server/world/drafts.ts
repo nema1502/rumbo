@@ -2,6 +2,7 @@
 // que cambió. El borrador y los datos del evento pasan por las mismas revisiones que el formulario de siempre
 // (kit/guardar-borrador.ts); acá se suma lo que solo elige la isla (tables.ts). Las acciones que lo usan leen la sesión y
 // deciden a dónde se sigue: src/app/admin/nuevo/actions.ts y src/app/admin/[slug]/armar/actions.ts.
+import { describeForLog } from "../log.ts";
 import { createHash } from "node:crypto";
 import type { Lang } from "../../i18n/index.ts";
 import { draftForm, endOf, extrasOf, newEventInput, planFromDraft } from "../../world/plan.ts";
@@ -113,7 +114,7 @@ async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, log
     await keepWorld(event, plan, logo);
     return null;
   } catch (error) {
-    console.error(`[isla] El evento ${event.id} se creó, pero no se pudo guardar su isla:`, error);
+    console.error(`[isla] El evento ${event.id} se creó, pero no se pudo guardar su isla:`, describeForLog(error));
     return "general";
   }
 }

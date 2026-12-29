@@ -1,6 +1,7 @@
 // Guardar el borrador con el turno de publicar y la huella de lo que se mostró: lo que hace la acción de
 // /admin/<evento>/armar una vez que sabe que quien manda el formulario puede editar ese evento. Separado de la acción
 // (que lee cookies y redirige) para que se pueda probar entero.
+import { describeForLog } from "../log.ts";
 import type { Lang } from "../../i18n/index.ts";
 import { BUSY } from "../compartido.ts";
 import type { EventRecord, Repo } from "../repo.ts";
@@ -46,7 +47,7 @@ export async function writeDraft(repo: Repo, event: EventRecord, spec: TemplateS
     return null;
   } catch (error) {
     if (error instanceof DraftError) return error.code;
-    console.error("[armar]", error);
+    console.error("[armar]", describeForLog(error));
     return "general";
   }
 }

@@ -4,6 +4,7 @@
 // una firma que valga, y la manda pagando la comisión. Contesta como la inscripción: 201 con la credencial creada,
 // o el error (410 signature_expired si el pedido venció o ya se usó: hay que empezar de nuevo; 403 list_only si el
 // evento entra solo por lista).
+import { describeForLog } from "@/server/log.ts";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, isLang } from "@/i18n/index.ts";
 import { publicCompletion, type RegistrationResult } from "@/server/evento/inscripcion.ts";
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
   try {
     result = await publicCompletion({ requestId, signedAuthEntry, slug, lang: isLang(body.lang) ? body.lang : DEFAULT_LANG, origin: request.nextUrl.origin });
   } catch (error) {
-    console.error("[inscripcion] firma", error);
+    console.error("[inscripcion] firma", describeForLog(error));
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   return registrationResponse(result);

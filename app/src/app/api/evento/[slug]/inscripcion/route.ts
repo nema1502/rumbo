@@ -12,6 +12,7 @@
 // Con Pollar prendido (RUMBO_ACCOUNTS=pollar), sin wallet contesta 401 { error: "wallet_required" }.
 // En un evento que entra solo por lista (RUMBO_LIST_ONLY_EVENTS) contesta 403 { error: "list_only" }: la inscripción
 // la lleva quien organiza, que importa su lista.
+import { describeForLog } from "@/server/log.ts";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, isLang } from "@/i18n/index.ts";
 import { readWalletProof } from "@/server/cuenta-propia.ts";
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return NextResponse.json({ error: "not_found", what: error.what }, { status: 404 });
-    console.error("[inscripcion]", error);
+    console.error("[inscripcion]", describeForLog(error));
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   return registrationResponse(result);

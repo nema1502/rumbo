@@ -3,6 +3,7 @@
 // contactConsent?, diet?, turnstileToken? }. El servidor comprueba con Pollar de quién es la cuenta, toma el correo de ahí e inscribe
 // esa cuenta (la firma el servidor). Contesta 201 { status: "created", passId, url, number, txHash } o
 // 200 { status: "existing" } (el enlace va de nuevo a su correo). Sin Pollar en Solana contesta 404.
+import { describeForLog } from "@/server/log.ts";
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, isLang } from "@/i18n/index.ts";
 import { clientKey } from "@/server/limites.ts";
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return NextResponse.json({ error: "not_found", what: error.what }, { status: 404 });
-    console.error("[inscripcion-pollar]", error);
+    console.error("[inscripcion-pollar]", describeForLog(error));
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   switch (result.kind) {

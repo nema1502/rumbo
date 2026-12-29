@@ -1,6 +1,7 @@
 "use server";
 // La acción del formulario del equipo: valida, inscribe a cada integrante y devuelve el resultado, con los textos
 // ya traducidos al idioma del pedido.
+import { describeForLog } from "@/server/log.ts";
 import { headers } from "next/headers";
 import { makeT } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
@@ -56,7 +57,7 @@ export async function registerTeamAction(_prev: TeamFormState, formData: FormDat
   try {
     result = await registerTeam({ slug, turnstileToken: formData.get("turnstileToken") ?? undefined, teamName: values.team, members, lang, origin: await requestOrigin(), clientKey: clientKey(await headers()) });
   } catch (error) {
-    console.error("[equipo]", error);
+    console.error("[equipo]", describeForLog(error));
     return { error: t("kit.equipo.errorGeneral"), values };
   }
 
