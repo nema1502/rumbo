@@ -1,8 +1,8 @@
-// Lo que la credencial le pide al servidor por la insignia: que se la dé, y que la lleve a una billetera.
+// Lo que la credencial le pide al servidor por la insignia: que se la dé, que la lleve a una billetera o que la borre.
 import type { BadgeAnswer, BadgeView } from "@/lib/insignia.ts";
 
 /** "off": acá no hay insignia para esta credencial. `again`: se vuelve a pedir, en milisegundos. */
-export type Asked = { state: "ready"; badge: BadgeView } | { state: "again"; again: number } | { state: "off" };
+export type Asked = { state: "ready"; badge: BadgeView } | { state: "again"; again: number } | { state: "off" } | { state: "missing" };
 
 /** La red todavía no anotó la entrada: son segundos. Si no contestó, un rato más. */
 const [SOON_MS, LATER_MS] = [3_000, 5_000];
@@ -17,10 +17,20 @@ export async function askBadge(passId: string, k: string): Promise<Asked> {
       const answer = (await response.json()) as BadgeAnswer;
       return answer.state === "ready" ? answer : { state: "again", again: SOON_MS };
     }
+    if (response.status === 404) return { state: "missing" };
     if (response.status === 429) return { state: "again", again: Number(response.headers.get("Retry-After") ?? 0) * 1000 || LATER_MS };
     return response.status >= 500 ? { state: "again", again: LATER_MS } : { state: "off" };
   } catch {
     return { state: "again", again: LATER_MS };
+  }
+}
+
+export async function burnBadge(passId: string, k: string): Promise<boolean> {
+  try {
+    const response = await send(passId, "/borrar", { k, confirm: true });
+    return response.status === 200 && (await response.json()).ok === true;
+  } catch {
+    return false;
   }
 }
 

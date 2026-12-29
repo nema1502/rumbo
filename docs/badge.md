@@ -60,6 +60,12 @@ It does not prove by itself that a person was in the room. **The badge is worth 
 
 It moves once, from the account that came to a wallet. That wallet can be a friend's. After that the contract does not move it again. It cannot stop somebody from selling the wallet itself.
 
+## Deleting a badge
+
+Open the medal on your pass and choose **Delete badge**. Confirm only if you are sure: deletion is permanent. Your check-in stays on record. The badge disappears from the pass and the public profile, and reopening the pass cannot issue it again.
+
+The server can sign only while it still holds the badge for you. The button stays hidden for your own account, after a transfer, or until migration 056 is applied. The database keeps the badge number and marks the deletion instead of removing the row. If the network response is lost, the profile hides the link until the result is known.
+
 ## Renewal
 
 The [Testnet renewal script](../app/MANUAL.md#mantener-vivos-los-contratos-publicados-stellar-testnet) checks collections and badge numbers, including empty collections and deleted badges. It does not renew balances, restore archived entries or run automatically. Review the report before using `--execute`.
@@ -67,7 +73,6 @@ The [Testnet renewal script](../app/MANUAL.md#mantener-vivos-los-contratos-publi
 ## What is missing
 
 - The app gives the contract and the number to type in the wallet. A wallet does not find it alone.
-- The contract lets you delete your badge, and the app does not have that button yet. Deleting it does not erase that you came.
 - Whoever signs in with their own account already has it there, and cannot move it from the app.
 - The wallet's server reads it, as shown above. We have not seen it yet inside a wallet on a real phone.
 - It is only on testnet, and has not been audited.

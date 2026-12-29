@@ -5,7 +5,7 @@ import { afterEach, test } from "node:test";
 import { register } from "node:module";
 import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { createElement } from "react";
-import { componente } from "./lib/componente.mjs";
+import { componente, nodes } from "./lib/componente.mjs";
 import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
 
 register("./lib/alias.mjs", import.meta.url);
@@ -88,6 +88,22 @@ for (const status of [403, 404, 409]) {
   });
 }
 
+test("al borrarla deja de aparecer y no se vuelve a pedir al abrir la credencial", async () => {
+  const { render, asked } = asking([[200, { state: "ready", badge: BADGE }]]);
+  (await render()).keep(null);
+  await render({ isShown: false });
+  const { badge, isComing } = await render();
+  assert.deepEqual([badge, isComing, asked.length], [null, false, 1]);
+});
+
+test("un 404 sigue siendo definitivo al volver a mostrar la credencial", async () => {
+  const { render, asked } = asking([[404, {}]]);
+  await render({ isShown: false });
+  await render();
+  await render();
+  assert.equal(asked.length, 1);
+});
+
 // ---------- Lo que se dice ----------
 
 test("cada texto está en los dos idiomas, sin punto medio y sin jerga", () => {
@@ -109,6 +125,43 @@ for (const lang of ["es", "en"]) {
     const inWallet = draw({ ...BADGE, wallet: WALLET, canMove: false });
     assert.ok(palabras(inWallet) <= MOST_WORDS, aLaVista(inWallet).join(" | "));
     assert.match(inWallet, /GBRP…OX2H/);
+  });
+
+  test(`solo se ofrece borrar con permiso del servidor (${lang})`, () => {
+    const label = lang === "es" ? "Borrar insignia" : "Delete badge";
+    const allowed = draw({ ...BADGE, canBurn: true });
+    assert.ok(allowed.includes(`aria-label="${label}"`));
+    assert.ok(palabras(allowed) <= MOST_WORDS);
+    for (const badge of [BADGE, { ...BADGE, canBurn: false }, { ...BADGE, wallet: WALLET, canBurn: true }]) assert.ok(!draw(badge).includes(label));
+  });
+
+  test(`antes de borrar avisa, permite cancelar y espera confirmación del servidor (${lang})`, async () => {
+    const t = makeT(lang);
+    const ui = componente("components/badge/BurnActions.tsx", { "@/i18n/client.tsx": { useT: () => t } });
+    const calls = [], changes = [];
+    globalThis.fetch = async (url, { method, body }) => {
+      calls.push({ url, method, body: JSON.parse(body) });
+      return calls.length === 1 ? Response.json({ ok: true }, { status: 503 }) : Response.json({ ok: true });
+    };
+    const drawActions = () => nodes(ui.render("BurnActions", { passId: "A/B", accessKey: "k", onBusy() {}, onCancel: () => changes.push("cancel"), onChange: (badge) => changes.push(badge) }));
+    const buttons = () => drawActions().filter(({ type }) => type === "button").map(({ props }) => props);
+    const [cancel, confirm] = buttons();
+    const warning = drawActions().find(({ props }) => props.id && props.id === confirm["aria-describedby"]).props.children;
+    assert.match(warning, lang === "es" ? /no se puede deshacer.*no borra que fuiste/i : /can’t be undone.*attendance/i);
+    cancel.onClick();
+    assert.deepEqual(changes, ["cancel"]);
+    assert.equal(calls.length, 0);
+    const pending = buttons()[1].onClick();
+    assert.ok(buttons().every(({ disabled }) => disabled));
+    await pending;
+    assert.deepEqual(calls, [{ url: "/api/pase/A%2FB/insignia/borrar", method: "POST", body: { k: "k", confirm: true } }]);
+    assert.deepEqual(changes, ["cancel"]);
+    const error = drawActions().find(({ props }) => props.role === "alert")?.props.children;
+    assert.ok(error);
+    const words = [t("insignia.borrar.abrir"), warning, cancel.children, confirm.children, error].join(" ").split(/\s+/);
+    assert.ok(words.length <= MOST_WORDS, words.join(" "));
+    await buttons()[1].onClick();
+    assert.deepEqual(changes, ["cancel", null]);
   });
 
   test(`sin poder llevársela, el botón no está (${lang})`, () => {

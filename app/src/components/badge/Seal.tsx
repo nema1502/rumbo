@@ -38,7 +38,8 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
   const medal = useRef<HTMLSpanElement>(null);
   const [wasThere] = useState(hasFallen.current && badge !== null);
   const [step, setStep] = useState<"waits" | "falls" | "rests">(wasThere ? "rests" : "waits");
-  const [from, setFrom] = useState<DOMRect | null>(null);
+  // Si la borra, el sello desaparece enseguida pero la ventana sigue abierta para confirmarlo.
+  const [opened, setOpened] = useState<{ from: DOMRect; badge: NonNullable<PassBadge["badge"]> } | null>(null);
   const hasBadge = badge !== null;
   const isReady = hasBadge && !isCovered;
   const isDown = step === "rests";
@@ -71,7 +72,7 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
       </span>
       {badge && (
         // Antes de caer ya está dibujado, sin que se vea: de acá lo copia la imagen para compartir (glow/story.ts)
-        <button type="button" className="seal-medal toca" data-down={isDown ? "" : undefined} inert={!isDown} aria-label={t("insignia.sello.abrir")} aria-haspopup="dialog" onClick={() => setFrom(medal.current!.getBoundingClientRect())}>
+        <button type="button" className="seal-medal toca" data-down={isDown ? "" : undefined} inert={!isDown} aria-label={t("insignia.sello.abrir")} aria-haspopup="dialog" onClick={() => setOpened({ from: medal.current!.getBoundingClientRect(), badge })}>
           <span ref={medal}>
             {drawing}
             <i className="seal-glint" />
@@ -80,7 +81,7 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
         </button>
       )}
       <span className="oculto-visual" role="status">
-        {isDown && !wasThere && t("insignia.sello.llego")}
+        {hasBadge && isDown && !wasThere && t("insignia.sello.llego")}
       </span>
       {step === "falls" &&
         createPortal(
@@ -100,7 +101,7 @@ export function Seal({ passId, accessKey, event, when, face, own, stage }: SealP
           </div>,
           document.body,
         )}
-      {badge && from && createPortal(<BadgeDialog passId={passId} accessKey={accessKey} event={event} when={when} face={face} badge={badge} from={from} onChange={keep} onClose={() => setFrom(null)} />, document.body)}
+      {opened && createPortal(<BadgeDialog passId={passId} accessKey={accessKey} event={event} when={when} face={face} badge={badge ?? opened.badge} from={opened.from} onChange={keep} onClose={() => setOpened(null)} />, document.body)}
     </div>
   );
 }
