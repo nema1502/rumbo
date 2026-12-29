@@ -151,7 +151,7 @@ Add **The sponsor** to your island before you publish: it cannot be added later.
 2. Tap **Let the sponsor put it in** and send them the link. It is for the first phone that uses it.
 3. They put the money in from their phone. On the day, they authorize each phone at the gate from there, by comparing six letters. You can't do it for them, and neither can we.
 
-Only people who show their pass open on their own phone count. With a printed pass, or by hand, they get in and don't count. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
+Only people who show their pass open on their own phone count. With only a printed pass, or by hand, they get in and don't count. If someone came in with the printed one, the screen asks for the pass on their phone: scan it right there, and they count. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
 
 ## The live screen
 
