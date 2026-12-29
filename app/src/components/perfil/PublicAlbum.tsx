@@ -5,10 +5,9 @@ import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
 import { eventHour } from "@/components/album/hour.ts";
 import { shelve } from "@/components/album/shelf.ts";
 import { shortWhen } from "@/components/album/when.ts";
-import { FINISHES } from "@/components/pass/glow/finish.ts";
+import { finishOf } from "@/components/pass/glow/finish.ts";
 import { HeroStage, heroLight } from "@/components/pass/wardrobe/HeroStage.tsx";
 import { BigName } from "@/components/scene/BigName.tsx";
-import { decodeCharacter } from "@/components/scene/person/character.ts";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import type { Lang, T } from "@/i18n/index.ts";
 import type { OrganizedEvent, ProfileBadge, PublicProfile } from "@/lib/perfil.ts";
@@ -61,7 +60,7 @@ export function PublicAlbum({ profile, href, t, lang, now }: PublicAlbumProps) {
   const { name, community, bio, character, badges, events } = profile;
   const { next, also, later, past } = shelve(events, (event) => event, now);
   const look = badges[0]?.island?.look ?? RUMBO_LOOK;
-  const finish = FINISHES[decodeCharacter(character)?.finish ?? 0]!;
+  const finish = finishOf(character);
   const medal = (badge: ProfileBadge, i: number) => <Badge key={i} badge={badge} t={t} />;
   const others = badges.slice(FIRST);
   const eventTile = (event: OrganizedEvent) => (

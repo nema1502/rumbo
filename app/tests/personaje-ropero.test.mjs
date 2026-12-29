@@ -12,6 +12,7 @@ register("./lib/alias.mjs", import.meta.url);
 const { makeT } = await import("../src/i18n/index.ts");
 const { HEADS, OUTFITS, SKINS, decodeCharacter, encodeCharacter } = await import("../src/components/scene/person/character.ts");
 const { characterOf } = await import("../src/components/scene/person/look.ts");
+const { finishOf } = await import("../src/components/pass/glow/finish.ts");
 const { Wardrobe } = await import("../src/components/pass/wardrobe/Wardrobe.tsx");
 
 const LOOK = { theme: "orbit", accent: "orange", emblem: "code", logoUrl: null };
@@ -287,6 +288,32 @@ test("en una credencial sin personaje propone el último que armó este celular;
   const own = page({ saved: ONE });
   await own.open();
   assert.equal(own.room().code, ONE);
+});
+
+test("en la cuenta el acabado viaja con la persona, porque su perfil lo muestra; en una credencial alcanza con que lo recuerde el celular", async () => {
+  const sent = [];
+  globalThis.fetch = async (_, { body }) => (sent.push(JSON.parse(body)), { ok: true });
+  const pass = page();
+  await pass.open();
+  await pass.room().onSave(null, "chrome");
+  assert.deepEqual([sent, pass.own().code, startFinish(null)], [[], null, "chrome"]);
+
+  const account = page({ pass: null });
+  await account.open();
+  assert.equal(account.room().finish, "chrome", "propone el que eligió en este celular");
+  await account.room().onSave(null, "chrome");
+  const { code } = account.own();
+  assert.deepEqual([sent, finishOf(code)], [[{ code }], "chrome"]);
+  assert.deepEqual(decodeCharacter(code), characterOf("Beto Mejía", 2), "sigue siendo la de su nombre");
+
+  // Se abre con el que ven los demás, aunque después haya elegido otro en este celular
+  kept.set("rumbo.finish", "color");
+  await account.open();
+  assert.equal(account.room().finish, "chrome");
+  const plain = page({ pass: null });
+  await plain.open();
+  await plain.room().onSave(null, "black");
+  assert.deepEqual([sent.length, plain.own().code], [1, null], "con la negra, que es la de todos, no hay nada que guardar");
 });
 
 test("sin señal el ropero no se baja y la credencial sigue entera; cuando vuelve, se abre", async () => {

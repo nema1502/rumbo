@@ -1,16 +1,16 @@
 "use client";
 // Donde cada quien arma su perfil público (/cuenta/perfil), y se ve como lo va a ver el resto: ella en grande, que se toca para vestirla, su
 // nombre, y sus insignias, que se prenden de a una. Empieza apagado, y para publicar hay que decir que sí. Al deslizar, lo opcional y apagarlo.
-import { useRef, useState, type FormEvent } from "react";
-import { FINISHES } from "@/components/pass/glow/finish.ts";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { finishOf } from "@/components/pass/glow/finish.ts";
 import { HeroStage, heroLight } from "@/components/pass/wardrobe/HeroStage.tsx";
 import { OwnCharacter, useOwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { decodeCharacter } from "@/components/scene/person/character.ts";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { ProfileEditor, ProfileInput } from "@/lib/perfil.ts";
+import type { WorldLook } from "@/world/types.ts";
 import { ProfileMedal } from "./ProfileMedal.tsx";
 import { PROFILE_HOUR, PROFILE_SKY } from "./PublicAlbum.tsx";
 import { ShareProfile } from "./ShareProfile.tsx";
@@ -20,6 +20,16 @@ const empty: ProfileInput = { name: "", bio: "", community: "", passIds: [], eve
 
 type Status = "cargando" | "guardado" | "apagado" | "invalido" | "error" | null;
 
+/** La página, con la luz del acabado que tiene puesto: la misma que va a tener publicada. */
+function Lit({ look, children }: { look: WorldLook; children: ReactNode }) {
+  const finish = finishOf(useOwnCharacter()?.code);
+  return (
+    <div className="perfil hero-light" data-finish={finish} style={heroLight(look, PROFILE_HOUR, finish)}>
+      {children}
+    </div>
+  );
+}
+
 /** La persona en la escena del editor. Es lo que se va a ver, y se la toca para cambiarla. */
 function Self({ name }: { name: string }) {
   const t = useT();
@@ -28,7 +38,7 @@ function Self({ name }: { name: string }) {
   const code = own?.code;
   return (
     <div ref={place} className="perfil-self">
-      <HeroStage name={name} code={code} finish={FINISHES[decodeCharacter(code)?.finish ?? 0]!}>
+      <HeroStage name={name} code={code} finish={finishOf(code)}>
         <button type="button" className="perfil-dress" aria-haspopup="dialog" onPointerEnter={own?.warm} onClick={() => own?.open(place.current!)}>
           <span>{t("personaje.titulo")}</span>
           <span className="oculto-visual">{t("personaje.abrir")}</span>
@@ -115,11 +125,10 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     </p>
   );
   const look = initial?.passes.find(({ id }) => input.passIds.includes(id))?.island?.look ?? RUMBO_LOOK;
-  const light = { className: "perfil hero-light", "data-finish": "black", style: heroLight(look, PROFILE_HOUR, "black") };
 
   if (!initial) {
     return (
-      <div {...light}>
+      <Lit look={look}>
         <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-shut" action={<>{feedback}{off}</>}>
           <div className="perfil-who">
             <h1>{t("perfil.titulo")}</h1>
@@ -127,7 +136,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
             <a className="enlace" href="/cuenta/perfil">{t("perfil.recargar")}</a>
           </div>
         </Scene>
-      </div>
+      </Lit>
     );
   }
 
@@ -166,7 +175,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
   );
   return (
     <OwnCharacter name={input.name.trim()} saved={initial.character ?? null} look={look}>
-      <div {...light}>
+      <Lit look={look}>
         <form autoComplete="off" onSubmit={publish}>
           <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-edit" action={action}>
             <h1 className="oculto-visual">{t("perfil.titulo")}</h1>
@@ -213,7 +222,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
             {off}
           </div>
         </SceneMore>
-      </div>
+      </Lit>
     </OwnCharacter>
   );
 }

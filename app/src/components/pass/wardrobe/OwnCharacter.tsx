@@ -6,8 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
 import { travel } from "@/components/scene/camera.ts";
+import { encodeCharacter } from "@/components/scene/person/character.ts";
+import { characterOf } from "@/components/scene/person/look.ts";
 import type { WorldLook } from "@/world/types.ts";
-import type { FinishId } from "../glow/finish.ts";
+import { FINISHES, finishOf, type FinishId } from "../glow/finish.ts";
 import { boxOf, heroIn, personIn } from "./places.ts";
 import { deviceCharacter, saveCharacter, startFinish, type PassLink } from "./saving.ts";
 import type { WardrobeProps } from "./Wardrobe.tsx";
@@ -86,7 +88,9 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
         from.current = opener;
         // Lo que armó en este celular para otra credencial se propone, y no se pone solo
         const start = code ?? (passId ? deviceCharacter() : null);
-        await trip(() => setRoom({ Wardrobe, start, finish: startFinish(start), hour: nowHour() }), personIn(opener), () => heroIn(document));
+        // El de la cuenta se abre con el acabado que ven los demás en su perfil, aunque en este celular haya elegido otro
+        const finish = passId || !start ? startFinish(start) : finishOf(start);
+        await trip(() => setRoom({ Wardrobe, start, finish, hour: nowHour() }), personIn(opener), () => heroIn(document));
       } catch {
         // Sin señal no se baja: la persona sigue ahí, y al tocarla de nuevo se vuelve a pedir
         asked.current = null;
@@ -105,7 +109,9 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
     isMoving.current = false;
   }, []);
 
-  const save = async (next: string | null, finish: FinishId) => {
+  const save = async (picked: string | null, finish: FinishId) => {
+    // Si solo cambió el acabado alcanza con que lo recuerde este celular. En la cuenta no: su perfil lo muestra, y viaja con la persona
+    const next = picked ?? (passId || finish === FINISHES[0] ? null : encodeCharacter(characterOf(name, FINISHES.indexOf(finish))));
     await saveCharacter({ next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
     await leave(() => (setCode(next), setFresh(true)));
     router.refresh();

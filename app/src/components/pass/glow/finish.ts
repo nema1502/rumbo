@@ -3,6 +3,7 @@
 // pantalla, el marco quieto, la imagen y el video, y por eso los cuatro muestran la misma.
 import { ACCENTS } from "../../../world/flat/palette.ts";
 import type { AccentId } from "../../../world/types.ts";
+import { decodeCharacter } from "../../scene/person/character.ts";
 import { DIAL, ECLIPSE, LOW_ECLIPSE, type Middle } from "./layout.ts";
 import type { Lean } from "./lean.ts";
 import { lettersOn, lightOf, skyAt, type Sky, type SkyLight } from "./sky.ts";
@@ -86,6 +87,9 @@ export function chosenFinish(): FinishId | null {
     return null;
   }
 }
+/** El de un personaje armado. Sin personaje, la negra. */
+export const finishOf = (character: string | null | undefined): FinishId => FINISHES[decodeCharacter(character)?.finish ?? 0]!;
+
 /** Sin elegir, la negra. */
 export const keptFinish = (): FinishId => chosenFinish() ?? FINISHES[0];
 

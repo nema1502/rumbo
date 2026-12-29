@@ -69,6 +69,14 @@ test("la persona de la página es la que armó, con su acabado; sin personaje, l
   assert.ok(empty.includes('class="hero"') && !empty.includes("perfil-medals") && !empty.includes("scene-more"));
 });
 
+test("donde se arma se ve como va a quedar: la misma persona, con el mismo acabado y la misma luz", () => {
+  const stage = (html) => [/<div class="perfil hero-light"[^>]*>/, /<svg class="hero".*?<\/svg>/s].map((part) => part.exec(html)[0]);
+  for (const character of [undefined, "26440c1322", "20530a0001"]) {
+    const live = page(Editor, { account: "x", initial: { ...editor, enabled: true, href: "/perfil/opaco", character } });
+    assert.deepEqual(stage(live), stage(publicPage({ character })), character);
+  }
+});
+
 test("apagado o sin lectura pública se responde igual que si no existiera", async () => {
   for (const readPublic of [async () => null, async () => { throw Error("privado"); }]) {
     const page = componente("app/perfil/[id]/page.tsx", {

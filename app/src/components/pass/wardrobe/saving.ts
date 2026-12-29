@@ -1,7 +1,7 @@
 // Guardar el personaje: en la credencial, con la clave de su enlace, o en la cuenta. Y lo que recuerda este celular: el último que se armó acá,
 // para proponerlo en otra credencial, y el acabado.
 import { decodeCharacter } from "@/components/scene/person/character.ts";
-import { FINISHES, chosenFinish, keepFinish, type FinishId } from "../glow/finish.ts";
+import { chosenFinish, finishOf, keepFinish, type FinishId } from "../glow/finish.ts";
 
 const DEVICE = "rumbo.character";
 
@@ -20,8 +20,8 @@ export function deviceCharacter(): string | null {
   }
 }
 
-/** Con qué acabado se abre el ropero: el que eligió en este celular, el de su personaje o, sin ninguno, la negra. */
-export const startFinish = (code: string | null | undefined): FinishId => chosenFinish() ?? FINISHES[decodeCharacter(code)?.finish ?? 0]!;
+/** El acabado de su credencial: el que eligió en este celular, el de su personaje o, sin ninguno, la negra. */
+export const startFinish = (code: string | null | undefined): FinishId => chosenFinish() ?? finishOf(code);
 
 interface SaveOptions {
   /** El que armó, o null: el de su nombre. */
