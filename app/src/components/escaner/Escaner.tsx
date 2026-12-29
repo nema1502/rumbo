@@ -44,6 +44,7 @@ import {
 } from "@/lib/escaner-api.ts";
 import {
   anotarEntrada,
+  awaitsPhone,
   canCount,
   claimsAnotherPass,
   consultaDeCanje,
@@ -62,7 +63,7 @@ import { stationCount } from "@/lib/escaner-conteo.ts";
 import { sessionRenewal, type FreshSnapshot } from "@/lib/escaner-ficha.ts";
 import { readRefreshGate } from "@/lib/escaner-refresco.ts";
 import { falloDeRedAlSincronizar } from "@/lib/escaner-timeout.ts";
-import { crearFiltroDeRelecturas } from "@/lib/escaner-relectura.ts";
+import { crearFiltroDeRelecturas, type QrDelPase } from "@/lib/escaner-relectura.ts";
 import { avisoDeSincronizacion, dejaDeLeer, estadoDeSincronizacion, type SesionInvalida } from "@/lib/escaner-sync-estado.ts";
 import type { DeviceKey } from "@/lib/presencia-lectura.ts";
 import type { QrVerification } from "@/lib/qr-codec.ts";
@@ -934,7 +935,9 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         // El mismo pase recién visto en verde o amarillo, aunque el QR haya rotado: la cámara lo ignora en silencio. Salvo que se haya
         // visto la credencial impresa y ahora sea la del celular, que cuenta para el auspicio.
         const puedeContar = canCount(snapshot.gate, llaveRef.current);
-        if (verification.ok && relecturas.ignorar(verification.passId, desdeCamara, performance.now(), puedeContar && verification.signed !== undefined)) return;
+        const signed = verification.ok ? verification.signed : undefined;
+        const conQue: QrDelPase = puedeContar && signed ? "firmado" : verification.ok && verification.via === "printed" ? "impresa" : "celular";
+        if (verification.ok && relecturas.ignorar(verification.passId, desdeCamara, performance.now(), conQue)) return;
         // El pase de quien es el QR; también el de uno vencido, para decir de quién es.
         const deQuien = verification.ok || verification.reason === "expired" ? verification.passId : null;
         let pass = deQuien ? snapshot.passes.find((p) => p.id === deQuien) : undefined;
@@ -986,18 +989,25 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               : { ...resultado, left: quedan - 1 };
         }
         let nota: SponsorNote | null = null;
+        /** Entró con la impresa, y para que cuente falta leer la de su celular. */
+        let falta = false;
         if (resultado.kind === "already" && resultado.action === "checkin") {
-          const leidas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
+          const leidas = snapshot.gate ? await c.list(snapshot.event.id) : [];
           const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, leidas);
           if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
           if (lectura) {
-            nota = sponsorNote(snapshot.gate, verification.ok ? verification.signed : undefined, lectura);
+            nota = sponsorNote(snapshot.gate, signed, lectura);
             await guardarLectura(lectura);
+          } else if (puedeContar && conQue !== "firmado") {
+            const espera = awaitsPhone(resultado.passId, snapshot.passes, leidas);
+            falta = espera !== null;
+            // Esta pantalla pidió la de su celular, y lo que muestra no trae la firma: sin señal, o en un navegador que no guarda llaves.
+            if (espera === "here" && conQue === "celular") nota = "noCuentaPersona";
           }
         } else if (resultado.kind === "ok") {
-          const signed = verification.ok ? verification.signed : undefined;
           const entrada = await withProof(armarLectura({ ...s, snapshot: foto }, resultado, limpio, at, cruda.id), snapshot.gate, signed, llaveRef.current);
           nota = sponsorNote(snapshot.gate, signed, entrada, resultado.via === "printed" && puedeContar);
+          falta = nota === "releer";
           // Con señal, un canje en verde se pregunta al servidor antes de mostrarlo, con el registro ya armado. Si no
           // contesta a tiempo (o no decide), sigue como sin red: verde, a la cola, y el sync decide después.
           const preguntar = () => consultaCanjeRef.current.preguntar(entrada, async <T,>(url: string, body: unknown, ms: number) => {
@@ -1036,7 +1046,7 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
         if (!puedeLeerMesa()) return;
         // Solo verde o amarillo; el "No corresponde" con "Entregar igual" se anota recién si se confirma.
         if (resultado.kind !== "no") {
-          relecturas.registrar(resultado.passId, resultado.kind, desdeCamara, performance.now(), resultado.via === "printed");
+          relecturas.registrar(resultado.passId, resultado.kind, desdeCamara, performance.now(), conQue, falta);
         }
         vibrar(resultado.kind);
         setAuspicio(nota);

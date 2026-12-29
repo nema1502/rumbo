@@ -496,6 +496,51 @@ test("quien entró con la impresa cuenta apenas muestra su celular: la pantalla 
   } finally { s.close(); }
 });
 
+test("si el celular que pidió la puerta muestra un QR sin su firma, lo espera cuatro segundos y dice que no cuenta; si la firma llega después, cuenta", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const impresa = await qrImpreso(d.event.id, ana.id);
+  const live = await credencial(ana);
+  const sinFirma = () => currentPayload(live, live.gate, null, Date.now());
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), { online: false });
+  try {
+    const verde = await s.scan(impresa);
+    assert.equal(verde.auspicio, "releer");
+    verde.onCerrar();
+    for (const segundos of [6, 9]) {
+      son(segundos);
+      assert.equal(await s.ignored(await sinFirma()), undefined, "recién lo abrió: puede estar pidiendo la firma");
+    }
+    son(10);
+    const amarillo = await s.scan(await sinFirma());
+    assert.deepEqual([amarillo?.veredicto.kind, amarillo?.auspicio], ["already", "noCuentaPersona"]);
+    assert.deepEqual(await enCola(s, d), ["checkin"]);
+    amarillo.onCerrar();
+    son(14);
+    for (const qr of [await sinFirma(), impresa]) assert.equal(await s.ignored(qr), undefined, "ya lo dijo");
+    const conFirma = await s.scan(await (await celularDe(ana, live)).qr());
+    assert.deepEqual([conFirma?.veredicto.kind, conFirma?.auspicio], ["already", "cuenta"]);
+    assert.deepEqual(await enCola(s, d), ["checkin", "presence"]);
+  } finally { s.close(); }
+});
+
+test("un celular que tarda en firmar no recibe un no cuenta en el medio, aunque lo haya abierto un rato después de la impresa", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const live = await credencial(ana);
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), { online: false });
+  try {
+    (await s.scan(await qrImpreso(d.event.id, ana.id))).onCerrar();
+    son(40);
+    assert.equal(await s.ignored(await currentPayload(live, live.gate, null, Date.now())), undefined);
+    son(41);
+    const amarillo = await s.scan(await (await celularDe(ana, live)).qr());
+    assert.deepEqual([amarillo?.veredicto.kind, amarillo?.auspicio], ["already", "cuenta"]);
+  } finally { s.close(); }
+});
+
 for (const [como, contoAntes] of [["con el QR de siempre", false], ["con su celular ya firmado", true]]) {
   test(`si ya había entrado por otra puerta ${como} y vuelve con la impresa, lo que promete esta pantalla se cumple`, async (t) => {
     const son = reloj(t);
@@ -568,14 +613,17 @@ test("si releer no sirve de nada, la pantalla no lo pide y la cámara sigue call
     son(0);
     const d = await conPozo();
     const ana = await d.persona("Ana");
-    const celular = await celularDe(ana, await credencial(ana));
+    const live = await credencial(ana);
+    const celular = await celularDe(ana, live);
     const s = await enLaPuerta(d, device, { online: false, puerta });
     try {
       const verde = await s.scan(await qrImpreso(d.event.id, ana.id));
       assert.deepEqual([verde.veredicto.kind, verde.auspicio], ["ok", nota], que);
       verde.onCerrar();
-      son(8);
-      assert.equal(await s.ignored(await celular.qr()), undefined, que);
+      for (const segundos of [8, 14]) {
+        son(segundos);
+        for (const qr of [await celular.qr(), await currentPayload(live, live.gate, null, Date.now())]) assert.equal(await s.ignored(qr), undefined, que);
+      }
       son(16);
       const amarillo = await s.scan(await celular.qr());
       assert.deepEqual([amarillo.veredicto.kind, amarillo.auspicio], ["already", null], que);
