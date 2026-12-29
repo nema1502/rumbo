@@ -46,6 +46,7 @@ import {
   claimsAnotherPass,
   consultaDeCanje,
   needsNewerGate,
+  rereadPrinted,
   scannerKeyField,
   scannerKeyFor,
   sponsorNote,
@@ -766,7 +767,12 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
               : { ...resultado, left: quedan - 1 };
         }
         let nota: SponsorNote | null = null;
-        if (resultado.kind === "ok") {
+        if (resultado.kind === "already" && resultado.action === "checkin") {
+          const leidas = verification.ok && verification.signed ? await c.list(snapshot.event.id) : [];
+          const lectura = await rereadPrinted({ ...s, snapshot }, verification, limpio, at, llaveRef.current, leidas);
+          if (sesionRef.current?.snapshot.event.id !== snapshot.event.id || sesionRef.current?.snapshot.station.id !== snapshot.station.id) return;
+          if (lectura) await guardarLectura(lectura);
+        } else if (resultado.kind === "ok") {
           const signed = verification.ok ? verification.signed : undefined;
           const entrada = await withProof(armarLectura({ ...s, snapshot }, resultado, limpio, at), snapshot.gate, signed, llaveRef.current);
           nota = sponsorNote(snapshot.gate, signed, entrada);

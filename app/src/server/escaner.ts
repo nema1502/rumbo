@@ -106,7 +106,9 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
   ]);
 
   const checkedIn = new Map<string, string>();
+  const printed = new Set<string>();
   for (const checkIn of checkIns) {
+    if (checkIn.via === "printed" && !checkIn.duplicate) printed.add(checkIn.passId);
     const previous = checkedIn.get(checkIn.passId);
     if (!previous || checkIn.scannedAt < previous) checkedIn.set(checkIn.passId, checkIn.scannedAt);
   }
@@ -146,6 +148,7 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
       name: person.name,
       benefits,
       checkedInAt: pass.checkedInAt ?? checkedIn.get(pass.id) ?? null,
+      ...(station.kind === "gate" && gate && printed.has(pass.id) ? { printedEntry: true as const } : {}),
       redeemed: redeemedHere,
       credential: kindOfType.get(pass.ticketTypeId) ?? "attendee",
       team: teamOf.get(pass.id) ?? null,
@@ -292,7 +295,7 @@ export async function processScanItems(
   chain: ScanChain = networkChain,
   lanes = 1,
 ): Promise<ScanItemResult[]> {
-  const order: Record<ScanItem["action"], number> = { checkin: 0, redeem: 1, visit: 2 };
+  const order: Record<ScanItem["action"], number> = { checkin: 0, redeem: 1, visit: 2, presence: 3 };
   const ordered = [...items].sort((a, b) => {
     if (a.action !== b.action) return order[a.action] - order[b.action];
     return a.scannedAt.localeCompare(b.scannedAt);
@@ -318,7 +321,7 @@ export async function processScanItems(
 }
 
 function belongsToStation(station: ScanStation, item: ScanItem): boolean {
-  if (station.kind === "gate") return item.action === "checkin";
+  if (station.kind === "gate") return item.action === "checkin" || item.action === "presence";
   if (station.kind === "stand") return item.action === "visit";
   return item.action === "redeem" && item.benefitId === station.id;
 }
@@ -385,6 +388,17 @@ async function syncItem(repo: Repo, event: EventRecord, station: ScanStation, it
     if (!view.pass.account) return result("rejected", null, UNKNOWN_PASS);
     if (!view.contractId) return result("rejected", null, "evento sin contrato");
     if (item.action === "redeem") return await syncRedeem(repo, event, item, view, view.contractId, chain, read);
+    if (item.action === "presence") {
+      // Nunca admitir desde una relectura: la entrada impresa puede seguir pendiente de llegar a la red.
+      if (view.pass.revokedAt || !read.signed || !item.proof) return result("rejected", null, UNVERIFIED_READ);
+      const printed = (await repo.listCheckInsForPass(item.passId)).filter((row) =>
+        row.via === "printed" && !row.duplicate && Date.parse(row.scannedAt) <= Date.parse(item.scannedAt));
+      if (!printed.some((row) => row.synced)) {
+        return printed.some((row) => !row.error || !PERMANENT_ERRORS.has(row.error)) ? result("retry", null, "en curso") : result("rejected", null, UNVERIFIED_READ);
+      }
+      const status = await noteReading(event.id, item, read.signed);
+      return result(status, null, status === "rejected" ? UNVERIFIED_READ : null);
+    }
     const entry = await syncCheckIn(repo, event, item, view, view.contractId, chain, read);
     // Se guarda para contarla recién cuando la entrada ya está en la red: contar también marca la entrada, y si fuera
     // antes, esta misma volvería como un doble. Una que se reintenta trae otra vez sus firmas.
@@ -821,7 +835,7 @@ export async function noteScanner({ access, body, session }: Extract<ScanAuth, {
   return body.scannerKey !== undefined || items.some((item) => item.proof);
 }
 
-const ACTIONS = new Set(["checkin", "redeem", "visit"]);
+const ACTIONS = new Set(["checkin", "redeem", "visit", "presence"]);
 
 // La forma de la fecha de cada lectura vive en src/lib/fecha-iso.ts, porque la capa de datos la vuelve a mirar.
 export { isRealIsoDate };
