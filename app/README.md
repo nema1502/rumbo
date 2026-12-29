@@ -54,7 +54,7 @@ uses an unrelated identifier and checks eligibility again, excluding list-only e
 | Folder | What is there |
 |---|---|
 | [`src/app`](src/app) | Pages and API routes |
-| [`src/components`](src/components) | The interface: `escaner` is the scanner, `entry` the event and its sign-up, `pass` the pass and the arrival, `panel` the organizer's side, `voto` the vote, `world` the screens around the island. [`aura`](src/components/aura/README.md) is what every scene shares |
+| [`src/components`](src/components) | The interface: `escaner` is the scanner, `entry` the event and its sign-up, `pass` the pass and the arrival, `panel` the organizer's side, `voto` the vote, `world` the screens around the island. [`scene`](src/components/scene/README.md) is what every scene shares |
 | [`src/world`](src/world) | The island of each event: its places, what a set of totals means, and how it is drawn. `engine` is the 3D one and `flat` the drawing |
 | [`src/lib`](src/lib) | What runs in the browser and on the server: the QR format, the offline queue, the proof |
 | [`src/server`](src/server) | What runs only on the server. [`repo.ts`](src/server/repo.ts) reads and writes the data, on SQLite or Postgres. [`stellar.ts`](src/server/stellar.ts) talks to the network. Each one lists what is in the folder with its name |

@@ -1,5 +1,5 @@
 // Un lienzo que pinta la placa de video: un solo triángulo que lo cubre entero y un programa que decide el color de cada punto. Con
-// esto se hacen las dos luces de la credencial, la de adentro (art.glsl.ts) y la de alrededor (aura.glsl.ts), sin ninguna librería.
+// esto se hacen las dos luces de la credencial, la de adentro (art.glsl.ts) y la de alrededor (halo.glsl.ts), sin ninguna librería.
 // Si el celular no puede, devuelve null y queda el dibujo quieto que ya está en la página (GlowFrame.tsx).
 
 export type Uniform = number | readonly number[];

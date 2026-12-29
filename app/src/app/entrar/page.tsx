@@ -5,8 +5,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
 import "@/components/login/login.css";

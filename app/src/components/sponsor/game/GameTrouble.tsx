@@ -2,9 +2,9 @@
 // Algo no se pudo: sin señal, la red lenta o la plata de prueba de hoy, terminada. También es una escena, con un botón para seguir desde
 // donde quedó. Lo que ya estaba en la red sigue ahí, y se ve: el frasco, con sus monedas.
 import { useEffect, useRef } from "react";
-import { Dial } from "@/components/aura/Dial.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { Dial } from "@/components/scene/Dial.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";

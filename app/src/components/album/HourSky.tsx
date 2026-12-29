@@ -1,6 +1,6 @@
 // El cielo de una isla a cierta hora: el sol, o la luna, donde andaba en ese momento. Va detrás de <FlatMap>, en el mismo papel,
 // así el sol asoma de verdad por atrás del aro.
-import { partOf } from "@/components/aura/hour.ts";
+import { partOf } from "@/components/scene/hour.ts";
 import { VIEW } from "@/world/flat/view.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { skyAt, starAt } from "./hour.ts";

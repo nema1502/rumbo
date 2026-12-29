@@ -1,7 +1,7 @@
 // La caída del sello: viene de arriba, girando, y pega en el medio de la pantalla, derecho y enorme, con su número encima del de la
 // credencial. El contacto se congela un instante, la credencial cede y la medalla no: es oro. Se la ve quieta, le cruza un brillo, y
 // recién entonces viaja a su esquina y vuelve la luz. Acá está solo el movimiento; qué es cada pieza lo dice Seal.tsx.
-import { tick } from "@/components/aura/camera.ts";
+import { tick } from "@/components/scene/camera.ts";
 import { SEAL } from "../pass/glow/layout.ts";
 import { MEDAL } from "./Medal.tsx";
 
@@ -67,7 +67,7 @@ export function dropSeal({ show, place, strike, onRest }: Pieces): { hurry(): vo
     play(sheen, [{ transform: "translateX(-75%)" }, { transform: "translateX(75%)" }], { duration: 620, delay: SHEEN_MS, easing: "ease-in-out" });
     play(card, YIELD, { duration: 720, delay: FREEZE_MS, easing: "ease-out", fill: "none" });
     // Con la luz de la placa puesta, los focos del marco van en otro lienzo: tienen que saltar con la credencial
-    for (const piece of [card.parentElement, card.closest(".glow")?.querySelector(".glow-aura")]) play(piece, JOLT, { duration: 420, delay: FREEZE_MS, easing: "ease-out", fill: "none" });
+    for (const piece of [card.parentElement, card.closest(".glow")?.querySelector(".glow-halo")]) play(piece, JOLT, { duration: 420, delay: FREEZE_MS, easing: "ease-out", fill: "none" });
     leave("none", LEAVE_MS, SHOW_MS);
   };
 

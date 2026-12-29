@@ -5,11 +5,11 @@
 import type { ReactNode } from "react";
 import type { FormState } from "@/app/e/[slug]/inscripcion/actions.ts";
 import { AlInicio } from "@/components/AlInicio.tsx";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
@@ -32,7 +32,7 @@ interface AlreadyInProps {
 export function AlreadyIn({ tone, look, event, isle, name, pass, hasAccounts, back }: AlreadyInProps) {
   const t = useT();
   const { title, why, action, href } = pass.href
-    ? { title: "evento.existente.titulo", why: "cuenta.existente.tuya", action: "aura.abrirla", href: pass.href }
+    ? { title: "evento.existente.titulo", why: "cuenta.existente.tuya", action: "escena.abrirla", href: pass.href }
     : pass.revoked
       ? { title: "cuenta.existente.bajaTitulo", why: "cuenta.existente.baja", action: "evento.form.volver", href: back }
       : hasAccounts
@@ -55,7 +55,7 @@ export function AlreadyIn({ tone, look, event, isle, name, pass, hasAccounts, ba
         <BigName height={110} most={52}>
           {t(title)}
         </BigName>
-        <Why title={t("aura.porque")}>
+        <Why title={t("escena.porque")}>
           <p>{t(why)}</p>
         </Why>
       </div>

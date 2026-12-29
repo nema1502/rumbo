@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { ProfileEditor, ProfileInput } from "@/lib/perfil.ts";
 import "./perfil.css";

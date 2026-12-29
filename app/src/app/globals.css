@@ -1,5 +1,5 @@
 /* Rumbo: pares de color y reglas de uso en docs/marca.md. */
-@import "../components/aura/motion.css";
+@import "../components/scene/motion.css";
 
 /* data-light es para una parte de la página que no sigue el tema: la pantalla en vivo va con la hora del evento. Donde esa parte
    es la pantalla entera lleva además data-page-light, y la cabecera va con ella. */

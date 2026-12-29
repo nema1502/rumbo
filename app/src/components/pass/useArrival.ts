@@ -3,7 +3,7 @@
 // Primero sale el día desde el centro de la brújula, con el QR en su lugar y legible; después el QR cae, y es el puente por el que
 // cruza la persona. Acá está el orden; cómo se mueve cada cosa, en pass.css.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { isStill, tick, wave, whenWatched } from "@/components/aura/camera.ts";
+import { isStill, tick, wave, whenWatched } from "@/components/scene/camera.ts";
 
 /**
  * - night: todavía no entró.

@@ -4,9 +4,9 @@
 // un correo para revisarlos no confirman nada.
 import { useActionState, useEffect, useRef, useState } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { tick } from "@/components/aura/camera.ts";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { LostScene } from "@/components/lost/LostScene.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";

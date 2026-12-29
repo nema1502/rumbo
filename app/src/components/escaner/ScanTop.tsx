@@ -2,10 +2,10 @@
 // Lo de arriba del escáner: el puesto, grande, y un solo botón con todo lo demás (lo que falta mandar, escribir el código, cerrar el
 // puesto). Con todo al día ahí no hay nada para leer: quien atiende tiene una fila adelante.
 import type { MouseEvent, ReactNode } from "react";
-import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
-import { Pop } from "@/components/aura/Pop.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { MenuIcon } from "@/components/scene/MenuIcon.tsx";
+import { Pop } from "@/components/scene/Pop.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Chip, type EstadoChip } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { QueueCounts } from "@/lib/cola.ts";

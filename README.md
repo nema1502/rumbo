@@ -33,7 +33,7 @@ The sponsor pays for each person who came, in test USDC on Stellar, counted only
 
 <img src="docs/img/event-day-en.webp" alt="Six phone screens: the event as an island, and then the day of one person: the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
-<img src="docs/img/badge-en.webp" alt="Six phone screens. A pass lit up in black, with a gold number in front of an eclipse and an empty place for a medal. A gold medal falls and fills the screen. The medal is stuck on the corner of the pass. Tapped, it says You were there, Earned at the door. Then it is inside a wallet. The last one is its public page: They were at Sample hackathon, No badge without walking through the door" width="100%">
+<img src="docs/img/badge-en.webp" alt="Six phone screens. A pass lit up in black: a gold number in front of an eclipse, a woman with a cape and a wide palm hat, and an empty place for a medal. A gold medal falls and fills the screen. The medal is stuck on the corner of the pass. Tapped, it says You were there, Earned at the door. Then it is inside a wallet. The last one is its public page: They were at Sample hackathon, No badge without walking through the door" width="100%">
 
 **[Now be the sponsor](https://rumbo-eventos.vercel.app/auspiciar?lang=en).** Put in 5 test USDC from your phone, with a key that is made there and never reaches our server. Each person you scan costs you one. Then the organizer tries to add somebody who never came, and Stellar answers that it does not know that phone.
 
@@ -156,7 +156,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | What | When | Where |
 |---|---|---|
 | **The sponsor pays from their own phone, with a key that our server never sees.** And a game where the sponsor is you | Dec 27 and 28 | [#260](https://github.com/nema1502/rumbo/pull/260) |
-| **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284) |
+| **A badge, like a POAP, that comes from the door and not from a link.** And the lit pass in black, with other finishes and a person on it who goes with your name | Dec 28 | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Two contracts that count a person only if two phones signed, and pay the organizer for each one. And the door of the app, that uses them | Dec 27 | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | A secret vote for the people who came in: circuit, contract and screens | Dec 26 and 27 | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 

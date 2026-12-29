@@ -3,7 +3,7 @@ import { IslandView } from "@/components/album/IslandView.tsx";
 import { eventHour } from "@/components/album/hour.ts";
 import { shelve } from "@/components/album/shelf.ts";
 import { shortWhen } from "@/components/album/when.ts";
-import { Person } from "@/components/aura/Person.tsx";
+import { Person } from "@/components/scene/Person.tsx";
 import type { Lang, T } from "@/i18n/index.ts";
 import type { OrganizedEvent, ProfileBadge, PublicProfile } from "@/lib/perfil.ts";
 import "./perfil.css";

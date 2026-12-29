@@ -5,7 +5,7 @@
 // los eventos, y cada panel se abre con la clave del suyo.
 import type { Metadata } from "next";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { CerrarSesion } from "@/components/panel/CerrarSesion.tsx";
 import { EntrarOrganizador } from "@/components/panel/EntrarOrganizador.tsx";

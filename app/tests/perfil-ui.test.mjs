@@ -57,7 +57,7 @@ const editor = {
 function editar(initial) {
   const vista = componente("components/perfil/Editor.tsx", {
     "@/i18n/client.tsx": { useT: () => t },
-    "@/components/aura/Person.tsx": { Person: "Person" },
+    "@/components/scene/Person.tsx": { Person: "Person" },
   });
   return () => nodes(vista.render("Editor", { initial, account: "cuenta-sintetica" }));
 }

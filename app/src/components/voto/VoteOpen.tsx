@@ -1,10 +1,10 @@
 "use client";
 // Mientras se vota: tres números y nada más, con un farol en el cielo por cada voto. Por qué no se ve quién va ganando está en el "?".
 import type { CSSProperties } from "react";
-import { nameSize } from "@/components/aura/big-name.ts";
-import { Big } from "@/components/aura/Big.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { nameSize } from "@/components/scene/big-name.ts";
+import { Big } from "@/components/scene/Big.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import type { BallotView } from "@/lib/voto/tipos.ts";

@@ -2,8 +2,8 @@
 // La página de quien auspicia un evento de verdad: el trato y un botón, la plata guardándose, y su lugar. En qué escena está sale de lo que
 // contesta el servidor (seat-view.ts); lo que se toca, de useSeat.ts.
 import { useState, type ReactNode } from "react";
-import { wave } from "@/components/aura/camera.ts";
-import type { SceneTone } from "@/components/aura/Scene.tsx";
+import { wave } from "@/components/scene/camera.ts";
+import type { SceneTone } from "@/components/scene/Scene.tsx";
 import { LostScene } from "@/components/lost/LostScene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";

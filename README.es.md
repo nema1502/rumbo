@@ -33,7 +33,7 @@ Quien auspicia paga por cada persona que fue, en USDC de prueba sobre Stellar, y
 
 <img src="docs/img/event-day-es.webp" alt="Seis pantallas de celular: el evento como una isla, y después el día de una persona: la credencial de noche con su QR, la puerta en verde que dice Entró, la puerta en amarillo que dice Ya entró, la isla de día con una moneda que paga quien auspicia, y un cielo de faroles que dice que Stellar no dice cuál es el tuyo" width="100%">
 
-<img src="docs/img/badge-es.webp" alt="Seis pantallas de celular. Una credencial encendida en negro, con un número de oro delante de un eclipse y un lugar vacío para una medalla. Una medalla de oro cae y llena la pantalla. La medalla queda pegada en la esquina de la credencial. Al tocarla dice Estuviste, Ganada en la puerta. Después está adentro de una billetera. La última es su página pública: Estuvo en Hackatón de muestra, Sin pasar por la puerta no hay insignia" width="100%">
+<img src="docs/img/badge-es.webp" alt="Seis pantallas de celular. Una credencial encendida en negro: un número de oro delante de un eclipse, una mujer con capa y un sombrero de palma de ala ancha, y un lugar vacío para una medalla. Una medalla de oro cae y llena la pantalla. La medalla queda pegada en la esquina de la credencial. Al tocarla dice Estuviste, Ganada en la puerta. Después está adentro de una billetera. La última es su página pública: Estuvo en Hackatón de muestra, Sin pasar por la puerta no hay insignia" width="100%">
 
 **[Ahora auspiciá vos](https://rumbo-eventos.vercel.app/auspiciar?lang=es).** Poné 5 USDC de prueba desde tu celular, con una llave que nace ahí y nunca llega a nuestro servidor. Cada persona que leés te cuesta uno. Después quien organiza quiere sumar a alguien que no vino, y Stellar contesta que no conoce ese celular.
 
@@ -156,7 +156,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Qué | Cuándo | Dónde |
 |---|---|---|
 | **Quien auspicia paga desde su propio celular, con una llave que nuestro servidor nunca ve.** Y un juego donde quien auspicia sos vos | 27 y 28 dic | [#260](https://github.com/nema1502/rumbo/pull/260) |
-| **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284) |
+| **Una insignia, como un POAP, que sale de la puerta y no de un enlace.** Y la credencial encendida en negro, con otros acabados y una persona que va con tu nombre | 28 dic | [#284](https://github.com/nema1502/rumbo/pull/284), [#302](https://github.com/nema1502/rumbo/pull/302) |
 | Dos contratos que cuentan a una persona solo si firmaron dos celulares, y le pagan por cada una a quien organiza. Y la puerta de la app, que los usa | 27 dic | [#185](https://github.com/nema1502/rumbo/pull/185), [#190](https://github.com/nema1502/rumbo/pull/190) |
 | Una votación secreta para quienes entraron: el circuito, el contrato y las pantallas | 26 y 27 dic | [#175](https://github.com/nema1502/rumbo/pull/175), [#176](https://github.com/nema1502/rumbo/pull/176), [#177](https://github.com/nema1502/rumbo/pull/177) |
 
