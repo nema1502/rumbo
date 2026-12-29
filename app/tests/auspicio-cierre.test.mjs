@@ -38,13 +38,59 @@ async function ejemplo(tipo = "server", faltan = -1000) {
     await T.markEventPool(eventId, { station: 1, poolId: 1 });
   }
   const cookie = `${panelCookieName(slug)}=${await getOrCreateOrganizerKey(eventId)}`;
-  async function cerrar(headers = { cookie }) {
-    const body = { action: "close", poolId: 99, contract: contratoNuevo() };
+  async function cerrar(headers = { cookie }, action = "close") {
+    const body = { action, poolId: 99, contract: contratoNuevo() };
     const res = await panel.POST(await pedido(`http://localhost/api/admin/${slug}/auspicio`, { body, headers }), { params: Promise.resolve({ slug }) });
     return [res.status, await res.json()];
   }
   return { cerrar, cookie, red, chain, gate, saldos: () => [usdcDe(contract), usdcDe(organizer), usdcDe(terms.sponsor)] };
 }
+
+test("una acción no textual no cierra el pozo", async () => {
+  const a = await ejemplo();
+  assert.deepEqual(await a.cerrar(undefined, ["close"]), [400, { error: "bad_request" }]);
+  assert.deepEqual(a.red.pedidos, []);
+  assert.deepEqual(a.saldos(), [5, 0, 0]);
+});
+
+test("la sesión de otro evento no permite cerrar", async () => {
+  const otro = await ejemplo(), a = await ejemplo();
+  assert.deepEqual(await a.cerrar({ cookie: otro.cookie }), [401, { error: "unauthorized" }]);
+  assert.deepEqual(a.red.pedidos, []);
+});
+
+for (const campo of ["station", "sponsor"]) {
+  test(`no cierra si difiere ${campo}`, async () => {
+    const a = await ejemplo();
+    a.red.pozos[0][campo] = campo === "station" ? 0 : Keypair.random().publicKey();
+    assert.deepEqual(await a.cerrar(), [502, { error: "network" }]);
+    assert.deepEqual(a.red.pedidos, []);
+    assert.deepEqual(a.saldos(), [5, 0, 0]);
+  });
+}
+
+test("no cierra durante el último segundo de la puerta", async (t) => {
+  const a = await ejemplo();
+  const limite = a.red.puertas.get(a.gate).cierra * 1000;
+  t.mock.method(Date, "now", () => limite + 999);
+  assert.deepEqual(await a.cerrar(), [409, { error: "too_early" }]);
+  assert.deepEqual(a.red.pedidos, []);
+});
+
+test("sin asistencia devuelve todo una sola vez aunque se pierda la respuesta", async () => {
+  const a = await ejemplo();
+  a.red.puertas.get(a.gate).puestos[1].count = 0;
+  a.red.corta.add("close");
+  for (let i = 0; i < 2; i++) {
+    const [status, { state }] = await a.cerrar();
+    assert.equal(status, 200);
+    assert.deepEqual(state.numbers, {
+      people: 0, maxPeople: 5, released: 0, pending: 0, refund: 5, closed: true,
+    });
+    assert.deepEqual(a.saldos(), [0, 0, 5]);
+    assert.deepEqual(a.red.pedidos, ["close"]);
+  }
+});
 
 test("solo el panel del evento desde el propio sitio puede pedir el cierre", async () => {
   const { cerrar, cookie, red, saldos } = await ejemplo();

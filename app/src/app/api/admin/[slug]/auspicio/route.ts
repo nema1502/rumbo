@@ -60,7 +60,7 @@ export async function POST(request: NextRequest, { params }: Context) {
   const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
   const action = String(body.action);
   const key = typeof body.key === "string" ? body.key : "";
-  if (!Object.hasOwn(DONE, action) || (Object.hasOwn(PHONES, action) && !key)) return NextResponse.json({ error: "bad_request" }, { status: 400, headers: NO_STORE });
+  if ((action === "close" && body.action !== "close") || !Object.hasOwn(DONE, action) || (Object.hasOwn(PHONES, action) && !key)) return NextResponse.json({ error: "bad_request" }, { status: 400, headers: NO_STORE });
   if (!(await getEventGate(event.id))?.contractId) return NextResponse.json({ error: "no_gate" }, { status: 409, headers: NO_STORE });
   const wait = await sponsorshipActions().take(event.id);
   if (wait > 0) return NextResponse.json({ error: "blocked" }, { status: 429, headers: { ...NO_STORE, "Retry-After": String(Math.ceil(wait / 1000)) } });
