@@ -45,11 +45,29 @@ function page(saveData = false) {
   reading.classList.add("lectura");
   reading.querySelector = (selector) => selector === ".otra-vez" ? replay : { append: (...items) => phrases.push(...items) };
   reading.animate = () => ({ finished: Promise.resolve() });
+  const vote = scenes[3];
+  const flags = Object.assign(new EventTarget(), { dataset: {}, children: [] });
+  const lights = [], effects = [];
+  const animate = () => {
+    const effect = { ...vote.animation, playState: "running", finished: new Promise(() => {}) };
+    effects.push(effect);
+    return effect;
+  };
+  const sky = { append: (light) => lights.push(light), querySelectorAll: () => lights };
+  vote.querySelector = (selector) => ({ ".faroles": sky, ".banderas": flags })[selector] ?? node();
+  vote.animate = animate;
+  vote.getAnimations = () => [vote.animation, ...effects];
+  const box = () => ({ x: 0, y: 0, width: 10, height: 10 });
+  sky.getBoundingClientRect = box;
+  flags.closest = () => ({ querySelector: () => ({ getBoundingClientRect: box }) });
   const sections = [{ ...node(), dataset: { cielo: "red" } }, ...scenes];
   const document = {
-    ...node(), body: node(), documentElement: { classList: { contains: () => false } }, createElement: node,
+    ...node(), body: node(), documentElement: { classList: { contains: () => false } }, createElement: (tag) => tag !== "i" ? node() : {
+      ...node(), animate, getBoundingClientRect: box, style: { setProperty() {}, getPropertyValue: () => "1" },
+    },
     querySelector(selector) {
       if (selector === ".lectura") return reading;
+      if (selector === ".voto") return vote;
       if (selector === "#isla-adentro") return { textContent: "34" };
       if (selector === ".isla-cupo") return { textContent: "60" };
       return node();
@@ -61,7 +79,7 @@ function page(saveData = false) {
     },
   };
   vm.runInNewContext(script, {
-    document, addEventListener, IntersectionObserver, navigator: { connection: { saveData } },
+    document, addEventListener, IntersectionObserver, getComputedStyle: () => ({ getPropertyValue: () => "red" }), navigator: { connection: { saveData } },
     matchMedia: () => ({ matches: false }), performance, location: {}, scrollY: 0,
     window: {}, setTimeout: (callback, ms) => {
       if (ms === 2500) deadlines.push(callback);
@@ -71,7 +89,7 @@ function page(saveData = false) {
   function show(target, isIntersecting) {
     for (const observer of observers) if (observer.targets.has(target)) observer.callback([{ target, isIntersecting, intersectionRatio: Number(isIntersecting) }]);
   }
-  return { scenes, show, deadlines, replay, phrases, send: (name, detail) => events.dispatchEvent(new CustomEvent(name, { detail })) };
+  return { scenes, show, deadlines, replay, phrases, flags, lights, effects, send: (name, detail) => events.dispatchEvent(new CustomEvent(name, { detail })) };
 }
 
 test("si la imagen llega cuando ya pasó, arranca una sola vez al volver", async () => {
@@ -152,6 +170,47 @@ test("la pausa no intenta llevar al final una animación sin fin", () => {
   send("rumbo:pausa", true);
   show(scene.picture, true);
   assert.equal(scene.animation.playState, "paused");
+});
+
+test("si se vota mientras llega la imagen, al salir se detienen el farol y su reloj", async () => {
+  const { scenes, show, flags, effects } = page();
+  const vote = scenes[3];
+  show(vote.picture, true);
+  flags.dispatchEvent(new Event("click"));
+  assert.equal(effects.length, 2);
+  show(vote.picture, false);
+  vote.image.resolve();
+  await settle();
+  assert.deepEqual(effects.map((effect) => effect.playState), ["paused", "paused"]);
+  assert.equal(vote.animation.starts, 0);
+  show(vote.picture, true);
+  await settle();
+  assert.deepEqual(effects.map((effect) => effect.starts), [1, 1]);
+  assert.equal(vote.animation.starts, 1);
+});
+
+test("la pausa a mano durante la espera no salta al final del voto en curso", async () => {
+  const { scenes, show, send, flags, effects } = page();
+  const vote = scenes[3];
+  show(vote.picture, true);
+  flags.dispatchEvent(new Event("click"));
+  send("rumbo:pausa", true);
+  vote.image.resolve();
+  await settle();
+  assert.deepEqual(effects.map((effect) => effect.playState), ["paused", "paused"]);
+  send("rumbo:pausa", false);
+  assert.deepEqual(effects.map((effect) => effect.starts), [1, 1]);
+  assert.equal(vote.animation.starts, 0);
+});
+
+test("votar en pausa no enciende ni el farol ni el cambio de color de .recien::after", () => {
+  const { scenes, show, send, flags, lights, effects } = page();
+  send("rumbo:pausa", true);
+  show(scenes[3].picture, true);
+  flags.dispatchEvent(new Event("click"));
+  assert.equal(effects.length, 0);
+  assert.equal(lights.length, 1);
+  assert.doesNotMatch(lights[0].className, /\brecien\b/);
 });
 
 test("volver a la escena no anula la pausa a mano", async () => {

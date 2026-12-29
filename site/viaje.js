@@ -25,7 +25,7 @@ const animacionesDe = new Map();
 /** Van una por una, y no con una clase: así el navegador no vuelve a mirar los estilos de toda la escena justo cuando empieza. */
 function andar(escena) {
   const yaPaso = animacionesDe.has(escena);
-  if (!yaPaso) animacionesDe.set(escena, escena.getAnimations({ subtree: true }));
+  if (!yaPaso) animacionesDe.set(escena, escena.getAnimations({ subtree: true }).filter((a) => a.playState === "paused"));
   for (const animacion of animacionesDe.get(escena)) {
     if (yaPaso) animacion.currentTime = 0;
     animacion.play();
@@ -110,7 +110,8 @@ const corrido = (visto, esta, agranda = visto.ancho / esta.ancho) => `translate(
 /** El voto se vuelve un farol y sube entre los otros. Mientras, todos cambian de lugar y se le va el color: ni quien votó sabe cuál es. */
 function votar(bandera) {
   const mio = document.createElement("i");
-  mio.className = "recien";
+  const sube = puedeAndar(voto);
+  mio.className = sube ? "recien" : ""; // también controla el cambio de color de ::after
   mio.style.setProperty("--tela", getComputedStyle(bandera).getPropertyValue("--tela"));
   ponerEn(mio, [10 + Math.random() * 80, 20 + Math.random() * 70, 0.9]);
   cielo.append(mio);
@@ -121,7 +122,7 @@ function votar(bandera) {
   // Primero se mide dónde está cada uno, después se los pone donde van a quedar, y recién ahí se los trae de vuelta con el dibujo.
   const antes = faroles.map((farol) => medida(farol === mio ? bandera.querySelector(".tela") : farol));
   faroles.forEach((farol, i) => ponerEn(farol, sitios[(i + salto) % faroles.length]));
-  if (!quieto.matches && !pausa) {
+  if (sube) {
     const despues = faroles.map(medida);
     const { x, y, ancho } = medida(cielo);
     const [grande, medio] = [2.7, { x, y: y + 10, ancho }];
@@ -144,7 +145,7 @@ function votar(bandera) {
   for (const frase of voto.querySelectorAll('[role="status"] [lang]')) frase.textContent = YA_SUBIO[frase.lang];
   // Lo que se promete se puede ir a mirar
   const mostrar = () => { voto.querySelector(".ver-votacion").hidden = false; };
-  if (quieto.matches || pausa) mostrar();
+  if (!sube) mostrar();
   else voto.animate([], SUBIDA).finished.then(mostrar);
 }
 banderas.addEventListener("click", (e) => {
@@ -201,29 +202,33 @@ const puedeAndar = (escena) => aLaVista.has(escena) && !pausa && !document.hidde
 
 // Sólo se retoman las que estaban corriendo: ni las ya terminadas ni las que esperan en el primer cuadro.
 function actualizar(escena) {
-  if (!animacionesDe.has(escena)) {
-    // Si ya venía en pausa, que se pueda leer todo (hasta las cifras que aparecen al final).
-    if (pausa && aLaVista.has(escena) && !quieto.matches) {
-      const animaciones = escena.getAnimations({ subtree: true });
-      animacionesDe.set(escena, animaciones);
-      for (const animacion of animaciones) {
-        if (animacion.effect?.getComputedTiming?.().endTime === Infinity) animacion.pause();
-        else animacion.finish();
-      }
-      if (escena === lectura) leer();
-      if (escena.classList.contains("auspicio")) numero.textContent = FILAS.reduce((n, fila) => n + fila, 0);
-    } else if (puedeAndar(escena) && !esperando.has(escena)) pasar(escena);
-  } else if (puedeAndar(escena)) {
+  if (puedeAndar(escena)) {
     for (const animacion of detenidas.get(escena) ?? []) if (animacion.playState === "paused") animacion.play();
     detenidas.delete(escena);
-  } else {
-    const enCurso = detenidas.get(escena) ?? new Set();
-    for (const animacion of escena.getAnimations({ subtree: true })) {
-      if (animacion.playState !== "running") continue;
-      animacion.pause();
-      enCurso.add(animacion);
+    if (!animacionesDe.has(escena) && !esperando.has(escena)) pasar(escena);
+    return;
+  }
+
+  // Alguien puede votar mientras todavía se espera la imagen. No hace falta medir las escenas que nunca asomaron.
+  if (!animacionesDe.has(escena) && !esperando.has(escena) && !aLaVista.has(escena)) return;
+  const animaciones = escena.getAnimations({ subtree: true });
+  const enCurso = detenidas.get(escena) ?? new Set();
+  for (const animacion of animaciones) {
+    if (animacion.playState !== "running") continue;
+    animacion.pause();
+    enCurso.add(animacion);
+  }
+  if (enCurso.size) detenidas.set(escena, enCurso);
+
+  // Si ya venía en pausa, que se pueda leer todo (hasta las cifras que aparecen al final).
+  if (!animacionesDe.has(escena) && pausa && aLaVista.has(escena) && !quieto.matches) {
+    const entrada = animaciones.filter((a) => !enCurso.has(a) && a.playState === "paused");
+    animacionesDe.set(escena, entrada);
+    for (const animacion of entrada) {
+      if (animacion.effect?.getComputedTiming?.().endTime !== Infinity) animacion.finish();
     }
-    detenidas.set(escena, enCurso);
+    if (escena === lectura) leer();
+    if (escena.classList.contains("auspicio")) numero.textContent = FILAS.reduce((n, fila) => n + fila, 0);
   }
 }
 const vigia = new IntersectionObserver((cambios) => {
