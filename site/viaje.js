@@ -52,7 +52,7 @@ if (!quieto.matches) lectura.querySelector(".escena-texto > p").append(...conVos
 async function leer() {
   const [adentro, cupo] = ["#isla-adentro", ".isla-cupo"].map((donde) => Number(document.querySelector(donde).textContent));
   for (const vuelta of conVos) vuelta.textContent = `${vuelta.dataset.frase} ${Math.min(adentro + 1, cupo)}.`;
-  await lectura.animate([], DURA_LA_LECTURA).finished;
+  if (!pausa) await lectura.animate([], DURA_LA_LECTURA).finished;
   otraVez.hidden = false;
 }
 otraVez.addEventListener("click", () => {
@@ -196,6 +196,7 @@ const aLaVista = new Set();
 const esperando = new Set();
 const detenidas = new Map();
 let pausa = document.documentElement.classList.contains("pausado");
+otraVez.disabled = pausa;
 const puedeAndar = (escena) => aLaVista.has(escena) && !pausa && !document.hidden && !quieto.matches;
 
 // Sólo se retoman las que estaban corriendo: ni las ya terminadas ni las que esperan en el primer cuadro.
@@ -205,7 +206,11 @@ function actualizar(escena) {
     if (pausa && aLaVista.has(escena) && !quieto.matches) {
       const animaciones = escena.getAnimations({ subtree: true });
       animacionesDe.set(escena, animaciones);
-      for (const animacion of animaciones) animacion.finish();
+      for (const animacion of animaciones) {
+        if (animacion.effect?.getComputedTiming?.().endTime === Infinity) animacion.pause();
+        else animacion.finish();
+      }
+      if (escena === lectura) leer();
       if (escena.classList.contains("auspicio")) numero.textContent = FILAS.reduce((n, fila) => n + fila, 0);
     } else if (puedeAndar(escena) && !esperando.has(escena)) pasar(escena);
   } else if (puedeAndar(escena)) {
@@ -230,9 +235,10 @@ const vigia = new IntersectionObserver((cambios) => {
     } else aLaVista.delete(escena);
     actualizar(escena);
   }
-});
+}, { threshold: [0, 0.5] }); // también avisa cuando desaparece del todo
 document.addEventListener("rumbo:pausa", (e) => {
   pausa = e.detail;
+  otraVez.disabled = pausa;
   aLaVista.forEach(actualizar);
 });
 document.addEventListener("visibilitychange", () => aLaVista.forEach(actualizar));

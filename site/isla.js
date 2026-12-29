@@ -685,7 +685,7 @@ async function caer() {
   new IntersectionObserver((cambios) => {
     aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
     seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
-  }).observe(papel);
+  }, { threshold: [0, 0.25] }).observe(papel);
 }
 if (document.readyState === "complete") caer();
 else addEventListener("load", caer);

@@ -24,7 +24,7 @@ function page(saveData = false) {
     const image = { ...Promise.withResolvers(), closest: () => null };
     image.decode = () => image.promise;
     const animation = {
-      playState: "paused", starts: 0,
+      playState: "paused", starts: 0, effect: { getComputedTiming: () => ({ endTime: 1000 }) },
       play() { this.playState = "running"; this.starts++; },
       pause() { this.playState = "paused"; },
       finish() { this.playState = "finished"; },
@@ -39,9 +39,21 @@ function page(saveData = false) {
     scene.picture = { closest: () => scene };
     return scene;
   });
+  const reading = scenes[0];
+  const replay = Object.assign(new EventTarget(), { hidden: true });
+  const phrases = [];
+  reading.classList.add("lectura");
+  reading.querySelector = (selector) => selector === ".otra-vez" ? replay : { append: (...items) => phrases.push(...items) };
+  reading.animate = () => ({ finished: Promise.resolve() });
   const sections = [{ ...node(), dataset: { cielo: "red" } }, ...scenes];
   const document = {
     ...node(), body: node(), documentElement: { classList: { contains: () => false } }, createElement: node,
+    querySelector(selector) {
+      if (selector === ".lectura") return reading;
+      if (selector === "#isla-adentro") return { textContent: "34" };
+      if (selector === ".isla-cupo") return { textContent: "60" };
+      return node();
+    },
     querySelectorAll(selector) {
       if (selector === ".escena") return scenes;
       if (selector === "main > section") return sections;
@@ -59,7 +71,7 @@ function page(saveData = false) {
   function show(target, isIntersecting) {
     for (const observer of observers) if (observer.targets.has(target)) observer.callback([{ target, isIntersecting, intersectionRatio: Number(isIntersecting) }]);
   }
-  return { scenes, show, deadlines, send: (name, detail) => events.dispatchEvent(new CustomEvent(name, { detail })) };
+  return { scenes, show, deadlines, replay, phrases, send: (name, detail) => events.dispatchEvent(new CustomEvent(name, { detail })) };
 }
 
 test("si la imagen llega cuando ya pasó, arranca una sola vez al volver", async () => {
@@ -110,6 +122,36 @@ test("la pausa durante la espera deja la escena legible, sin arrancar al llegar 
   await settle();
   assert.equal(scene.animation.playState, "finished");
   assert.equal(scene.animation.starts, 0);
+});
+
+test("si la lectura aparece en pausa se puede escanear otra vez al volver", async () => {
+  const { scenes: [reading], replay, phrases, show, send } = page();
+  send("rumbo:pausa", true);
+  show(reading.picture, true);
+  reading.image.resolve();
+  await settle();
+  assert.equal(reading.animation.starts, 0);
+  assert.equal(replay.disabled, true);
+  show(reading.picture, false);
+  send("rumbo:pausa", false);
+  show(reading.picture, true);
+  await settle();
+  assert.equal(replay.hidden, false);
+  assert.equal(replay.disabled, false);
+  assert.deepEqual(phrases.map((phrase) => phrase.textContent), ["Con vos ya somos 35.", "With you, we’re 35."]);
+  replay.dispatchEvent(new Event("click"));
+  assert.equal(reading.animation.starts, 1);
+  await settle();
+  assert.equal(replay.hidden, false);
+});
+
+test("la pausa no intenta llevar al final una animación sin fin", () => {
+  const { scenes: [, scene], show, send } = page();
+  scene.animation.effect.getComputedTiming = () => ({ endTime: Infinity });
+  scene.animation.finish = () => assert.fail("una animación infinita no tiene último cuadro");
+  send("rumbo:pausa", true);
+  show(scene.picture, true);
+  assert.equal(scene.animation.playState, "paused");
 });
 
 test("volver a la escena no anula la pausa a mano", async () => {
