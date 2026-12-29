@@ -1,15 +1,14 @@
 // Quiénes están en la isla. Pone a cada quien donde dicen los totales, le busca dónde quedarse y le da vida mientras
 // espera. Un muñeco no es nadie en particular: es una de las personas que entraron.
-import { TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
+import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../types.ts";
 import { wayAcross } from "../crowd/paths.ts";
 import { createPerson, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
-import { randomLook } from "../crowd/wardrobe.ts";
+import { chosenLook, randomLook } from "../crowd/wardrobe.ts";
 import { distance, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
 import type { DayStage } from "./stage.ts";
 
-/** Hasta esta cantidad de gente inscripta, cada muñeco es una persona. */
-export const MAX_FIGURES = 300;
+export { MAX_FIGURES };
 /** Con más, se muestran estos adentro y el resto afuera: así, cuando alguien entra, siempre hay quien cruce el puente. */
 const MAX_INSIDE = 270;
 
@@ -30,6 +29,9 @@ const STILL_EATING = 14;
 
 export class Cast {
   private readonly stage: DayStage;
+  private nextEntry = 0;
+  private firstEntry = 0;
+  private characters: WorldState["characters"];
 
   constructor(stage: DayStage) {
     this.stage = stage;
@@ -47,15 +49,52 @@ export class Cast {
     const { crowd } = this.stage;
     const { inside, waiting } = figuresFor(state.registered, state.entered);
     for (let i = crowd.only("inside").length; i < inside; i++) this.addInside();
+    this.nextEntry = state.entered;
+    crowd.only("inside").forEach((person, i) => { person.entry = state.entered - inside + i; });
+    this.updateCharacters(state);
     this.stage.rim.fill(state.ended ? 0 : waiting, true);
     for (const table of TABLE_IDS) this.markServed(table, state.handed[table] ?? 0);
+  }
+
+  /** Si se cambia u oculta un personaje, también cambia en quien ya cruzó o está cruzando. */
+  updateCharacters(state: WorldState): void {
+    this.characters = state.characters;
+    this.firstEntry = state.entered - (state.characters?.length ?? 0);
+    for (const person of this.stage.crowd.people) {
+      if (person.role === "inside" || person.role === "arriving") this.dress(person);
+    }
+  }
+
+  /** Se asigna al salir del aro, no al llegar: en el puente pueden adelantarse. */
+  arriving(person: Person | undefined): void {
+    const entry = this.nextEntry++;
+    // En una tanda grande pueden agotarse los lugares del aro.
+    if (!person && this.characters?.[entry - this.firstEntry]) {
+      person = this.oldestFree(this.stage.crowd.only("inside"));
+    }
+    if (!person) return;
+    person.entry = entry;
+    this.dress(person);
+  }
+
+  private dress(person: Person): void {
+    if (person.entry === undefined) return;
+    const code = this.characters?.[person.entry - this.firstEntry] ?? undefined;
+    if (code === person.look.character) return;
+    const look = code ? chosenLook(person.look, code) : randomLook();
+    if (!code && person.served.has("shirts")) look.top = this.stage.accent;
+    this.stage.crowd.dress(person, { look });
+  }
+
+  private oldestFree(inside: Person[]): Person | undefined {
+    return inside.filter(p => !p.busy).sort((a, b) => (a.entry ?? 0) - (b.entry ?? 0))[0];
   }
 
   /** Alguien que ya estaba adentro le deja su muñeco a quien acaba de entrar. Pasa solo en los eventos muy grandes. */
   makeRoom(state: WorldState): void {
     const inside = this.stage.crowd.only("inside");
     if (inside.length <= figuresFor(state.registered, state.entered).inside) return;
-    const someone = pick(inside.filter((person) => !person.busy));
+    const someone = this.characters ? this.oldestFree(inside) : pick(inside.filter((person) => !person.busy));
     if (someone) this.stage.crowd.dismiss(someone);
   }
 
@@ -73,7 +112,7 @@ export class Cast {
     const { crowd, timeline, accent } = this.stage;
     person.served.add(table);
     if (table === "shirts") {
-      crowd.dress(person, { look: { ...person.look, top: accent } });
+      if (!person.look.character) crowd.dress(person, { look: { ...person.look, top: accent } });
       return;
     }
     const { item, min, max } = CARRYING[table];
