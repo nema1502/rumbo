@@ -32,6 +32,9 @@ async function abrir({ memoria, ahorro, guarda = {} } = {}) {
   return { ...(await import(`../src/world/simple-map.ts?${++vez}`)), guardado };
 }
 
+/** La marca de que el motor no llegó, puesta hace tantos días. */
+const noLlego = (dias) => ({ "rumbo.mapa.noLlega": String(Date.now() - dias * 24 * 3600_000) });
+
 test("viene puesto con el ahorro de datos, con poca memoria o donde el motor ya no llegó, y en lo demás no", async () => {
   for (const [aparato, simple] of [
     [{}, false],
@@ -39,12 +42,40 @@ test("viene puesto con el ahorro de datos, con poca memoria o donde el motor ya 
     [{ memoria: 4 }, false],
     [{ memoria: 2 }, true],
     [{ memoria: 8, ahorro: true }, true],
-    [{ memoria: 8, guarda: { "rumbo.mapa.noLlega": "1" } }, true],
+    [{ memoria: 8, guarda: noLlego(0) }, true],
+    [{ memoria: 8, guarda: noLlego(6) }, true],
+    [{ memoria: 8, guarda: noLlego(8) }, false],
+    // Con el reloj del aparato corrido, la marca tampoco queda para siempre
+    [{ memoria: 8, guarda: noLlego(-400) }, false],
+    [{ memoria: 8, guarda: { "rumbo.mapa.noLlega": "cualquier cosa" } }, false],
     // Lo que se eligió manda, para los dos lados
     [{ memoria: 1, ahorro: true, guarda: { "rumbo.mapa": "3d" } }, false],
     [{ memoria: 8, guarda: { "rumbo.mapa": "simple" } }, true],
     [{ memoria: 8, guarda: { "rumbo.mapa": "otra cosa" } }, false],
   ]) assert.equal((await abrir(aparato)).isMapSimple(), simple, JSON.stringify(aparato));
+});
+
+test("una traba al armar no le saca el motor a la pared, que se abre otro día y no tiene dónde volver a pedirlo", async (t) => {
+  for (const [aparato, armando, pared] of [
+    [{ memoria: 8, guarda: noLlego(0) }, true, false],
+    // Lo que se eligió, el ahorro de datos y la poca memoria valen en los dos lados
+    [{ memoria: 8, guarda: { "rumbo.mapa": "simple" } }, true, true],
+    [{ memoria: 8, guarda: { "rumbo.mapa": "3d", ...noLlego(0) } }, false, false],
+    [{ memoria: 8, ahorro: true }, true, true],
+    [{ memoria: 2 }, true, true],
+  ]) {
+    const { isMapSimple } = await abrir(aparato);
+    assert.deepEqual([isMapSimple("build"), isMapSimple("live")], [armando, pared], JSON.stringify(aparato));
+  }
+  // Y el motor le hace caso: con la marca puesta, armando ni pregunta por la placa y en la pared sí
+  const { wantsEngine } = await import("../src/world/useWorldEngine.ts");
+  let preguntas = 0;
+  const lienzo = { getContext: () => (preguntas++, null) };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { createElement: () => lienzo } });
+  await abrir({ memoria: 8, guarda: noLlego(0) });
+  assert.deepEqual([wantsEngine("build"), preguntas], [false, 0]);
+  wantsEngine("live");
+  assert.equal(preguntas, 1);
 });
 
 test("se elige antes de que baje el motor, al elegir qué armar, y también armando, en las opciones", () => {

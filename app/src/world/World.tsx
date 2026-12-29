@@ -128,7 +128,7 @@ export function World(props: WorldProps) {
   const building = mode === "build";
   const open = props.open ?? !building;
   const state = props.state ?? null;
-  const isSimple = useSimpleMap() && building;
+  const isSimple = useSimpleMap(mode) && building;
   const light = isSimple ? SIMPLE_LIGHT : lightAt(hour, mode);
 
   const { shown, voteOptions, hovered, hear } = useEngineNotes(props);

@@ -40,7 +40,7 @@ export const useStill = (): boolean =>
 const loadEngine = () => import("./engine/index.ts");
 
 /** Si acá se baja el motor. Con el mapa simple ni se pregunta por la placa: probarla ya cuesta. */
-export const wantsEngine = (): boolean => !isMapSimple() && hasGraphicsCard();
+export const wantsEngine = (mode?: WorldSetup["mode"]): boolean => !isMapSimple(mode) && hasGraphicsCard();
 
 /** Lo que tardó cada parte queda en la línea de tiempo del navegador, y de ahí no sale: con ella se ve qué traba al abrir la isla. */
 const TIMES = { asked: "rumbo:isla:pedida", loaded: "rumbo:isla:bajada", shown: "rumbo:isla:armada" } as const;
@@ -80,19 +80,19 @@ export function useWorldEngine(host: RefObject<HTMLElement | null>, inputs: Engi
     latest.current = { inputs, onEvent };
   });
 
-  const isSimple = useSimpleMap();
+  const { mode, look } = inputs;
+  const isSimple = useSimpleMap(mode);
   // Quien vuelve a pedir la isla en tres dimensiones la tiene de nuevo, aunque recién no haya llegado.
   useEffect(() => {
     if (!isSimple) setGaveUp(false);
   }, [isSimple]);
 
-  const { mode, look } = inputs;
   // Crear y soltar van en el mismo efecto: en desarrollo React lo corre dos veces, y al salir hay que devolver la placa.
   useEffect(() => {
     const box = host.current;
     if (!box) return;
     // Se pregunta acá, y no se mira lo que se dibujó: lo primero que sale es lo del servidor, que no sabe qué aparato es.
-    if (gaveUp || !wantsEngine()) return setComing(false);
+    if (gaveUp || !wantsEngine(mode)) return setComing(false);
     setComing(true);
     const canvas = document.createElement("canvas");
     canvas.tabIndex = 0;
