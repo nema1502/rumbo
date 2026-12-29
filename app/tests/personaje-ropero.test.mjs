@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 import { createElement } from "react";
 import { componente, nodes } from "./lib/componente.mjs";
 import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
@@ -299,7 +301,7 @@ function page({ saved = null, pass = PASS, name = "Beto Mejía" } = {}) {
     signal, own, props,
     refreshes: () => refreshes,
     room: () => nodes(draw().props.children).find(({ type }) => type === "Wardrobe")?.props,
-    async open() { own().open({ querySelector: () => null }); await settle(); },
+    async open(from = { querySelector: () => null }) { own().open(from); await settle(); },
   };
 }
 
@@ -391,6 +393,54 @@ test("en la cuenta el acabado viaja con la persona, porque su perfil lo muestra;
   assert.deepEqual([sent.length, plain.own().code], [1, null], "con la negra, que es la de todos, no hay nada que guardar");
 });
 
+test("al guardar, la página vuelve adonde está la persona, aunque el ropero se haya abierto desde el botón de más abajo; al cerrar sin guardar, no se mueve", async (t) => {
+  globalThis.fetch = async () => ({ ok: true });
+  globalThis.innerHeight = 800;
+  t.after(() => delete globalThis.innerHeight);
+  /** Quedó arriba de todo, fuera de la vista. */
+  let top = -600;
+  const drawing = { getBoundingClientRect: () => ({ x: 0, y: top, top, bottom: top + 200, width: 100, height: 200 }), scrollIntoView: () => void (top = 300) };
+  const scene = page({ pass: null });
+  await scene.open({ querySelector: () => drawing });
+  scene.room().onLeave();
+  await settle();
+  assert.equal(top, -600);
+  await scene.open({ querySelector: () => drawing });
+  await scene.room().onSave(ONE, "black");
+  assert.equal(top, 300);
+});
+
+test("en Mi cuenta también está parada en la tapa quien solo arma eventos: si no, guardar parecía no hacer nada", async () => {
+  const { OrganizerAlbum } = await import("../src/components/album/OrganizerAlbum.tsx");
+  const { CoverPerson } = await import("../src/components/album/CoverPerson.tsx");
+  const event = { id: "e", slug: "e", name: "Encuentro", published: true, timezone: "UTC", startsAt: "2026-12-01T13:00:00Z", endsAt: "2026-12-01T22:00:00Z", createdAt: "2026-11-01T00:00:00Z" };
+  const events = [{ event, coorganizes: false }];
+  const account = componente("app/cuenta/page.tsx", {
+    "next/navigation": { redirect() { throw Error("redirect"); } },
+    "@/i18n/server.ts": { getT: async () => makeT("es"), getLang: async () => "es" },
+    "@/server/repo.ts": { getRepo: () => ({}) },
+    "@/server/accounts.ts": { pollarPublishableKey: () => null },
+    "@/server/organizador.ts": { organizerFromCookies: async () => ({ id: "o", name: "Beto Mejía" }) },
+    "@/server/cuenta.ts": { myCredentials: async () => ({ person: { kind: "no_email" }, credentials: [] }), myEvents: async () => events, shownAs: async () => ({ name: "Beto Mejía", character: ONE }) },
+    "@/server/evento/tapa.ts": { eventIslands: async () => new Map() },
+    "@/server/presencia/muestra.ts": { samplePath: async () => "/eventos" },
+    "@/components/album/OrganizerAlbum.tsx": { OrganizerAlbum: "OrganizerAlbum" },
+    "@/components/album/CoverPerson.tsx": { CoverPerson: "CoverPerson" },
+    "@/components/pass/wardrobe/OwnCharacter.tsx": { OwnCharacter: "OwnCharacter" },
+    "@/components/pass/wardrobe/OwnPerson.tsx": { DressButton: "DressButton" },
+  });
+  const { stamp } = nodes(await account.render("default")).find(({ type }) => type === "OrganizerAlbum").props;
+  assert.deepEqual([stamp.type, stamp.props], ["CoverPerson", { name: "Beto Mejía", character: ONE }]);
+  const me = dibujar(CoverPerson, stamp.props);
+  assert.match(me, /own-person cover-person/);
+  const lang = "es", t = makeT(lang);
+  for (const own of [events, []]) {
+    const props = { t, lang, now: Date.parse("2026-12-29T00:00Z"), events: own, islands: new Map(), account: null, stamp: createElement(CoverPerson, stamp.props) };
+    const routed = createElement(AppRouterContext, { value: {} }, createElement(OrganizerAlbum, props));
+    assert.ok(dibujar(SearchParamsContext, { value: new URLSearchParams(), children: routed }).includes(me), `${own.length} eventos`);
+  }
+});
+
 test("sin señal el ropero no se baja y la credencial sigue entera; cuando vuelve, se abre", async () => {
   const scene = page();
   scene.signal.isLost = true;
@@ -411,7 +461,7 @@ test("en la copia guardada, sin conexión, es la misma figura y no se la toca", 
 test("la figura grande viene dibujada con cada página: quien solo muestra su QR no baja sus trazos", () => {
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
   for (const path of ["app/p/[passId]/page.tsx", "components/evento/CredencialGuardada.tsx"]) assert.match(read(path), /<Credencial [^\n]*figure=\{<GlowPerson /, path);
-  assert.match(read("components/album/AccountAlbum.tsx"), /figure = <GlowPerson /);
+  assert.match(read("components/album/CoverPerson.tsx"), /figure=\{<GlowPerson /);
   // Lo que se baja con la credencial. El ropero y la credencial encendida, que la dibujan de nuevo, llegan aparte
   for (const path of ["evento/Credencial", "pass/PassScene", "pass/PassFinale", "pass/wardrobe/OwnCharacter", "pass/wardrobe/OwnPerson"]) {
     assert.doesNotMatch(read(`components/${path}.tsx`), /import (?!type )[^;]*(GlowPerson|Hero)\.tsx/, path);

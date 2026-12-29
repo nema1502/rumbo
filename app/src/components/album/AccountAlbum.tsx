@@ -2,16 +2,14 @@
 // la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. A vos se te toca para
 // vestirte (pass/wardrobe). Quien solo arma eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
 import type { ReactNode } from "react";
-import { finishOf } from "@/components/pass/glow/finish.ts";
-import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
 import { OwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
-import { OwnPerson } from "@/components/pass/wardrobe/OwnPerson.tsx";
 import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonEnlace } from "@/components/ui.tsx";
 import type { EventIsland } from "@/components/world/cover/event-island.ts";
 import type { Lang, T } from "@/i18n/index.ts";
 import type { MyCredential, MyEvent } from "@/server/cuenta.ts";
 import { hourIn } from "@/world/clock.ts";
+import { CoverPerson } from "./CoverPerson.tsx";
 import { EmptyCover } from "./EmptyCover.tsx";
 import { RUMBO_LOOK } from "./EmptySea.tsx";
 import { IslandCover } from "./IslandCover.tsx";
@@ -43,7 +41,6 @@ export interface AccountAlbumProps {
 export function AccountAlbum({ t, lang, now, name, character, credentials, events, islands, samplePath, notice, account }: AccountAlbumProps) {
   const mine = shelve(credentials, ({ event }) => event, now);
   const cover = mine.next ?? mine.past[0];
-  const figure = <GlowPerson seed={name} code={character} finish={finishOf(character)} />;
   const running = inOrder(events, now).map((own) => <OwnTile key={own.event.id} t={t} lang={lang} now={now} island={islands.get(own.event.id)} {...own} />);
 
   /** A la que llegaste, la luz de esa hora. La otra duerme. */
@@ -70,7 +67,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
           when={lineOf(cover)}
           island={islands.get(cover.event.id)}
           hour={hourOf(cover)}
-          stamp={<OwnPerson className="cover-person" figure={figure} hasArrived={cover.arrivedAt !== null} glow={cover.arrivedAt ? 2 : 0} />}
+          stamp={<CoverPerson name={name} character={character} hasArrived={cover.arrivedAt !== null} />}
           action={
             <BotonEnlace href={cover.href} grande prefetch={false}>
               {t(mine.next ? "album.abrirQr" : "album.recuerdo")}
@@ -80,7 +77,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
       ) : (
         <EmptyCover
           title={t("album.vacio")}
-          stamp={<OwnPerson className="cover-person" figure={figure} />}
+          stamp={<CoverPerson name={name} character={character} />}
           action={
             <>
               <BotonEnlace href={samplePath} grande>

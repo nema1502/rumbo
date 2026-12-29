@@ -123,6 +123,10 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
     const next = picked ?? (passId || finish === FINISHES[0] ? null : encodeCharacter(characterOf(name, FINISHES.indexOf(finish))));
     await saveCharacter({ name, next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
     const now = await put(next, finish);
+    // Vuelve adonde está la persona, que es lo que cambió, aunque el ropero se haya abierto desde un botón de más abajo
+    const person = from.current && personIn(from.current);
+    if (!boxOf(person)) person?.scrollIntoView({ block: "center", behavior: "instant" });
+    if (from.current?.matches?.("button")) button.current = from.current;
     await leave(() => setWorn(now));
     router.refresh();
   };

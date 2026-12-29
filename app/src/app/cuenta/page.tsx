@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
+import { CoverPerson } from "@/components/album/CoverPerson.tsx";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
 import { Why } from "@/components/scene/Why.tsx";
@@ -64,7 +65,7 @@ export default async function AccountPage() {
       <AvisarSesion abierta />
       {onlyOrganizes ? (
         <OwnCharacter name={name} saved={character} look={RUMBO_LOOK}>
-          <OrganizerAlbum {...album} account={<>{notice}{account}</>} />
+          <OrganizerAlbum {...album} stamp={<CoverPerson name={name} character={character} />} account={<>{notice}{account}</>} />
         </OwnCharacter>
       ) : (
         <AccountAlbum {...album} name={name} character={character} credentials={credentials} samplePath={sample} notice={notice} account={account} />
