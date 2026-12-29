@@ -22,7 +22,7 @@ interface Montos {
 }
 /** open: la pone una cuenta de prueba. invite: la va a poner quien auspicia, con un enlace. */
 type Abrir = "open" | "invite";
-type Pedido = ({ action: Abrir } & Montos) | { action: "uninvite" } | { action: "authorize" | "retire" | "discard"; key: string };
+type Pedido = ({ action: Abrir } & Montos) | { action: "uninvite" | "close" } | { action: "authorize" | "retire" | "discard"; key: string };
 
 interface Props {
   slug: string;
@@ -42,6 +42,15 @@ interface Props {
 export function AuspicioPanel({ slug, evento, initial, timezone, capacity, proposal, entered, onVencida }: Props) {
   const t = useT();
   const lang = useLang();
+  const cierre = lang === "es" ? {
+    boton: "Cerrar pozo de prueba", durante: "Cerrando…",
+    confirmar: "¿Pagar lo pendiente y devolver el resto a la cuenta de prueba? No se puede deshacer.",
+    esperar: "La puerta todavía admite lecturas atrasadas. Volvé a intentar más tarde.",
+  } : {
+    boton: "Close test pool", durante: "Closing…",
+    confirmar: "Pay the outstanding amount and return the rest to the test account? This cannot be undone.",
+    esperar: "The gate still accepts late readings. Try again later.",
+  };
   const [state, setState] = useState(initial);
   /** Lo que se está pidiendo: la acción, o la llave del celular. */
   const [enCurso, setEnCurso] = useState<string | null>(null);
@@ -74,7 +83,7 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
       if (res.status === 401) return onVencida();
       const data = (await res.json()) as { state?: SponsorshipState; error?: string };
       if (data.state) return setState(data.state);
-      setError(t(ERRORES.has(data.error ?? "") ? `panel.auspicio.error.${data.error}` : "panel.auspicio.error.red"));
+      setError(data.error === "too_early" ? cierre.esperar : t(ERRORES.has(data.error ?? "") ? `panel.auspicio.error.${data.error}` : "panel.auspicio.error.red"));
       // Lo que llegó a hacerse queda: la tarjeta dice desde dónde sigue.
       await traer();
     } catch {
@@ -174,6 +183,17 @@ export function AuspicioPanel({ slug, evento, initial, timezone, capacity, propo
             <Link className="boton boton-secundario boton-chico" href={state.path!} prefetch={false}>
               {t("panel.auspicio.ver")}
             </Link>
+            {!isSponsors && vencido && numbers && !numbers.closed && (
+              <Boton
+                variante="secundario"
+                className="boton-chico"
+                disabled={enCurso !== null}
+                aria-busy={enCurso === "close"}
+                onClick={() => window.confirm(cierre.confirmar) && void pedir({ action: "close" })}
+              >
+                {enCurso === "close" ? cierre.durante : cierre.boton}
+              </Boton>
+            )}
             {invite && <SponsorLink path={invite.path} label={t("panel.auspicio.enlace.deQuien")} />}
           </div>
         </>
