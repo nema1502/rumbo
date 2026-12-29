@@ -25,7 +25,7 @@ const animacionesDe = new Map();
 /** Van una por una, y no con una clase: así el navegador no vuelve a mirar los estilos de toda la escena justo cuando empieza. */
 function andar(escena) {
   const yaPaso = animacionesDe.has(escena);
-  if (!yaPaso) animacionesDe.set(escena, escena.getAnimations({ subtree: true }));
+  if (!yaPaso) animacionesDe.set(escena, escena.getAnimations({ subtree: true }).filter((a) => a.playState === "paused"));
   for (const animacion of animacionesDe.get(escena)) {
     if (yaPaso) animacion.currentTime = 0;
     animacion.play();
@@ -52,13 +52,14 @@ if (!quieto.matches) lectura.querySelector(".escena-texto > p").append(...conVos
 async function leer() {
   const [adentro, cupo] = ["#isla-adentro", ".isla-cupo"].map((donde) => Number(document.querySelector(donde).textContent));
   for (const vuelta of conVos) vuelta.textContent = `${vuelta.dataset.frase} ${Math.min(adentro + 1, cupo)}.`;
-  await espera(DURA_LA_LECTURA);
+  if (!pausa) await lectura.animate([], DURA_LA_LECTURA).finished;
   otraVez.hidden = false;
 }
 otraVez.addEventListener("click", () => {
   otraVez.hidden = true;
   andar(lectura);
   leer();
+  actualizar(lectura);
 });
 
 // ---------- 4. Quien auspicia paga por quien fue ----------
@@ -70,12 +71,13 @@ const PISA_LA_PRIMERA = 540, ENTRE_FILAS = 260;
 const numero = document.querySelector(".auspicio-numero b");
 if (!quieto.matches) numero.textContent = 0; // todavía no llegó nadie
 
-async function contarGente() {
+// Un reloj de la propia escena: si se pausa, la cuenta espera con ella.
+async function contarGente(escena) {
   let gente = 0;
-  await espera(PISA_LA_PRIMERA);
+  await escena.animate([], PISA_LA_PRIMERA).finished;
   for (const fila of FILAS) {
     numero.textContent = gente += fila;
-    await espera(ENTRE_FILAS);
+    await escena.animate([], ENTRE_FILAS).finished;
   }
 }
 
@@ -108,7 +110,8 @@ const corrido = (visto, esta, agranda = visto.ancho / esta.ancho) => `translate(
 /** El voto se vuelve un farol y sube entre los otros. Mientras, todos cambian de lugar y se le va el color: ni quien votó sabe cuál es. */
 function votar(bandera) {
   const mio = document.createElement("i");
-  mio.className = "recien";
+  const sube = puedeAndar(voto);
+  mio.className = sube ? "recien" : ""; // también controla el cambio de color de ::after
   mio.style.setProperty("--tela", getComputedStyle(bandera).getPropertyValue("--tela"));
   ponerEn(mio, [10 + Math.random() * 80, 20 + Math.random() * 70, 0.9]);
   cielo.append(mio);
@@ -119,7 +122,7 @@ function votar(bandera) {
   // Primero se mide dónde está cada uno, después se los pone donde van a quedar, y recién ahí se los trae de vuelta con el dibujo.
   const antes = faroles.map((farol) => medida(farol === mio ? bandera.querySelector(".tela") : farol));
   faroles.forEach((farol, i) => ponerEn(farol, sitios[(i + salto) % faroles.length]));
-  if (!quieto.matches) {
+  if (sube) {
     const despues = faroles.map(medida);
     const { x, y, ancho } = medida(cielo);
     const [grande, medio] = [2.7, { x, y: y + 10, ancho }];
@@ -141,7 +144,9 @@ function votar(bandera) {
   banderas.dataset.voto = "";
   for (const frase of voto.querySelectorAll('[role="status"] [lang]')) frase.textContent = YA_SUBIO[frase.lang];
   // Lo que se promete se puede ir a mirar
-  setTimeout(() => { voto.querySelector(".ver-votacion").hidden = false; }, quieto.matches ? 0 : SUBIDA);
+  const mostrar = () => { voto.querySelector(".ver-votacion").hidden = false; };
+  if (!sube) mostrar();
+  else voto.animate([], SUBIDA).finished.then(mostrar);
 }
 banderas.addEventListener("click", (e) => {
   const bandera = e.target.closest("button");
@@ -156,7 +161,7 @@ const LLENA = 480; // lo que tarda un cielo en llenar la pantalla, en ms
 document.querySelector(".cielos").addEventListener("click", (e) => {
   const mundo = e.target.closest("a");
   const abreEnOtroLado = e.ctrlKey || e.metaKey || e.shiftKey || e.button;
-  if (!mundo || abreEnOtroLado || quieto.matches) return;
+  if (!mundo || abreEnOtroLado || quieto.matches || pausa) return;
   const { backgroundColor, color } = getComputedStyle(mundo);
   const ola = document.createElement("div");
   ola.className = "ola";
@@ -188,25 +193,78 @@ async function conSusDibujos(escena) {
   escena.classList.add("lista"); // aparece lo que en el primer cuadro sería un hueco (viaje.css)
 }
 
+const aLaVista = new Set();
+const esperando = new Set();
+const detenidas = new Map();
+let pausa = document.documentElement.classList.contains("pausado");
+otraVez.disabled = pausa;
+const puedeAndar = (escena) => aLaVista.has(escena) && !pausa && !document.hidden && !quieto.matches;
+
+// Sólo se retoman las que estaban corriendo: ni las ya terminadas ni las que esperan en el primer cuadro.
+function actualizar(escena) {
+  if (puedeAndar(escena)) {
+    for (const animacion of detenidas.get(escena) ?? []) if (animacion.playState === "paused") animacion.play();
+    detenidas.delete(escena);
+    if (!animacionesDe.has(escena) && !esperando.has(escena)) pasar(escena);
+    return;
+  }
+
+  // Alguien puede votar mientras todavía se espera la imagen. No hace falta medir las escenas que nunca asomaron.
+  if (!animacionesDe.has(escena) && !esperando.has(escena) && !aLaVista.has(escena)) return;
+  const animaciones = escena.getAnimations({ subtree: true });
+  const enCurso = detenidas.get(escena) ?? new Set();
+  for (const animacion of animaciones) {
+    if (animacion.playState !== "running") continue;
+    animacion.pause();
+    enCurso.add(animacion);
+  }
+  if (enCurso.size) detenidas.set(escena, enCurso);
+
+  // Si ya venía en pausa, que se pueda leer todo (hasta las cifras que aparecen al final).
+  if (!animacionesDe.has(escena) && pausa && aLaVista.has(escena) && !quieto.matches) {
+    const entrada = animaciones.filter((a) => !enCurso.has(a) && a.playState === "paused");
+    animacionesDe.set(escena, entrada);
+    for (const animacion of entrada) {
+      if (animacion.effect?.getComputedTiming?.().endTime !== Infinity) animacion.finish();
+    }
+    if (escena === lectura) leer();
+    if (escena.classList.contains("auspicio")) numero.textContent = FILAS.reduce((n, fila) => n + fila, 0);
+  }
+}
 const vigia = new IntersectionObserver((cambios) => {
   for (const { target, isIntersecting } of cambios) {
-    if (!isIntersecting) continue;
-    vigia.unobserve(target);
-    if (!quieto.matches) pasar(target.closest(".escena"));
+    const escena = target.closest(".escena");
+    if (isIntersecting) {
+      aLaVista.add(escena);
+      if (!puedeAndar(escena) && !escena.matches(".cerca")) conSusDibujos(escena);
+    } else aLaVista.delete(escena);
+    actualizar(escena);
   }
-}, { threshold: 0.5 });
+}, { threshold: [0, 0.5] }); // también avisa cuando desaparece del todo
+document.addEventListener("rumbo:pausa", (e) => {
+  pausa = e.detail;
+  otraVez.disabled = pausa;
+  aLaVista.forEach(actualizar);
+});
+document.addEventListener("visibilitychange", () => aLaVista.forEach(actualizar));
 async function pasar(escena) {
-  await conSusDibujos(escena);
+  esperando.add(escena);
+  if (!escena.matches(".lista")) await conSusDibujos(escena);
+  esperando.delete(escena);
+  if (!puedeAndar(escena) || animacionesDe.has(escena)) return;
   termina = performance.now() + (escena === lectura ? DURA_LA_LECTURA : 900);
   andar(escena);
-  for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer();
+  for (const [nombre, hacer] of Object.entries(alPasar)) if (escena.classList.contains(nombre)) hacer(escena);
 }
 for (const dibujo of document.querySelectorAll(".lamina, .cielos, .final-isla")) vigia.observe(dibujo);
 
 // La barra del celular toma el color de la escena que toca el borde de arriba: el cielo sigue hasta donde termina la pantalla.
 const barra = document.querySelector('meta[name="theme-color"]');
 const bordeDeArriba = new IntersectionObserver((cambios) => {
-  for (const { target, isIntersecting } of cambios) if (isIntersecting) barra.content = target.dataset.cielo ?? getComputedStyle(target).backgroundColor;
+  for (const { target, isIntersecting } of cambios) if (isIntersecting) {
+    barra.content = target.dataset.cielo ?? getComputedStyle(target).backgroundColor;
+    if (ahorro) prepararDesde(target);
+  }
 }, { rootMargin: "0px 0px -100% 0px" });
 // Y si se baja más rápido de lo que un celular alcanza a pintar, lo que falta se ve del color de la escena que está por asomar.
 const porAsomar = new IntersectionObserver((cambios) => {
@@ -223,6 +281,18 @@ porAsomar.observe(document.querySelector(".creditos"));
 
 // Para que la isla se pinte antes, las demás escenas esperan sin dibujarse (content-visibility, en viaje.css). Cuando ya cayó se arman
 // de a una, en los ratos libres: así nada se traba al deslizar, y quien escucha la página las tiene todas.
+const ahorro = navigator.connection?.saveData;
+// Al volver hacia arriba también se reserva el alto de las que quedan atrás (viaje.css).
+function prepararDesde(seccion) {
+  const actual = escenas.indexOf(seccion); // -1 en la portada
+  escenas.forEach((escena, i) => {
+    const cerca = i === actual || i === actual + 1;
+    escena.style.contentVisibility = cerca ? "visible" : "auto";
+    if (actual >= 0 && cerca && !escena.matches(".cerca")) conSusDibujos(escena);
+  });
+}
+if (ahorro) return;
+
 const LA_ISLA_YA_CAYO = 2800; // en ms
 const ratoLibre = (aLoSumo = 1500) => new Promise((listo) => (window.requestIdleCallback ? requestIdleCallback(listo, { timeout: aLoSumo }) : setTimeout(listo, Math.min(aLoSumo, 150))));
 

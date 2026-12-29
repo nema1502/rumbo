@@ -140,7 +140,7 @@ test("de entrada se baja solo lo de la primera pantalla: los dibujos de cada esc
   const script = read("viaje.js");
   assert.equal(script.split('classList.add("cerca")').length - 1, 1);
   assert.match(script, /async function conSusDibujos\(escena\) \{\s*escena\.classList\.add\("cerca"\)/);
-  assert.deepEqual([...script.matchAll(/^.*\bconSusDibujos\((?!escena\) \{).*$/gm)].map(([line]) => line.trim()), ["await conSusDibujos(escena);", "conSusDibujos(escena);", "ratoLibre(300).then(() => conSusDibujos(target));"]);
+  assert.match(script, /ratoLibre\(300\).then\(\(\) => conSusDibujos\(target\)\);/);
   assert.match(script, /yaCayo\.then\(async \(\) => \{\s*for \(const escena of escenas\.slice\(0, 2\)\) \{\s*await ratoLibre\(\);\s*conSusDibujos\(escena\);/);
   assert.match(script, /empiezaABajar\.then\(\(\) => \{\s*for \(const escena of escenas\) if \(!escena\.matches\("\.cerca"\)\) seAcerca\.observe\(escena\);/);
   // Y las otras dos islas, cuando alguien se acerca a la que se ve

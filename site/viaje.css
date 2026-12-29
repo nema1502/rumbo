@@ -250,7 +250,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   .entro .isla-casco { transform: scale(2.2); opacity: 0; }
   .anda > g { animation: paso 0.3s ease-in-out infinite alternate; }
   .isla-viajero { animation: derivar 7s ease-in-out infinite alternate; }
-  :is(.pausado, .isla.dormida) :is(.isla-viajero, .anda > g, .isla-tipos svg) { animation-play-state: paused; }
+  :is(.pausado, .portada.dormida) :is(.isla-viajero, .anda > g, .isla-tipos svg, .aguja svg, .jugar.late) { animation-play-state: paused; }
   .isla-cuenta b.sube { animation: latido 0.5s var(--suave); }
   .isla-globo { animation: asomar 0.22s var(--suave); }
 }
