@@ -62,6 +62,31 @@ test("la tarjeta del sorteo conserva la huella junto al enlace, incluso al cambi
   }
 });
 
+test("un premio que se dio a mano no sale como ganado en el sorteo: es una entrega más, con su nombre", async () => {
+  const repo = getRepo();
+  const datos = await eventoDePrueba(repo);
+  const { pass } = await entro(repo, datos, { name: "Ana", email: "ana.libro@example.com" });
+  const libro = await repo.createBenefit({ eventId: datos.event.id, name: "Libro", kind: "prize", stock: 1 });
+  await repo.linkBenefit(datos.ticket.id, libro.id, 1);
+  await repo.grantBenefit(pass.id, libro.id, "manual");
+  const informe = async () => {
+    const data = await buildEventReportData(datos.event, repo);
+    return { sorteo: data.raffle, tex: String(buildInformeTex(data, "es")) };
+  };
+  const sinSorteo = await informe();
+  assert.equal(sinSorteo.sorteo, null);
+  assert.doesNotMatch(sinSorteo.tex, /El sorteo|ganados en el sorteo/);
+  assert.match(sinSorteo.tex, /\\rumboset\{comida\.tabla\}[^]*Libro/);
+
+  // Con un sorteo en el mismo evento, ahí va solo lo que se sorteó.
+  const bici = await repo.createBenefit({ eventId: datos.event.id, name: "Bici", kind: "prize", templateKey: "prize" });
+  await repo.grantBenefit(pass.id, bici.id, "raffle");
+  const conSorteo = await informe();
+  assert.deepEqual(conSorteo.sorteo, { proofUrl: null });
+  const premios = conSorteo.tex.split("\\rumboset{sorteo.premios}")[1].split("\\end{rumboTabla}")[0];
+  assert.deepEqual([premios.includes("Bici"), premios.includes("Libro")], [true, false]);
+});
+
 test("los datos del informe salen del panel y no traen nombres ni correos", async () => {
   const repo = getRepo();
   const datos = await eventoDePrueba(repo);

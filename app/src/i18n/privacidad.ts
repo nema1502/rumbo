@@ -12,8 +12,10 @@ interface PrivacyText {
   question: string;
   viewers: Record<Viewer, ViewerText>;
   parts: Record<Part, readonly [title: string, ...lines: string[]]>;
-  /** El dato que se ve sin abrirla. */
+  /** Los servicios que ven algo solo si están prendidos en este servidor. */
   cloudflare: string;
+  resend: string;
+  /** El dato que se ve sin abrirla. */
   noLimit: string;
   task: string;
   write: string;
@@ -34,21 +36,24 @@ export const privacidad: Record<Lang, PrivacyText> = {
       keeps: [
         "Qué guarda Rumbo",
         "Tu nombre, tu correo y tu entrada. Si nos lo contás, tu equipo, lo que no comés y si la comunidad te puede escribir. Y lo que hacés en el evento: a qué hora entrás, qué retirás y qué stands visitás.",
+        "Si armás tu personaje, cómo es: la piel, el pelo, la ropa, y si lleva anteojos o silla de ruedas. Queda en tu credencial y, si tenés, en tu cuenta.",
         "Si no te anotaste vos, te sumó quien organiza, con su lista o en la puerta.",
         "De quien organiza, su cuenta, su nombre y lo que carga de su evento.",
       ],
       seen: [
         "Quién más lo ve",
-        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Si una mesa entrega varias comidas, ve qué retirás en esa mesa. Quien organiza puede abrir cualquier puesto.",
-        "El stand al que le digas que sí recibe tu nombre y tu correo. Si te arrepentís salen de su lista, pero no de lo que ya bajó.",
-        "Tu equipo ve tu nombre de pila. También puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
-        "Quien tenga tu certificado puede comprobar que fuiste.",
+        "La puerta y las mesas ven también tu equipo y qué credencial tenés. Si una mesa entrega varias comidas, ve qué retirás en esa mesa. Cuando la puerta te busca por tu nombre, ve tu correo casi todo tapado: a***@e***.com. Quien organiza puede abrir cualquier puesto.",
+        "La puerta ve también el personaje que armaste. En la pantalla del evento entra sin tu nombre, pero quien lo conozca te puede reconocer. Si no querés que salga, volvé al de tu nombre.",
+        "El stand al que le digas que sí recibe tu nombre y tu correo, y puede anotar algo de vos y ponerte una calificación. Si te arrepentís, todo eso sale de su lista, pero no de lo que ya bajó.",
+        "Tu equipo ve tu nombre de pila y la inicial de tu apellido. Tu nombre de pila también puede salir en la pantalla del evento, y eso se cambia desde tu credencial.",
+        "Quien tenga tu certificado ve tu nombre, cuándo entraste y tu entrada en Stellar. Ahí está tu cuenta, y con ella tus otros eventos.",
         "Quienes hacemos Rumbo podemos ver todo lo que se guarda.",
       ],
       profile: [
         "Tu perfil público",
-        "Empieza apagado. Si lo publicás, cualquiera con el enlace ve el nombre, la línea y la comunidad que escribas. Elegís una por una las insignias y los eventos que organizás, con la cantidad de personas que entraron.",
-        "La prueba de una insignia puede vincular tu nombre con tu cuenta en Stellar. Podés apagar el perfil cuando quieras en Mi cuenta. Eso no borra el registro público ni las copias que otros hayan guardado.",
+        "Empieza apagado. Si lo publicás, cualquiera con el enlace ve tu personaje y el nombre, la línea y la comunidad que escribas. Elegís una por una las insignias y los eventos que organizás, con la cantidad de personas que entraron.",
+        "La prueba de una insignia une tu nombre con tu cuenta en Stellar, y por ella se puede ver a qué otros eventos fuiste, también los que no marcaste.",
+        "Podés apagar el perfil cuando quieras en Mi cuenta. Eso no borra el registro público ni las copias que otros hayan guardado.",
         "No mostramos tu correo, tu dieta, qué votaste ni los eventos donde solo se entra por lista.",
       ],
       record: [
@@ -65,12 +70,14 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       phone: [
         "Qué queda en tu celular",
-        "Tu idioma, tu sesión y una copia cifrada de tu credencial, para abrirla sin señal.",
+        "Tu idioma, tu sesión, el personaje y el acabado que elegiste, y una copia cifrada de tu credencial, para abrirla sin señal.",
+        "Si votás, también el secreto de tu voto, hasta que se cuenta. Quien lo tenga puede ver qué elegiste.",
         "Tu navegador guarda la fecha de tu última visita para saber si volvés. No nos manda esa fecha.",
       ],
       time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
     },
     cloudflare: "Cuando te anotás, Cloudflare ve tu conexión para comprobar que sos una persona.",
+    resend: "Cuando te mandamos un correo, sale por Resend, que ve tu nombre, tu correo, a qué evento vas y el enlace a tu credencial.",
     noLimit: "Sin plazo",
     task: "Seguir esa tarea en GitHub",
     write: "¿Una pregunta? Escribinos",
@@ -89,21 +96,24 @@ export const privacidad: Record<Lang, PrivacyText> = {
       keeps: [
         "What Rumbo keeps",
         "Your name, your email and your ticket. If you tell us, your team, what you don't eat and whether the community can email you. And what you do at the event: when you come in, what you pick up and which booths you visit.",
+        "If you make your character, what it looks like: skin, hair, clothes, and whether it has glasses or a wheelchair. It stays on your pass and, if you have one, in your account.",
         "If you didn't register yourself, the organizer added you, from their own list or at the gate.",
         "From organizers: their account, their name and what they add to their event.",
       ],
       seen: [
         "Who else sees it",
-        "The gate and the tables also see your team and which pass you have. If a table serves several meals, it sees what you pick up at that table. The organizer can open any station.",
-        "A booth you say yes to gets your name and your email. If you change your mind they leave its list, but not what it already downloaded.",
-        "Your team sees your first name. It can also show on the event's screen, and you change that from your pass.",
-        "Whoever has your certificate can check that you were there.",
+        "The gate and the tables also see your team and which pass you have. If a table serves several meals, it sees what you pick up at that table. When the gate looks you up by name, it sees your email with most of it hidden: a***@e***.com. The organizer can open any station.",
+        "The gate also sees the character you made. On the event's screen it walks in without your name, but someone who knows it can recognize you. If you don't want it there, go back to the one from your name.",
+        "A booth you say yes to gets your name and your email, and can write a note about you and rate you. If you change your mind, all of that leaves its list, but not what it already downloaded.",
+        "Your team sees your first name and the initial of your last name. Your first name can also show on the event's screen, and you change that from your pass.",
+        "Whoever has your certificate sees your name, when you came in and your check-in on Stellar. It shows your account, and with it your other events.",
         "The people who make Rumbo can see everything it keeps.",
       ],
       profile: [
         "Your public profile",
-        "It starts off. If you publish it, anyone with the link can see the name, short bio and community you enter. You choose each badge and each event you organize, including how many people checked in.",
-        "Proof of a badge can link your name to your Stellar account. Turn your profile off anytime in My account. This does not erase the public record or copies others have saved.",
+        "It starts off. If you publish it, anyone with the link can see your character and the name, short bio and community you enter. You choose each badge and each event you organize, including how many people checked in.",
+        "Proof of a badge ties your name to your Stellar account, and that account can show which other events you went to, also the ones you didn't pick.",
+        "Turn your profile off anytime in My account. This does not erase the public record or copies others have saved.",
         "We never show your email, diet, how you voted or events open only to people on a list.",
       ],
       record: [
@@ -120,12 +130,14 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       phone: [
         "What stays on your phone",
-        "Your language, your session and an encrypted copy of your pass, to open it without a signal.",
+        "Your language, your session, the character and the finish you picked, and an encrypted copy of your pass, to open it without a signal.",
+        "If you vote, also the secret of your vote, until it is counted. Whoever has it can see what you chose.",
         "Your browser keeps the date of your last visit to tell if you're coming back. It doesn't send us that date.",
       ],
       time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
     },
     cloudflare: "When you sign up, Cloudflare sees your connection to check that you’re human.",
+    resend: "When we email you, it goes out through Resend, which sees your name, your email, which event you're going to and the link to your pass.",
     noLimit: "No limit yet",
     task: "Follow that task on GitHub",
     write: "A question? Message us",

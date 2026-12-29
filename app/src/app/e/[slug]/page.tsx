@@ -21,7 +21,7 @@ import { guestSignupEnabled, pollarEnabled } from "@/server/accounts.ts";
 import { soldOutTickets } from "@/server/evento/cupo.ts";
 import { lookBack } from "@/server/evento/despues.ts";
 import { formatEventHeadline, formatEventWhen, joinList } from "@/server/evento/fecha.ts";
-import { eventIncludes, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
+import { eventIncludes, prizesToEarn, ticketIncludes, type IncludedDetail } from "@/server/evento/incluye.ts";
 import { eventPlace } from "@/server/evento/lugar.tsx";
 import { isListOnly } from "@/server/evento/por-lista.ts";
 import { panelAccess } from "@/server/panel-sesion.ts";
@@ -121,7 +121,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
     if (detail.kind === "sorteo") return t("evento.incluye.sorteo");
     return joinList(lang, detail.tickets.map((ticket) => (ticket.priceUsdc === 0 ? ticket.name : priceOf(ticket))));
   };
-  const things = eventIncludes(catalog, tickets, benefits);
+  const things = eventIncludes(catalog, tickets, benefits, await prizesToEarn(catalog));
   const rows = new Set(others.map(({ ticket }) => ticket.id));
   const included = drawIncluded(t, things.filter(({ detail }) => !isInItsRow(detail, rows)).map(({ benefit, detail }) => ({ benefit, detail: sayDetail(detail) })));
   const extrasOf = (id: string) =>

@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { avisarRetencion } from "../src/server/retencion/aviso.ts";
+import { entornoDePrueba } from "./lib/entorno.mjs";
 
+// getRepo abre la base antes de mirar el doble: que no sea la de quien corre las pruebas.
+entornoDePrueba();
 // En producción getMailer ignora el doble. Nunca usar el transporte del entorno.
 process.env.NODE_ENV = "test";
+const { avisarRetencion } = await import("../src/server/retencion/aviso.ts");
 const fecha = "2030-01-08T12:30:00.000Z";
 const enviado = { outcome: "sent", id: "envio-1" };
 const destino = "organiza@example.org";

@@ -59,7 +59,8 @@ async function plan(db: Db, id: string, ahora: number, lock = false) {
       FROM passes p LEFT JOIN retention_pass r ON r.pass_id = p.id WHERE p.event_id = ? ORDER BY p.id` +
       (lock && db.dialect === "postgres" ? " FOR UPDATE OF p" : ""), [id]);
     for (const p of filas) {
-      const pedido = p.requested_at && (!p.erased_at || p.contact_consent);
+      // Uno que llega después del plazo todavía tiene qué hacer: el contacto de la comunidad, y la cuenta.
+      const pedido = p.requested_at && (!p.erased_at || p.contact_consent || Date.parse(String(p.erased_at)) < Date.parse(String(p.requested_at)));
       if (!pedido && (!Number.isFinite(fin) || fin > ahora)) continue;
       const completo = !p.erased_at && ahora >= datos - dia;
       // Un nuevo aviso de datos o solicitud no invalida el aviso previo de dieta.

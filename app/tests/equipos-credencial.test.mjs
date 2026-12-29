@@ -213,3 +213,34 @@ test("premios para equipos: no se le dan a nadie hasta que el panel se lo da a u
   assert.equal((await equipos(await pedido(`http://localhost/api/admin/${d.event.slug}/equipos`, { body: { action: "prize", teamId: otraEquipo.id, benefitId: r.benefit.id } }), ruta)).status, 401);
   assert.equal((await equipos(await pedido(`http://localhost/api/admin/${d.event.slug}/equipos?k=${clave}`, { body: { action: "prize", teamId: otraEquipo.id } }), ruta)).status, 400);
 });
+
+test("si un premio no alcanza para todo el equipo no se le da a nadie, y el panel lo dice: la que falta se enteraría en la mesa", async () => {
+  const { grantPrizeToTeam } = await import("../src/server/evento/equipo.ts");
+  const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
+  const { claimVoucher, issueVoucher } = await import("../src/server/vales.ts");
+  const { POST } = await import("../src/app/api/admin/[slug]/equipos/route.ts");
+  const d = await hackaton();
+  const [ana, bea, caro] = [await persona(d, "Ana Gana"), await persona(d, "Bea Gana"), await persona(d, "Caro Gana")];
+  const { state } = await createTeamFor(repo, d.event, ana.pass, "Ganadoras");
+  for (const { pass } of [bea, caro]) await joinTeamFor(repo, d.event, pass, state.team.code);
+  const { id: libro } = await repo.createBenefit({ eventId: d.event.id, name: "Libro", kind: "prize", stock: 2 });
+  await repo.linkBenefit(d.participante.id, libro, 9);
+  const conLibro = async () => [...(await repo.listPassBenefitsByEvent(d.event.id)).values()].filter((suyos) => suyos.some(({ id }) => id === libro)).length;
+  const clave = await getOrCreateOrganizerKey(d.event.id);
+  const dar = async () => {
+    const respuesta = await POST(await pedido(`http://localhost/api/admin/${d.event.slug}/equipos?k=${clave}`, { body: { action: "prize", teamId: state.team.id, benefitId: libro } }), { params: Promise.resolve({ slug: d.event.slug }) });
+    return [respuesta.status, (await respuesta.json()).error];
+  };
+  assert.deepEqual(await dar(), [409, "not_enough"]);
+  assert.equal(await conLibro(), 0, "son tres, y hay dos");
+
+  // Ana recibe el suyo aparte, con un vale: ya no le hace falta otro, y faltan los de las otras dos.
+  assert.equal(await claimVoucher(await issueVoucher(d.event.id, ana.pass.id, libro)), "Libro");
+  assert.deepEqual(await dar(), [409, "not_enough"], "queda uno, y faltan dos");
+  await repo.updateBenefit(libro, { stock: 3 });
+  const aLaVez = await Promise.all([1, 2].map(() => grantPrizeToTeam(repo, d.event, state.team.id, libro)));
+  assert.deepEqual(aLaVez.map(({ granted }) => granted).sort(), [0, 2]);
+  assert.equal(await conLibro(), 3);
+  assert.deepEqual(await dar(), [200, undefined], "darlo de nuevo no cambia nada, aunque no quede ninguno");
+  assert.equal(await conLibro(), 3);
+});

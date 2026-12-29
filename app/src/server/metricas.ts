@@ -50,7 +50,8 @@ export async function getMetrics(first: string, last: string) {
 export function metricFacts(db: Db, migrated: boolean) {
   // SQLite guarda texto ISO con zona; Postgres, timestamptz. Bolivia usa UTC-4 todo el año.
   const localDay = db.dialect === "sqlite" ? "date(at_time, '-4 hours')" : `to_char(at_time AT TIME ZONE '${timezone}', 'YYYY-MM-DD')`;
-  // La persona es nueva el día de su primer pase que cuenta, no cuando se la cargó en un ensayo.
+  // Una cuenta la tiene cualquiera que entra, también quien solo asiste (organizers). Organiza desde el día en que creó su primer evento
+  // (creators). Y la persona es nueva el día de su primer pase que cuenta, no cuando se la cargó en un ensayo.
   // Se agrupa antes de pedir el período para no volver a contarla al mover el inicio.
   const returning = migrated ? "WHERE person_id NOT IN (SELECT person_id FROM passes WHERE metric_returning)" : "";
   return `
@@ -62,7 +63,7 @@ export function metricFacts(db: Db, migrated: boolean) {
     ),
     facts(at_time, metric, raffle_id) AS (
       SELECT created_at, 'organizers', CAST(NULL AS TEXT) FROM organizers
-      UNION ALL SELECT created_at, 'creators', NULL FROM organizers o WHERE EXISTS (SELECT 1 FROM included e WHERE e.organizer_id = o.id)
+      UNION ALL SELECT MIN(created_at), 'creators', NULL FROM included WHERE organizer_id IS NOT NULL GROUP BY organizer_id
       UNION ALL SELECT created_at, 'events', NULL FROM included
       UNION ALL SELECT created_at, 'published', NULL FROM included WHERE published
       UNION ALL SELECT MIN(created_at), 'people', NULL FROM valid ${returning} GROUP BY person_id

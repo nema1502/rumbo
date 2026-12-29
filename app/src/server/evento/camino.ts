@@ -12,12 +12,13 @@ import { eventWorld } from "../world/event-world.ts";
 import type { PassTeamState } from "./equipo.ts";
 
 /** Dónde se busca un beneficio en la isla. Null si no es de ningún lugar: sale en la lista de canjes y no en el camino. */
-export function benefitPlace(benefit: PassBenefit, { teamSignup }: Pick<EventRecord, "teamSignup">, routePrizeId: string | null): PlaceId | null {
+export function benefitPlace(benefit: PassBenefit, hasTeam: boolean, routePrizeId: string | null): PlaceId | null {
   const { id, kind, templateKey, source } = benefit;
   if (id === routePrizeId) return "booths";
-  // En un evento con equipos, el premio que se sumó a mano es el del equipo que ganó.
-  if (kind === "prize") return teamSignup && templateKey === null && source !== "raffle" ? "teams" : "raffle";
-  return tableOf(benefit);
+  if (kind !== "prize") return tableOf(benefit);
+  if (source === "raffle" || templateKey !== null) return "raffle";
+  // El que se da a mano no salió en ningún sorteo: va con el equipo de esa persona o, si no tiene, solo en la lista.
+  return hasTeam ? "teams" : null;
 }
 
 /** Si no se pudo leer la isla, la credencial sale igual, sin el camino. */

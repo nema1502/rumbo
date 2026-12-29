@@ -20,19 +20,9 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
-## Team metrics
+## The team's numbers
 
-Apply migrations 038 and 039 before setting `RUMBO_TEAM_ACCOUNTS`. With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separated list of public Stellar account addresses. Sign in as an organizer with a listed account to open `/metricas` or `GET /api/metricas` (today's figures, Bolivia time). An empty list or a single invalid entry disables both routes and triggers a server warning. Remove an account from the server setting to revoke access. This grants no access to event panels or attendee lists.
-
-`/metricas?dias=7` compares the last 7, 30 (default) or 90 days including today with the preceding period. The daily browser estimate cannot be added across days. A period that starts before the first recorded visit has no visit total. Download attendance for events ending in the period at `/api/metricas?formato=csv&dias=7`; drafts have no name.
-
-`/metricas?dias=7` compara los últimos 7, 30 (por defecto) o 90 días, incluido hoy, con el período anterior. No se pueden sumar navegadores entre días. Si el período empieza antes de la primera visita registrada, falta el total de visitas. `/api/metricas?formato=csv&dias=7` descarga la asistencia de eventos terminados en esos días, sin nombres de borradores.
-
-### Anonymous counts / Conteos anónimos
-
-`POST /api/contar` accepts same-origin page types and registration completions, not URLs or credential codes. Daily totals use Bolivia time. They are estimates of browsers, not people: one person on two devices counts twice. Only the integrated copy of the landing participates, not the standalone site. The browser remembers the last date and per-tab flags for the scanner and live screen. DNT, GPC and detected automation opt out. The public endpoint can be spoofed; it limits each connection in memory (60/minute per instance) and accepts at most 250,000 requests per day across instances.
-
-`POST /api/contar` acepta tipos de página e inscripciones terminadas del mismo sitio, no direcciones ni códigos. Las sumas diarias siguen la hora boliviana y son una señal: cuentan navegadores, no personas. Quien usa dos dispositivos cuenta dos veces. Solo participa la portada integrada, no el sitio separado. El navegador recuerda la última fecha y marca por pestaña el escáner y la pantalla en vivo. Se excluyen DNT, GPC y la automatización detectada. Se pueden inventar pedidos: el límite en memoria es de 60 por minuto por conexión e instancia, y el conjunto acepta hasta 250.000 por día.
+`/metricas` has the totals of all of Rumbo, for the people who make it, and pages are counted without knowing who came. It is closed until the server says who can open it: [what each number counts, and how to open it](../docs/metrics.md).
 
 ## Where to start reading
 
@@ -95,31 +85,7 @@ More in English: [the architecture](../docs/architecture.md), [the threat model]
 
 ## Attendee data after an event
 
-**Deletion is irreversible and off by default.** From `app/`, preview what would be erased with `node scripts/retencion.mjs --dry-run`. It works while deletion is off, sends no mail and does not create, migrate or update the database. Use SQLite or PostgreSQL with migrations 046 and 047. Apply 047 before upgrading even if 046 is already installed. Previously erased addresses cannot be reconstructed; exclude them from source lists before import. Preview refuses existing persistent PGlite clusters because opening them may write to disk.
-
-Count from the event's end, or from `stationCodesExpireAt` if no end is set. Before any deletion, Rumbo gives the organizer time to download the spreadsheet: it waits at least 24 hours after confirmation that the notice was sent. No confirmed notice, no deletion.
-
-| When | What Rumbo erases for that event |
-|---|---|
-| After 7 days | Dietary information |
-| After 90 days | Name, email and contact details shared with booths |
-| On an earlier request | The attendee's data, even before the event ends, subject to the same notice period |
-
-If the attendee agreed to community emails, the community keeps their name and email until they ask to leave. This does not extend the deadlines for dietary information or booth contacts. The certificate stays valid without a name unless the attendee separately chooses to keep the name visible. Deletion leaves panel and report totals, other events, the public record and previously downloaded files unchanged.
-
-**Attendee requests.** Anyone can ask the organizer at any time. A trusted operator must verify the requester's identity and choice before running the matching command locally from `app/`. The public pass ID identifies a record, not the person making the request.
-
-```bash
-node scripts/retencion.mjs --request SLUG PASS_ID    # request early deletion
-node scripts/retencion.mjs --keep-name SLUG PASS_ID  # keep the certificate name
-node scripts/retencion.mjs --hide-name SLUG PASS_ID  # hide the certificate name
-```
-
-A missing organizer, unconfirmed address or failed notice blocks that deletion. `--run` counts the affected event once in `errores` and exits with status 1. Check the organizer's verified address and delivery before retrying. Dry runs do not check delivery.
-
-**Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Restore event keys and markers together before restarting. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
-
-**Activation.** Set `RUMBO_RETENTION=enabled` only after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
+Rumbo can erase who came to an event after 90 days, or when they ask, and it writes to the organizer first. **It is off.** [What it erases, and how to turn it on](../docs/attendee-data.md).
 
 ## After a testnet reset
 

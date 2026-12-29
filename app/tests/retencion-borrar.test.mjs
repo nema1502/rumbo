@@ -86,7 +86,7 @@ test("la comunidad conserva contacto hasta la solicitud, no el stand ni los corr
   assert.equal((await repo.getPass(id)).contactConsent, false);
   assert.equal((await repo.getPass(id)).contactConsentAt, null);
   assert.deepEqual(await repo.getWalletLink(person.id), enlace);
-  assert.equal((await estado(id)).erased_at, hoy);
+  assert.equal((await estado(id)).erased_at, luego, "el pedido, que llegó después del plazo, queda cumplido");
 });
 
 test("solicitud anticipada: solo el certificado conserva el nombre elegido; otro evento queda intacto", async () => {
@@ -117,7 +117,7 @@ test("la elección de nombre posterior al plazo se respeta al salir de la comuni
   assert.equal((await estado(id)).certificate_name, person.name);
   await borrar(id, "solicitud", luego);
   assert.equal((await estado(id)).certificate_name, person.name);
-  assert.equal((await estado(id)).erased_at, hoy);
+  assert.equal((await estado(id)).erased_at, luego);
 });
 
 test("un nombre enviado tarde no repone la identidad borrada", async () => {

@@ -21,6 +21,9 @@
 | [Check Rumbo in ten minutes](for-judges.md) / Comprobá Rumbo en diez minutos | What to open, in order, and what each thing shows / Qué abrir, en orden, y qué muestra cada cosa | en |
 | [Evidence on testnet](evidence.md) / Evidencia en la red de prueba | Every contract and transaction, how to check that the code on the network is this one, and how to count the lunches without us / Cada contrato y transacción, cómo comprobar que el código en la red es este y cómo contar los almuerzos sin nosotros | en |
 | [What works and what does not](status.md) / Qué anda y qué no | Piece by piece / Pieza por pieza | en |
+| [Attendee data after an event](attendee-data.md) / Los datos de quien asistió | What Rumbo can erase, when, and how to turn it on. Today it is off / Qué puede borrar Rumbo, cuándo y cómo se prende. Hoy está apagado | en, es |
+| [Rumbo in numbers](metrics.md) / Rumbo en números | The team's page of totals: what each number counts, and how pages are counted without knowing who came / La página de totales del equipo: qué cuenta cada número, y cómo se cuentan las páginas sin saber quién vino | en, es |
+| [A rehearsal Rumbo](rehearsal.md) / Un Rumbo de ensayo | A second Rumbo to rehearse an event, that cannot touch the real one / Un segundo Rumbo para ensayar un evento, que no puede tocar el de verdad | en, es |
 | [Architecture](architecture.md), [threat model](threat-model.md) | How it runs on Stellar, what the network enforces, and what can go wrong / Cómo anda sobre Stellar, qué garantiza la red y qué puede salir mal | en |
 | [Stack](stack.md) | The pieces and why each one, on Stellar / Las piezas y por qué cada una, sobre Stellar | es |
 | [Rumbo on Solana](solana.md) | How the Solana edition works, and its limits / Cómo anda la edición de Solana y sus límites | es |
