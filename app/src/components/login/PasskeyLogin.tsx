@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { closePreviousPollar } from "@/lib/cerrar-sesion.ts";

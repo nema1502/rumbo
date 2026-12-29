@@ -1,7 +1,7 @@
 // El informe para quien auspicia, como lo ve quien organiza en su panel: la misma imagen y los mismos números que recibe la otra
 // persona en /informe/<enlace>, adentro de la página del panel. Las acciones las pone la página.
 import type { CSSProperties } from "react";
-import { eventColors } from "@/components/aura/event-colors.ts";
+import { eventColors } from "@/components/scene/event-colors.ts";
 import { ReportCheck } from "@/components/report/ReportCheck.tsx";
 import { ReportPicture } from "@/components/report/ReportPicture.tsx";
 import { ReportSections } from "@/components/report/ReportSections.tsx";

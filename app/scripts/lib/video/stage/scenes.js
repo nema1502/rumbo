@@ -28,7 +28,7 @@ function shake(t, at, size) {
   const age = t - at;
   if (age < 0 || age > 0.36) return "";
   const left = (1 - age / 0.36) ** 2;
-  return `translate(${Math.sin(age * 95) * left * size}px, ${Math.cos(age * 80) * left * size}px) scale(${1 + 0.021 * left})`;
+  return `translate(${Math.sin(age * 95) * left * size}px, ${Math.cos(age * 80) * left * size}px) scale(${1 + Math.max(0.021, size / 480) * left})`;
 }
 
 // ---------- Se anotaron 49, y fueron 35 ----------
@@ -517,6 +517,163 @@ export function vote(root, { art, takes, words }, frame) {
       dusk.style.opacity = String(1 - easeBoth(part(t, UP, UP + FALLS)));
       title.draw(t, 0.4);
       speed.draw(t, BORN, UP, take.speed(born, up, UP - BORN));
+    },
+  };
+}
+
+// ---------- La credencial se enciende, y le cae la medalla ----------
+
+/** A qué distancia del borde del cuadro van las lámparas, y cuánto hay de una a la que sigue. */
+const LAMPS = { inset: 30, every: 58 };
+
+/** Dónde va cada lámpara del marco, dando la vuelta. */
+function lampsAround({ width, height }) {
+  const { inset, every } = LAMPS;
+  const [across, down] = [width - 2 * inset, height - 2 * inset];
+  const [columns, rows] = [across, down].map((side) => Math.round(side / every));
+  const along = (count, place) => Array.from({ length: count }, (_, i) => place(i / count));
+  return [
+    ...along(columns, (k) => ({ x: inset + across * k, y: inset })),
+    ...along(rows, (k) => ({ x: width - inset, y: inset + down * k })),
+    ...along(columns, (k) => ({ x: width - inset - across * k, y: height - inset })),
+    ...along(rows, (k) => ({ x: inset, y: height - inset - down * k })),
+  ];
+}
+const LAMP = '<svg viewBox="-30 -30 60 60"><circle r="28" fill="#ff9a3c" opacity=".2"/><circle r="17" fill="#ffc766" opacity=".5"/><circle r="10" fill="#fff4dc"/></svg>';
+/** Lo que se ve de la pantalla de la puerta: que leyó, y a quién. Más abajo hay otra cuenta, que acá no viene al caso. */
+const VERDICT = { width: 390, height: 432 };
+
+/** La curva con la que cae en la app (components/badge/drop.ts): cubic-bezier(0.5, 0, 0.9, 0.55). */
+function drops(k) {
+  let [low, high] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2;
+    if (1.5 * (1 - middle) ** 2 * middle + 2.7 * (1 - middle) * middle ** 2 + middle ** 3 < k) low = middle;
+    else high = middle;
+  }
+  return 1.65 * (1 - low) * low ** 2 + low ** 3;
+}
+
+export function badge(root, { art, takes, words }, frame) {
+  const pick = picker(frame);
+  const { width, height } = frame;
+  const { badge: take, gate: before } = takes;
+  const { lit, falls, hit } = take.marks;
+  const { medal, deep, drawing } = take.facts;
+  const [far = NIGHT, middle = far, near = middle, hot = near] = take.facts.sky;
+  // La puerta la leyó, y con eso se enciende: la ola de luz, las lámparas y el número. Silencio. La medalla pega más grande que el celular
+  // y no se mueve más: lo que se va es lo otro
+  const [LIT, HIT, OPENS, ENDS] = pick([0.7, 2.7, 4.2, 5.7], [0.5, 2.1, 3.6, 4.6]);
+  const FALLS = HIT - (hit - falls) / 1000;
+  const at = pick({ x: 1376, y: 540 }, { x: 540, y: 1240 });
+  /** Con el golpe tiembla todo menos la medalla: es oro, y lo que cede es lo demás. Como en la app. */
+  const world = fill(root);
+
+  sky(world, art);
+  // Al encenderse la credencial, lo de alrededor se apaga: la noche del farol se va
+  const dark = painted(fill(world), far);
+  // El resplandor de su hora, que sale de atrás de la credencial, con sus rayos
+  const glow = painted(fill(world), `radial-gradient(circle at ${at.x}px ${at.y}px, ${hot} 0, ${near} ${height * pick(0.52, 0.3)}px, ${middle} ${height * pick(1.02, 0.56)}px, ${far} ${height * pick(1.6, 0.9)}px)`);
+  const beams = add(world, "i", "beams");
+  Object.assign(beams.style, { left: `${at.x}px`, top: `${at.y}px` });
+  // El destello va atrás del celular: adelante lavaría la medalla justo cuando pega
+  const flash = painted(fill(world), `radial-gradient(circle at ${at.x}px ${at.y}px, rgba(255, 246, 224, 0.98), rgba(255, 214, 130, 0.5) 30%, rgba(255, 190, 90, 0) 68%)`);
+  // El cielo de la ventana es el de la app, y sale de la medalla
+  const opening = new Wave(world);
+  const [inner, outer] = [height * pick(0.62, 0.34), height * pick(1.12, 0.56)];
+  opening.element.style.background = `repeating-conic-gradient(from -4.5deg at ${at.x}px ${at.y}px, rgba(255, 255, 255, 0.07) 0 8.9deg, transparent 9.1deg 17.9deg, rgba(255, 255, 255, 0.07) 18deg), radial-gradient(circle at ${at.x}px ${at.y}px, ${deep[2]} 0 ${inner}px, ${deep[1]} ${inner + 2}px ${outer}px, ${deep[0]} ${outer + 2}px)`;
+  const lamps = lampsAround(frame).map((place, i) => {
+    const element = add(world, "i", "lamp", LAMP);
+    Object.assign(element.style, { left: `${place.x}px`, top: `${place.y}px` });
+    return { element, i, away: Math.hypot(place.x - at.x, place.y - at.y) };
+  });
+
+  const phone = new Phone(world, take, "guest");
+  const veil = add(phone.element, "i", "veil");
+  const door = add(world, "div", "verdict");
+  Object.assign(door.style, { width: `${VERDICT.width}px`, height: `${VERDICT.height}px` });
+  const verdict = new Reel(door, before, "gate");
+  Object.assign(verdict.box.style, { width: "390px", height: "844px" });
+  // El dedo ya se fue
+  verdict.touch(0, false);
+
+  // La medalla es la de la página, con el número de esa persona, y va suelta: no vive en el celular
+  const size = pick(960, 900);
+  const struck = add(root, "i", "struck", drawing);
+  Object.assign(struck.style, { left: `${at.x - size / 2}px`, top: `${at.y - size / 2}px`, width: `${size}px`, height: `${size}px` });
+  const sheen = add(add(struck, "i", "struck-shine"), "i");
+  const shape = pick("wide", "tall");
+  const said = (lines, wanted) => {
+    const fits = fitted(lines, wanted, pick(740, 890));
+    return new Words(root, lines, { ...pick({ x: 104, y: 540 - fits * 0.48 * lines.length }, { x: 80, y: 92 }), size: fits, accent: GOLD });
+  };
+  const [there, kept] = [said(words.youWereThere[shape], pick(280, 200)), said(words.onStellar[shape], pick(260, 230))];
+
+  // La película espera apagada, se enciende, y se para justo antes de la caída. Salta al golpe, y al irse el celular vuelve a ese
+  // instante: así la medalla es una sola. El rato en que la credencial está encendida y quieta se corta
+  const [dusk, still] = [phone.reel.after(lit), falls - 30];
+  const CUT = FALLS - 0.1;
+  const time = cutting([
+    [LIT, dusk], [CUT, dusk + (CUT - LIT) * pick(1000, 1400)], [CUT, still - 100], [FALLS, still], [HIT, still],
+    [HIT, hit], [HIT + 0.9, hit + 900], [OPENS, hit + 900], [OPENS, still],
+  ]);
+  /** El celular con la medalla de su pantalla en ese lugar del cuadro. */
+  const aimed = (tall) => ({ x: at.x - ((medal.x + medal.width / 2 - 195) * tall) / 844, y: at.y - ((medal.y + medal.height / 2 - 422) * tall) / 844, height: tall });
+  // Empieza donde lo dejó el farol, y la cámara se acerca mientras cae
+  const closer = aimed(pick(1760, 1560));
+  const camera = [[0, pick({ x: 1430, y: 642, height: 1250 }, { x: 540, y: 1275, height: 1640 })], [HIT - 0.45, aimed(pick(1340, 1500))], [HIT, closer, easeIn], [ENDS, { ...closer, height: closer.height * 1.03 }, (k) => k]];
+
+  return {
+    seconds: ENDS,
+    beats: [[0, "door"], [LIT, "ignite"], [HIT, "strike"], [OPENS, "opens"]],
+    fades: [[LIT, FALLS], [HIT, HIT + 0.6]],
+    draw(t) {
+      // Lo que dijo la puerta se mete en la credencial, y ahí se enciende
+      const enters = easeIn(part(t, LIT - 0.25, LIT + 0.02));
+      // Siempre el mismo cuadro. Se lo pide recién acá: al armar la escena las fotos todavía están guardadas
+      verdict.show(before.marks.green + 250);
+      const doorAt = pick({ x: 510, y: 540, scale: 1.86 }, { x: 540, y: 640, scale: 2.1 });
+      const [x, y] = [mix(doorAt.x, at.x, enters), mix(doorAt.y, at.y, enters)];
+      door.style.visibility = enters < 1 ? "" : "hidden";
+      door.style.transform = `translate(${x}px, ${y}px) rotate(${mix(-3, 8, enters)}deg) scale(${doorAt.scale * mix(1, 0.12, enters) * mix(0.82, 1, settle(t / 0.4))}) translate(-50%, -50%)`;
+
+      // Con el cielo de la ventana se cae todo, menos la medalla
+      const gone = easeIn(part(t, OPENS, OPENS + 0.42)) * height * 1.5;
+      const place = path(t, camera);
+      phone.put({ ...place, y: place.y + gone, turn: pick(-5, 0) * (1 - easeBoth(part(t, 0.3, HIT - 0.3))) });
+      phone.show(time(t));
+      // El velo de la app: mientras cae, y para que la credencial espere apagada. En el golpe ya está filmado
+      veil.style.opacity = String(t < FALLS ? 0.8 * (1 - part(t, LIT, LIT + 0.12)) : t < HIT ? 0.72 * easeIn(part(t, FALLS, HIT)) : t < OPENS ? 0 : 0.72);
+      const down = drops(part(t, FALLS, HIT));
+      struck.style.visibility = t < FALLS ? "hidden" : "";
+      struck.style.transform = `translate(${-0.1 * width * (1 - down)}px, ${-(at.y + size * 0.9) * (1 - down)}px) rotate(${-250 * (1 - down)}deg) scale(${mix(1.5, 1, down) * (1 + 0.02 * part(t, HIT, ENDS))})`;
+      // Le cruza un brillo cuando pega, y otro cuando queda sola
+      const shines = t < OPENS ? HIT + 0.26 : OPENS + 0.36;
+      sheen.style.transform = `translateX(${mix(-75, 75, easeBoth(part(t, shines, shines + 0.62)))}%)`;
+
+      const age = t - HIT;
+      // La luz: se prende con la credencial, contiene la respiración mientras cae, y con el golpe sale toda junta
+      const light = path(t, [[LIT, 0], [LIT + 0.35, 0.62, easeOut], [HIT - 0.5, 0.5], [HIT - 0.04, 0.12, easeOut], [HIT, 1, (k) => k], [HIT + 0.7, 0.86]]);
+      dark.style.opacity = String(easeBoth(part(t, 0, LIT)));
+      glow.style.opacity = String(light);
+      beams.style.opacity = String(light);
+      beams.style.transform = `rotate(${t * 5 + 26 * easeOut(clamp(age / 1.4))}deg)`;
+      flash.style.opacity = String(age < 0 ? 0 : 0.95 * (1 - part(age, 0.03, 0.42)) ** 2);
+
+      // Las lámparas se prenden desde la medalla para afuera, después se turnan, y con el cielo nuevo se apagan en el mismo orden
+      for (const { element, i, away } of lamps) {
+        const reached = away / 5200;
+        const since = age - reached;
+        const on = since < 0 ? 0 : 0.72 + 0.28 * Math.cos(Math.PI * (Math.floor(t * 4) + i)) + 0.6 * Math.exp(-since * 5);
+        element.style.opacity = String(clamp(0.13 * part(t, LIT, LIT + 0.3) + on) * (1 - part(t - OPENS - reached, 0, 0.08)));
+        element.style.transform = `scale(${since < 0 ? 0.62 : 0.86 + 0.5 * Math.exp(-since * 7)})`;
+      }
+
+      opening.grow(easeBoth(part(t, OPENS - 0.02, OPENS + 0.5)), at);
+      // Primero se mira la medalla. La última palabra cae con la nota
+      there.draw(t, HIT + 0.46 - 0.125 * (there.words.length - 1), OPENS - 0.2, 0.125);
+      kept.draw(t, OPENS + 0.08);
+      world.style.transform = shake(t, HIT, 17);
     },
   };
 }

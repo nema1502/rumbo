@@ -1,6 +1,6 @@
-// De la lista a la página de un evento sin cortar: la cámara (aura/camera.ts) se mete en la isla que se tocó y sale en la misma
+// De la lista a la página de un evento sin cortar: la cámara (scene/camera.ts) se mete en la isla que se tocó y sale en la misma
 // isla, en grande. Acá se busca dónde está cada una y se espera a que la página nueva esté puesta.
-import { isStill, tick, travel, type Box } from "../aura/camera.ts";
+import { isStill, tick, travel, type Box } from "../scene/camera.ts";
 
 /** Lo que mide la plaza del centro en el papel de la isla (world/flat): ahí se mete la cámara, porque está en todas. */
 const PLAZA = { rx: 56, ry: 37 };

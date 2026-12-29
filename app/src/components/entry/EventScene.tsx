@@ -1,8 +1,8 @@
 // La página de un evento es su isla, de borde a borde, con su gente y la luz de la hora. Encima, el nombre, cuándo y dónde, y un solo
 // botón. Lo demás sigue al deslizar (EventMore.tsx).
 import type { ReactNode } from "react";
-import { BigName } from "@/components/aura/BigName.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
+import { BigName } from "@/components/scene/BigName.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
 import type { WorldLook } from "@/world/types.ts";
 import "./entry.css";
 

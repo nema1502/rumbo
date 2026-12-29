@@ -1,7 +1,7 @@
 // La imagen del informe: el número, la gente con sus luces y las tres cosas. La usan la página que recibe quien auspicia, donde es una
 // escena entera, y la del panel, donde va adentro de una tarjeta de noche. Sin hooks.
 import type { ReactNode } from "react";
-import { Big } from "@/components/aura/Big.tsx";
+import { Big } from "@/components/scene/Big.tsx";
 import type { Lang, T } from "@/i18n/index.ts";
 import { formatAmount } from "@/i18n/index.ts";
 import { figuresFor } from "@/components/sponsor/crowd-seats.ts";

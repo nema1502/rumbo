@@ -4,7 +4,7 @@
 // red se busca por nombre en la lista que el celular ya bajó. Marcar la entrada no necesita red: entra a la
 // misma cola que una lectura y se sincroniza cuando vuelve (lo hace Escaner.tsx con onMarcar).
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Aviso, Boton, Campo, Chip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate } from "@/i18n/index.ts";

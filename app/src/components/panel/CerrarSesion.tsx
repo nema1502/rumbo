@@ -2,7 +2,7 @@
 // Cerrar sesión: la cuenta de Pollar y la de Rumbo en este navegador (lib/cerrar-sesion.ts), y de vuelta a /admin o a
 // donde diga la página. Si la sesión no se pudo cerrar se dice acá, sin irse: en una computadora compartida importa.
 import { useState } from "react";
-import { Why } from "@/components/aura/Why.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Aviso } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { cerrarSesion, type Salida } from "@/lib/cerrar-sesion.ts";

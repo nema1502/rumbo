@@ -2,7 +2,7 @@
 // El lugar de quien auspicia, del lado de la pantalla: qué se está haciendo, cómo va el evento y qué no se pudo. Las llaves, las firmas y
 // la red están en lib/sponsor/event.ts; en qué escena va, en seat-view.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isStill, tick, wave } from "@/components/aura/camera.ts";
+import { isStill, tick, wave } from "@/components/scene/camera.ts";
 import { createEventSponsor, SponsorFailed, type EventSponsor, type EventSponsorView } from "@/lib/sponsor/event.ts";
 import type { Deal, EventSponsorState } from "@/lib/sponsor/types.ts";
 import { troubleOf, type SeatTrouble } from "./seat-view.ts";

@@ -9,7 +9,7 @@ test("el ingreso no toca Pollar hasta elegir la cuenta anterior; los errores se 
     const calls = [];
     const screen = componente("components/panel/EntrarOrganizador.tsx", {
       "@/components/album/EmptySea.tsx": {},
-      "@/components/aura/Scene.tsx": { Scene: "Scene" },
+      "@/components/scene/Scene.tsx": { Scene: "Scene" },
       "@/components/evento/IngresoPollar.tsx": { useIngresoPollar: () => ({}) },
       "@/components/evento/usePollar.ts": { usePollar: () => { calls.push("pollar"); return { auth: { step: "idle" } }; } },
       "@/components/login/LoginScene.tsx": { LoginScene: "Legacy" },

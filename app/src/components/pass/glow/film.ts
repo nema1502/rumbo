@@ -5,10 +5,10 @@
 import type { Glow } from "../day.ts";
 import { FILM } from "./film.glsl.ts";
 import { MOST_LEAN, type GlowHandle } from "./glow.ts";
-import { FPS, momentsOf, type Moment } from "./moments.ts";
+import { FPS, PLAY, momentsOf, type Moment } from "./moments.ts";
 import { isSound, mp4, type Frame, type Made } from "./mp4.ts";
 import { openPane } from "./pane.ts";
-import { TALL, WIDE, personIn, personNow, placeArt, sealNow, spotOf, writeName, writeSource, writeWords, type Pen, type Spot, type StoryOptions } from "./story.ts";
+import { TALL, WIDE, personIn, personNow, placeArt, sealNow, spotOf, writeName, writeSource, writeWords, type Pen, type Spot, type StoryOptions, type StoryWords } from "./story.ts";
 
 /** Los dos lados son múltiplos de 16. Hay celulares que recortan lo que sobra, y 1080 no lo es. */
 const SIZE = { width: 720, height: 1280 } as const;
@@ -29,11 +29,13 @@ function sheetOf(): Pen {
   return pen;
 }
 
-/** Media ida y vuelta de la mano, como en person.css, y en cuántas fotos se la guarda. */
-const [SWING, SHOTS] = [0.52, 7];
+/** Lo que tarda el viento en ir, y en cuántas fotos se lo guarda. En lo que dura el juego de la luz va y vuelve una vez, y termina como empezó:
+    al repetirse, el video no salta. */
+const [SWAY, SHOTS] = [PLAY / 2, 9];
 
-/** La persona saludando. Son los movimientos que ya tiene en la página, parados en cada instante, y dice cuál toca. */
-async function greeting(person: SVGSVGElement, spot: Spot): Promise<(seconds: number) => (pen: Pen) => void> {
+/** La persona, que no saluda: respira, y el viento le mueve la ropa. Son los movimientos que ya tiene en la página (hero.css), parados en
+    cada instante, y dice cuál toca. */
+async function breathing(person: SVGSVGElement, words: StoryWords, spot: Spot): Promise<(seconds: number) => (pen: Pen) => void> {
   // Se hace con una copia que no se ve: la de la página no salta.
   const twin = person.cloneNode(true) as SVGSVGElement;
   const aside = document.createElement("div");
@@ -42,16 +44,19 @@ async function greeting(person: SVGSVGElement, spot: Spot): Promise<(seconds: nu
   person.parentElement!.append(aside);
   const shots: ((pen: Pen) => void)[] = [];
   const moves = twin.getAnimations({ subtree: true }) as CSSAnimation[];
-  const wave = moves.find(({ animationName }) => animationName === "person-wave");
-  for (const move of moves) move.cancel();
+  for (const move of moves) {
+    // El resplandor ya está prendido; lo demás queda parado, a mano
+    if (move.animationName === "hero-lit") move.cancel();
+    else move.pause();
+  }
+  const sways = moves.filter(({ animationName }) => animationName !== "hero-lit");
   for (let i = 0; i < SHOTS; i++) {
-    if (wave) (wave.pause(), (wave.currentTime = (i / (SHOTS - 1)) * SWING * 1000));
-    shots.push(await personNow(twin, DENSITY, spot));
+    for (const sway of sways) sway.currentTime = (i / (SHOTS - 1)) * Number(sway.effect!.getTiming().duration);
+    shots.push(await personNow(twin, words, DENSITY, spot));
   }
   aside.remove();
-  // Descansa con la mano a mitad de camino, y de ahí va y vuelve
   return (seconds) => {
-    const at = (seconds / SWING + 0.5) % 2;
+    const at = (seconds / SWAY) % 2;
     return shots[Math.round(Math.min(at, 2 - at) * (SHOTS - 1))]!;
   };
 }
@@ -113,7 +118,7 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
   try {
     encoder.configure(config);
     const spot = spotOf(dress);
-    const personAt = await greeting(personIn(root), spot);
+    const personAt = await breathing(personIn(root), words, spot);
     const stick = medal && (await sealNow(medal, words, DENSITY, spot));
     // El pie no se inclina con la credencial: va atrás, con su luz
     const [back, card, text] = [sheetOf(), sheetOf(), sheetOf()];
@@ -133,13 +138,13 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
       card.clearRect(0, 0, WIDE, TALL);
       placeArt(card, lit, spot);
       const dark = dress.finish === "black" ? 1 - Math.max(0, Math.min(1, (moment.wave - NEAR) / SPREAD)) : 0;
-      if (dark === 0) personAt(moment.greets)(card);
+      if (dark === 0) personAt(moment.sways)(card);
       else {
         shade.globalCompositeOperation = "copy";
         shade.fillStyle = "transparent";
         shade.fillRect(0, 0, WIDE, TALL);
         shade.globalCompositeOperation = "source-over";
-        personAt(moment.greets)(shade);
+        personAt(moment.sways)(shade);
         shade.globalCompositeOperation = "source-atop";
         shade.fillStyle = `rgba(${NIGHT}, ${0.94 * dark})`;
         shade.fillRect(0, 0, WIDE, TALL);
@@ -147,7 +152,7 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
       }
       card.drawImage(text.canvas, 0, 0, WIDE, TALL);
       stick?.(card, moment);
-      for (const layer of [lit.aura, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
+      for (const layer of [lit.halo, foot.canvas]) back.drawImage(layer, 0, 0, WIDE, TALL);
       film.picture("uBack", back.canvas);
       film.picture("uCard", card.canvas);
       film.set(leaning(moment, spot));

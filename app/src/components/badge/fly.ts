@@ -1,6 +1,6 @@
 // La medalla viaja: del sello a su ventana, y de la ventana a la billetera. Queda donde la puso la hoja de estilos, y sale desde donde se la
 // vio por última vez.
-import { isStill } from "@/components/aura/camera.ts";
+import { isStill } from "@/components/scene/camera.ts";
 
 interface Flight {
   duration?: number;

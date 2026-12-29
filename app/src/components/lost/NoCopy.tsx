@@ -3,7 +3,7 @@
 // noche sola, que es donde aparece la credencial. Si no está, sin señal no hay nada que hacer; con señal, está en la cuenta.
 import { useSyncExternalStore } from "react";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { Boton, BotonEnlace } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { ACCOUNT_PATH } from "@/lib/cuenta.ts";

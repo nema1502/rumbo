@@ -2,7 +2,7 @@
 // de antes, que está esperando: acá no hay nada más que hacer.
 import type { Metadata } from "next";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import { CerrarPestana } from "@/components/cuenta/CerrarPestana.tsx";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
 import "@/components/login/login.css";

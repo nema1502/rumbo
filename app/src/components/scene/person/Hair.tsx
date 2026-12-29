@@ -5,17 +5,21 @@ import { shade, type HairStyle, type PersonLook } from "./look.ts";
 
 const [CREAM, GOLD] = ["#FBF6EC", "#F5C451"];
 
+type Behind = "long" | "ear" | "headscarf";
 /** Lo que cuelga atrás de la cabeza. */
-const BEHIND: Partial<Record<HairStyle, string>> = {
+const BEHIND: Readonly<Record<Behind, string>> = {
   long: "M59 84C42 140 48 178 66 192H174C192 178 198 140 181 84Z",
+  ear: "M60 74C46 100 46 126 60 143H180C194 126 194 100 180 74Z",
   headscarf: "M57 86C44 150 56 190 86 200H154C184 190 196 150 183 86Z",
 };
-export function HairBehind({ look: { hair, hairColor } }: { look: PersonLook }) {
-  return BEHIND[hair] ? <path d={BEHIND[hair]} fill={shade(hairColor, 0.78)} /> : null;
+const isBehind = (hair: string | undefined): hair is Behind => hair !== undefined && hair in BEHIND;
+export function HairBehind({ look: { hair, hairColor, under } }: { look: PersonLook }) {
+  const [falls, color] = under ? [under.cut, under.color] : [hair, hairColor];
+  return isBehind(falls) ? <path d={BEHIND[falls]} fill={shade(color, 0.78)} /> : null;
 }
 
-/** El contorno de cada peinado, en una sola línea: con esto se arma el aura, que es la silueta engordada. */
-export const HAIR_OUTLINE: Record<HairStyle, string> = {
+/** El contorno de cada peinado, en una sola línea: con esto se arma el resplandor, que es la silueta engordada. */
+const HAIR_OUTLINE: Readonly<Record<HairStyle, string>> = {
   curls: "M52 90C40 60 56 20 120 8 184 20 200 60 190 90Z",
   long: "M59 84C42 140 48 178 66 192H174C192 178 198 140 183 112 194 54 162 24 120 24S46 54 59 84Z",
   bun: "M59 98C54 52 78 30 101 24A20 20 0 1 1 139 24C162 30 186 52 181 98Z",
@@ -25,6 +29,8 @@ export const HAIR_OUTLINE: Record<HairStyle, string> = {
   chullo: "M57 78C54 44 86 24 108 12A12 12 0 0 1 132 12C156 24 186 44 183 78L189 132C189 143 178 146 173 137L156 100H84L67 137C62 146 51 143 51 132Z",
   short: "M59 102C52 54 80 25 122 25S188 54 181 102Z",
 };
+/** El suyo: el de lo que lleva en la cabeza y el del pelo que asoma abajo. */
+export const hairOutline = ({ hair, under }: PersonLook): string => HAIR_OUTLINE[hair] + (!under ? "" : under.cut === "ear" ? BEHIND.ear : HAIR_OUTLINE[under.cut]);
 
 /** El brillo del pelo: una pincelada del lado de la luz. */
 const Shine = ({ d, color }: { d: string; color: string }) => <path d={d} fill="none" stroke={shade(color, 1.22)} strokeWidth="7" strokeLinecap="round" opacity=".5" />;
@@ -43,6 +49,37 @@ const Curls = ({ at, ...paint }: { at: readonly (readonly [x: number, y: number,
 /** El pañuelo, con el hueco de la cara. */
 const HEADSCARF = "M120 21C162 21 192 52 188 104 184 146 158 170 120 170S56 146 52 104C48 52 78 21 120 21Z";
 const FACE_HOLE = "M120 53C92 53 74 72 74 99S94 148 120 148 166 126 166 99 148 53 120 53Z";
+
+/** Las dos trenzas, con su gomita dorada. */
+const Braids = ({ color }: { color: string }) =>
+  [58, 182].map((x) => (
+    <g key={x} fill={x > 120 ? shade(color, 0.78) : color}>
+      <circle cx={x} cy="122" r="13" /><circle cx={x} cy="142" r="13" /><circle cx={x} cy="161" r="12" /><circle cx={x} cy="190" r="9" />
+      <rect x={x - 8} y="171" width="16" height="9" rx="4" fill={GOLD} />
+    </g>
+  ));
+
+const LOCKS = {
+  short: "M66 64C59 82 59 98 62 112 70 104 75 88 80 70ZM174 64C181 82 181 98 178 112 170 104 165 88 160 70Z",
+  long: "M66 62C50 92 50 124 60 146 72 134 80 100 82 68ZM174 62C190 92 190 124 180 146 168 134 160 100 158 68Z",
+} as const;
+/** El pelo que asoma debajo de un sombrero o de un gorro, por delante. */
+const Under = ({ look: { hair, under } }: { look: PersonLook }) => (
+  <>
+    {(under || hair === "hat") && <path d={under && under.cut !== "braids" ? LOCKS.long : LOCKS.short} fill={under?.color ?? "#3E2718"} />}
+    {under?.cut === "braids" && <Braids color={under.color} />}
+  </>
+);
+
+/** Una flor de toborochi. */
+const Flower = () => (
+  <g fill="#FF9CC6">
+    {[0, 72, 144, 216, 288].map((turn) => <ellipse key={turn} cx="70" cy="57" rx="6.5" ry="9" transform={`rotate(${turn} 70 66)`} />)}
+    <circle cx="70" cy="66" r="4.5" fill="#FFF0BF" />
+  </g>
+);
+/** Los aros dorados. */
+const Hoops = () => <path d="M50 122A8 8 0 1 0 66 122 8 8 0 1 0 50 122M174 122A8 8 0 1 0 190 122 8 8 0 1 0 174 122" fill="none" stroke={GOLD} strokeWidth="4.5" />;
 
 const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
   short: (color) => (
@@ -73,21 +110,15 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
       <Shine d="M80 60C88 48 100 42 112 40" color={color} />
     </>
   ),
-  braids: (color, dark) => (
+  braids: (color) => (
     <>
       <path d="M59 100C54 52 82 26 120 26S186 52 181 100C174 74 150 60 122 44 92 60 66 74 59 100Z" fill={color} />
-      {[58, 182].map((x) => (
-        <g key={x} fill={x > 120 ? dark : color}>
-          <circle cx={x} cy="122" r="13" /><circle cx={x} cy="142" r="13" /><circle cx={x} cy="161" r="12" /><circle cx={x} cy="190" r="9" />
-          <rect x={x - 8} y="171" width="16" height="9" rx="4" fill={GOLD} />
-        </g>
-      ))}
+      <Braids color={color} />
       <Shine d="M80 58C88 46 98 40 108 38" color={color} />
     </>
   ),
   hat: (color, dark) => (
     <>
-      <path d="M66 64C59 82 59 98 62 112 70 104 75 88 80 70ZM174 64C181 82 181 98 178 112 170 104 165 88 160 70Z" fill="#3E2718" />
       <path d="M80 58C76 22 92 6 120 6S164 22 160 58Z" fill={color} />
       <Shadow d="M136 8C154 14 163 30 160 58H140C146 40 144 22 136 8Z" color={color} />
       <ellipse cx="120" cy="60" rx="84" ry="15" fill={color} />
@@ -113,4 +144,11 @@ const STYLES: Record<HairStyle, (color: string, dark: string) => ReactNode> = {
   ),
 };
 
-export const Hair = ({ look: { hair, hairColor } }: { look: PersonLook }) => STYLES[hair](hairColor, shade(hairColor, 0.78));
+export const Hair = ({ look }: { look: PersonLook }) => (
+  <>
+    <Under look={look} />
+    {STYLES[look.hair](look.hairColor, shade(look.hairColor, 0.78))}
+    {look.hoops && look.hair !== "headscarf" && <Hoops />}
+    {look.flower && <Flower />}
+  </>
+);

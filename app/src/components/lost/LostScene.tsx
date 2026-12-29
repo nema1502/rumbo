@@ -2,7 +2,7 @@
 // sigue. Lo usan la página que no existe, la credencial que no abre y la copia que el celular ya no tiene.
 import type { ReactNode } from "react";
 import { EmptySea, RUMBO_LOOK, SeaNeedle } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
 import "@/components/album/album.css";
 import "./lost.css";
 

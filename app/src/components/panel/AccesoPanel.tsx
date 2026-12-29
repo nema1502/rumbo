@@ -4,9 +4,9 @@
 // le pasaron. Sin Pollar, la clave es la única puerta. El formulario va a /api/admin/<evento>/entrar, que la comprueba, la guarda
 // en una cookie y vuelve al panel (o a la página de la que venía, con next). Anda sin JavaScript.
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { Scene } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Scene } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import "@/components/entry/entry.css";
 import { LoginIsland } from "@/components/login/LoginIsland.tsx";
 import { LoginKey } from "@/components/login/LoginKey.tsx";

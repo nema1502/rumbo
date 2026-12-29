@@ -3,7 +3,7 @@
 // para autorizarlos o retirarlos, cómo volver a este lugar, y lo que todavía hay que creer.
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Boton } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";

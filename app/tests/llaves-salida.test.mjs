@@ -10,7 +10,7 @@ async function localLogoutProps() {
     "next/navigation": {},
     "@/components/album/AccountAlbum.tsx": { AccountAlbum: ({ account }) => account },
     "@/components/album/OrganizerAlbum.tsx": {},
-    "@/components/aura/Why.tsx": {},
+    "@/components/scene/Why.tsx": {},
     "@/components/cuenta/AccountKey.tsx": { AccountKey: "key" },
     "@/components/cuenta/AvisarSesion.tsx": {},
     "@/components/panel/CerrarSesion.tsx": { CerrarSesion: "exit" },
@@ -66,7 +66,7 @@ test("salir desde Mi cuenta sin billetera ni sesión guardada no carga Pollar au
   const props = await localLogoutProps();
   assert.equal(props.pollarKey, "pk");
   const button = componente("components/panel/CerrarSesion.tsx", {
-    "@/components/aura/Why.tsx": { Why: "why" },
+    "@/components/scene/Why.tsx": { Why: "why" },
     "@/components/ui.tsx": {},
     "@/i18n/client.tsx": { useT: () => k => k },
     "@/lib/cerrar-sesion.ts": session,
@@ -84,7 +84,7 @@ test("la salida anterior sigue cerrando el SDK aunque no haya una sesión persis
 function login(calls, previous) {
   const scene = componente("components/login/PasskeyLogin.tsx", {
     "@/components/album/EmptySea.tsx": {},
-    "@/components/aura/Scene.tsx": { Scene: "scene" },
+    "@/components/scene/Scene.tsx": { Scene: "scene" },
     "@/i18n/client.tsx": { useT: () => k => k },
     "@/lib/cerrar-sesion.ts": session,
     "next/link": { default: "a" },
