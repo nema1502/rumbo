@@ -44,7 +44,7 @@ for (const lang of ["es", "en"]) {
     assert.deepEqual(counts, { "ropero-figura": 3, "ropero-acabado": 3, "ropero-cabeza": HEADS.length, "ropero-ropa": OUTFITS.length, "ropero-piel": SKINS.length });
     for (const [group, options] of groups) assert.equal(new Set(options.map(([, name]) => name)).size, options.length, `${group}: dos se llaman igual`);
     assert.equal(html.match(/ checked=""/g).length, groups.size, "una elegida en cada tira");
-    const buttons = [...html.matchAll(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/gs)].map(([button]) => /aria-label="([^"]+)"/.exec(button)?.[1] ?? button.replace(/<[^>]+>/g, ""));
+    const buttons = [...html.matchAll(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/gs)].map(([button]) => /aria-label="([^"]+)"/.exec(button)?.[1] ?? aLaVista(button).join(" "));
     assert.equal(buttons.length, 11, buttons.join(", "));
     assert.ok(buttons.every((name) => name.trim()) && new Set(buttons).size === buttons.length, buttons.join(", "));
   });
