@@ -55,12 +55,15 @@ export async function guardarDias(tx: Db, nowMs: number): Promise<void> {
 }
 
 /** #40: después de guardarDias, justo antes de cambiar el person_id de este pase.
- * Si la primera inscripción sigue en vivo, solo su lado de la separación cuenta
- * como persona nueva. En un empate se prefiere la identidad que se conserva. */
+ * La unidad de la foto es el día boliviano, no el instante. Si ese día queda
+ * una inscripción válida, contar ahí a la persona aunque el pase borrado sea
+ * anterior y su evento deje de contar. No guardar un vínculo entre pases. */
 export async function prepararSeparacion(tx: Db, passId: string): Promise<void> {
+  const day = tx.dialect === "sqlite" ? "date(v.created_at, '-4 hours')"
+    : "CAST(v.created_at AT TIME ZONE 'America/La_Paz' AS date)";
   const first = await tx.one(`${metricFacts(tx, true)}
     SELECT v.id FROM valid v JOIN valid target ON target.person_id = v.person_id
-    WHERE target.id = ? ORDER BY v.created_at, CASE WHEN v.id = target.id THEN 1 ELSE 0 END LIMIT 1`, [passId]);
+    WHERE target.id = ? ORDER BY ${day}, CASE WHEN v.id = target.id THEN 1 ELSE 0 END LIMIT 1`, [passId]);
   if (!first) return;
   if (first.id === passId) {
     await tx.run(`UPDATE passes SET metric_returning = TRUE WHERE NOT metric_returning

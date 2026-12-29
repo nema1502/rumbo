@@ -15,7 +15,7 @@ export function boliviaDay(ms: number): string {
 }
 
 export function todaysMetrics() {
-  const today = calendar.format(Date.now());
+  const today = boliviaDay(Date.now());
   return getMetrics(today, today);
 }
 
@@ -37,6 +37,14 @@ function midnight(day: string): number {
 
 // Una baja anterior a la entrada se descuenta; una posterior no borra lo que pasó.
 const countedPass = "(p.revoked_at IS NULL OR p.status = 'checked_in')";
+
+/** Días de Bolivia, ambos inclusive. Publicación y creación de eventos reflejan el estado actual. */
+export async function getMetrics(first: string, last: string) {
+  const metrics = await period(first, last);
+  const events = await attendanceFor(first, last);
+  const attendance = events.map(({ day, issued, checkedIn, ratio }) => ({ day, issued, checkedIn, ratio }));
+  return { ...metrics, attendance };
+}
 
 // La foto y la consulta comparten las reglas de inclusión y el cambio de día.
 export function metricFacts(db: Db, migrated: boolean) {
@@ -70,8 +78,7 @@ export function metricFacts(db: Db, migrated: boolean) {
     dated AS (SELECT ${localDay} AS day, metric, raffle_id FROM facts)`;
 }
 
-/** Días de Bolivia, ambos inclusive. Solo se congela la cantidad de personas. */
-export async function getMetrics(first: string, last: string) {
+async function period(first: string, last: string) {
   const start = midnight(first), end = midnight(last);
   if (end < start) throw new RangeError("Invalid period");
   const days = new Map<string, Counts>();
@@ -107,20 +114,76 @@ export async function getMetrics(first: string, last: string) {
   }
   totals.raffleEvents = raffles.size;
 
-  // Al día en que terminó el evento le corresponde su asistencia completa, incluso si se inscribieron antes.
-  const events = await db.all(`
-    SELECT e.starts_at, e.ends_at, COUNT(p.id) AS issued, COUNT(CASE WHEN p.status = 'checked_in' THEN 1 END) AS entered
+  return { timezone, chain: solanaEnabled() ? "solana" : "stellar", days: Array.from(days, ([day, counts]) => ({ day, ...counts })), totals };
+}
+
+// Al día en que terminó el evento le corresponde su asistencia completa, incluso si se inscribieron antes.
+async function attendanceFor(first: string, last: string) {
+  const events = await getDb().all(`
+    SELECT e.starts_at, e.ends_at, CASE WHEN e.published THEN e.name END AS title, COUNT(p.id) AS issued, COUNT(CASE WHEN p.status = 'checked_in' THEN 1 END) AS entered
     FROM events e LEFT JOIN passes p ON p.event_id = e.id AND ${countedPass} AND p.status <> 'pending'
-    WHERE e.counts_in_metrics GROUP BY e.id, e.starts_at, e.ends_at ORDER BY e.starts_at, e.id`);
+    WHERE e.counts_in_metrics GROUP BY e.id, e.starts_at, e.ends_at, e.published, e.name ORDER BY e.starts_at, e.id`);
   const attendance = [];
   const now = Date.now();
   for (const event of events) {
     const finish = event.ends_at ? Date.parse(String(event.ends_at)) : stationCodesExpireAt({ startsAt: String(event.starts_at), endsAt: null });
     if (!(finish <= now)) continue;
     const day = boliviaDay(finish);
-    if (!days.has(day)) continue;
+    if (day < first || day > last) continue;
     const issued = Number(event.issued), checkedIn = Number(event.entered);
-    attendance.push({ day, issued, checkedIn, ratio: issued ? checkedIn / issued : null });
+    attendance.push({ title: event.title == null ? null : String(event.title), day, issued, checkedIn, ratio: issued ? checkedIn / issued : null });
   }
-  return { timezone, chain: solanaEnabled() ? "solana" : "stellar", days: Array.from(days, ([day, counts]) => ({ day, ...counts })), totals, attendance };
+  return attendance;
 }
+
+export const periods = [7, 30, 90] as const;
+
+function windowDays(query: unknown) {
+  const size = periods.find((n) => String(n) === query) ?? 30;
+  const end = midnight(boliviaDay(Date.now()));
+  const ago = (days: number) => new Date(end - days * 86400000).toISOString().slice(0, 10);
+  return { first: ago(size - 1), last: ago(0), priorStart: ago(size * 2 - 1), priorEnd: ago(size) };
+}
+
+export async function eventTable(query: unknown) {
+  const { first, last } = windowDays(query);
+  return attendanceFor(first, last);
+}
+
+export async function dashboard(query: unknown) {
+  const { first, last, priorStart, priorEnd } = windowDays(query);
+  const current = await period(first, last);
+  const previous = await period(priorStart, priorEnd);
+  const db = getDb();
+  const start = await db.one(`SELECT MIN(CASE WHEN kind = 'visita' THEN day END) AS visits,
+    MIN(CASE WHEN kind = 'entro_organizador' THEN day END) AS logins FROM metric_counts WHERE day <= ?`, [last]);
+  const since = start?.visits ? String(start.visits) : null;
+  const rows = await db.all(`SELECT day, kind, page, SUM(total) AS n FROM metric_counts
+    WHERE day BETWEEN ? AND ? GROUP BY day, kind, page`, [priorStart, last]);
+  function signals(from: string, to: string) {
+    const range = rows.filter((r) => String(r.day) >= from && String(r.day) <= to);
+    function sum(kind: string, page?: string) {
+      return range.reduce((n, r) => n + (r.kind === kind && (!page || r.page === page) ? Number(r.n) : 0), 0);
+    }
+    // Antes de la primera señal no conocemos la cobertura. Nunca sumar navegadores entre días.
+    const covered = since && from >= since;
+    // Si solo llegó «otra», pudo perderse la primera visita del día.
+    const firstVisits = from === to ? sum("navegador") - sum("navegador", "otra") : null;
+    return {
+      views: covered ? sum("visita") : null,
+      browsers: firstVisits || null,
+      logins: start?.logins && from >= String(start.logins) ? sum("entro_organizador") : null,
+      eventViews: covered ? sum("visita", "/e/[slug]") : null,
+      opened: covered ? sum("inscripcion_abierta") : null,
+      completed: covered ? sum("inscripcion_lista") : null,
+    };
+  }
+  return {
+    since, attendance: await attendanceFor(first, last), chain: current.chain,
+    days: current.days.map((d) => ({ ...d, ...signals(d.day, d.day) })),
+    totals: { ...current.totals, ...signals(first, last) },
+    previous: { ...previous.totals, ...signals(priorStart, priorEnd) },
+  };
+}
+
+export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
