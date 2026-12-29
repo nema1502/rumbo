@@ -67,7 +67,7 @@ export function EventHead({ plan, card, back, isNameAsked, dispatch }: EventHead
               const next = event.target.value.replaceAll("\n", " ");
               dispatch({ type: "write", change: { name: next } });
               if (next !== name) markFirstChange("name");
-            }
+            }}
           />
         </label>
         <Dice dispatch={dispatch} />
