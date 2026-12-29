@@ -91,7 +91,7 @@ A missing organizer, unconfirmed address or failed notice blocks that deletion. 
 
 **Repeat guest lists.** A keyed marker scoped to one event prevents a repeated CSV from recreating an erased attendee. Treat it as pseudonymous, not anonymous: someone with the event key and a candidate address can check a match. Restore event keys and markers together before restarting. Keep it only for list suppression, never export it or use it for cross-event matching. Before enabling retention, confirm the lifetime of the event and its import capability. Removing the marker while imports are still possible can recreate a pass.
 
-**Activation.** Only Nico sets `RUMBO_RETENTION=enabled`, after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
+**Activation.** Set `RUMBO_RETENTION=enabled` only after Resend confirms real notices (#60) and, where metrics are installed, historical totals are protected (#148). Once enabled, a persistent Node server runs the job hourly. On Vercel the automatic job never starts. On Vercel and other ephemeral hosts, an external scheduler must run `node scripts/retencion.mjs --run` hourly from `app/`.
 
 ## After a testnet reset
 
