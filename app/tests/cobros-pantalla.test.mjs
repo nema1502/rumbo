@@ -113,6 +113,20 @@ test("cada escena de los cobros trae sus colores: donde se usan, ninguna otra pÃ
   for (const pieza of ["booth/Booth.tsx", "Caja.tsx", "ChargeLink.tsx", "ClosedBooth.tsx", "VolverAPagar.tsx"]) assert.match(leer(pieza), /^import "\.\.?\/pegatinas\.css";$/m, pieza);
 });
 
+test("las clases de los cobros son solo suyas: en la credencial o en el panel, sus hojas no le cambian nada a otra pieza", () => {
+  const src = new URL("../src/", import.meta.url);
+  /** Las clases con estilo propio, sin nada adelante: ese estilo le llega a cualquier cosa que lleve ese nombre. */
+  const sueltas = (hoja) => {
+    const reglas = readFileSync(new URL(hoja, src), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(?:^|[{};])\s*([^{};@]+)\{/g);
+    return [...reglas].flatMap(([, selectores]) => selectores.split(",").flatMap((uno) => /^\.([a-z][\w-]*)(?:[:[]\S*)?$/i.exec(uno.trim())?.[1] ?? []));
+  };
+  const hojas = readdirSync(src, { recursive: true }).filter((nombre) => nombre.endsWith(".css")).map((nombre) => nombre.replaceAll("\\", "/"));
+  const propias = new Set(hojas.filter((hoja) => hoja.startsWith("components/cobros/")).flatMap(sueltas));
+  assert.ok(propias.has("booth") && propias.has("jar"), "las encuentra");
+  const repetidas = hojas.filter((hoja) => !hoja.startsWith("components/cobros/")).flatMap((hoja) => [...new Set(sueltas(hoja))].filter((clase) => propias.has(clase)).map((clase) => `.${clase} en ${hoja}`));
+  assert.deepEqual(repetidas, []);
+});
+
 test("los colores de los cobros viven en un solo lugar, y todo lo que se lee encima de ellos se lee", () => {
   const hojas = archivos(".css");
   assert.ok(hojas.length > 5, `${hojas}`);

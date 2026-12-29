@@ -2,7 +2,7 @@
 import "./booth.css";
 
 export const Coin = ({ className = "" }: { className?: string }) => (
-  <span className={`coin ${className}`} aria-hidden="true">
+  <span className={`pay-coin ${className}`} aria-hidden="true">
     <i>$</i>
   </span>
 );
