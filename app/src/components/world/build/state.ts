@@ -1,6 +1,8 @@
 // Lo que decide la pantalla de armar: qué se pone, qué se saca, qué se sugiere y qué se puede deshacer. Es una función sola,
 // sin pantalla ni navegador: BuildStage.tsx la usa con useReducer, y se prueba entera en tests/mundo-armar.test.mjs.
-import { LANGS, makeT, type Lang, type T } from "../../../i18n/index.ts";
+import { LANGS, type Lang } from "../../../i18n/types.ts";
+import { translateMessage, type T } from "../../../i18n/format.ts";
+import { nombres } from "../../../i18n/nombres.ts";
 import { suggestedName, withCapacity } from "../../../world/plan.ts";
 import type { Range } from "../../../world/places.ts";
 import { TEMPLATE_WORLDS, nameKeys } from "../../../world/templates.ts";
@@ -118,6 +120,10 @@ export function nextSuggestion({ plan, declined }: BuildState, { without }: Pick
   return TEMPLATE_WORLDS[plan.template].suggests.find((id) => !isTaken(id)) ?? null;
 }
 
+function nameTranslator(lang: Lang): T {
+  return (key, vars) => translateMessage(nombres[lang], key, vars);
+}
+
 function suggestedNames(t: T, { template, city }: WorldPlan): string[] {
   return nameKeys(template).map((_, turn) => suggestedName(t, template, city, turn));
 }
@@ -125,8 +131,8 @@ function suggestedNames(t: T, { template, city }: WorldPlan): string[] {
 /** Si se cambió de idioma en el medio, el nombre sugerido pasa al de ahora. El que escribió la persona queda como está. */
 export function inLanguage(plan: WorldPlan, lang: Lang): WorldPlan {
   for (const other of LANGS) {
-    const turn = suggestedNames(makeT(other), plan).indexOf(plan.name);
-    if (turn >= 0) return { ...plan, name: suggestedName(makeT(lang), plan.template, plan.city, turn) };
+    const turn = suggestedNames(nameTranslator(other), plan).indexOf(plan.name);
+    if (turn >= 0) return { ...plan, name: suggestedName(nameTranslator(lang), plan.template, plan.city, turn) };
   }
   return plan;
 }

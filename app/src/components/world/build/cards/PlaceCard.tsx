@@ -1,7 +1,7 @@
 "use client";
 // La ficha de un lugar: lo que se elige ahí, cómo sacarlo y, si se pregunta, cómo funciona. Lo que se puede elegir sale del
 // catálogo (src/world/places.ts): sumar una opción allá la suma acá.
-import { Campo } from "@/components/ui.tsx";
+import { Campo } from "@/components/Campo.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
 import { formatDollars } from "@/world/money.ts";

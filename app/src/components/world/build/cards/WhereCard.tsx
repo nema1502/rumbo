@@ -1,7 +1,7 @@
 "use client";
 // La ciudad, con un toque o escrita: Rumbo sirve en cualquiera. El lugar puede esperar, y muchas veces espera.
 import { useState } from "react";
-import { Campo } from "@/components/ui.tsx";
+import { Campo } from "@/components/Campo.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { EVENT_TEXT_MAX } from "@/lib/plantillas.ts";
 import type { WorldPlan } from "@/world/types.ts";

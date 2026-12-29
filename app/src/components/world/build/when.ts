@@ -1,6 +1,7 @@
 // El día y la hora del evento, como se eligen y como se leen. Se guardan como "AAAA-MM-DDTHH:mm" en la hora del lugar: acá
 // se los lee como si fueran UTC, para que ningún navegador los vuelva a correr.
-import { formatDate, type Lang, type T } from "../../../i18n/index.ts";
+import { formatDate, type T } from "../../../i18n/format.ts";
+import type { Lang } from "../../../i18n/types.ts";
 
 /** Las horas que se ofrecen con un toque, cada una con la luz que va a tener la isla. */
 export const HOURS = [

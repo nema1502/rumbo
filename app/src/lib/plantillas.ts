@@ -4,9 +4,15 @@
 // Los eventos son gratis por defecto; lo pago (entrada con polera, kit del taller) es opcional y viene apagado.
 // Las leen el servidor, que crea el evento (server/kit/plantillas.ts), y la isla donde se arma, en el navegador: por eso
 // acá no se importa nada de Node ni de la base.
-import { translate, type Lang } from "../i18n/index.ts";
+import { credenciales } from "../i18n/credenciales.ts";
+import { translateMessage, type Vars } from "../i18n/format.ts";
+import type { Lang } from "../i18n/types.ts";
 import type { BenefitKind } from "../server/repo.ts";
 import type { CredentialKind } from "./credential-kinds.ts";
+
+function translate(lang: Lang, key: string, vars?: Vars): string {
+  return translateMessage(credenciales[lang], key, vars);
+}
 
 export const TEMPLATE_IDS = ["devfest", "build-with-ai", "iwd", "hackaton", "meetup", "taller"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];

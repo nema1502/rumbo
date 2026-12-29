@@ -2,7 +2,7 @@
 // La pantalla donde se arma un evento: la isla en el medio y, alrededor, lo poco que hay que tocar. Acá se junta todo, y cada
 // cosa está en su archivo: qué pasa con cada toque (state.ts), dónde va cada panel (build.css) y cómo se dibuja la isla
 // (src/world/World.tsx).
-import { useCallback, useEffect, useReducer, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, useTransition, type ReactNode, type Ref } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { TEMPLATES } from "@/lib/plantillas.ts";
 import { hourOf } from "@/world/plan.ts";
@@ -16,8 +16,6 @@ import { EventHead } from "./EventHead.tsx";
 import { LookButton, PassButton } from "./LookButton.tsx";
 import { Modal } from "./Modal.tsx";
 import { NoticeBar } from "./NoticeBar.tsx";
-import { PassPreview } from "./PassPreview.tsx";
-import { ProblemDialog } from "./ProblemDialog.tsx";
 import { Tray } from "./Tray.tsx";
 import { OpenCard } from "./cards/OpenCard.tsx";
 import { placesSentence } from "./place-text.ts";
@@ -29,6 +27,30 @@ import { useFreeFrame } from "./useFreeFrame.ts";
 import { useLanding } from "./useLanding.ts";
 import "./build.css";
 import "./cards/cards.css";
+
+const PassPreview = lazy(() => import("./PassPreview.tsx").then(({ PassPreview }) => ({ default: PassPreview })));
+const ProblemDialog = lazy(() => import("./ProblemDialog.tsx").then(({ ProblemDialog }) => ({ default: ProblemDialog })));
+
+/** Al cambiar de diálogo, el nuevo tiene que recordar el botón original, no la cruz del que se va. */
+function WaitingDialog({ onClose }: { onClose(): void }) {
+  const t = useT();
+  const opener = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    opener.current ??= document.activeElement;
+  }, []);
+  // Recién al desmontarse el diálogo deja de bloquear el foco del resto de la página.
+  useEffect(() => {
+    const button = opener.current;
+    return () => {
+      if (button instanceof HTMLElement) button.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <Modal title={t("mundo.armar.unMomento")} onClose={onClose}>
+      <progress aria-label={t("mundo.armar.unMomento")} />
+    </Modal>
+  );
+}
 
 /** Lo que no cambia mientras se arma. Lo prepara la página, en el servidor. */
 export interface BuildSettings {
@@ -163,11 +185,15 @@ export function BuildStage(props: BuildStageProps) {
       />
       {isPassOpen && (
         <Modal title={t("mundo.armar.pase.titulo")} onClose={closeWindow} isBare>
-          <PassPreview plan={plan} qr={settings.qr} />
+          <Suspense fallback={<progress aria-label={t("mundo.armar.unMomento")} />}>
+            <PassPreview plan={plan} qr={settings.qr} />
+          </Suspense>
         </Modal>
       )}
       {problem && (
-        <ProblemDialog problem={problem} settings={settings} isSaving={isSaving} onKey={(key) => saveAnd(wanted.current, key)} onClose={closeWindow} />
+        <Suspense fallback={<WaitingDialog onClose={closeWindow} />}>
+          <ProblemDialog problem={problem} settings={settings} isSaving={isSaving} onKey={(key) => saveAnd(wanted.current, key)} onClose={closeWindow} />
+        </Suspense>
       )}
     </div>
   );

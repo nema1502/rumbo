@@ -2,7 +2,7 @@
 // El número gigante. Uno por pantalla. Cuando cambia, cada cifra que cambió sube y deja entrar a la que sigue; las demás ni se mueven.
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLang } from "@/i18n/client.tsx";
-import { formatAmount } from "@/i18n/index.ts";
+import { formatAmount } from "@/i18n/format.ts";
 import "./big.css";
 
 interface BigProps {

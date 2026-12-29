@@ -62,9 +62,4 @@ export function formatEventWhere(event: { place: string; venue: string | null })
   return event.venue ? `${event.venue}, ${event.place}` : event.place;
 }
 
-/** Una lista como frase: "el almuerzo, la polera y el premio". */
-export function joinList(lang: Lang, items: string[]): string {
-  if (items.length === 0) return "";
-  const formatter = new Intl.ListFormat(lang === "es" ? "es-BO" : "en-US", { style: "long", type: "conjunction" });
-  return formatter.format(items);
-}
+export { joinList } from "../../i18n/format.ts";
