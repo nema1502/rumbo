@@ -155,6 +155,11 @@
   }
 }
 
+/* Un centésimo del alto de la pantalla: con las barras del navegador como estén (--dvh), o puestas (--svh). Uno de antes de 2022 no sabe
+   medirlas, y ahí vale el de siempre. Va en lo que se guarda en una variable: con una medida que no conoce, se perdía la cuenta entera. */
+:root { --dvh: 1vh; --svh: 1vh; }
+@supports (height: 1dvh) { :root { --dvh: 1dvh; --svh: 1svh; } }
+
 /* Base */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }

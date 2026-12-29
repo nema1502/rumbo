@@ -55,6 +55,8 @@ body:has(.build) .pie { display: none; }
 body:has(.build) .cabecera { background: none; border: 0; pointer-events: none; }
 body:has(.build) .cabecera .contenedor { width: calc(100% - 24px); }
 body:has(.build) :is(.marca, .acciones) { pointer-events: auto; }
+/* Donde el navegador no sabe mirar qué hay en la página, la cabecera queda atrás: adelante taparía el nombre del evento. */
+@supports not selector(:has(a)) { .build { z-index: 11; } }
 body:has(.build) .marca {
   min-height: 46px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea);
 }

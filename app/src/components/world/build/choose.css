@@ -3,7 +3,7 @@
    celular y para 1440 en una computadora. */
 
 .choose {
-  --u: min(100vw / 390, (100dvh - var(--alto-cabecera)) / 772);
+  --u: min(100vw / 390, (100 * var(--dvh) - var(--alto-cabecera)) / 772);
   /* Hacia dónde queda cada isla, para la aguja. */
   --to-1: 0deg; --to-2: 41deg; --to-3: 139deg; --to-4: 180deg; --to-5: 221deg; --to-6: 319deg;
   --size: 176; --compass: 100; --title: 35;
@@ -15,6 +15,10 @@
 .choose h1:focus { outline: none; }
 body:has(.choose) .pie { display: none; }
 body:has(.choose) .cabecera { background: none; border: 0; }
+/* Si no se le puede sacar el fondo a la cabecera, queda atrás: el título no se tapa. */
+@supports not selector(:has(a)) { .choose { z-index: 11; } }
+/* Y donde no hay translate suelto, las islas y la brújula se centran igual. */
+@supports not (translate: none) { .choose li, .choose-compass { transform: translate(-50%, -50%); } }
 
 .choose-dial { width: 100%; }
 .choose-dial > * { position: absolute; left: 50%; top: 50%; }
@@ -73,7 +77,7 @@ body:has(.choose) .cabecera { background: none; border: 0; }
 /* A lo ancho: tres de cada lado, y la brújula grande en el medio. */
 @media (min-aspect-ratio: 1/1) {
   .choose {
-    --u: min(100vw / 1440, (100dvh - var(--alto-cabecera)) / 832);
+    --u: min(100vw / 1440, (100 * var(--dvh) - var(--alto-cabecera)) / 832);
     --to-1: -59deg; --to-2: 59deg; --to-3: 91deg; --to-4: 124deg; --to-5: 236deg; --to-6: 269deg;
     --size: 300; --compass: 380; --title: 66;
   }
