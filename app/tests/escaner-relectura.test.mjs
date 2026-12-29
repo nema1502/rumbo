@@ -23,9 +23,10 @@ test("la cámara silencia el mismo pase por 15 s solo tras verde o amarillo", ()
 
 test("la impresa no calla al celular del mismo pase, que es el que cuenta; el celular sí calla a la impresa", () => {
   const filtro = crearFiltroDeRelecturas();
-  filtro.registrar("pase-A", "ok", true, 0);
+  filtro.registrar("pase-A", "ok", true, 0, true);
+  assert.equal(filtro.ignorar("pase-A", true, 4_000), true, "la misma impresa, que sigue delante");
   assert.equal(filtro.ignorar("pase-A", true, 4_000, true), false);
-  filtro.registrar("pase-A", "already", true, 4_000, true);
+  filtro.registrar("pase-A", "already", true, 4_000);
   for (const cuenta of [true, false]) {
     assert.equal(filtro.ignorar("pase-A", true, 18_999, cuenta), true);
     assert.equal(filtro.ignorar("pase-A", true, 19_000, cuenta), false);

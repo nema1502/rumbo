@@ -502,6 +502,21 @@ test("quien pasa con el celular y lleva la impresa colgada recibe un solo veredi
   } finally { s.close(); }
 });
 
+test("un celular que recién consiguió su firma, con el QR todavía delante de la cámara, tampoco suena dos veces", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const live = await credencial(ana);
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), { online: false });
+  try {
+    const verde = await s.scan(await currentPayload(live, live.gate, null, Date.now()));
+    assert.deepEqual([verde.veredicto.kind, verde.auspicio], ["ok", "noCuentaPersona"], "el QR de siempre: el celular no llegó a firmar");
+    verde.onCerrar();
+    son(4);
+    assert.equal(await s.ignored(await (await celularDe(ana, live)).qr()), undefined);
+  } finally { s.close(); }
+});
+
 test("si releer no sirve de nada, la pantalla no lo pide y la cámara sigue callada quince segundos", async (t) => {
   const son = reloj(t);
   const llave = await en(navegador(), () => deviceKey("puesto:x"));
