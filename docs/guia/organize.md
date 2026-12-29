@@ -122,6 +122,8 @@ Each table (lunch, snacks, merch) opens the scanner with its own station code, a
 
 If the person hasn't gone through the gate, send them there. For things with no limit, the table can **Hand over anyway**: the redemption stays saved on that phone until the check-in arrives.
 
+If several things are handed out at one table, like breakfast and lunch, write the same place for them in **Where it is redeemed**: besides their own codes, you get one for the whole table. Whoever runs it picks what they are handing out in **Now serving**, and picks again the next day.
+
 With signal, the table checks before saying **Redeemed**, so two phones don't hand out the same thing twice or go over what there is.
 
 ## With no signal

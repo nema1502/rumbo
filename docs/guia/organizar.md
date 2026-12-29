@@ -122,6 +122,8 @@ Cada mesa (el almuerzo, el refrigerio, el merch) abre el escáner con el código
 
 Si la persona no pasó por la puerta, mandala ahí. Para lo que no tiene tope, la mesa puede **Entregar igual**: el canje queda guardado en ese celular hasta que llegue la entrada.
 
+Si en una mesa se entregan varias cosas, como el desayuno y el almuerzo, poneles lo mismo en **Dónde se canjea**: además de sus códigos, aparece uno para la mesa entera. Quien atiende elige en **Se entrega ahora** qué está entregando, y al día siguiente elige de nuevo.
+
 Con señal, la mesa pregunta antes de decir **Canjeado**, así dos celulares no entregan lo mismo dos veces ni se pasan de lo que hay.
 
 ## Sin señal
