@@ -77,15 +77,17 @@ export function dressOf(finish: FinishId, hour: number, accent: AccentId, eventL
 
 const KEY = "rumbo.finish";
 
-/** La que eligió en este navegador. Sin elegir, o si no deja guardar nada, la negra. */
-export function keptFinish(): FinishId {
+/** La que eligió en este navegador, o null si no eligió ninguna o no deja guardar nada. */
+export function chosenFinish(): FinishId | null {
   try {
     const kept = localStorage.getItem(KEY);
-    return FINISHES.find((finish) => finish === kept) ?? FINISHES[0];
+    return FINISHES.find((finish) => finish === kept) ?? null;
   } catch {
-    return FINISHES[0];
+    return null;
   }
 }
+/** Sin elegir, la negra. */
+export const keptFinish = (): FinishId => chosenFinish() ?? FINISHES[0];
 
 export function keepFinish(finish: FinishId): void {
   try {

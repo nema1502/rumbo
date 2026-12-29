@@ -63,11 +63,6 @@ button.stage-who { width: 100%; cursor: pointer; }
 
 .sample-who { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
 .sample-who .my-name { font: 800 2.7rem/0.95 var(--display); letter-spacing: -0.045em; }
-.dice { flex: none; width: 60px; height: 60px; padding: 4px; border: 0; border-radius: 18px; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.dice svg { width: 100%; height: 100%; overflow: visible; rotate: 8deg; }
-.dice-face { fill: #fff7ec; }
-.dice-side { fill: #d9b98a; }
-.dice circle { fill: #0f1c2e; }
 
 /* El almuerzo: una ficha que se toca */
 .extra {
@@ -240,9 +235,6 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Tirar el dado: salta, gira y cae */
-  [data-rolled] { animation: dice-roll 520ms var(--c-asiento); }
-  .dice:active svg { transform: scale(var(--hunde-chico)); }
   .price-sticker { animation-delay: 500ms; }
   /* La isla llega con la página, apenas más tarde que las palabras; en la espera, asoma desde el horizonte */
   :is(.event-isle, .stage-isle) > svg { animation: isle-comes 760ms var(--c-asiento) 60ms backwards; }
@@ -266,7 +258,6 @@ input.chip-big { flex: 1 1 160px; min-width: 0; cursor: text; border-color: var(
   }
 }
 @keyframes isle-lags { to { translate: 0 84px; } }
-@keyframes dice-roll { from { transform: rotate(-300deg); } 45% { transform: translateY(-22px) rotate(-110deg); } }
 @keyframes dial-stands { from { transform: translateY(38dvh) scale(0.52, 0.17); } }
 @keyframes isle-rises { from { transform: translateY(60%); } }
 @keyframes isle-comes { from { transform: translateY(26px) scale(0.965); } }

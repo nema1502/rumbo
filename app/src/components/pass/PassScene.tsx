@@ -10,7 +10,6 @@ import { Big } from "@/components/scene/Big.tsx";
 import { BigName } from "@/components/scene/BigName.tsx";
 import { NAME_ROOM } from "@/components/scene/big-name.ts";
 import { Dial } from "@/components/scene/Dial.tsx";
-import { Person } from "@/components/scene/Person.tsx";
 import { Scene } from "@/components/scene/Scene.tsx";
 import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { useBadge } from "@/components/badge/useBadge.ts";
@@ -43,6 +42,7 @@ import { useArrival } from "./useArrival.ts";
 import { useFinale } from "./useFinale.ts";
 import { useLights } from "./useLights.ts";
 import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
+import { OwnPerson } from "./wardrobe/OwnPerson.tsx";
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
@@ -179,7 +179,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
         <div className="pass-me">
           <i className="pass-burst" />
-          <Person seed={name} code={view.person.character} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} />
+          <OwnPerson seed={name} code={view.person.character} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} isBusy={phase === "dawn" || phase === "crossing"} />
           {visit && phase === "inside" && (isAwake || openedWithVisit.current) && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} onLeave={() => leave("sponsor")} />}
         </div>
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>

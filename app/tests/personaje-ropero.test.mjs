@@ -1,0 +1,288 @@
+// El ropero (components/pass/wardrobe): se elige mirando y casi sin leer, cada toque cambia una cosa, se guarda recién con el botón, y si algo
+// falla no se pierde lo que se armó. Y la puerta: se toca a la persona, y donde no se la puede cambiar no se la toca.
+import assert from "node:assert/strict";
+import { register } from "node:module";
+import { afterEach, beforeEach, test } from "node:test";
+import { componente, nodes } from "./lib/componente.mjs";
+import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
+import { styleSheet } from "./lib/hoja-de-estilos.mjs";
+
+register("./lib/alias.mjs", import.meta.url);
+const { makeT } = await import("../src/i18n/index.ts");
+const { HEADS, OUTFITS, SKINS, decodeCharacter, encodeCharacter } = await import("../src/components/scene/person/character.ts");
+const { characterOf } = await import("../src/components/scene/person/look.ts");
+const { Wardrobe } = await import("../src/components/pass/wardrobe/Wardrobe.tsx");
+
+const LOOK = { theme: "orbit", accent: "orange", emblem: "code", logoUrl: null };
+const PROPS = { name: "Beto Mejía", code: null, look: LOOK, hour: 18, finish: "black", onSave: async () => {}, onLeave() {} };
+
+/** Lo que recuerda el celular. */
+const kept = new Map();
+beforeEach(() => {
+  kept.clear();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+});
+const real = { fetch: globalThis.fetch, document: globalThis.document };
+afterEach(() => Object.assign(globalThis, real));
+
+// ---------- Lo que se ve ----------
+
+for (const lang of ["es", "en"]) {
+  test(`se lee casi nada, y todo lo que se elige tiene su nombre para quien no lo ve (${lang})`, () => {
+    const html = dibujar(Wardrobe, PROPS, lang);
+    assert.ok(palabras(html) <= 15, aLaVista(html).join(" | "));
+    assert.doesNotMatch(html, /personaje\.|pase\./, "falta un texto");
+    const groups = Map.groupBy([...html.matchAll(/<input[^>]*type="radio"[^>]*>/g)].map(([input]) => [/name="([^"]+)"/.exec(input)[1], /aria-label="([^"]+)"/.exec(input)[1]]), ([group]) => group);
+    const counts = Object.fromEntries([...groups].map(([group, options]) => [group, options.length]));
+    assert.deepEqual(counts, { "ropero-figura": 3, "ropero-acabado": 3, "ropero-cabeza": HEADS.length, "ropero-ropa": OUTFITS.length, "ropero-piel": SKINS.length });
+    for (const [group, options] of groups) assert.equal(new Set(options.map(([, name]) => name)).size, options.length, `${group}: dos se llaman igual`);
+    assert.equal(html.match(/ checked=""/g).length, groups.size, "una elegida en cada tira");
+    const buttons = [...html.matchAll(/<button[^>]*>(?:(?!<\/button>).)*<\/button>/gs)].map(([button]) => /aria-label="([^"]+)"/.exec(button)?.[1] ?? button.replace(/<[^>]+>/g, ""));
+    assert.equal(buttons.length, 11, buttons.join(", "));
+    assert.ok(buttons.every((name) => name.trim()) && new Set(buttons).size === buttons.length, buttons.join(", "));
+  });
+}
+
+test("el pulgar alcanza todo: cada cosa que se toca mide 44 o más de lado en un celular chico", () => {
+  const { styleOf } = styleSheet("components/pass/wardrobe/wardrobe.css", "components/scene/dice.css", "components/pass/glow/finish-picker.css");
+  for (const screen of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+    for (const selector of [".rail-samples .rail-one", ".rail-figures .rail-one", ".rail-detail", ".wardrobe-round", ".dice", ".glow-finish"]) {
+      const { width, height } = styleOf([selector], screen);
+      for (const side of [width, height]) assert.ok(parseFloat(side) >= 44, `${selector}: ${side}`);
+    }
+    // Las pieles van pegadas, una al lado de la otra: el dedo tiene 40 por 48
+    const { width, height } = styleOf([".rail-skins .rail-one"], screen);
+    assert.ok(parseFloat(width) >= 40 && parseFloat(height) >= 48);
+  }
+});
+
+// ---------- Tocar, y guardar ----------
+
+function open(props = {}, lang = "es") {
+  const t = makeT(lang);
+  const view = componente("components/pass/wardrobe/Wardrobe.tsx", {
+    "@/i18n/client.tsx": { useT: () => t },
+    "@/components/scene/BrowserTint.tsx": { BrowserTint: "BrowserTint" },
+    "@/components/scene/camera.ts": { isStill: () => true, tick() {} },
+  });
+  const saved = [];
+  let isBroken = false, leaves = 0;
+  const all = { ...PROPS, onSave: async (code, finish) => { if (isBroken) throw new Error("sin señal"); saved.push([code, finish]); }, onLeave: () => leaves++, ...props };
+  const draw = () => nodes(view.render("Wardrobe", all));
+  const shown = () => decodeCharacter(draw().find(({ props: own }) => own && "seed" in own && "finish" in own).props.code);
+  const button = (name) => draw().find(({ type, props: own }) => type === "button" && (own["aria-label"] === name || own.children === name));
+  return {
+    draw, saved, shown, button,
+    leaves: () => leaves,
+    breaks: (now) => (isBroken = now),
+    press: (name) => button(name).props.onClick(),
+    pick: (name) => draw().find(({ type, props: own }) => type === "input" && own["aria-label"] === name).props.onChange(),
+  };
+}
+const changed = (before, after) => Object.keys(before).filter((piece) => before[piece] !== after[piece]).sort();
+
+test("cada toque cambia una sola cosa de la figura, y nada se guarda hasta tocar el botón", async () => {
+  const { shown, press, pick, saved } = open();
+  assert.deepEqual(shown(), characterOf("Beto Mejía"));
+  const touches = [
+    [() => press("Anteojos"), ["glasses"]],
+    [() => pick("Capa"), ["figure"]],
+    [() => pick("Pelo largo"), ["head"]],
+    [() => press("Cambiar el color. Ahora: negro"), ["hair"]],
+    [() => pick("Fucsia y violeta"), ["outfit", "vivid"]],
+    [() => press("Pollera"), ["skirt"]],
+    [() => pick("Tono 2 de 7, del más claro al más oscuro"), ["skin"]],
+    [() => press("Pestañas y labios"), ["lashes"]],
+    [() => press("Flor"), ["flower"]],
+    [() => press("Aros"), ["hoops"]],
+    [() => pick("De cromo"), ["finish"]],
+    [() => press("Silla de ruedas"), ["wheelchair"]],
+  ];
+  for (const [touch, pieces] of touches) {
+    const before = shown();
+    touch();
+    assert.deepEqual(changed(before, shown()), pieces, String(touch));
+  }
+  assert.deepEqual(saved, []);
+  await press("Guardar");
+  assert.deepEqual(saved, [[encodeCharacter(shown()), "chrome"]]);
+});
+
+test("sin tocar a la persona no se guarda ninguna, aunque haya cambiado el acabado; y se puede volver a la de su nombre", async () => {
+  const fresh = open();
+  assert.equal(fresh.button("Volver al de mi nombre").props.disabled, true, "ya es la de su nombre");
+  fresh.pick("Del color del evento");
+  await fresh.press("Guardar");
+  assert.deepEqual(fresh.saved, [[null, "color"]]);
+
+  const own = encodeCharacter({ ...characterOf("Beto Mejía"), figure: 1, glasses: true });
+  const again = open({ code: own });
+  assert.equal(again.button("Anteojos").props["aria-pressed"], true);
+  again.press("Volver al de mi nombre");
+  assert.deepEqual(again.shown(), characterOf("Beto Mejía"));
+  await again.press("Guardar");
+  assert.deepEqual(again.saved, [[null, "black"]]);
+});
+
+test("si no se pudo guardar se dice, y lo que armó sigue ahí para probar de nuevo", async () => {
+  const room = open();
+  room.pick("Capa");
+  room.breaks(true);
+  await room.press("Guardar");
+  const alert = () => room.draw().find(({ props }) => props?.role === "alert");
+  assert.equal(alert().props.children, "No se guardó. Probá de nuevo.");
+  assert.equal(room.shown().figure, 1);
+  room.press("Anteojos");
+  assert.equal(alert(), undefined, "al seguir tocando, el aviso se va");
+  room.breaks(false);
+  await room.press("Guardar");
+  assert.equal(decodeCharacter(room.saved[0][0]).figure, 1);
+});
+
+test("mientras se guarda no se cierra ni se manda dos veces", async () => {
+  let finish;
+  const calls = [];
+  const room = open({ onSave: (code) => (calls.push(code), new Promise((done) => (finish = done))) });
+  room.press("Anteojos");
+  const saving = room.press("Guardar");
+  room.press("Guardando…");
+  room.press("Cerrar");
+  assert.deepEqual([calls.length, room.leaves()], [1, 0]);
+  finish();
+  await saving;
+  const other = open();
+  other.press("Cerrar");
+  assert.equal(other.leaves(), 1);
+});
+
+test("el dado da otra persona, deja la silla y el acabado como estaban, y dice quién salió a quien no lo ve", () => {
+  const room = open({ finish: "chrome" });
+  room.press("Silla de ruedas");
+  for (let i = 0; i < 20; i++) {
+    const before = room.shown();
+    room.press("Tirar el dado");
+    const after = room.shown();
+    assert.ok(after.figure !== before.figure && after.outfit !== before.outfit);
+    assert.deepEqual([after.wheelchair, after.finish], [true, 2]);
+  }
+  const { head, figure } = room.shown();
+  const t = makeT("es");
+  assert.equal(room.draw().find(({ props }) => props?.role === "status").props.children, `${t(`personaje.cabeza.${head}`)}. ${t(`personaje.figura.${figure}`)}.`);
+});
+
+test("con pañuelo no hay dónde poner la flor ni los aros, y sentada no hay pollera: esos botones esperan", () => {
+  const room = open();
+  room.pick("Pañuelo");
+  room.press("Silla de ruedas");
+  assert.deepEqual(["Flor", "Aros", "Pollera", "Anteojos"].map((name) => room.button(name).props.disabled), [true, true, true, false]);
+  room.pick("Rulos");
+  assert.equal(room.button("Flor").props.disabled, false);
+});
+
+// ---------- Dónde queda ----------
+
+const { saveCharacter, deviceCharacter, startFinish } = await import("../src/components/pass/wardrobe/saving.ts");
+const PASS = { passId: "ABCDEFGH", accessKey: "clave" };
+const [ONE, OTHER] = ["2644010302", "20530a0001"];
+
+test("en la credencial va con su clave, y este celular lo recuerda para proponerlo en otra; en la cuenta va sin nada, y no se recuerda", async () => {
+  const sent = [];
+  globalThis.fetch = async (url, { body }) => (sent.push([url, JSON.parse(body)]), { ok: true });
+  await saveCharacter({ next: ONE, saved: null, finish: "chrome", pass: PASS });
+  assert.deepEqual([deviceCharacter(), startFinish(OTHER)], [ONE, "chrome"], "el acabado del celular manda sobre el del código");
+  await saveCharacter({ next: OTHER, saved: null, finish: "color" });
+  assert.equal(deviceCharacter(), ONE);
+  await saveCharacter({ next: null, saved: ONE, finish: "color", pass: PASS });
+  assert.equal(deviceCharacter(), null);
+  assert.deepEqual(sent, [
+    ["/api/personaje", { passId: "ABCDEFGH", key: "clave", code: ONE }],
+    ["/api/personaje", { code: OTHER }],
+    ["/api/personaje", { passId: "ABCDEFGH", key: "clave", code: null }],
+  ]);
+});
+
+test("si solo cambió el acabado no se le pide nada al servidor, y si el servidor dice que no, no se recuerda nada", async () => {
+  let asked = 0;
+  globalThis.fetch = async () => (asked++, { ok: false });
+  await saveCharacter({ next: ONE, saved: ONE, finish: "color", pass: PASS });
+  assert.deepEqual([asked, startFinish(null)], [0, "color"]);
+  await assert.rejects(saveCharacter({ next: OTHER, saved: ONE, finish: "chrome", pass: PASS }));
+  assert.deepEqual([asked, startFinish(null), deviceCharacter()], [1, "color", ONE]);
+});
+
+test("sin nada elegido en el celular, el acabado es el del personaje o la negra; y uno guardado de otra versión no se propone", () => {
+  assert.deepEqual([startFinish(null), startFinish(OTHER), startFinish("roto")], ["black", "color", "black"]);
+  kept.set("rumbo.character", "16h132");
+  assert.equal(deviceCharacter(), null);
+});
+
+// ---------- La puerta ----------
+
+const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+
+function page({ saved = null, pass = PASS } = {}) {
+  globalThis.document = { documentElement: { dataset: {} }, activeElement: null, querySelector: () => null };
+  globalThis.HTMLElement ??= class {};
+  const signal = { isLost: false };
+  let refreshes = 0;
+  const view = componente("components/pass/wardrobe/OwnCharacter.tsx", {
+    "next/navigation": { useRouter: () => ({ refresh: () => refreshes++ }) },
+    "react-dom": { flushSync: (change) => change() },
+    "@/components/scene/camera.ts": { travel: async (change) => change() },
+    "./Wardrobe.tsx": { get Wardrobe() { if (signal.isLost) throw new Error("sin señal"); return "Wardrobe"; } },
+  });
+  const props = { name: "Beto Mejía", saved, pass, look: LOOK, children: "la escena" };
+  const draw = () => (view.render("OwnCharacter", props), view.render("OwnCharacter", props));
+  const own = () => draw().props.value;
+  return {
+    signal, own,
+    refreshes: () => refreshes,
+    room: () => nodes(draw().props.children).find(({ type }) => type === "Wardrobe")?.props,
+    async open() { own().open({ querySelector: () => null }); await settle(); },
+  };
+}
+
+test("se abre tocando a la persona, y al guardar vuelve a la escena vestida y saludando, sin esperar al servidor", async () => {
+  globalThis.fetch = async () => ({ ok: true });
+  const scene = page();
+  assert.deepEqual([scene.own().code, scene.own().isOpen], [null, false]);
+  await scene.open();
+  assert.equal(scene.own().isOpen, true);
+  await scene.room().onSave(ONE, "chrome");
+  const { code, isOpen, isFresh } = scene.own();
+  assert.deepEqual([code, isOpen, isFresh, scene.refreshes()], [ONE, false, true, 1]);
+  await scene.open();
+  scene.room().onLeave();
+  await settle();
+  assert.deepEqual([scene.own().code, scene.own().isOpen], [ONE, false], "cerrar no cambia nada");
+});
+
+test("en una credencial sin personaje propone el último que armó este celular; en la cuenta, no", async () => {
+  kept.set("rumbo.character", OTHER);
+  const pass = page();
+  await pass.open();
+  assert.equal(pass.room().code, OTHER);
+  assert.equal(pass.own().code, null, "proponerlo no lo pone");
+  const account = page({ pass: null });
+  await account.open();
+  assert.equal(account.room().code, null);
+  const own = page({ saved: ONE });
+  await own.open();
+  assert.equal(own.room().code, ONE);
+});
+
+test("sin señal el ropero no se baja y la credencial sigue entera; cuando vuelve, se abre", async () => {
+  const scene = page();
+  scene.signal.isLost = true;
+  await scene.open();
+  assert.equal(scene.own().isOpen, false);
+  scene.signal.isLost = false;
+  await scene.open();
+  assert.equal(scene.own().isOpen, true);
+});
+
+test("en la copia guardada, sin conexión, la persona se ve como la armó y no se la toca", async () => {
+  const { OwnPerson } = await import("../src/components/pass/wardrobe/OwnPerson.tsx");
+  const { Person } = await import("../src/components/scene/Person.tsx");
+  assert.equal(dibujar(OwnPerson, { seed: "Beto Mejía", code: ONE }), dibujar(Person, { seed: "Beto Mejía", code: ONE }));
+});

@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AccountAlbum } from "@/components/album/AccountAlbum.tsx";
+import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
 import { OrganizerAlbum } from "@/components/album/OrganizerAlbum.tsx";
 import { Why } from "@/components/scene/Why.tsx";
 import { AvisarSesion } from "@/components/cuenta/AvisarSesion.tsx";
@@ -12,9 +13,10 @@ import { ACCOUNT_PATH, loginHref } from "@/lib/cuenta.ts";
 import { pollarPublishableKey } from "@/server/accounts.ts";
 import { myCredentials, myEvents } from "@/server/cuenta.ts";
 import { eventIslands } from "@/server/evento/tapa.ts";
-import { EditCharacter } from "@/components/pass/EditCharacter.tsx";
-import { accountCharacter } from "@/server/personaje.ts";
+import { OwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
+import { DressButton } from "@/components/pass/wardrobe/OwnPerson.tsx";
 import { organizerFromCookies } from "@/server/organizador.ts";
+import { accountCharacter } from "@/server/personaje.ts";
 import { samplePath } from "@/server/presencia/muestra.ts";
 import { getRepo } from "@/server/repo.ts";
 
@@ -34,11 +36,13 @@ export default async function AccountPage() {
   if (!organizer) redirect(loginHref(ACCOUNT_PATH));
 
   const [lang, t, { person, credentials }, events] = await Promise.all([getLang(), getT(), myCredentials(repo, organizer), myEvents(repo, organizer)]);
-  const [character, islands, sample] = await Promise.all([
+  const [chosen, islands, sample] = await Promise.all([
     accountCharacter(organizer.id),
     eventIslands([...credentials, ...events].map(({ event }) => event)),
     credentials.length === 0 && events.length === 0 ? samplePath(t) : "/eventos",
   ]);
+  // Si nunca eligió uno en la cuenta, el que armó con el enlace de una de sus credenciales
+  const character = chosen ?? credentials.find((credential) => credential.character)?.character ?? null;
   const missing = MISSING[person.kind];
   const album = { t, lang, now: Date.now(), events, islands };
   const notice = missing && (
@@ -51,7 +55,7 @@ export default async function AccountPage() {
     <footer className="album-account">
       <a className="enlace" href="/cuenta/perfil">{t("perfil.titulo")}</a>
       <span data-dato>{person.kind === "confirmed" ? person.email : organizer.name}</span>
-      <EditCharacter seed={organizer.name} code={character} lang={lang} />
+      <DressButton className="boton boton-secundario" />
       <CerrarSesion pollarKey={pollarPublishableKey()} destino="/" />
     </footer>
   );
@@ -61,9 +65,11 @@ export default async function AccountPage() {
     <>
       <AvisarSesion abierta />
       {onlyOrganizes ? (
-        <OrganizerAlbum {...album} account={<>{notice}{account}</>} />
+        <OwnCharacter name={organizer.name} saved={character} look={RUMBO_LOOK}>
+          <OrganizerAlbum {...album} account={<>{notice}{account}</>} />
+        </OwnCharacter>
       ) : (
-        <AccountAlbum {...album} name={organizer.name} credentials={credentials} samplePath={sample} notice={notice} account={account} />
+        <AccountAlbum {...album} name={organizer.name} character={character} credentials={credentials} samplePath={sample} notice={notice} account={account} />
       )}
     </>
   );

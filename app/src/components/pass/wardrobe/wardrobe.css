@@ -1,0 +1,148 @@
+/* El ropero (Wardrobe.tsx): una escena de noche a pantalla entera. Arriba, la persona en grande delante de su credencial hecha un disco; abajo,
+   donde llega el pulgar, las tiras. Las medidas de la escena salen de su propio lugar (cqw, cqh), y donde el navegador no las conoce, de la
+   pantalla. */
+.wardrobe {
+  --wall: #050409;
+  --halo: var(--sky-2);
+  --edge: var(--sky-4);
+  --ray: #f5c451;
+  --ray-dim: #7a4a10;
+  --cream: #fff7ec;
+  --tile: #16141d;
+  --gap: 16px;
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain;
+  background: var(--wall); color: var(--cream);
+}
+.wardrobe[data-finish="color"] { --halo: var(--event); --edge: var(--event-light); }
+.wardrobe[data-finish="chrome"] { --wall: #070a16; --halo: #6f86c9; --edge: #ffffff; --ray: #dfe5f6; --ray-dim: #55628f; --tile: #161b2c; }
+.wardrobe::backdrop { background: #050409; }
+/* Recortado: si no, la luz de atrás suma barras, y al llevar una tira hasta la elegida se corre la pantalla entera */
+.wardrobe-all { display: grid; grid-template-rows: minmax(300px, 1fr) auto auto; grid-template-columns: minmax(0, 1fr); min-height: 100%; overflow: hidden; overflow: clip; padding: env(safe-area-inset-top) 0 max(14px, env(safe-area-inset-bottom)); }
+
+/* ---------- La escena ---------- */
+
+.wardrobe-stage { position: relative; isolation: isolate; container-type: size; }
+.wardrobe-stage > * { position: absolute; }
+/* La luz sale de atrás de la persona y se apaga antes de llegar a los bordes */
+.wardrobe-halo { z-index: -2; inset: -10% -20% -30%; background: radial-gradient(closest-side at 50% 46%, color-mix(in srgb, var(--halo) 88%, transparent) 34%, color-mix(in srgb, var(--halo) 34%, transparent) 62%, transparent); }
+.wardrobe-sun { --sun: 112vw; --sun: min(118cqw, 112cqh); z-index: -1; left: 50%; top: 47%; width: var(--sun); height: var(--sun); margin: calc(var(--sun) / -2) 0 0 calc(var(--sun) / -2); }
+.wardrobe-sun > * { position: absolute; }
+.wardrobe-rose { inset: 0; width: 100%; height: 100%; }
+/* El disco: la laca negra con su borde encendido, el dial del color del evento, o el nácar */
+.wardrobe-disc { inset: 18.5%; border-radius: 50%; background: #020203; box-shadow: 0 0 0 2px var(--edge), 0 0 34px 6px var(--sky-3); }
+.wardrobe[data-finish="color"] .wardrobe-disc { background: repeating-radial-gradient(circle, transparent 0 13%, color-mix(in srgb, var(--event-light) 60%, transparent) 13.3% 13.9%), radial-gradient(circle, var(--event-light) 0 20%, var(--event) 60%, var(--event-dark)); box-shadow: 0 0 0 3px var(--event-light), 0 0 34px 6px var(--event); }
+.wardrobe[data-finish="chrome"] .wardrobe-disc { background: radial-gradient(circle, transparent 30%, rgba(60, 76, 130, 0.5)), conic-gradient(from 20deg, #e8b9d6, #efe3bd, #bfe9d6, #b9d0f5, #cfbff0, #ffffff, #e8b9d6); box-shadow: 0 0 0 3px #ffffff, 0 0 34px 4px #93a8e6; }
+.wardrobe-pulse { inset: 18%; border-radius: 50%; border: 10px solid var(--edge); opacity: 0; }
+
+.wardrobe-floor { z-index: -1; left: 50%; bottom: 8px; width: min(78vw, 330px); transform: translateX(-50%); overflow: visible; }
+.wardrobe-who { left: 0; right: 0; bottom: 38px; height: 84%; height: min(100cqh - 58px, 114cqw); outline: none; transform-origin: 50% 96%; pointer-events: none; }
+.wardrobe .hero { width: auto; height: 100%; margin-inline: auto; }
+.wardrobe-name {
+  left: 50%; bottom: 0; transform: translateX(-50%); max-width: calc(100% - 150px); padding: 7px 16px 8px; border-radius: 15px; background: #0a0a0e; box-shadow: 0 0 0 1.5px var(--ray); color: #ffe9ae;
+  font: 800 1.12rem/1.05 var(--display); letter-spacing: -0.02em; text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.wardrobe[data-finish="chrome"] .wardrobe-name { color: #ffffff; }
+
+/* El resplandor de la figura, como en la credencial (glow.css) */
+.wardrobe .hero { --glow-1: var(--sky-4); --glow-2: var(--sky-3); }
+.wardrobe[data-finish="color"] .hero { --glow-1: #fff7ec; --glow-2: var(--event-light); }
+.wardrobe[data-finish="color"] .hero-dusk { fill: #3a0d10; stroke: #3a0d10; fill-opacity: 0.7; stroke-opacity: 0.7; }
+.wardrobe[data-finish="chrome"] .hero { --glow-1: #ffffff; --glow-2: #ffffff; }
+.wardrobe[data-finish="chrome"] .hero-dusk { fill: #2b3560; stroke: #2b3560; fill-opacity: 0.4; stroke-opacity: 0.4; }
+
+/* ---------- Lo que rodea a la persona ---------- */
+
+.wardrobe-round { display: grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--tile); color: var(--cream); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.wardrobe-round:disabled { opacity: 0.38; cursor: default; }
+.wardrobe-close { left: 12px; top: 12px; }
+.wardrobe .dice { right: 10px; top: 8px; }
+.wardrobe-side { left: 8px; bottom: 10px; display: grid; gap: 6px; justify-items: center; }
+.wardrobe .glow-finishes { position: absolute; right: 4px; bottom: 10px; transform: none; }
+
+/* ---------- Las tiras ---------- */
+
+.wardrobe-rails { display: grid; gap: 4px; padding-top: 8px; min-width: 0; }
+.wardrobe-row { display: flex; align-items: center; min-width: 0; padding-left: 8px; }
+.rail { display: flex; gap: 8px; min-width: 0; }
+.rail-samples, .wardrobe-slide { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 44px; -webkit-overflow-scrolling: touch; }
+:is(.rail-samples, .wardrobe-slide)::-webkit-scrollbar { display: none; }
+/* El aire de arriba y de abajo es de la luz de la elegida: sin él se corta */
+.rail-samples { flex: 1; margin-block: -10px; padding: 16px 16px 16px 14px; }
+.wardrobe-slide { margin-block: -4px; padding: 4px 14px 4px 12px; }
+
+.rail-one { position: relative; flex: none; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rail-one > * { grid-area: 1 / 1; }
+.rail-one input { appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: inherit; cursor: inherit; }
+.rail-samples .rail-one { width: 58px; height: 58px; border-radius: 18px; background: var(--tile); }
+.rail-samples svg { width: 100%; height: 100%; border-radius: inherit; }
+/* La elegida queda en su marco de oro, con la luz prendida */
+.rail-samples .rail-one:has(:checked) { box-shadow: 0 0 0 2px #0a0a0e, 0 0 0 4.5px var(--ray), 0 0 16px 5px color-mix(in srgb, var(--ray) 55%, transparent); background: color-mix(in srgb, var(--ray) 24%, var(--tile)); }
+.rail-one:has(:focus-visible) { outline: 3px solid var(--cream); outline-offset: 3px; }
+.rail-one input:focus-visible { outline: none; }
+
+.rail-figures { display: grid; gap: 6px; }
+.rail-figures .rail-one { width: 48px; height: 56px; border-radius: 16px; background: var(--tile); }
+.rail-figures svg { width: 38px; height: 48px; overflow: visible; }
+.rail-figures path { fill: var(--ray-dim); }
+.rail-figures .rail-one:has(:checked) { box-shadow: 0 0 0 2px var(--ray), 0 0 14px 2px color-mix(in srgb, var(--ray) 45%, transparent); }
+.rail-figures :checked + svg path { fill: var(--ray); }
+
+.rail-skins { flex: none; gap: 0; }
+.rail-skins .rail-one { width: 40px; height: 48px; border-radius: 20px; }
+.rail-skins i { width: 32px; height: 32px; border-radius: 50%; }
+.rail-skins :checked + i { box-shadow: 0 0 0 3px var(--wall), 0 0 0 6px var(--ray); }
+.rail-details { flex: none; display: flex; gap: 4px; margin-left: 10px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--cream) 16%, transparent); }
+
+/* Un detalle, prendido o apagado */
+.rail-detail { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 16px; background: none; color: color-mix(in srgb, var(--cream) 72%, transparent); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rail-detail svg { width: 28px; height: 28px; }
+.rail-detail[aria-pressed="false"] svg { opacity: 0.62; filter: grayscale(1); }
+.rail-detail[aria-pressed="true"] { background: var(--tile); color: var(--ray); box-shadow: 0 0 0 2px var(--ray); }
+.rail-detail:disabled { opacity: 0.32; cursor: default; }
+
+/* ---------- Guardar ---------- */
+
+.wardrobe-go { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 8px var(--gap) 0; }
+.wardrobe-go p { grid-column: 1 / -1; justify-self: center; padding: 8px 18px; border-radius: 20px; background: var(--cream); color: #a51d17; font: 700 1rem/1.2 var(--texto); }
+.wardrobe-go .wardrobe-round { width: 60px; height: 60px; }
+.wardrobe-go .boton { min-height: 60px; border-radius: 28px; background: var(--cream); color: #0f1c2e; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+.wardrobe :is(button, .boton):focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+/* Un celular alto: las tiras respiran */
+@media (min-height: 760px) and (max-width: 899px) {
+  .wardrobe-rails { gap: 8px; }
+  .rail-samples .rail-one { width: 66px; height: 66px; border-radius: 20px; }
+  .rail-skins .rail-one { width: 42px; }
+  .wardrobe-go { padding-top: 12px; }
+}
+
+/* En una pantalla ancha, y en un celular acostado: la persona a un lado y lo que se elige al otro */
+@media (min-width: 900px), (min-width: 600px) and (max-height: 500px) {
+  .wardrobe-all { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 3vw; padding-inline: 3vw; }
+  .wardrobe-stage { grid-area: 1 / 1 / -1 / 2; }
+  .wardrobe-rails { grid-area: 2 / 2; }
+  .wardrobe-go { grid-area: 3 / 2; }
+}
+@media (min-width: 900px) {
+  .wardrobe-rails { gap: 18px; max-width: 560px; }
+  .wardrobe-row { align-items: flex-start; padding: 0; }
+  .rail-samples, .wardrobe-slide { flex-wrap: wrap; overflow: visible; }
+  .wardrobe-slide { row-gap: 14px; }
+  .rail-samples .rail-one { width: 68px; height: 68px; border-radius: 20px; }
+  .wardrobe-go { max-width: 560px; padding: 26px 0 0; }
+  .wardrobe-name { font-size: 1.6rem; padding: 9px 22px 11px; }
+  .wardrobe-floor { width: min(40vw, 520px); }
+  .wardrobe-side { left: 6%; bottom: 8%; }
+  .wardrobe .glow-finishes { right: 6%; bottom: 8%; }
+  .wardrobe .dice { right: 5%; top: 24px; }
+  .wardrobe-close { left: 0; top: 24px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wardrobe-disc { animation: wardrobe-flips 520ms var(--c-asiento) backwards; }
+  .rail-one, .rail-detail, .wardrobe-round { transition: transform var(--t-suelta) var(--c-asiento); }
+  :is(.rail-one, .rail-detail, .wardrobe-round):active:not(:disabled) { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
+  .wardrobe-rails, .wardrobe-go { animation: llega var(--t-llega) 120ms var(--c-asiento) backwards; }
+}
+/* El disco se da vuelta, como la credencial, y queda con el acabado nuevo */
+@keyframes wardrobe-flips { from { transform: perspective(900px) rotateY(-180deg) scale(0.9); } }

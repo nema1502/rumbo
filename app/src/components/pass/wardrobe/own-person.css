@@ -1,0 +1,24 @@
+/* La persona que se toca (OwnPerson.tsx). Mide lo mismo que la que no se toca: el botón no le suma nada. */
+.own-person { display: block; width: var(--person, 120px); padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.own-person:disabled { cursor: default; }
+.own-person:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+/* La percha, a la altura de la mano: dice que se puede cambiar. En una persona achicada va igual de grande (--mark). */
+.own-mark {
+  position: absolute; right: -2%; bottom: 8%; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #0a0a0e; color: #ffe9ae; box-shadow: 0 0 0 2px #f5c451, 0 4px 12px rgba(5, 4, 9, 0.5);
+  transform: scale(var(--mark, 1)); transform-origin: 100% 100%;
+}
+.own-mark svg { width: 19px; height: 19px; }
+.own-person:disabled .own-mark { visibility: hidden; }
+
+/* Mientras la cámara va al ropero o vuelve, atrás es de noche (motion.css pone papel) */
+:root[data-dressing]::view-transition { background: #050409; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .own-person:not(:disabled):active .person { transform: scale(0.95); transform-origin: 50% 96%; }
+  .own-person .person { transition: transform var(--t-suelta) var(--c-aguja); }
+  .own-mark { transition: scale var(--t-suelta) var(--c-aguja); }
+  .own-person:active .own-mark { scale: 0.86; }
+  /* Vuelve vestida: cae en su lugar y saluda */
+  .own-person[data-fresh] .person { animation: own-lands 520ms var(--c-aguja) backwards; }
+}
+@keyframes own-lands { from { transform: scale(1.12, 0.86); } }

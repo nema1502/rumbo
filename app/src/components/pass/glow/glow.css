@@ -46,6 +46,13 @@
 .glow[data-finish="chrome"] .glow-number { --line: calc(0.8 * var(--u)); filter: drop-shadow(var(--line) 0 0 #0b1430) drop-shadow(calc(-1 * var(--line)) 0 0 #0b1430) drop-shadow(0 var(--line) 0 #0b1430) drop-shadow(0 calc(-1 * var(--line)) 0 #0b1430); }
 /* Cuánto mide y dónde pisa salen de layout.ts (standing). Debajo de los pies, al papel del dibujo le sobra un veinteavo de su ancho */
 .glow-person { --person: calc(var(--stand) * var(--u)); left: 50%; bottom: calc((254 - var(--feet) - var(--stand) / 20) * var(--u)); width: var(--person); margin-left: calc(var(--person) / -2); pointer-events: none; }
+/* Tocarla abre su ropero. Lo dice su etiqueta, a la altura del hombro: es lo último que se puede cambiar antes de compartir */
+.glow-dress { left: 50%; bottom: calc((254 - var(--feet)) * var(--u)); width: calc(0.76 * var(--stand) * var(--u)); height: calc(1.36 * var(--stand) * var(--u)); margin-left: calc(-0.38 * var(--stand) * var(--u)) !important; padding: 0; border: 0; border-radius: calc(20 * var(--u)); background: none; cursor: pointer; }
+.glow-dress > span:first-child {
+  position: absolute; left: 80%; top: 24%; padding: 5px 11px 6px; border-radius: 999px; background: #0a0a0e; box-shadow: 0 0 0 1.5px #f5c451, 0 5px 14px rgba(5, 4, 9, 0.45); color: #ffe9ae;
+  font: 800 max(0.8rem, calc(14 * var(--u)))/1.1 var(--display); letter-spacing: -0.01em; white-space: nowrap;
+}
+.glow-dress:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .glow .glow-name {
   left: 50%; bottom: calc(-24 * var(--u)); transform: translateX(-50%); width: max-content; max-width: calc(330 * var(--u)); padding: calc(10 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u)); border-radius: calc(18 * var(--u));
   background: var(--tag); box-shadow: 0 0 0 calc(1.6 * var(--u)) var(--tag-line); color: var(--on-tag); text-align: center; white-space: nowrap; font: 800 calc(var(--name) * var(--u))/1.02 var(--display); letter-spacing: -0.025em;
@@ -97,23 +104,10 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 .pass:has(.glow[data-finish="black"]) + .pass-sheet { background: #0d0c10; box-shadow: 0 -1px 0 #c2831d; }
 .pass:has(.glow[data-finish="black"]) + .pass-sheet::before { background: #c2831d; opacity: 1; }
 
-/* Las fichas, al costado de la credencial y donde llega el pulgar. Van a la derecha: la medalla se pega abajo a la izquierda */
-.glow-finishes { position: absolute; z-index: 1; right: max(2px, calc(50% - 150 * var(--u) - 25 * var(--u) - 54px)); bottom: 41%; transform: translateY(50%); display: grid; margin: 0; padding: 0; border: 0; }
-.glow-finish { display: grid; place-items: center; width: 50px; height: 58px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.glow-finish > * { grid-area: 1 / 1; }
-.glow-finish input { appearance: none; width: 100%; height: 100%; margin: 0; border-radius: 16px; cursor: inherit; }
-.glow-finish i { width: 26px; height: 38px; border-radius: 7px; pointer-events: none; border: 2px solid #c2831d; box-shadow: 0 0 0 1.5px rgba(8, 8, 12, 0.72); transition: transform 320ms var(--c-aguja), box-shadow 200ms linear, filter 200ms linear; }
-/* Cada una se ve como la credencial que da: la laca con su eclipse, el color con su dial y el nácar */
-.glow-finish:nth-child(1) i { background: radial-gradient(circle at 50% 40%, #060609 0 5.5px, #fff7ec 6px, var(--near) 7px, var(--far) 9px, transparent 14px), linear-gradient(125deg, #2a2a34 0 26%, #0a0a0e 27%); }
-.glow-finish:nth-child(2) i { background: radial-gradient(circle at 50% 40%, var(--event-light) 0 6px, transparent 6.5px 9px, var(--event-light) 9.5px 10.5px, transparent 11px), var(--event); }
-.glow-finish:nth-child(3) i { border-color: #aeb8d8; background: conic-gradient(from 20deg at 50% 40%, #ffd3e0, #fff2cf, #cdf5e4, #cfe2ff, #e4d6ff, #ffffff, #ffd3e0); }
-/* La elegida se adelanta y queda con su luz prendida */
-.glow-finish:has(:checked) i { transform: scale(1.24); border-color: #ffe39a; box-shadow: 0 0 0 1.5px #0a0a0e, 0 0 0 3px #f5c451, 0 0 18px 6px var(--near); }
-/* Y en la negra las otras dos esperan en la sombra, hasta que se las toca */
+/* Dónde van las fichas (finish-picker.css): al costado de la credencial y donde llega el pulgar. A la derecha: la medalla se pega abajo a la izquierda */
+.glow-finishes { position: absolute; z-index: 1; right: max(2px, calc(50% - 150 * var(--u) - 25 * var(--u) - 54px)); bottom: 41%; transform: translateY(50%); }
+/* En la negra las otras dos esperan en la sombra, hasta que se las toca */
 .glow[data-finish="black"] .glow-finish:not(:has(:checked), :active) i { filter: brightness(0.78); }
-.glow-finish:has(:focus-visible) input { outline: 3px solid var(--foco); outline-offset: -2px; }
-.glow-finish:active i { transform: scale(0.92); }
-@media (hover: hover) { .glow-finish:not(:has(:checked)):hover i { transform: scale(1.12) rotate(-5deg); } }
 
 /* El celular con las barras del navegador puestas, que es como la ve casi todo el mundo: la credencial grande. El título se queda, en un
    renglón al lado de la marca, y la brújula sube a la barra (pass.css). */

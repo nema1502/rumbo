@@ -12,8 +12,8 @@ import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import type { Glow } from "../day.ts";
 import { filmStory } from "./film.ts";
-import { decodeCharacter } from "../../scene/person/look.ts";
-import { FINISHES, dressOf, keepFinish, keptFinish, type FinishId } from "./finish.ts";
+import { startFinish } from "../wardrobe/saving.ts";
+import { dressOf, keepFinish, type FinishId } from "./finish.ts";
 import { FinishPicker } from "./FinishPicker.tsx";
 import "./glow.css";
 import { mountGlow, type GlowHandle } from "./glow.ts";
@@ -35,7 +35,7 @@ const RETRY_MS = 500;
 
 /** Lo que la credencial y su sello (badge/Seal.tsx) se cuentan. */
 export interface SealStage {
-  /** La historia está abierta y tapa la credencial, o ella está dando la vuelta: el sello espera. */
+  /** La historia o el ropero tapan la credencial, o ella está dando la vuelta: el sello espera. */
   isCovered: boolean;
   /** Ya se sabe si hay insignia: la imagen y el video la llevan. */
   onKnown: (hasSeal: boolean) => void;
@@ -54,7 +54,12 @@ interface Story {
 }
 
 interface GlowCardProps {
-  character?: string;
+  /** El que armó, si armó uno. */
+  character?: string | null;
+  /** Se está vistiendo: el ropero tapa la credencial. */
+  isDressing?: boolean;
+  /** Tocó a la persona, para vestirla. Sin esto, no se la puede cambiar. */
+  onDress?: (from: Element) => void;
   look: WorldLook;
   places: readonly OptionalPlaceId[];
   /** Quiénes estaban cuando entró. */
@@ -77,7 +82,7 @@ interface GlowCardProps {
   seal?: (stage: SealStage) => ReactNode;
 }
 
-export function GlowCard({ character, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
+export function GlowCard({ character, isDressing = false, onDress, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const paint = useRef<GlowHandle | null>(null);
@@ -88,10 +93,7 @@ export function GlowCard({ character, look, places, others, place, hour, glow, w
   /** Con la historia abierta la credencial queda tapada, y el video ya no espera a que esté quieta. */
   const isCovered = useRef(false);
   /** El que tocó, y el que tiene puesto: cambia recién cuando la credencial está de canto. */
-  const [picked, setPicked] = useState<FinishId>(() => {
-    const chosen = decodeCharacter(character);
-    return chosen ? FINISHES[chosen.finish]! : keptFinish();
-  });
+  const [picked, setPicked] = useState<FinishId>(() => startFinish(character));
   const [worn, setWorn] = useState(picked);
   const [isTurning, setTurning] = useState(false);
   const turning = useRef<Promise<void> | null>(null);
@@ -134,6 +136,14 @@ export function GlowCard({ character, look, places, others, place, hour, glow, w
     };
   }, []);
 
+  // Volvió del ropero: la imagen y el video eran de quien estaba antes, y quizás eligió otro acabado
+  useEffect(() => {
+    if (isDressing) return;
+    setPicked(startFinish(character));
+    keep(null);
+    setFilm(null);
+  }, [character, isDressing, keep]);
+
   useEffect(() => {
     if (picked === worn || isTurning || !isReady) return;
     const next = dressed(picked);
@@ -163,9 +173,9 @@ export function GlowCard({ character, look, places, others, place, hour, glow, w
       .then(() => setTurning(false));
   }, [picked, worn, isTurning, isReady, dressed, keep]);
 
-  // La imagen y el video se arman cuando todo quedó quieto y ya se sabe si llevan la medalla
+  // La imagen y el video se arman cuando todo quedó quieto y ya se sabe si llevan la medalla. Mientras se viste no: serían de la de antes
   useEffect(() => {
-    if (!isReady || isTurning || hasSeal === null) return;
+    if (!isReady || isTurning || isDressing || hasSeal === null) return;
     const gone = new AbortController();
     const { signal } = gone;
     const isQuiet = () => !isSealMoving.current && (paint.current?.isResting() ?? true);
@@ -191,7 +201,7 @@ export function GlowCard({ character, look, places, others, place, hour, glow, w
       gone.abort();
       clearTimeout(timer);
     };
-  }, [isReady, isTurning, hasSeal, worn, make, keep]);
+  }, [isReady, isTurning, isDressing, character, hasSeal, worn, make, keep]);
 
   /** Son siempre las mismas: el sello no vuelve a caer porque se abra la historia. */
   const calls = useMemo(() => ({ onKnown: setHasSeal, onMove: (isMoving: boolean) => void (isSealMoving.current = isMoving), strike: () => paint.current?.strike() }), []);
@@ -264,13 +274,20 @@ export function GlowCard({ character, look, places, others, place, hour, glow, w
           <div className="glow-person">
             <GlowPerson seed={words.name} code={character} finish={worn} />
           </div>
+          {onDress && (
+            // Antes de compartir se la puede cambiar: se toca a ella, y su etiqueta lo dice
+            <button type="button" className="glow-dress" aria-haspopup="dialog" onClick={() => onDress(root.current!.querySelector(".glow-person")!)}>
+              <span>{t("personaje.titulo")}</span>
+              <span className="oculto-visual">{t("personaje.abrir")}</span>
+            </button>
+          )}
           <Name className="glow-name" data-dato>
             {plate.lines.map((line) => (
               <span key={line}>{line}</span>
             ))}
             {words.role && <small>{words.role}</small>}
           </Name>
-          {seal?.({ ...calls, isCovered: isOpen || isTurning })}
+          {seal?.({ ...calls, isCovered: isOpen || isTurning || isDressing })}
         </article>
         <FinishPicker picked={picked} accent={look.accent} hour={hour} onPick={(finish) => (keepFinish(finish), setPicked(finish))} />
       </div>

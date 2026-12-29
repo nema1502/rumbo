@@ -154,6 +154,13 @@ const CLOTH_TURNS: Partial<Record<HairStyle, readonly number[]>> = { hat: [0, 1,
 export const paintOf = ({ head }: Pick<Character, "head">): "hair" | "cloth" => (isCovered(HEADS[head]![0]) && !HEADS[head]![1] ? "cloth" : "hair");
 export const colorOn = (character: Character): string => (paintOf(character) === "hair" ? HAIR_COLORS[character.hair]! : CLOTH_COLORS[character.cloth]!);
 
+/** Con otra cabeza. Lo que se pone encima llega de su color de siempre, y el pelo de abajo sigue siendo el suyo. */
+export function withHead(character: Character, head: number): Character {
+  const [before, after] = [HEADS[character.head]![0], HEADS[head]![0]];
+  const [cloth] = CLOTH_TURNS[after] ?? [];
+  return { ...character, head, ...(cloth !== undefined && before !== after && { cloth }) };
+}
+
 /** El color que sigue. */
 export function recolored(character: Character): Character {
   const piece = paintOf(character);

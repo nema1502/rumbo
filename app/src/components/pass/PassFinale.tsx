@@ -16,6 +16,7 @@ import { hourIn } from "@/world/clock.ts";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import { FULL_GLOW, glowFrom } from "./day.ts";
 import type { PassEvent } from "./PassScene.tsx";
+import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
 
 const GlowCard = dynamic(() => import("./glow/GlowCard.tsx").then((m) => m.GlowCard), { ssr: false });
 /** Sin la hora en que entró, la luz es la de la mañana. */
@@ -39,6 +40,7 @@ interface PassFinaleProps {
 export function PassFinale({ view, event, day, look, places, others, role, isComplete, accessKey, badge }: PassFinaleProps) {
   const t = useT();
   const lang = useLang();
+  const own = useOwnCharacter();
   const { arrival } = useEstadoCredencial();
   const { place = null, at = null } = arrival ?? {};
   const say = (options: Intl.DateTimeFormatOptions) => (at ? formatDate(lang, at, event.timezone, options) : "");
@@ -46,8 +48,9 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
   const medal = useMemo(() => medalFace({ look, places, at, timezone: event.timezone, number: place, engraved: [event.name, fullDate] }), [look, places, at, event.timezone, event.name, place, fullDate]);
   return (
     <GlowCard
-      key={view.person.character}
-      character={view.person.character}
+      character={own ? own.code : view.person.character}
+      isDressing={own?.isOpen}
+      onDress={own?.open}
       look={look}
       places={places}
       others={others}

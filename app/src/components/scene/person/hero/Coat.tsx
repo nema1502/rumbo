@@ -131,14 +131,20 @@ const Lit = ({ d, fill, by = 1.5, rim = RIM_OUT }: { d: string; fill: string; by
   </>
 );
 
-/** Todo el contorno, en partes: lo que mueve el viento, lo que pisa y lo que respira. */
-function shapes(look: PersonLook): { wind: string; lower: string; upper: string } {
-  const { hair, wheelchair } = look;
+/** El contorno de la cabeza, ya en su lugar. */
+function headShapes(look: PersonLook): string[] {
+  const { hair } = look;
   const under = look.under && UNDER[look.under.cut];
   const face = settle(faceShape(look) + (hair === "hat" ? SAO : ""), FACE_AT);
   const head = [face, HAIR[hair], BEHIND[hair] ?? "", ...(hair === "braids" ? [BRAID_L, BRAID_R] : []), ...(hair === "chullo" ? [POMPOM] : []), ...(under ? [under.behind, under.front] : [])];
+  return head.map((d) => place(d, headAt(look)));
+}
+
+/** Todo el contorno, en partes: lo que mueve el viento, lo que pisa y lo que respira. */
+function shapes(look: PersonLook): { wind: string; lower: string; upper: string } {
+  const { wheelchair } = look;
   const arms = wheelchair ? [ARM_L_SEATED, HAND_L_SEATED, ARM_R_SEATED, HAND_R_SEATED] : [ARM_L, ARM_R, HAND_R];
-  const upper = [NECK, TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R, ...arms, ...head.map((d) => place(d, headAt(look)))];
+  const upper = [NECK, TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R, ...arms, ...headShapes(look)];
   return {
     wind: wheelchair ? TAIL_SEATED : TAIL,
     lower: (wheelchair ? [SEAT, WHEEL_L, WHEEL_R, LEG_SEATED_L, LEG_SEATED_R] : [LEG_L, LEG_R, ...(look.skirt ? [skirtShape(SKIRT)] : [])]).join(""),
@@ -384,13 +390,54 @@ function Chair({ c }: { c: Cloth }) {
   );
 }
 
+/** Un hilo de luz por todo el borde: del lado oscuro es lo único que la separa del eclipse. En cromo el fondo es claro, y el hilo es de plata. */
+const threadOf = (c: Cloth, finish: HeroFinish) => ({ fill: c.coatDark, stroke: finish === "chrome" ? "#5F6BA6" : RIM_OUT, strokeWidth: 4, strokeLinejoin: "round" }) as const;
+
+/** Qué parte del papel ocupa cada muestra del ropero (pass/wardrobe): la cabeza con su cuello, y la ropa sin nadie adentro. */
+export const BUST_BOX = "62 -23 104 104";
+export const OUTFIT_BOX = "50 70 226 226";
+
+/** De los hombros para arriba, para elegir qué lleva en la cabeza. */
+export function Bust({ look: person, finish }: HeroProps) {
+  const look = groomed(person);
+  const c = clothOf(look, finish);
+  const head = matrix(headAt(look));
+  return (
+    <>
+      <path d={[NECK, COLLAR_L, COLLAR_R, ...headShapes(look)].join("")} {...threadOf(c, finish)} />
+      <g transform={head}><Behind look={look} /></g>
+      <path d={NECK} fill={dusk(look.skin, 0.55)} />
+      <Collar c={c} />
+      <g transform={head}><Head look={look} c={c} /></g>
+    </>
+  );
+}
+
+/** El abrigo colgado, para elegir la ropa: el forro que muestra el viento, lo de abajo y la pollera o el pantalón. */
+export function Outfit({ look, finish }: HeroProps) {
+  const c = clothOf(look, finish);
+  const thread = threadOf(c, finish);
+  return (
+    <>
+      <path d={TAIL} {...thread} />
+      <Tail c={c} />
+      <path d={(look.skirt ? [skirtShape(SKIRT)] : [LEG_L, LEG_R]).join("")} {...thread} />
+      {look.skirt ? <Skirt cut={SKIRT} color={skirtColor(look, finish)} rim={RIM_OUT} edge={c.trim} /> : <Legs look={look} c={c} />}
+      <path d={[TORSO, FRONT_L, FRONT_R, COLLAR_L, COLLAR_R].join("")} {...thread} />
+      <Torso look={look} c={c} finish={finish} />
+      <Collar c={c} />
+    </>
+  );
+}
+
+const skirtColor = ({ bottom }: PersonLook, finish: HeroFinish): string => dusk(seen(bottom, 0.34), finish === "black" ? 0.9 : 1);
+
 export function Coat({ look: person, finish }: HeroProps) {
   const look = groomed(person);
   const c = clothOf(look, finish);
   const { wind, lower, upper } = shapes(look);
   const head = matrix(headAt(look));
-  // Un hilo de luz por todo el borde: del lado oscuro es lo único que la separa del eclipse. En cromo el fondo es claro, y el hilo es de plata
-  const thread = { fill: c.coatDark, stroke: finish === "chrome" ? "#5F6BA6" : RIM_OUT, strokeWidth: 4, strokeLinejoin: "round" } as const;
+  const thread = threadOf(c, finish);
   return (
     <>
       <g className="hero-wind">
@@ -399,7 +446,7 @@ export function Coat({ look: person, finish }: HeroProps) {
       </g>
       <path d={lower} {...thread} />
       {look.wheelchair ? <Chair c={c} /> : <Legs look={look} c={c} />}
-      {look.skirt && <Skirt cut={SKIRT} color={dusk(seen(look.bottom, 0.34), finish === "black" ? 0.9 : 1)} rim={RIM_OUT} edge={c.trim} />}
+      {look.skirt && <Skirt cut={SKIRT} color={skirtColor(look, finish)} rim={RIM_OUT} edge={c.trim} />}
       <g className="hero-breath">
         <path d={upper} {...thread} />
         <g transform={matrix(look.wheelchair ? SEATED : STANDING)}>

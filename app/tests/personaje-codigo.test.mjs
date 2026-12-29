@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const { characterOf, lookOf, rollCharacter } = await import("../src/components/scene/person/look.ts");
-const { CLOTH_COLORS, HAIR_COLORS, HEADS, OUTFITS, SKINS, colorOn, decodeCharacter, encodeCharacter, isOwnChoice, paintOf, recolored, wear, withoutFinish } = await import("../src/components/scene/person/character.ts");
+const { CLOTH_COLORS, HAIR_COLORS, HEADS, OUTFITS, SKINS, colorOn, decodeCharacter, encodeCharacter, isOwnChoice, paintOf, recolored, wear, withHead, withoutFinish } = await import("../src/components/scene/person/character.ts");
 const { readName } = await import("../src/components/scene/person/reading.ts");
 
 const FIRST = "Ana,Rosa,Lucía,Camila,Valentina,María,Beto,Hugo,Mateo,Omar,Guido,Alex,Noa,Inti,Sami,Wei".split(",");
@@ -18,7 +18,7 @@ test("con su código, y sin su nombre, cada quien se ve igual que por su nombre"
 /** Lo que se ve de cada pieza. Con la silla se va la pollera, que atraviesa el asiento. */
 const TOUCHES = {
   skin: [(c) => ({ ...c, skin: (c.skin + 3) % SKINS.length }), ["skin"]],
-  head: [(c) => ({ ...c, head: (c.head + 1) % HEADS.length }), ["hair", "hairColor", "under", "brim"]],
+  head: [(c) => withHead(c, (c.head + 1) % HEADS.length), ["hair", "hairColor", "under", "brim"]],
   color: [recolored, ["hairColor", "under", "brim"]],
   outfit: [(c) => ({ ...c, outfit: (c.outfit + 1) % OUTFITS.length, vivid: true }), ["top", "bottom", "vivid"]],
   figure: [(c) => ({ ...c, figure: (c.figure + 1) % 3 }), ["figure"]],
@@ -83,7 +83,9 @@ test("el sombrero de cada quien lleva abajo su pelo, y al sacárselo vuelve con 
   const covered = HEADS.flatMap(([hair], head) => (hair === "hat" ? [wear({ ...pink, head })] : []));
   assert.equal(covered.length, 4);
   for (const { under, brim, hairColor } of covered) assert.deepEqual([under?.color ?? brim, hairColor], ["#E77FA8", CLOTH_COLORS[0]]);
-  assert.equal(wear({ ...pink, head: 0 }).hairColor, "#E77FA8");
+  const chullo = withHead(pink, HEADS.findIndex(([hair]) => hair === "chullo"));
+  assert.equal(wear(chullo).hairColor, "#C9543A", "la lana llega de su color, y no del que tenía el sombrero");
+  assert.equal(wear(withHead(chullo, 0)).hairColor, "#E77FA8");
 });
 
 test("el botón del color cambia siempre lo que se ve, y da la vuelta entera sin repetir", () => {
