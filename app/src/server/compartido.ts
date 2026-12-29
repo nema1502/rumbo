@@ -14,6 +14,7 @@
 //   - "presence:<evento>": las lecturas con dos firmas de un evento se mandan de a una tanda (presencia/contar.ts).
 //   - "pool:<evento>": un solo "Abrir" por evento a la vez, para no depositar dos veces (presencia/pozo-evento.ts).
 //   - "pool-contract": el contrato de pozos de este servidor se crea una sola vez (presencia/contrato.ts).
+//   - "stand-account:<stand>": la cuenta donde cobra un stand se abre una sola vez (cobros/cuentas.ts).
 //
 // Por qué un turno con vencimiento y no pg_advisory_xact_lock: ese candado vive mientras dure la transacción, y
 // acá la transacción duraría lo que tarda la red de Stellar (hasta un minuto). Con el pooler en modo transacción

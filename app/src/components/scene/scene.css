@@ -33,8 +33,9 @@ html:has(.scene[data-light="night"]) { scrollbar-color: #4a5f80 #0b1626; }
 /* ---------- La luz ---------- */
 
 .scene > .flat-sky { z-index: -2; }
-/* La isla y el cielo de una escena que no sigue al tema llevan sus colores de noche o de día (world.css). */
-.scene.scene:is([data-tone="night"], [data-tone="dusk"]) .flat { --w-day: var(--w-nothing,); --w-night: initial; }
+/* La isla y el cielo de una escena que no sigue al tema llevan sus colores de noche o de día (world.css). Lo que tiene su propia luz,
+   como un stand prendido, no cambia con la escena. */
+.scene.scene:is([data-tone="night"], [data-tone="dusk"]) .flat:not([data-light="day"] *) { --w-day: var(--w-nothing,); --w-night: initial; }
 .scene.scene[data-tone="dawn"] .flat { --w-day: initial; --w-night: var(--w-nothing,); }
 
 /* El cielo en aros, como la espuma alrededor de la isla: la luz sale de ella. De adentro hacia afuera. */

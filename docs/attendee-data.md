@@ -7,7 +7,7 @@ Rumbo can erase who came to an event, once some time has passed or when they ask
 | When | What goes |
 |---|---|
 | 7 days after the event | What the person does not eat |
-| 90 days after | Their name and email, their character, their team, the name they chose for the screen, and what the booths wrote about them |
+| 90 days after | Their name and email, their character, their team, the name they chose for the screen, what the booths wrote about them, and the mark that says which pass paid each purchase at a booth |
 | When the person asks, even before the event ends | All of that. If they registered with their account and do not use it for anything else, also its name, its character and its public profile |
 
 The days count from the end of the event. If it has no end, from the moment its station codes expire (`stationCodesExpireAt`).
@@ -19,7 +19,7 @@ The days count from the end of the event. If it has no end, from the moment its 
 - **An account that came later.** If the organizer added the person from a list, or they registered without an account, and they signed in afterwards, the database does not say that the account is theirs. A request empties it only if its public profile shows that event. If not, `--request` says so. Ask them to open My account, turn off their profile and go back to the character from their name. Their name stays, and somebody with the database has to erase it, with the account that they copy from `/admin`: `UPDATE organizers SET name = '' WHERE public_key = 'G…'`.
 - **The public profile** stops showing an event that was erased because the person asked. After 90 days it still shows a badge that they picked, and they can take it out.
 
-What stays: the totals of the panel and the report, the pass without a name, its account, and what was done with it. Also the public record on Stellar, that nobody can erase, the files that somebody already downloaded, and the backups until they expire.
+What stays: the totals of the panel and the report, what each booth sold, the pass without a name, its account, and what was done with it. Also the public record on Stellar, that nobody can erase, the files that somebody already downloaded, and the backups until they expire.
 
 [A test](../app/tests/retencion-rastros.test.mjs) fills the database with a person who used everything, erases them, and looks for them in every table. It also fails if a new table points to people and nobody decided what to do with it.
 
@@ -39,7 +39,7 @@ node scripts/retencion.mjs --keep-name SLUG PASS_ID  # keep the name on their ce
 node scripts/retencion.mjs --hide-name SLUG PASS_ID  # take it off
 ```
 
-If they ask before the event, their pass still opens the door, but it no longer collects the stamps of the booths.
+If they ask before the event, their pass still opens the door, but it no longer collects the stamps of the booths, and it cannot buy at them.
 
 ## The same list, twice
 
@@ -55,7 +55,7 @@ If the organizer uploads the same list again, whoever was erased does not come b
 2. Take the samples and the rehearsals out of [the numbers](metrics.md#open-it). The first time something is erased, the number of people of each past day stays fixed.
 3. Turn on Resend and Pollar's secret key, and see a real notice arrive ([#60](https://github.com/nema1502/rumbo/issues/60)).
 4. Write down when each backup expires. [The manual](../app/MANUAL.md#borrado-y-copias-de-seguridad) says why, and what to do when you restore one.
-5. Change `/privacidad` in the same deploy. Today it says that there is no limit. It has to tell the two dates, how to ask, the backups, the stamps of the booths, and what stays of the account.
+5. Change `/privacidad` in the same deploy. Today it says that there is no limit. It has to tell the two dates, how to ask, the backups, the stamps of the booths and the purchases at them, and what stays of the account.
 6. Look at `--dry-run`, and then set `RUMBO_RETENTION=enabled`. A server that stays on runs it every hour. On Vercel it never starts by itself: something outside has to run `node scripts/retencion.mjs --run` every hour, from `app/`.
 
 Once somebody was erased, do not go back to a version from before this: it would show an internal mark as if it were their email.
@@ -67,7 +67,7 @@ Rumbo puede borrar quién fue a un evento, cuando pasa un tiempo o cuando la per
 | Cuándo | Qué se va |
 |---|---|
 | A los 7 días del evento | Lo que la persona no come |
-| A los 90 días | Su nombre y su correo, su personaje, su equipo, el nombre que eligió para la pantalla y lo que anotaron de ella los stands |
+| A los 90 días | Su nombre y su correo, su personaje, su equipo, el nombre que eligió para la pantalla, lo que anotaron de ella los stands y la marca que dice qué credencial pagó cada compra en un stand |
 | Cuando la persona lo pide, también antes de que termine el evento | Todo eso. Si se inscribió con su cuenta y no la usa para nada más, también el nombre de la cuenta, su personaje y su perfil público |
 
 Los días cuentan desde que termina el evento. Si no tiene hora de final, desde que vencen los códigos de sus puestos.
@@ -79,11 +79,11 @@ Los días cuentan desde que termina el evento. Si no tiene hora de final, desde 
 - **Una cuenta que llegó después.** Si a la persona la sumó quien organiza con una lista, o se inscribió sin cuenta, y después entró con la suya, la base no dice que esa cuenta es de ella. Un pedido la vacía solo si su perfil público muestra ese evento. Si no, `--request` lo avisa. Pedile que en Mi cuenta apague su perfil y vuelva al personaje de su nombre. Queda el nombre, y lo tiene que borrar alguien con la base, con la cuenta que esa persona copia de `/admin`: `UPDATE organizers SET name = '' WHERE public_key = 'G…'`.
 - **El perfil público** deja de mostrar un evento que se borró porque la persona lo pidió. A los 90 días todavía muestra la insignia que ella eligió, y la puede sacar.
 
-Quedan los totales del panel y del informe, la credencial sin nombre, su cuenta y lo que se hizo con ella. También el registro público de Stellar, que nadie puede borrar, los archivos que alguien ya bajó y las copias de seguridad hasta que vencen.
+Quedan los totales del panel y del informe, lo que vendió cada stand, la credencial sin nombre, su cuenta y lo que se hizo con ella. También el registro público de Stellar, que nadie puede borrar, los archivos que alguien ya bajó y las copias de seguridad hasta que vencen.
 
 **Nadie se borra sin un aviso.** Antes, Rumbo le escribe a quien organiza para que baje la planilla, y espera al menos 24 horas desde que el servicio de correo confirma que el aviso salió. Sin esa confirmación no se borra nada. Si el evento no tiene dueña, su correo no está confirmado o el aviso falla, ese evento espera y `--run` termina con código 1.
 
-**Cuando una persona lo pide.** Se lo puede pedir a quien organiza en cualquier momento. Primero comprobá que es ella: el código de la credencial dice cuál es, y no quién pregunta. Después, los comandos de arriba. Si lo pide antes del evento, su credencial abre la puerta igual, pero ya no junta los sellos de los stands.
+**Cuando una persona lo pide.** Se lo puede pedir a quien organiza en cualquier momento. Primero comprobá que es ella: el código de la credencial dice cuál es, y no quién pregunta. Después, los comandos de arriba. Si lo pide antes del evento, su credencial abre la puerta igual, pero ya no junta los sellos de los stands ni compra en ellos.
 
 **La misma lista, dos veces.** Si quien organiza sube otra vez la lista, a quien se borró no lo trae de vuelta. Para eso el evento guarda una marca de cada correo, hecha con una clave suya. No es anónima: quien tenga la clave y un correo puede comprobar si estaba. Si restaurás una copia, traé juntas las claves y las marcas.
 

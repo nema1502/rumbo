@@ -1,0 +1,20 @@
+/* La vuelta a la cuenta después de sacar la credencial (VolverAPagar.tsx), encima de la credencial. */
+.bill-waits {
+  position: fixed; z-index: 25; inset: auto 0 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 14px 16px; width: min(560px, 100%); margin-inline: auto; padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 34px 34px 0 0; background: var(--papel); color: var(--tinta); box-shadow: var(--sombra-ruta);
+}
+.bill-waits .bag { --tooth: 5px; width: 84px; height: 76px; margin-top: -34px; }
+.bill-waits .bag-front { place-items: center; }
+.bill-waits .pay-coin { --coin: 34px; }
+.bill-waits p { margin: 0; font: 800 1.55rem/1 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+.bill-waits .boton { grid-column: 1 / -1; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+
+.going-back { position: fixed; z-index: 25; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; padding: 24px; background: var(--papel); color: var(--tinta); }
+.going-back .dial[data-needle] { --dial: min(330px, 84vw); --dial-face: var(--aro-de-noche); margin: 0; }
+.going-back .pay-coin { --coin: 84px; }
+.going-back p { margin: 0; font: 800 clamp(2rem, 9.5vw, 3rem)/0.98 var(--display); letter-spacing: -0.04em; text-align: center; text-wrap: balance; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bill-waits { animation: bill-comes var(--t-llega) var(--c-asiento) backwards; }
+}
+@keyframes bill-comes { from { transform: translateY(100%); } }

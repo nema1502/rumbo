@@ -8,7 +8,7 @@ import { APP_DIR } from "./lib/entorno.mjs";
 
 const { default: config } = await import("../next.config.ts");
 
-const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/vivo/:path*", "/auspiciar/:token", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
+const PRIVADAS = ["/v/:path*", "/p/:path*", "/stand/:path*", "/pagar/:path*", "/vivo/:path*", "/auspiciar/:token", "/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/listo", "/e/:slug/inscripcion", "/api/:path*", "/scan", "/scan/:path*"];
 // Las que tienen formularios que se pueden mandar antes de que cargue la página
 const CON_FORMULARIO = ["/admin/:path*", "/entrar", "/entrar/:path*", "/confirmar", "/cuenta", "/e/:slug/inscripcion"];
 
@@ -97,7 +97,7 @@ test("cada ruta privada manda sin referente, sin indexar, sin adivinar el tipo y
 test("robots.txt no deja indexar las credenciales, la verificación, los stands, la pantalla en vivo, el panel, el ingreso, la cuenta, la API ni el escáner", () => {
   const robots = readFileSync(`${APP_DIR}/public/robots.txt`, "utf8");
   assert.match(robots, /^User-agent: \*$/m);
-  for (const ruta of ["/p", "/v", "/stand", "/vivo", "/admin", "/entrar", "/confirmar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
+  for (const ruta of ["/p", "/v", "/stand", "/pagar", "/vivo", "/admin", "/entrar", "/confirmar", "/cuenta", "/api", "/scan"]) assert.match(robots, new RegExp(`^Disallow: ${ruta}$`, "m"), ruta);
   // El enlace de quien auspicia no. El juego, que vive en /auspiciar, sí.
   assert.match(robots, /^Disallow: \/auspiciar\/$/m);
   assert.ok(!/^Disallow: \/$/m.test(robots), "la landing y la página del evento sí se indexan");

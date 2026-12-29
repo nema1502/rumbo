@@ -1,0 +1,96 @@
+/* La pantalla de quien paga (PayScene.tsx): el stand que le cobra, parado en el aro del evento; adelante, su personaje con la moneda en la
+   mano y su nombre. Todo se acomoda al lugar que queda entre la barra y el botón, así entra también con las barras del navegador. */
+.scene.pay { --rings-at: 50% 34%; }
+.pay .scene-stage { padding-top: calc(58px + env(safe-area-inset-top)); }
+.pay .scene-action { grid-template-columns: minmax(0, 1fr); }
+.fair {
+  /* --high es lo que queda entre la barra de arriba y el botón. De ahí salen el stand y la persona, y dónde pisa cada uno. */
+  --room-wide: min(100vw, 600px); --high: max(370px, 100svh - 220px - var(--less, 0px));
+  --booth: min(var(--room-wide) * 0.86, var(--high) * 0.57); --booth-x: calc((var(--room-wide) - var(--booth)) / 2); --booth-y: 4px;
+  --tall: min(236px, var(--high) * 0.44); --person: calc(var(--tall) * 0.682); --payer-x: 14px; --payer-y: calc(var(--high) - var(--tall));
+  --jar-x: calc(var(--booth-x) + var(--booth) * 0.145); --jar-y: calc(var(--booth-y) + var(--booth) * 0.66);
+  --ground: 1500px; --ground-top: calc(var(--booth) * 0.5);
+  position: relative; flex: 1; min-height: var(--high); margin-inline: calc(-1 * var(--gap));
+}
+.fair-booth { position: absolute; left: var(--booth-x); top: var(--booth-y); width: var(--booth); }
+/* Un renglón. Si lo que lleva no entra, está entero en la hoja de abajo. */
+.fair-things { margin: 0; font: 700 max(0.95rem, 4.6cqw)/1.22 var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* En un celular alto hay lugar para dos */
+@media (min-height: 780px) { .fair:not(:has(.fair-choose)) .fair-things { white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 2); } }
+.fair-jar .jar { --jar: 15cqw; }
+.empty-lot { width: 100%; height: auto; fill: none; stroke: var(--control); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 11; }
+
+.fair-payer { position: absolute; left: var(--payer-x); top: var(--payer-y); }
+.fair-who { position: absolute; left: calc(var(--payer-x) + var(--person) + 6px); right: 18px; top: calc(var(--high) - 14px); transform: translateY(-100%); display: grid; justify-items: start; gap: 5px; }
+.fair-who > span { font: 700 1.05rem/1.2 var(--texto); color: var(--tinta-2); }
+.fair-title { margin: 0; font: 800 clamp(1.7rem, 8.6vw, 2.4rem)/0.95 var(--display); letter-spacing: -0.04em; text-wrap: balance; }
+.fair-line { margin: 2px 0 0; font: 700 1.05rem/1.25 var(--texto); text-wrap: balance; }
+
+.closed-booth .fair-who { left: 20px; }
+.closed-booth .fair-title { font-size: clamp(2.4rem, 11vw, 3.4rem); }
+
+/* Quién paga, si en este celular hay más de una credencial: se toca a la persona */
+.fair-choose { position: absolute; left: 0; right: 0; top: calc(var(--high) - var(--tall) * 0.91 - 60px); display: flex; justify-content: safe center; gap: 6px; padding: 8px 14px; overflow-x: auto; scrollbar-width: none; }
+.fair-choose button { flex: 0 0 auto; display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.fair-choose .person { --person: calc(var(--tall) * 0.62); }
+.fair-choose strong { padding: 9px 14px; border-radius: 16px; background: var(--ticket); color: var(--ticket-tinta); }
+/* Un nombre largo se achica antes que cortarse: al final puede ir el número, que es lo único distinto entre dos iguales */
+.fair-choose strong span { max-width: 128px; font: 800 1.15rem/1.05 var(--display); letter-spacing: -0.02em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.fair-choose [data-long] span { font-size: 0.92rem; letter-spacing: 0; }
+.fair:has(.fair-choose) .fair-who { left: 20px; top: calc(var(--booth) * 0.99 + 10px); transform: none; }
+.fair:has(.fair-choose) { --high: max(370px, 100svh - 150px - var(--less, 0px)); --tall: min(236px, var(--high) * 0.4); --booth: min(var(--room-wide) * 0.74, var(--high) * 0.43); }
+/* Acostada, la aguja del botón que espera tocaba la palabra */
+.pay .boton[aria-busy="true"]::before { margin-right: 6px; }
+/* La hoja que asoma al pie le saca 26 px */
+.pay:has(+ .scene-more) { --less: 26px; }
+
+/* ---------- La moneda ---------- */
+
+/* De la mano al aire y del aire al frasco. El de afuera la lleva de costado y el de adentro la sube y la baja: juntos hacen la curva. */
+.fair-coin { --coin: calc(var(--tall) * 0.2); position: absolute; z-index: 5; left: 0; top: 0; transform: translateX(var(--x)); pointer-events: none; }
+.fair-coin > span { display: block; transform: translateY(var(--y)); }
+.fair-coin .pay-coin { margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); }
+[data-coin="hand"] { --x: calc(var(--payer-x) + var(--person) * 0.87); --y: calc(var(--payer-y) + var(--tall) * 0.34); }
+[data-coin="air"] { --x: calc(var(--booth-x) + var(--booth) * 0.17); --y: calc(var(--booth-y) + var(--booth) * 0.34); }
+[data-coin="jar"] { --x: var(--jar-x); --y: var(--jar-y); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fair-booth { animation: llega var(--t-llega) var(--c-asiento) backwards; }
+  [data-coin="hand"] .pay-coin { animation: coin-shows 320ms 260ms var(--c-aguja) backwards; }
+  .fair-coin { transition: transform 620ms linear; }
+  .fair-coin > span { transition: transform 620ms cubic-bezier(0.16, 0.84, 0.36, 1); }
+  /* En el aire da vueltas hasta que se sepa cómo salió */
+  [data-coin="air"] .pay-coin { animation: coin-turns 450ms linear infinite; }
+  [data-coin="jar"] .fair-coin { transition: transform 380ms linear; }
+  [data-coin="jar"] .fair-coin > span { transition: transform 380ms cubic-bezier(0.6, 0, 0.95, 0.55); }
+  [data-coin="jar"] .fair-coin .pay-coin { animation: coin-sinks 380ms linear both; }
+  [data-coin="jar"] .fair-jar .jar { transform-origin: 50% 100%; animation: jar-takes 420ms 370ms var(--c-asiento) backwards; }
+}
+/* Y del frasco sale el verde, hasta la última esquina */
+.fair-wave.ola { z-index: 6; background: var(--puerta-listo); animation-duration: 460ms; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+@keyframes coin-shows { from { transform: scale(0); } }
+@keyframes coin-sinks { 86% { opacity: 1; } to { transform: rotateY(720deg) scale(0.6); opacity: 0; } }
+
+/* ---------- En una computadora: el nombre y el botón a un lado, y la feria al otro ---------- */
+
+@media (min-width: 900px) {
+  section.scene.pay { --edge: max(48px, 50vw - 620px); --rings-at: 68% 46%; padding: 0; }
+  .pay .scene-stage { width: 100%; padding: 0; }
+  .pay .scene-bar { padding-inline: var(--edge); }
+  .fair {
+    --room-wide: 100vw; --high: 100svh; --booth: min(600px, 44vw, 68svh); --booth-x: calc(100vw - var(--edge) - var(--booth)); --booth-y: calc(47svh - var(--booth) * 0.5);
+    --tall: min(400px, 46svh); --payer-x: calc(var(--booth-x) - var(--person) * 0.86); --payer-y: calc(91svh - var(--tall));
+    /* El aro pasa siempre por arriba de lo escrito: de día son los dos oscuros */
+    --ground: 4200px; --ground-top: calc(100svh - 640px); margin: 0;
+  }
+  .fair-things { --lines: 4; }
+  .fair:has(.fair-choose) { --high: 100svh; --tall: min(300px, 36svh); --booth: min(440px, 34vw, 46svh); --booth-y: 84px; }
+  .fair-who, .fair:has(.fair-choose) .fair-who { left: var(--edge); right: auto; top: calc(100svh - 236px); width: min(400px, 30vw); transform: translateY(-100%); gap: 10px; }
+  .fair-who .big-name { --name-scale: 1.55; }
+  .fair-who > span { font-size: 1.25rem; }
+  .fair-title, .closed-booth .fair-title { font-size: clamp(2.8rem, 4.6vw, 4.4rem); }
+  .fair-line { font-size: 1.25rem; }
+  .fair-choose { left: calc(var(--edge) + min(400px, 30vw)); right: var(--edge); top: auto; bottom: calc(28px + var(--less, 0px)); justify-content: safe flex-end; gap: 28px; }
+  .fair-choose .person { --person: calc(var(--tall) * 0.682); }
+  .pay .scene-action { position: absolute; left: var(--edge); bottom: calc(40px + var(--less, 0px)); width: min(380px, 30vw); margin: 0; padding: 0; }
+}

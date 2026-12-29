@@ -33,7 +33,9 @@ import { DarVale } from "@/components/vales/DarVale.tsx";
 import { requestPersonLink } from "./person-link.ts";
 import { SendOnWhatsApp } from "./SendOnWhatsApp.tsx";
 import { TuEquipo } from "./TuEquipo.tsx";
+import { VentasStands } from "@/components/cobros/VentasStands.tsx";
 import { VotacionPanel } from "@/components/voto/VotacionPanel.tsx";
+import type { EventSales } from "@/server/cobros/ventas.ts";
 
 const POLL_MS = 5000;
 const LOCALES: Record<Lang, string> = { es: "es-BO", en: "en-US" };
@@ -71,6 +73,7 @@ export function PanelCliente({
   equipo = null,
   auspicio = null,
   propuesta = null,
+  ventas = null,
 }: {
   slug: string;
   initial: PanelState;
@@ -89,6 +92,8 @@ export function PanelCliente({
   auspicio?: SponsorshipState | null;
   /** Lo que se dejó elegido al armar la isla: la votación y los montos del auspicio. */
   propuesta?: PanelProposal | null;
+  /** Lo que vendieron los stands, si el evento tiene stands. */
+  ventas?: EventSales | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -370,6 +375,8 @@ export function PanelCliente({
       {(state.teams?.length ?? 0) > 0 && <EquiposPanel state={state} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />}
 
       {auspicio && <AuspicioPanel slug={slug} evento={event.name} initial={auspicio} timezone={event.timezone} capacity={counters.capacity} proposal={propuesta?.sponsor ?? null} entered={counters.checkedIn} onVencida={() => setConexion("vencida")} />}
+
+      {ventas && <VentasStands slug={slug} initial={ventas} />}
 
       <VotacionPanel slug={slug} equipos={(state.teams ?? []).map((e) => e.name)} tema={propuesta?.topic ?? null} onVencida={() => setConexion("vencida")} />
 

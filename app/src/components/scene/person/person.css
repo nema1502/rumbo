@@ -20,6 +20,9 @@
 [data-pose="wave"] .person-laugh { visibility: visible; }
 [data-pose="wave"] .person-smile { visibility: hidden; }
 
+/* Dando: el brazo estirado hacia arriba */
+[data-pose="give"] .person-arm-r { transform: rotate(-100deg); }
+
 @media (prefers-reduced-motion: no-preference) {
   /* Cada tanto parpadea: es lo que la hace mirar. */
   .person-eyes { transform-origin: 120px 95px; animation: person-blink 5.2s linear infinite; }

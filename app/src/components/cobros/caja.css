@@ -1,0 +1,157 @@
+/* La caja (Caja.tsx): el stand de frente, de borde a borde. De arriba para abajo, el cartel, el toldo, los estantes, el mostrador con la
+   bolsa y el frasco, y el frente, con el botón donde llega el pulgar. Adentro siempre hay luz: de noche el stand está prendido. */
+body:has(.till) > .cabecera, body:has(.till) > .pie { display: none; }
+.till {
+  --gap: 16px; --board: 9px;
+  position: fixed; inset: 0; z-index: 20; container-type: inline-size; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); background: var(--papel); color: var(--tinta);
+}
+.till > .flat-sky { display: none; }
+
+/* ---------- El cartel y el toldo ---------- */
+
+.till-sign {
+  position: relative; z-index: 6; display: flex; align-items: center; gap: 10px; min-height: calc(58px + env(safe-area-inset-top)); padding: calc(8px + env(safe-area-inset-top)) 12px 6px var(--gap);
+  background: var(--paint); color: var(--paint-ink);
+}
+.till-sign h1 { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: calc(var(--name-size) * var(--sign, 1)); line-height: 1; letter-spacing: -0.045em; }
+.till-sign img { flex: none; width: 42px; height: 42px; padding: 3px; border-radius: 12px; object-fit: contain; background: var(--fondo-logo); }
+.till-sign .till-menu > summary { background: color-mix(in srgb, var(--paint-ink) 14%, transparent); color: inherit; }
+.till-menu[open] > .pop-body { width: min(290px, 100vw - 24px); display: grid; }
+.till-menu .boton { width: 100%; min-height: 56px; border-color: transparent; background: color-mix(in srgb, var(--tinta) 9%, transparent); font: 800 1.15rem/1.1 var(--display); letter-spacing: -0.02em; }
+.till-menu-row { display: flex; gap: 8px; }
+.till-sign + .awning { --awning: 40px; }
+
+/* ---------- Los estantes ---------- */
+
+.till-wall { min-height: 0; margin-top: calc(var(--drop, 20px) * -1); padding: 26px 10px 5px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; background: linear-gradient(var(--sombra-de-tela) 34px, transparent 0) var(--pared); color: var(--tinta); }
+/* Las tablas van de lado a lado, una por fila, aunque a la última le falten cosas */
+.shelves {
+  --tag: 40px; list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-auto-rows: minmax(92px, 1fr); height: 100%; max-height: calc(var(--rows) * 190px);
+  background: linear-gradient(transparent calc(100% - var(--tag)), var(--w-wood) 0 calc(100% - var(--tag) + 6px), var(--w-wood-dark) 0 calc(100% - var(--tag) + 9px), transparent 0) 0 0 / 100% calc(100% / var(--rows)) repeat-y;
+}
+.shelves li { position: relative; min-height: 0; }
+.shelves button { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; width: 100%; padding: 8px 5px 0; border: 0; background: none; color: inherit; cursor: pointer; touch-action: manipulation; }
+.shelves button:focus-visible { outline-offset: -3px; border-radius: 16px; }
+.shelves .good { width: 100%; height: 100%; }
+.shelf-tag {
+  position: relative; display: grid; justify-items: center; gap: 1px; min-width: 62%; max-width: 100%; min-height: var(--tag); align-content: center; margin-top: -3px; padding: 4px 9px 5px; border-radius: 10px; background: var(--ticket); color: var(--ticket-tinta);
+  box-shadow: 0 3px 0 var(--sombra-de-tela); font: 700 0.8rem/1.1 var(--texto); text-align: center;
+}
+.shelf-tag > span { max-width: 100%; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.shelf-tag b { font: 800 1.3rem/0.95 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+/* Con cuatro por estante, los cartelitos se achican: el dibujo no */
+.shelves[data-tight] { --tag: 35px; }
+.shelves[data-tight] button { padding: 6px 2px 0; }
+.shelves[data-tight] .shelf-tag { padding: 3px 6px 4px; font-size: 0.72rem; line-height: 1; }
+.shelves[data-tight] .shelf-tag b { font-size: 1.12rem; }
+/* Lo que todavía no se vende, de madera y sin pintar: se pinta al ponerle precio */
+[data-free] .good { --paint: var(--w-blank-light); --paint-dark: var(--w-blank); --w-gold: var(--w-blank); --w-skin: var(--w-blank-light); --w-coffee: var(--w-blank); --w-teal: var(--w-blank); --w-accent: var(--w-blank); --w-cream: var(--ticket); }
+[data-free] .shelf-tag { background: none; box-shadow: none; color: var(--tinta-2); padding-top: 14px; }
+.shelf-other { align-self: end; width: auto; height: min(62px, 100% - 6px); aspect-ratio: 1; margin-bottom: 6px; padding: 15px; border: 3px dashed var(--control); border-radius: 22px; stroke-width: 3; }
+.shelf-pencil, .shelf-count { position: absolute; z-index: 1; left: 64%; top: 4px; }
+.shelf-pencil { width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--ticket-tinta); color: var(--ticket); }
+.shelf-count { display: grid; place-content: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px; background: var(--ticket-tinta); color: var(--ticket); font: 800 1rem/1 var(--display); }
+
+/* ---------- El mostrador ---------- */
+
+.till-desk { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; height: clamp(158px, 27dvh, 244px); padding: 0 var(--gap) 12px; background: var(--pared); color: var(--tinta); }
+.till-desk::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: linear-gradient(var(--w-wood) 66%, var(--w-wood-dark) 0); }
+/* En un celular no hay pared libre donde colgarlas */
+.till-desk .booth-lights { display: none; }
+.till-bag { position: relative; flex: 1; min-width: 0; height: 100%; --bag-tall: 100%; }
+.till-bag .bag-front p { margin: 0; padding: 0 12% 0 6%; }
+.till-bag .price { --room: 80cqw; --most: 58cqh; }
+.till-bag small { display: block; margin-top: 0.4em; font: 700 0.9rem/1 var(--texto); }
+.till-hint { font: 800 1.5rem/1 var(--display); letter-spacing: -0.035em; text-wrap: balance; }
+/* A la derecha, en la esquina, está el botón que la vacía */
+.till-bag .bag-things { right: 44px; }
+.till-ask { align-self: center; margin: 0; font: 800 clamp(2.6rem, 13cqw, 4rem)/0.94 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+.till-empty { position: absolute; z-index: 3; right: -8px; top: calc(24% - 14px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--ticket-tinta); color: var(--ticket); cursor: pointer; }
+.till-jar { flex: none; display: grid; justify-items: center; gap: 0; width: 84px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+/* El cartelito pisa el fondo del frasco y no las monedas: con una sola venta, se ve */
+.till-jar b { position: relative; z-index: 1; margin: -15px 0 0; padding: 5px 9px; border-radius: 8px; background: var(--ticket); color: var(--ticket-tinta); font: 800 1rem/1 var(--display); letter-spacing: -0.03em; }
+
+/* ---------- El frente ---------- */
+
+.till-front { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px; padding: 14px var(--gap) calc(16px + env(safe-area-inset-bottom)); background: var(--papel); }
+.till-front .boton { flex: 1; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.till-keys { flex: none; display: grid; place-items: center; width: 68px; height: 68px; padding: 0; border: 2px solid var(--control); border-radius: 28px; background: none; color: inherit; cursor: pointer; font: 800 1.2rem/1 var(--display); }
+.till-keys svg { width: 30px; height: 30px; }
+.till-problem { flex: 1 1 100%; margin: 0; color: var(--alerta); font: 700 1rem/1.25 var(--texto); }
+
+/* ---------- El teclado ---------- */
+
+.teclado { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(52px, 1fr); gap: 9px; height: calc(100% - 12px); max-height: 380px; }
+.tecla { display: grid; place-items: center; padding: 0; border: 0; border-radius: 18px; background: var(--ticket); color: var(--ticket-tinta); box-shadow: 0 4px 0 var(--sombra-de-tela); cursor: pointer; font: 800 1.9rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.tecla svg { width: 30px; height: 30px; }
+
+/* ---------- La hoja de una cosa ---------- */
+
+.till-sheet { position: fixed; inset: auto 0 0; width: min(560px, 100%); max-width: none; max-height: 96dvh; margin: 0 auto; padding: 0; border: 0; border-radius: 34px 34px 0 0; background: var(--pared); color: var(--tinta); overflow: hidden auto; outline: none; }
+.till-sheet::backdrop { background: var(--velo); }
+.till-sheet-inside { position: relative; display: grid; gap: 14px; padding: 18px var(--gap, 16px) calc(16px + env(safe-area-inset-bottom)); }
+.round-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: inherit; cursor: pointer; }
+.scene-bar .round-button { color: inherit; }
+.till-close { position: absolute; z-index: 2; right: 12px; top: 12px; }
+.new-good { display: grid; justify-items: center; }
+.new-good .good { width: min(150px, 20dvh); }
+.new-good .shelf-tag { width: min(260px, 74vw); padding: 8px 14px 9px; margin-top: -6px; border-radius: 16px; cursor: text; }
+.new-good input { width: 100%; padding: 4px 0; border: 0; border-bottom: 2px dashed var(--control); border-radius: 0; background: none; color: inherit; font: 700 1.2rem/1.15 var(--texto); text-align: center; outline: none; }
+.new-good input:focus { border-bottom: 2px solid var(--acento); }
+.new-good .shelf-tag b { padding-top: 8px; font-size: 2.7rem; }
+.till-sheet .teclado { height: auto; max-height: none; }
+.till-sheet-go { display: flex; gap: 10px; }
+.till-sheet-go .boton { flex: 1; min-height: 64px; border-radius: 28px; font: 800 1.35rem/1.05 var(--display); letter-spacing: -0.02em; }
+.till-sheet-go .boton-secundario { flex: 0 1 40%; border-width: 2px; background: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* El stand abre: baja el toldo y cada cosa se acomoda en su estante */
+  .till-sign + .awning { transform-origin: 50% 0; animation: awning-opens 560ms var(--c-asiento) backwards; }
+  .shelves li { animation: llega var(--t-llega) var(--c-asiento) 120ms backwards; }
+  .shelves li:nth-child(3n + 2) { animation-delay: 165ms; }
+  .shelves li:nth-child(3n) { animation-delay: 210ms; }
+  /* Lo que saltó asoma cuando la copia llegó (hop.ts), y si ya había, cuenta uno más */
+  .till-bag .bag-things li { animation: bag-gets 300ms 370ms var(--c-aguja) backwards; }
+  .till-bag .bag-things b, .shelf-count { animation: count-pops 260ms var(--c-aguja) backwards; }
+}
+@keyframes awning-opens { from { transform: scaleY(0.12); } }
+@keyframes bag-gets { from { opacity: 0; transform: translateY(46px); } }
+@keyframes count-pops { from { transform: scale(0.4); } }
+
+/* Lo que vuela del estante a la bolsa (hop.ts) */
+.hopping { position: fixed; z-index: 60; margin: 0; pointer-events: none; }
+
+/* ---------- En una computadora, o con el celular acostado: los estantes a la izquierda, y la bolsa y el botón a la derecha ---------- */
+
+@media (min-width: 900px), (min-width: 560px) and (max-height: 500px) {
+  .till { --gap: 28px; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(340px, 36%); padding-inline: max(24px, 50vw - 600px); }
+  .till > .flat-sky { display: block; z-index: -1; }
+  .till-sign { grid-column: 1 / -1; margin-top: 20px; min-height: 84px; padding-inline: 26px 18px; border-radius: 30px 30px 0 0; }
+  .till-sign h1 { --sign: 1.4; }
+  .till-sign + .awning { --awning: 62px; --stripes: 19; grid-column: 1 / -1; }
+  .till-wall { grid-area: 3 / 1 / -1; padding: 44px 20px 20px; }
+  .till-desk { grid-area: 3 / 2; height: auto; align-items: flex-end; margin-top: calc(var(--drop, 20px) * -1); padding-top: 96px; background: linear-gradient(var(--sombra-de-tela) 34px, transparent 0) var(--pared); }
+  .till-desk .booth-lights { display: block; top: 34px; }
+  .till-bag { height: min(100%, 330px); }
+  .till-jar { width: 104px; }
+  .till-jar .jar { --jar: 104px; }
+  .till-front { grid-area: 4 / 2; background: var(--papel); }
+  .shelves { --tag: 48px; max-height: calc(var(--rows) * 240px); }
+  .shelf-tag { font-size: 0.95rem; padding-inline: 14px; }
+  .shelf-tag b { font-size: 1.6rem; }
+  .till-ask { font-size: 3.6rem; }
+}
+@media (min-width: 560px) and (max-height: 500px) {
+  .till { --gap: 14px; grid-template-columns: minmax(0, 1fr) 42%; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .till-sign { margin: 0; min-height: 54px; border-radius: 0; }
+  .till-sign h1 { --sign: 1; }
+  .till-sign + .awning { --awning: 30px; }
+  .till-wall { padding: 22px 8px 4px; }
+  .till-desk { padding-top: 30px; }
+  .till-desk .booth-lights { display: none; }
+  .till-front { padding-block: 10px; }
+  .shelves { --tag: 38px; }
+  .shelf-tag { font-size: 0.8rem; }
+  .shelf-tag b { font-size: 1.2rem; }
+}

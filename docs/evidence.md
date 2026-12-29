@@ -1,6 +1,6 @@
 # Evidence on testnet
 
-Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): the first five link to their transactions.
+Everything here can be opened in the explorer, or read from the network with the Stellar CLI. To make new evidence of your own, run the commands in the [README](../README.md#how-to-run): the first six link to their transactions.
 
 The first two tables are from the early hours of 27 December 2026 in Bolivia. In this one, the first six are from one `pnpm verify` run (04:40 UTC), the vote is from the sample vote, and the pool is the one we published:
 
@@ -67,6 +67,16 @@ stellar tx fetch events --network testnet --hash 0d4ef1a19a915d7290000dd74f5e616
 | Ana asks for a second one | Refused it: `AlreadyGiven` (#302) | [`06bc4165…`](https://stellar.expert/explorer/testnet/tx/06bc416587ca79af64a0d35df47074d421cd502af22e3f058c4e7698f25db9c4) |
 | Ana's wallet sells it | Refused it: `AlreadyMoved` (#305) | [`e9b43526…`](https://stellar.expert/explorer/testnet/tx/e9b435269262e4f577f1538370cfcb632d675323639e3c598c037a9e1ba60863) |
 | Caro lets a market move hers | Refused it: `NotForSale` (#306) | [`a19c47a1…`](https://stellar.expert/explorer/testnet/tx/a19c47a16d71cf86fef828882b8d91fbeb2f795c781d98575e15a0f8674bc6d4) |
+
+**Booths that charge with their own QR.** From one run of `pnpm fair`, on 29 December (11:57 UTC): six booths, twenty made-up people and 62 sales for 709.54 test dollars. No contract of ours takes part: each sale is one transfer of Circle's test USDC. At the end, the panel, the balance of each booth and the 62 transactions, read one by one, said the same:
+
+| What happened | What the network recorded | Transaction |
+|---|---|---|
+| Somebody buys for the first time, for 18.06 | One transaction that opens the account their pass buys with, accepts the USDC, buys 20 of it with test XLM and pays the booth. It all goes in or nothing does | [`73e9140c…`](https://stellar.expert/explorer/testnet/tx/73e9140c31e2be3be8493bd0c7c6f5dd92867e9c642b573e5a4f1e8c39ca4579) |
+| The same person taps **Pay** five times at once, and once more later | One transfer | [`54e7d4c9…`](https://stellar.expert/explorer/testnet/tx/54e7d4c95d72f2f05856a27465e0d8d8e4d5464fbdb4bc9c8e4a1ad1aca2cc2d) |
+| Two people pay the same bill at the same instant | One transfer, from one of them. The other is told that it is taken | [`130d4d23…`](https://stellar.expert/explorer/testnet/tx/130d4d23433983800abfbc98f51444a02dba7059857b45b8acae1bb4a3dfddb0) |
+
+[The account of the booth that sold the most](https://stellar.expert/explorer/testnet/account/GCCVLJGASHTPNMQYKMCI3CNGGUB6XKUEZW2WBY3AHKVSJ2JV5JEP5FKS) has 185.13, which is what its 12 sales add up to.
 
 **A whole day, on 27 December, from 16:04 to 19:04 in Bolivia.** `pnpm day` ran a sample hackathon on the published site, at the pace of a real one: made-up people, and each entry, meal, vote and payment sent when it happened: **1,115 transactions in three hours**. 167 passes, 142 people in, 415 things handed out, 70 secret votes, and 125 people that two phones signed for: the sponsor paid 62.50 test USDC for them, and 12.50 went back. Nine times, one of those people tried to take something twice. The contract refused all nine in simulation, before anything was sent, so they left no transaction. `pnpm race`, above, is where a repeat goes out for real. At the end, the command compared the app, the contracts and the balances, line by line, and they said the same. [Watch it again in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en), or read it from the network:
 

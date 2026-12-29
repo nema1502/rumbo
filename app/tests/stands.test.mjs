@@ -451,3 +451,11 @@ test("los datos del stand se limpian: nombre, logo y beneficio", async () => {
   assert.equal(propio.logoUrl, "/muestra/logo.svg");
   await assert.rejects(stands.setRouteGoal(await eventoDePrueba(repo).then((x) => x.event), { target: 1 }, repo), (e) => e.code === "no_stands");
 });
+
+test("en un evento entran trescientos stands: cada uno abre su cuenta en la red, y sin tope alcanzaría con un guion", async () => {
+  const { event } = await eventoDePrueba(repo);
+  for (let i = 0; i < stands.MAX_STANDS; i++) await stands.createStand(event, { name: `Stand ${i}` }, repo);
+  await assert.rejects(stands.createStand(event, { name: "Uno más" }, repo), (e) => e.code === "too_many");
+  await stands.deleteStand((await stands.listStands(event.id))[0].id);
+  assert.equal((await stands.createStand(event, { name: "Uno más" }, repo)).sortOrder, stands.MAX_STANDS, "si se saca uno, hay lugar");
+});

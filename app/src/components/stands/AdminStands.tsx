@@ -4,16 +4,18 @@
 // escáner y su panel. Los números se vuelven a pedir cada cinco segundos.
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { VentasStands } from "@/components/cobros/VentasStands.tsx";
 import { BotonCopiar } from "@/components/panel/BotonCopiar.tsx";
 import { Aviso, Boton, BotonEnlace, Campo, Chip, Tarjeta } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { formatStationCode } from "@/lib/station-code.ts";
+import type { EventSales } from "@/server/cobros/ventas.ts";
 import type { AdminStandRow, AdminStandsState } from "@/server/stands.ts";
 import { Logo } from "./RutaCredencial.tsx";
 
 const POLL_MS = 5000;
 
-export function AdminStands({ slug, initial }: { slug: string; initial: AdminStandsState }) {
+export function AdminStands({ slug, initial, ventas }: { slug: string; initial: AdminStandsState; ventas?: EventSales | null }) {
   const t = useT();
   const [state, setState] = useState<AdminStandsState>(initial);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +110,7 @@ export function AdminStands({ slug, initial }: { slug: string; initial: AdminSta
         </Aviso>
       )}
       {error && <Aviso tono="alerta">{error}</Aviso>}
+      {ventas && <VentasStands slug={slug} initial={ventas} />}
 
       <div className="panel-columnas">
         <Tarjeta>

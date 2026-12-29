@@ -3,6 +3,7 @@ import { register, registerHooks } from "node:module";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import "./lib/entorno.mjs"; // el alias "@/", con el que importan las pantallas
 
 register("./lib/tsx.mjs", import.meta.url);
 
@@ -25,6 +26,26 @@ test("Armar y el traductor del cliente arrancan sin cargar los diccionarios comp
   for (const area of ["kit", "mundo-armar", "escena", "panel"]) {
     assert.ok(!loaded.has(new URL(`../src/i18n/${area}.ts`, import.meta.url).href), area);
   }
+});
+
+test("cobrar en un stand, y pagarle, tampoco bajan los diccionarios: los textos de esas pantallas llegan con la página", async () => {
+  const loaded = [];
+  const hooks = registerHooks({
+    load(url, context, nextLoad) {
+      loaded.push(url);
+      return nextLoad(url, context);
+    },
+  });
+  try {
+    await import("../src/components/cobros/Caja.tsx");
+    await import("../src/components/cobros/Pagar.tsx");
+    await import("../src/components/cobros/VolverAPagar.tsx");
+    await import("../src/components/cobros/ChargeLink.tsx");
+  } finally {
+    hooks.deregister();
+  }
+  for (const screen of ["HojaVentas", "PayScene", "Comprobante"]) assert.ok(loaded.some((url) => url.endsWith(`/cobros/${screen}.tsx`)), screen);
+  assert.deepEqual(loaded.filter((url) => /\/src\/i18n\/(?!client|format|types)/.test(url)), []);
 });
 
 test("el primer dibujo y la copia guardada usan el idioma del proveedor y los mismos textos que el servidor", async () => {

@@ -1,0 +1,31 @@
+/* Las ventas del stand (HojaVentas.tsx): el frasco, lo de hoy y, al deslizar, venta por venta. */
+.sales { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--papel); color: var(--tinta); overflow: hidden auto; overscroll-behavior: contain; outline: none; }
+.sales .scene { min-height: calc(100svh + 8px); }
+.sales .scene:not(:has(+ .scene-more)) { min-height: 100%; }
+.sales-price { --room: min(100vw, 560px) - 40px; --most: 9rem; }
+.sales .price-line { margin-top: 14px; }
+.sales .price-line small { max-width: none; font: 800 1.5rem/1.02 var(--display); letter-spacing: -0.025em; }
+.sales-all { margin: 12px 0 0; font: 600 1.02rem/1.35 var(--texto); }
+.sales-none { margin: 18px 0 0; font: 800 clamp(2.6rem, 13vw, 4rem)/0.94 var(--display); letter-spacing: -0.045em; text-wrap: balance; }
+/* El frasco, parado en el lugar que queda */
+.sales-jar .flat { position: relative; flex: 1; min-height: 150px; display: block; margin-top: 18px; }
+.sales-jar .jar { position: absolute; left: 50%; bottom: 0; height: min(100%, 380px); width: auto; aspect-ratio: 100 / 124; transform: translateX(-50%); }
+
+.sales-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.sales-list a { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 72px; padding: 8px 0; border-bottom: 1px solid var(--linea); text-decoration: none; }
+.sales-list span { display: grid; gap: 2px; min-width: 0; }
+.sales-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.08rem/1.25 var(--texto); }
+.sales-list time { color: var(--apagado); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.sales-list b { font: 800 1.55rem/1 var(--display); letter-spacing: -0.03em; }
+.sales .enlace { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (min-width: 900px) {
+  .sales .scene { --edge: max(48px, 50vw - 540px); --rings-at: 72% 60%; display: grid; grid-template: 1fr auto auto auto 1fr / minmax(0, 480px) minmax(0, 1fr); column-gap: 40px; padding-inline: var(--edge); }
+  .sales .scene-bar { padding-inline: var(--edge); }
+  .sales .scene-stage { display: contents; }
+  .sales .price-line, .sales-none { grid-area: 2 / 1; margin: 0; }
+  .sales-all { grid-area: 3 / 1; }
+  .sales .scene-action { grid-area: 4 / 1; width: min(360px, 100%); margin: 0; padding: 28px 0 0; }
+  .sales-jar .flat { grid-area: 1 / 2 / -1; margin: 100px 0 70px; }
+  .sales-jar .jar { height: min(100%, 560px); }
+}

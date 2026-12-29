@@ -1,4 +1,5 @@
 import { recordarEnLista } from "./listas.ts";
+import { forgetBuyers } from "../cobros/comprador.ts";
 import { forgetRecipient } from "../mailer.ts";
 import { prepararSeparacion } from "../metricas-foto.ts";
 import { randomUUID } from "node:crypto";
@@ -78,6 +79,8 @@ export async function borrarPase(tx: Db, passId: string, etapa: "dieta" | "datos
        ON CONFLICT (pass_id) DO UPDATE SET alias = NULL, hidden = TRUE`,
       [passId],
     );
+    // Lo que compró en los stands queda vendido, sin nada que lo una a esta persona. El plazo de los datos es el mismo para todo el evento.
+    await forgetBuyers(tx, String(pase.event_id), etapa === "datos" ? null : passId);
   }
   await tx.run("DELETE FROM pass_characters WHERE pass_id = ?", [passId]);
   await salirDelEquipo(tx, passId);

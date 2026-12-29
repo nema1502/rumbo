@@ -47,6 +47,7 @@ export {
   SOLANA_SETTLE_MS,
   TX_TIMEOUT_SECONDS,
   sendAndWait,
+  sleepMs,
   trackIssuance,
   transactionOutcome,
   type SubmitHooks,
@@ -69,6 +70,7 @@ export {
   SPONSOR_LOW_XLM,
   SPONSOR_MAX_PURCHASE_XLM,
   accountExists,
+  askFriendbot,
   existingAccounts,
   friendbotTimeoutMs,
   fromStroops,
@@ -121,4 +123,4 @@ export {
 } from "./stellar/errores.ts";
 
 // El nodo, Horizon y las llaves del servidor.
-export { INCLUSION_FEE, NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor } from "./stellar/red.ts";
+export { INCLUSION_FEE, NETWORK_PASSPHRASE, getGate, getHorizon, getRpc, getSponsor, isBehind } from "./stellar/red.ts";

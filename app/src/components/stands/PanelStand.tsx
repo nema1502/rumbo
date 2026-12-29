@@ -3,7 +3,7 @@
 // contacto y, de esas, su nombre y su correo, con una calificación de 1 a 5 y una nota que escribe quien atiende.
 // De quien no contestó, o dijo que no, no hay nada que ver: solo cuenta la visita. Se vuelve a pedir cada
 // cinco segundos mientras la pantalla está a la vista.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Aviso, Chip } from "@/components/ui.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, type Lang } from "@/i18n/index.ts";
@@ -13,7 +13,7 @@ import { Logo } from "./RutaCredencial.tsx";
 
 const POLL_MS = 5000;
 
-export function PanelStandCliente({ codigo, initial }: { codigo: string; initial: StandPanel }) {
+export function PanelStandCliente({ codigo, initial, caja }: { codigo: string; initial: StandPanel; caja?: ReactNode }) {
   const t = useT();
   const lang = useLang();
   const [panel, setPanel] = useState<StandPanel>(initial);
@@ -60,6 +60,7 @@ export function PanelStandCliente({ codigo, initial }: { codigo: string; initial
       </header>
 
       {sinConexion && <Aviso tono="alerta">{t("stands.panel.sinConexion")}</Aviso>}
+      {caja}
 
       <div className="contadores stand-contadores">
         <Cifra etiqueta={t("stands.panel.visitas")} valor={numbers.visits} />

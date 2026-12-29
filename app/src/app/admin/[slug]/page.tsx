@@ -16,6 +16,7 @@ import { getRepo } from "@/server/repo.ts";
 import { panelEventBySlug } from "@/server/evento-del-panel.ts";
 import { sponsorshipState } from "@/server/presencia/pozo-evento.ts";
 import { panelProposal } from "@/server/world/after-publish.ts";
+import { eventSales } from "@/server/cobros/ventas.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,7 @@ export default async function AdminPage({ params, searchParams }: { params: Para
         equipo={access.role === "owner" ? await listTeam(event) : null}
         auspicio={await sponsorshipState(event.id, { chain: false })}
         propuesta={await panelProposal(event)}
+        ventas={await eventSales(event)}
       />
       <p>
         <a className="enlace" href={guia["admin.guia.url"]} rel="noopener">

@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import "@/components/stands/stands.css";
+import { VolverAPagar } from "@/components/cobros/VolverAPagar.tsx";
 import { Contar } from "@/components/Contar.tsx";
 import { AlreadyIn } from "@/components/entry/AlreadyIn.tsx";
 import { AliadosEvento } from "@/components/evento/AliadosEvento.tsx";
@@ -89,6 +90,8 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const light = (await cookies()).get(LIGHT_COOKIE)?.value ?? (typeof luz === "string" ? luz : undefined);
   const deNoche = view.checkedIn && isNightCookie(light);
 
+  const copia = { lang, evento: event.name, detalle, live, view: shown };
+
   return (
     <Credencial view={shown} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <Contar page="/p/[passId]" slug={event.slug} />
@@ -120,7 +123,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
             </a>
           )}
           {!guide && <ToMyWhatsApp href={credentialHref(pass.id, key)} event={event.name} />}
-          <CredencialGuardar clave={key} copia={{ lang, evento: event.name, detalle, live, view: shown }} />
+          <CredencialGuardar clave={key} copia={copia} />
           <a className="tool" href={download} download={`credencial-${pass.id}.svg`} title={t("evento.credencial.descargar")}>
             <ToolFace icon={<Icon name="paper" />}>{t("pase.hoja.imprimir")}</ToolFace>
           </a>
@@ -141,6 +144,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
         )}
         {allies && <AliadosEvento grupos={allies} etiqueta={t("evento.aliados.titulo")} />}
       </PassSheet>
+      <VolverAPagar slug={event.slug} copia={copia} clave={key} />
     </Credencial>
   );
 }
