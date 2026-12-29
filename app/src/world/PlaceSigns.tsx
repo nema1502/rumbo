@@ -4,7 +4,8 @@
 // con el teclado.
 import type { CSSProperties } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { formatAmount, type Lang, type T } from "@/i18n/index.ts";
+import { formatAmount, type T } from "@/i18n/format.ts";
+import type { Lang } from "@/i18n/types.ts";
 import type { TemplateId } from "@/lib/plantillas.ts";
 import { Icon } from "./icons.tsx";
 import { formatDollars } from "./money.ts";

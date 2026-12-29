@@ -4,7 +4,8 @@
 // suma al tocar, porque el servidor no lo ve: ahí viaja la ficha de /confirmar.
 import { usePathname, useSearchParams } from "next/navigation";
 import { useLang, useT } from "@/i18n/client.tsx";
-import { LANG_QUERY, otherLang } from "@/i18n/index.ts";
+import { LANG_QUERY } from "@/i18n/types.ts";
+import { otherLang } from "@/i18n/format.ts";
 
 export function SelectorIdioma() {
   const lang = useLang();
