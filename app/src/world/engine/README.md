@@ -33,8 +33,9 @@ of this is ever created.
    twelve on the server's clock (`src/lib/medianoche.ts`), the one the phones follow too.
 2. `../midnight-show.ts` is the score: which firework opens when and where, when each digit lights up, when the needle stops.
    The drawing plays the same one (`../flat/fireworks.ts`).
-3. `midnight/new-year.ts` conducts. Everything comes from `since()`, with no memory and no chance. Two walls look the same,
-   whoever opens the page late lands on the right second, and the replay can pause it.
+3. `midnight/new-year.ts` conducts. The fireworks, the year, the needle and the lights all come from `since()`, with no
+   memory and no chance. Two walls look the same, whoever opens the page late lands on the right second, and the replay can
+   pause it.
 4. The graphics card moves the sparks (`midnight/streaks.ts`), so there can be thousands. A slow machine draws fewer.
 
 Big flashes are at least a third of a second apart: more than three in one second can cause a seizure.
