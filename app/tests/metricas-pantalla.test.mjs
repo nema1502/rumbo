@@ -7,10 +7,7 @@ import { dibujar } from "./lib/dibujar.mjs";
 
 entornoDePrueba();
 
-test("la guía pide las dos migraciones antes de habilitar el panel", () => {
-  const guide = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-  assert.match(guide, /038.*039.*before.*RUMBO_TEAM_ACCOUNTS/i);
-});
+const { metricas } = await import("../src/i18n/metricas.ts");
 const { getMetrics, dashboard } = await import("../src/server/metricas.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { countPublic, countLogin } = await import("../src/server/contar.ts");
@@ -18,6 +15,17 @@ const { GET } = await import("../src/app/api/metricas/route.ts");
 const { ORGANIZER_COOKIE, sessionIdOf } = await import("../src/server/organizador.ts");
 const repo = getRepo();
 const today = Date.parse("2025-03-08T03:30:00Z");
+
+test("la guía, en los dos idiomas: primero las migraciones, después sacar las muestras, y recién ahí abrir la página", () => {
+  const guide = readFileSync(new URL("../../docs/metrics.md", import.meta.url), "utf8");
+  assert.match(readFileSync(new URL("../README.md", import.meta.url), "utf8"), /\(\.\.\/docs\/metrics\.md\)/);
+  for (const [part, lang] of [[guide.split("## Rumbo en números")[0], "en"], [guide.split("## Rumbo en números")[1], "es"]]) {
+    const steps = ["038", "metricas-muestras.mjs", "RUMBO_TEAM_ACCOUNTS"].map((step) => part.indexOf(step));
+    assert.ok(steps[0] > 0 && steps[0] < steps[1] && steps[1] < steps[2], `${lang}: ${steps}`);
+    // Cada número de la página tiene su renglón, con el mismo nombre.
+    for (const key of ["views", "browsers", "logins", "organizers", "creators", "events", "issued", "checkedIn", "raffleEvents"]) assert.ok(part.includes(`| ${metricas[lang][key]} |`), `${lang}: ${key}`);
+  }
+});
 
 test("sin datos, períodos acotados, tablas y cambios sin divisiones por cero", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: today });
