@@ -232,9 +232,11 @@ function actualizar(escena) {
   }
 }
 const vigia = new IntersectionObserver((cambios) => {
-  for (const { target, isIntersecting } of cambios) {
+  for (const { target, isIntersecting, intersectionRatio } of cambios) {
     const escena = target.closest(".escena");
-    if (isIntersecting) {
+    // Arranca con la mitad a la vista: si empezara al asomar el borde, la historia ya habría pasado. La que arrancó sigue mientras se vea algo.
+    const empezada = aLaVista.has(escena) || animacionesDe.has(escena);
+    if (intersectionRatio >= 0.5 || (isIntersecting && empezada)) {
       aLaVista.add(escena);
       if (!puedeAndar(escena) && !escena.matches(".cerca")) conSusDibujos(escena);
     } else aLaVista.delete(escena);
