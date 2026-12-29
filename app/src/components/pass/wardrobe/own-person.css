@@ -1,7 +1,21 @@
-/* La persona que se toca (OwnPerson.tsx). Mide lo mismo que la que no se toca: el botón no le suma nada. */
-.own-person { display: block; width: var(--person, 120px); padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.own-person:disabled { cursor: default; }
+/* La persona de la escena (OwnPerson.tsx). Mide lo mismo donde se la toca y donde no: el botón no le suma nada. */
+.own-person { display: block; width: var(--person, 120px); padding: 0; border: 0; border-radius: 24px; background: none; color: inherit; }
+button.own-person { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.own-person:disabled { cursor: default; }
 .own-person:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* Está lejos y delante de una isla llena de colores: la separa su filo, que es de oro o, con el acabado de cromo, de plata */
+.own-person .hero { width: 100%; --sky-4: #ffe9ae; --sky-3: #f5c451; --sky-2: #7a4a10; --glow-1: #ffe9ae; --glow-2: #f5b93a; }
+.own-person .hero[data-finish="chrome"] { --sky-4: #ffffff; --sky-3: #c9d5ec; --sky-2: #7487ae; --glow-1: #ffffff; --glow-2: #dfe5f6; }
+/* De día el filo es más claro, y lo oscuro de atrás, que la despega de la noche, parecería una mancha */
+.scene[data-light="day"] .own-person .hero { --glow-1: #fffaf0; --glow-2: #ffd874; }
+.scene[data-light="day"] .own-person .hero-dusk { display: none; }
+/* Las luces que todavía no se ganó no están. La primera es el filo, y va siempre */
+.own-person[data-glow="0"] :is([data-band="1"], [data-band="2"], [data-band="3"], [data-band="4"]),
+.own-person[data-glow="1"] :is([data-band="2"], [data-band="3"], [data-band="4"]),
+.own-person[data-glow="2"] :is([data-band="3"], [data-band="4"]),
+.own-person[data-glow="3"] :is([data-band="4"]) { display: none; }
+
 /* La percha, a la altura de la mano: dice que se puede cambiar. En una persona achicada va igual de grande (--mark). */
 .own-mark {
   position: absolute; right: -2%; bottom: 8%; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #0a0a0e; color: #ffe9ae; box-shadow: 0 0 0 2px #f5c451, 0 4px 12px rgba(5, 4, 9, 0.5);
@@ -14,11 +28,15 @@
 :root[data-dressing]::view-transition { background: #050409; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .own-person:not(:disabled):active .person { transform: scale(0.95); transform-origin: 50% 96%; }
-  .own-person .person { transition: transform var(--t-suelta) var(--c-aguja); }
+  button.own-person:not(:disabled):active .hero { transform: scale(0.95); transform-origin: 50% 96%; }
+  .own-person .hero { transition: transform var(--t-suelta) var(--c-aguja); }
   .own-mark { transition: scale var(--t-suelta) var(--c-aguja); }
   .own-person:active .own-mark { scale: 0.86; }
-  /* Vuelve vestida: cae en su lugar y saluda */
-  .own-person[data-fresh] .person { animation: own-lands 520ms var(--c-aguja) backwards; }
+  /* Respira unas veces y se queda quieta: el celular está para mostrar el QR */
+  .own-person :is(.hero-wind, .hero-breath) { animation-iteration-count: 6; }
+  /* Pisa, o vuelve vestida, y la ropa le vuela y se asienta: es su saludo */
+  .own-person:is([data-arrived], [data-dressed]) .hero-wind { animation: own-billows 1500ms var(--c-asiento) backwards, hero-wind 2600ms ease-in-out 1500ms 6 alternate; }
+  .own-person[data-dressed] .hero { animation: own-lands 520ms var(--c-aguja) backwards; }
 }
 @keyframes own-lands { from { transform: scale(1.12, 0.86); } }
+@keyframes own-billows { from { transform: skewX(14deg) scale(1.2, 0.88); } }

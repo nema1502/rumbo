@@ -2,6 +2,8 @@
 // la luz de la hora en que llegaste, y los que armás. Una isla duerme hasta que llegás: ahí se le prende la luz. A vos se te toca para
 // vestirte (pass/wardrobe). Quien solo arma eventos, y no fue a ninguno, ve los suyos (OrganizerAlbum.tsx).
 import type { ReactNode } from "react";
+import { finishOf } from "@/components/pass/glow/finish.ts";
+import { GlowPerson } from "@/components/pass/glow/GlowPerson.tsx";
 import { OwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
 import { OwnPerson } from "@/components/pass/wardrobe/OwnPerson.tsx";
 import { SceneMore } from "@/components/scene/Scene.tsx";
@@ -41,6 +43,7 @@ export interface AccountAlbumProps {
 export function AccountAlbum({ t, lang, now, name, character, credentials, events, islands, samplePath, notice, account }: AccountAlbumProps) {
   const mine = shelve(credentials, ({ event }) => event, now);
   const cover = mine.next ?? mine.past[0];
+  const figure = <GlowPerson seed={name} code={character} finish={finishOf(character)} />;
   const running = inOrder(events, now).map((own) => <OwnTile key={own.event.id} t={t} lang={lang} now={now} island={islands.get(own.event.id)} {...own} />);
 
   /** A la que llegaste, la luz de esa hora. La otra duerme. */
@@ -67,7 +70,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
           when={lineOf(cover)}
           island={islands.get(cover.event.id)}
           hour={hourOf(cover)}
-          stamp={<OwnPerson className="cover-person" seed={name} pose={cover.arrivedAt ? "wave" : "stand"} glow={cover.arrivedAt ? 1 : 0} />}
+          stamp={<OwnPerson className="cover-person" figure={figure} hasArrived={cover.arrivedAt !== null} glow={cover.arrivedAt ? 2 : 0} />}
           action={
             <BotonEnlace href={cover.href} grande prefetch={false}>
               {t(mine.next ? "album.abrirQr" : "album.recuerdo")}
@@ -77,7 +80,7 @@ export function AccountAlbum({ t, lang, now, name, character, credentials, event
       ) : (
         <EmptyCover
           title={t("album.vacio")}
-          stamp={<OwnPerson className="cover-person" seed={name} pose="wave" />}
+          stamp={<OwnPerson className="cover-person" figure={figure} />}
           action={
             <>
               <BotonEnlace href={samplePath} grande>

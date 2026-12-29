@@ -118,11 +118,12 @@ function besideOn(name, screen, hasButton) {
     ...style, "--gap": "20px", "--name-size": fluid(nameSize(name, NAME_ROOM)),
   };
   const px = (value) => pixels(value, vars, screen, screen.width);
-  // La persona se dibuja en un papel de 240 por 352 que se achica desde los pies. Hasta arriba del resplandor hay 390, y 138 para cada lado.
+  // La persona se dibuja en un papel de 240 por 352 que se achica desde los pies. Con su resplandor entero mide 369 de alto. Para los costados es
+  // la silla la que más ocupa: 172 para el lado de su nombre y 188 para el otro.
   const me = styleOf([".pass-me"], screen);
   const [scale, middle] = [(px(me.width) / 240) * px("var(--shore-size)"), screen.width / 2 + px("var(--shore-x)")];
   const feet = px("var(--h)") + px("var(--foot)") - px(me.bottom) - 0.03 * 352 * (px(me.width) / 240) + px("var(--shore-y)");
-  const person = { left: middle - 138 * scale, right: middle + 138 * scale, top: feet - 390 * scale, bottom: feet };
+  const person = { left: middle - 172 * scale, middle, right: middle + 188 * scale, top: feet - 369 * scale, bottom: feet };
 
   const who = styleOf([".pass-who", ...when(".pass-who")], screen);
   const letter = px(styleOf([".big-name", ".pass-who .big-name", ...when(".pass-who .big-name")], screen)["font-size"]);
@@ -167,7 +168,7 @@ test("un nombre corto va con la letra más grande que hay, y en una pantalla alt
   assert.deepEqual(["Lía", "Ana Paz", "Valentina Rojas"].map(letters), [[66, 66, 53], [66, 66, 53], [56, 56, 45]]);
   assert.deepEqual(["Lía", "Ana"].map((name) => linesPast(name, REACH)), [0, 0]);
   const { person } = besideOn("Lía", tall, false);
-  assert.deepEqual([Math.round((person.left + person.right) / 2), Math.round(person.bottom)], [316, 710], "en la orilla, donde siempre");
+  assert.deepEqual([Math.round(person.middle), Math.round(person.bottom)], [316, 710], "en la orilla, donde siempre");
 });
 
 test("lo que baja sale de dónde termina cada renglón, y no de cuántas letras tiene el nombre", () => {

@@ -5,7 +5,7 @@
 //
 // Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
 // se mueve cada cosa, pass.css.
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Big } from "@/components/scene/Big.tsx";
 import { BigName } from "@/components/scene/BigName.tsx";
 import { NAME_ROOM } from "@/components/scene/big-name.ts";
@@ -57,6 +57,8 @@ export interface PassEvent {
 
 interface PassSceneProps {
   view: DatosCredencial;
+  /** Su figura en grande, ya dibujada (GlowPerson). */
+  figure: ReactNode;
   event: PassEvent;
   grant: LiveGrant;
   /** La clave del enlace. La copia guardada en el celular no la tiene. */
@@ -67,7 +69,7 @@ interface PassSceneProps {
   litBefore?: readonly string[];
 }
 
-export function PassScene({ view, event, grant, accessKey = "", opensAtNight = false, litBefore }: PassSceneProps) {
+export function PassScene({ view, figure, event, grant, accessKey = "", opensAtNight = false, litBefore }: PassSceneProps) {
   const t = useT();
   const { name } = view.person;
   const { id: passId } = view.pass;
@@ -179,7 +181,7 @@ export function PassScene({ view, event, grant, accessKey = "", opensAtNight = f
         {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
         <div className="pass-me">
           <i className="pass-burst" />
-          <OwnPerson seed={name} code={view.person.character} pose={phase === "crossing" && hasLanded ? "wave" : "stand"} glow={glowOf(lights)} isBusy={phase === "dawn" || phase === "crossing"} />
+          <OwnPerson figure={figure} glow={glowOf(lights)} hasArrived={isNews} isBusy={phase === "dawn" || phase === "crossing"} />
           {visit && phase === "inside" && (isAwake || openedWithVisit.current) && <SponsorCoin visit={visit} isNew={!openedWithVisit.current} fountain={fountain} onLeave={() => leave("sponsor")} />}
         </div>
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>

@@ -10,23 +10,23 @@ import { encodeCharacter } from "@/components/scene/person/character.ts";
 import { characterOf } from "@/components/scene/person/look.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { FINISHES, finishOf, type FinishId } from "../glow/finish.ts";
+import type { GlowPerson } from "../glow/GlowPerson.tsx";
 import { boxOf, heroIn, personIn } from "./places.ts";
 import { deviceCharacter, saveCharacter, startFinish, type PassLink } from "./saving.ts";
 import type { WardrobeProps } from "./Wardrobe.tsx";
 
-/** Lo que dura el saludo de quien se acaba de vestir. */
-const FRESH_MS = 6000;
-
 export interface Own {
   /** El que armó, o null: el de su nombre. */
   code: string | null;
+  /** Su figura, si cambió desde que se abrió la página. Si no, vale la que vino dibujada. */
+  figure: ReactNode;
   isOpen: boolean;
-  /** Se acaba de vestir: vuelve a la escena saludando. */
-  isFresh: boolean;
   /** Abre el ropero. La cámara se mete en la persona que se tocó, que está adentro de `from`. */
   open(from: Element): void;
   /** Lo va trayendo: el dedo ya está encima. */
   warm(): void;
+  /** Eligió otro acabado para su credencial: su figura también lo lleva. */
+  paint(finish: FinishId): void;
 }
 
 const Context = createContext<Own | null>(null);
@@ -45,6 +45,15 @@ interface OwnCharacterProps {
 
 const nowHour = (): number => new Date().getHours() + new Date().getMinutes() / 60;
 
+/** Lo que tiene puesto ahora, y con qué se dibuja. */
+interface Worn {
+  code: string | null;
+  finish: FinishId;
+  Figure: typeof GlowPerson;
+}
+/** Los trazos se bajan recién si algo cambió: vienen con el ropero y con la credencial encendida. */
+const put = async (code: string | null, finish: FinishId): Promise<Worn> => ({ code, finish, Figure: (await import("../glow/GlowPerson.tsx")).GlowPerson });
+
 /** La cámara va del mundo al ropero, o vuelve. Mientras viaja, lo que asoma por los bordes es noche (own-person.css). */
 async function trip(change: () => void, there: Element | null, back: () => Element | null): Promise<void> {
   const root = document.documentElement;
@@ -55,21 +64,22 @@ async function trip(change: () => void, there: Element | null, back: () => Eleme
 
 export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacterProps) {
   const router = useRouter();
-  const [code, setCode] = useState(saved);
-  const [isFresh, setFresh] = useState(false);
+  const [worn, setWorn] = useState<Worn | null>(null);
+  const code = worn ? worn.code : saved;
   const [room, setRoom] = useState<{ Wardrobe: ComponentType<WardrobeProps>; start: string | null; finish: FinishId; hour: number } | null>(null);
   const asked = useRef<Promise<ComponentType<WardrobeProps>> | null>(null);
   const isMoving = useRef(false);
   /** La persona que se tocó: a ella vuelve la cámara. Y el botón, que recupera el foco. */
   const from = useRef<Element | null>(null);
   const button = useRef<Element | null>(null);
-  // Si el servidor dice otra cosa (lo cambió en otro lado), manda el servidor
-  useEffect(() => setCode(saved), [saved]);
+  const { passId, accessKey } = pass ?? {};
+  const paint = useCallback((finish: FinishId) => void put(code, finish).then(setWorn, () => undefined), [code]);
   useEffect(() => {
-    if (!isFresh) return;
-    const timer = setTimeout(() => setFresh(false), FRESH_MS);
-    return () => clearTimeout(timer);
-  }, [isFresh, code]);
+    // Si el servidor dice otra cosa (lo cambió en otro lado), manda el servidor. El acabado que eligió en este celular no lo conoce
+    setWorn((now) => (now?.code === saved ? now : null));
+    const finish = startFinish(saved);
+    if (passId && finish !== finishOf(saved)) void put(saved, finish).then(setWorn, () => undefined);
+  }, [saved, passId]);
 
   const load = useCallback(() => {
     asked.current ??= import("./Wardrobe.tsx").then((module) => module.Wardrobe);
@@ -77,7 +87,6 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
   }, []);
   const warm = useCallback(() => void load().catch(() => (asked.current = null)), [load]);
 
-  const { passId, accessKey } = pass ?? {};
   const open = useCallback(
     async (opener: Element) => {
       if (isMoving.current) return;
@@ -113,12 +122,15 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
     // Si solo cambió el acabado alcanza con que lo recuerde este celular. En la cuenta no: su perfil lo muestra, y viaja con la persona
     const next = picked ?? (passId || finish === FINISHES[0] ? null : encodeCharacter(characterOf(name, FINISHES.indexOf(finish))));
     await saveCharacter({ next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
-    await leave(() => (setCode(next), setFresh(true)));
+    const now = await put(next, finish);
+    await leave(() => setWorn(now));
     router.refresh();
   };
 
   const isOpen = room !== null;
-  const own = useMemo<Own>(() => ({ code, isOpen, isFresh, open: (opener) => void open(opener), warm }), [code, isOpen, isFresh, open, warm]);
+  // Con otra ropa es otro dibujo, y vuelve a llegar a la escena (own-person.css)
+  const figure = useMemo(() => worn && <worn.Figure key={`${worn.code} ${worn.finish}`} seed={name} code={worn.code} finish={worn.finish} />, [worn, name]);
+  const own = useMemo<Own>(() => ({ code, figure, isOpen, open: (opener) => void open(opener), warm, paint }), [code, figure, isOpen, open, warm, paint]);
   return (
     <Context.Provider value={own}>
       {children}

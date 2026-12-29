@@ -1,9 +1,10 @@
 // El ropero (components/pass/wardrobe): se elige mirando y casi sin leer, cada toque cambia una cosa, se guarda recién con el botón, y si algo
-// falla no se pierde lo que se armó. Y la puerta: se toca a la persona, y donde no se la puede cambiar no se la toca.
+// falla no se pierde lo que se armó. Y la puerta: la figura grande en su escena, que se toca para vestirla, y que vuelve con lo que se puso.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { register } from "node:module";
 import { afterEach, beforeEach, test } from "node:test";
+import { createElement } from "react";
 import { componente, nodes } from "./lib/componente.mjs";
 import { aLaVista, dibujar, palabras } from "./lib/dibujar.mjs";
 import { styleSheet } from "./lib/hoja-de-estilos.mjs";
@@ -15,6 +16,7 @@ const { characterOf } = await import("../src/components/scene/person/look.ts");
 const { finishOf } = await import("../src/components/pass/glow/finish.ts");
 const { Wardrobe } = await import("../src/components/pass/wardrobe/Wardrobe.tsx");
 const { HeroStage } = await import("../src/components/pass/wardrobe/HeroStage.tsx");
+const { GlowPerson } = await import("../src/components/pass/glow/GlowPerson.tsx");
 
 const LOOK = { theme: "orbit", accent: "orange", emblem: "code", logoUrl: null };
 const PROPS = { name: "Beto Mejía", code: null, look: LOOK, hour: 18, finish: "black", onSave: async () => {}, onLeave() {} };
@@ -248,6 +250,7 @@ test("sin nada elegido en el celular, el acabado es el del personaje o la negra;
 
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
+/** `props`: se puede cambiar en el medio, como cuando el servidor contesta otra cosa. */
 function page({ saved = null, pass = PASS } = {}) {
   globalThis.document = { documentElement: { dataset: {} }, activeElement: null, querySelector: () => null };
   globalThis.HTMLElement ??= class {};
@@ -263,26 +266,56 @@ function page({ saved = null, pass = PASS } = {}) {
   const draw = () => (view.render("OwnCharacter", props), view.render("OwnCharacter", props));
   const own = () => draw().props.value;
   return {
-    signal, own,
+    signal, own, props,
     refreshes: () => refreshes,
     room: () => nodes(draw().props.children).find(({ type }) => type === "Wardrobe")?.props,
     async open() { own().open({ querySelector: () => null }); await settle(); },
   };
 }
 
-test("se abre tocando a la persona, y al guardar vuelve a la escena vestida y saludando, sin esperar al servidor", async () => {
+/** La figura que dibuja este celular, o null si sigue la que trajo la página. */
+const worn = (scene) => {
+  const { figure } = scene.own();
+  return figure && [figure.props.seed, figure.props.code, figure.props.finish];
+};
+
+test("se abre tocando a la persona, y al guardar vuelve a la escena con lo que se puso, sin esperar al servidor", async () => {
   globalThis.fetch = async () => ({ ok: true });
   const scene = page();
-  assert.deepEqual([scene.own().code, scene.own().isOpen], [null, false]);
+  assert.deepEqual([scene.own().code, scene.own().isOpen, worn(scene)], [null, false, null]);
   await scene.open();
   assert.equal(scene.own().isOpen, true);
   await scene.room().onSave(ONE, "chrome");
-  const { code, isOpen, isFresh } = scene.own();
-  assert.deepEqual([code, isOpen, isFresh, scene.refreshes()], [ONE, false, true, 1]);
+  const { code, isOpen } = scene.own();
+  assert.deepEqual([code, isOpen, worn(scene), scene.refreshes()], [ONE, false, ["Beto Mejía", ONE, "chrome"], 1]);
   await scene.open();
   scene.room().onLeave();
   await settle();
   assert.deepEqual([scene.own().code, scene.own().isOpen], [ONE, false], "cerrar no cambia nada");
+  // El servidor ya contesta con la nueva, y no hay nada que cambiar. Si después dice otra cosa, manda él
+  scene.props.saved = ONE;
+  assert.deepEqual(worn(scene), ["Beto Mejía", ONE, "chrome"]);
+  scene.props.saved = OTHER;
+  kept.clear();
+  scene.own();
+  await settle();
+  assert.deepEqual([scene.own().code, worn(scene)], [OTHER, null]);
+});
+
+test("la figura de la escena lleva el acabado que eligió en este celular, que el servidor no conoce, y cambia con el de su credencial encendida", async () => {
+  kept.set("rumbo.finish", "chrome");
+  const pass = page();
+  pass.own();
+  await settle();
+  assert.deepEqual([worn(pass), pass.own().code], [["Beto Mejía", null, "chrome"], null]);
+  pass.own().paint("color");
+  await settle();
+  assert.deepEqual(worn(pass), ["Beto Mejía", null, "color"]);
+  // En la cuenta vale el de su perfil, y ese ya vino dibujado
+  const account = page({ saved: OTHER, pass: null });
+  account.own();
+  await settle();
+  assert.equal(worn(account), null);
 });
 
 test("en una credencial sin personaje propone el último que armó este celular; en la cuenta, no", async () => {
@@ -335,8 +368,30 @@ test("sin señal el ropero no se baja y la credencial sigue entera; cuando vuelv
   assert.equal(scene.own().isOpen, true);
 });
 
-test("en la copia guardada, sin conexión, la persona se ve como la armó y no se la toca", async () => {
+test("en la copia guardada, sin conexión, es la misma figura y no se la toca", async () => {
   const { OwnPerson } = await import("../src/components/pass/wardrobe/OwnPerson.tsx");
-  const { Person } = await import("../src/components/scene/Person.tsx");
-  assert.equal(dibujar(OwnPerson, { seed: "Beto Mejía", code: ONE }), dibujar(Person, { seed: "Beto Mejía", code: ONE }));
+  const props = { seed: "Beto Mejía", code: ONE, finish: "chrome" };
+  const html = dibujar(OwnPerson, { figure: createElement(GlowPerson, props), glow: 2 });
+  assert.ok(html.includes(dibujar(GlowPerson, props)) && !html.includes("<button"));
+});
+
+test("la figura grande viene dibujada con cada página: quien solo muestra su QR no baja sus trazos", () => {
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  for (const path of ["app/p/[passId]/page.tsx", "components/evento/CredencialGuardada.tsx"]) assert.match(read(path), /<Credencial [^\n]*figure=\{<GlowPerson /, path);
+  assert.match(read("components/album/AccountAlbum.tsx"), /figure = <GlowPerson /);
+  // Lo que se baja con la credencial. El ropero y la credencial encendida, que la dibujan de nuevo, llegan aparte
+  for (const path of ["evento/Credencial", "pass/PassScene", "pass/PassFinale", "pass/wardrobe/OwnCharacter", "pass/wardrobe/OwnPerson"]) {
+    assert.doesNotMatch(read(`components/${path}.tsx`), /import (?!type )[^;]*(GlowPerson|Hero)\.tsx/, path);
+  }
+});
+
+test("su resplandor crece con lo que hizo: el filo está siempre, y cada luz se suma cuando le toca", () => {
+  const css = readFileSync(new URL("../src/components/pass/wardrobe/own-person.css", import.meta.url), "utf8");
+  const html = dibujar(GlowPerson, { seed: "Beto Mejía", finish: "black" });
+  const bands = [...html.matchAll(/data-band="(\d)"/g)].map(([, band]) => Number(band)).sort();
+  assert.deepEqual(bands, [0, 1, 2, 3, 4]);
+  for (const glow of bands) {
+    const off = new RegExp(`data-glow="${glow}"\\] :is\\(([^)]*)\\)`).exec(css)?.[1] ?? "";
+    assert.deepEqual([...off.matchAll(/\d/g)].map(Number), bands.filter((band) => band > glow), `con ${glow}`);
+  }
 });

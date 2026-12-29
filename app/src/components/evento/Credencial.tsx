@@ -13,6 +13,8 @@ import { QrRotante } from "./QrRotante.tsx";
 
 interface Props {
   view: DatosCredencial;
+  /** Su figura en grande (GlowPerson). La dibuja quien arma la página, y no este archivo: son 24 KB que el celular no baja. */
+  figure: ReactNode;
   evento: PassEvent;
   live: LiveGrant;
   accessKey?: string;
@@ -25,9 +27,9 @@ interface Props {
   children?: ReactNode;
 }
 
-export function Credencial({ view, evento, live, accessKey = "", guide, deNoche, litBefore, children }: Props) {
+export function Credencial({ view, figure, evento, live, accessKey = "", guide, deNoche, litBefore, children }: Props) {
   const { checkedIn, arrival, benefits, visit, person, pass } = view;
-  const scene = <PassScene view={view} event={evento} grant={live} accessKey={accessKey} opensAtNight={deNoche} litBefore={litBefore} />;
+  const scene = <PassScene view={view} figure={figure} event={evento} grant={live} accessKey={accessKey} opensAtNight={deNoche} litBefore={litBefore} />;
   return (
     <CredencialAlDia key={pass.id} passId={pass.id} accessKey={accessKey} initial={{ checkedIn, arrival, benefits, visit, ...(guide ? { guide } : {}) }}>
       <QrRotante grant={live} accessKey={accessKey}>

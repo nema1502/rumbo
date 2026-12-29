@@ -52,11 +52,12 @@ Apply migrations 038 and 039 before setting `RUMBO_TEAM_ACCOUNTS`. With Pollar e
 
 ## Opt-in profiles
 
-Apply migration 053 before enabling publication. From `/cuenta/perfil`, choose a display name,
-a short introduction and a community. Select each badge and each event you organize separately.
+Apply migration 053 before enabling publication. From `/cuenta/perfil`, choose a display name
+(it starts with the one on your pass), a short introduction and a community. Select each badge and each event you organize separately.
 Nothing is selected by default. Review the privacy notice before sharing: a public Stellar proof
 can be correlated with other transactions. Disabling the page invalidates its link, not ledger history.
-The page draws the character the person made or, without one, the drawing that comes from their name.
+The page draws the character the person made or, without one, the same drawing as on their passes,
+even when they publish a shorter name.
 Links, emails and names made of characters nobody can see are rejected.
 If someone reports a page, `node scripts/perfil-apagar.mjs <link>` turns it off without looking up the account.
 

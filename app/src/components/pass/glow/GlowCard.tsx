@@ -60,6 +60,8 @@ interface GlowCardProps {
   isDressing?: boolean;
   /** Tocó a la persona, para vestirla. Sin esto, no se la puede cambiar. */
   onDress?: (from: Element) => void;
+  /** Eligió otro acabado. */
+  onPaint?: (finish: FinishId) => void;
   look: WorldLook;
   places: readonly OptionalPlaceId[];
   /** Quiénes estaban cuando entró. */
@@ -82,7 +84,7 @@ interface GlowCardProps {
   seal?: (stage: SealStage) => ReactNode;
 }
 
-export function GlowCard({ character, isDressing = false, onDress, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
+export function GlowCard({ character, isDressing = false, onDress, onPaint, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const paint = useRef<GlowHandle | null>(null);
@@ -289,7 +291,7 @@ export function GlowCard({ character, isDressing = false, onDress, look, places,
           </Name>
           {seal?.({ ...calls, isCovered: isOpen || isTurning || isDressing })}
         </article>
-        <FinishPicker picked={picked} accent={look.accent} hour={hour} onPick={(finish) => (keepFinish(finish), setPicked(finish))} />
+        <FinishPicker picked={picked} accent={look.accent} hour={hour} onPick={(finish) => (keepFinish(finish), setPicked(finish), onPaint?.(finish))} />
       </div>
       <div className="scene-action glow-actions">
         {action}

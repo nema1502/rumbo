@@ -51,6 +51,7 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
       character={own ? own.code : view.person.character}
       isDressing={own?.isOpen}
       onDress={own?.open}
+      onPaint={own?.paint}
       look={look}
       places={places}
       others={others}
