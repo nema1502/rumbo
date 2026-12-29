@@ -2,6 +2,7 @@
 // credenciales. Un renglón por cosa, con su número. Lo que no pasó no ocupa lugar. Sin hooks.
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { salesText, spokenMoney } from "@/components/cobros/words.ts";
 import { formatAmount, formatDate, type Lang, type T } from "@/i18n/index.ts";
 import { formatEventWhen, formatEventWhere } from "@/server/evento/fecha.ts";
 import { keyHolder } from "@/components/sponsor/key-holder.ts";
@@ -30,7 +31,7 @@ export function ReportAbout({ t, lang, report: { event, generatedAt } }: ReportS
   );
 }
 
-export function ReportSections({ t, lang, report: { benefits, stands, tickets, pool } }: ReportSectionsProps) {
+export function ReportSections({ t, lang, report: { benefits, stands, sales, tickets, pool } }: ReportSectionsProps) {
   const n = (value: number) => formatAmount(lang, value);
   const handed = benefits.filter(({ granted }) => granted > 0);
   const visited = stands.filter(({ visits }) => visits > 0);
@@ -50,6 +51,12 @@ export function ReportSections({ t, lang, report: { benefits, stands, tickets, p
             <Row key={id} name={name} value={n(visits)} note={t(visits === 1 ? "informe.visita" : "informe.visitas")} />
           ))}
         </Rows>
+      )}
+      {sales && (
+        <section>
+          <h3>{t("cobros.informe.titulo")}</h3>
+          <p>{t("cobros.informe.total", { monto: spokenMoney(t, lang, sales.cents), ventas: salesText(t, sales.count) })}</p>
+        </section>
       )}
       {pool && (
         <section>

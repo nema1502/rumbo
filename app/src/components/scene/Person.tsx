@@ -7,9 +7,10 @@ import "./person/person.css";
 
 interface PersonProps {
   seed: string;
+  /** El personaje que la persona eligió. Sin esto, el que sale de su nombre. */
   code?: string | null;
-  /** Parada, caminando en su lugar, o saludando. */
-  pose?: "stand" | "walk" | "wave";
+  /** Parada, caminando en su lugar, saludando, o con el brazo estirado, dando algo. */
+  pose?: "stand" | "walk" | "wave" | "give";
   /** Cuántas bandas de su resplandor están prendidas, de 0 a 4. Salen de lo que hizo: nunca de adorno. */
   glow?: 0 | 1 | 2 | 3 | 4;
   /** De madera, sin pintar: un lugar libre. */

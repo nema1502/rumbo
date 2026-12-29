@@ -1,0 +1,5 @@
+/* Una cuenta, cosa por cosa (BillLines.tsx). */
+.bill-lines { list-style: none; margin: 0; padding: 0; display: grid; background: none; color: inherit; }
+.bill-lines li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 66px; border-bottom: 1px solid var(--linea); }
+.bill-lines strong { font: 700 1.08rem/1.25 var(--texto); overflow-wrap: anywhere; }
+.bill-lines b { font: 800 1.55rem/1 var(--display); letter-spacing: -0.03em; }

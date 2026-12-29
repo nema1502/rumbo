@@ -138,6 +138,8 @@ export const stands = {
     "stands.admin.error.invalid_logo": "El logo tiene que ser una ruta de esta app, que empiece con una barra (/muestra/logo.svg). Un enlace a otro sitio no vale: ese sitio vería a cada persona que abre su credencial.",
     "stands.admin.error.invalid_target": "La meta tiene que ser un número entre 1 y la cantidad de stands.",
     "stands.admin.error.no_stands": "Primero agregá al menos un stand.",
+    "stands.admin.error.too_many": "En un evento entran hasta 300 stands.",
+    "stands.admin.error.has_sales": "Ese stand ya vendió: no se puede sacar, porque su plata está en su cuenta.",
     "stands.admin.sesionVencida": "La sesión venció. Volvé a entrar al panel.",
   },
   en: {
@@ -273,6 +275,8 @@ export const stands = {
     "stands.admin.error.invalid_logo": "The logo has to be a path in this app, starting with a slash (/muestra/logo.svg). A link to another site does not work: that site would see every person who opens their pass.",
     "stands.admin.error.invalid_target": "The goal has to be a number between 1 and the number of booths.",
     "stands.admin.error.no_stands": "Add at least one booth first.",
+    "stands.admin.error.too_many": "An event takes up to 300 booths.",
+    "stands.admin.error.has_sales": "That booth has already sold: it cannot be removed, because its money is in its account.",
     "stands.admin.sesionVencida": "Your session expired. Enter the panel again.",
   },
 } satisfies AreaDictionary;

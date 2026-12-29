@@ -28,6 +28,17 @@ La pregunta podía hacerse en la pantalla del escáner, pero ahí quien contesta
 - **La lista del sorteo no lleva datos personales:** solo los códigos de credencial de quienes entraron (las credenciales de asistente, salvo que se pida incluir a todas), ordenados, con la huella SHA-256 de la lista y cómo se calcula. Quien organiza la congela desde la pantalla en vivo (`POST /api/vivo/<evento>/sorteo`, tabla `raffle_lists`): desde ahí la que se proyecta, con su huella, es la que se exporta y se sortea, aunque alguien entre después. Esta parte no sortea nada.
 - **La computadora del proyector no tiene la clave del panel:** quien organiza abre `/vivo/<evento>` con su clave y copia desde ahí el enlace para el proyector (`?pantalla=<clave>`, tabla `screen_keys`, `verifyScreenKey` en `src/server/vivo.ts`), que abre solo la pantalla en modo proyector y su JSON: sin el sorteo, sin el CSV y sin enlaces al panel. Se cambia desde la misma pantalla, y el anterior deja de servir en el acto.
 
+## La caja: el stand cobra
+
+En `/stand/<código>/cobrar`, con el mismo código, el stand arma la cuenta tocando y muestra un QR; quien compra lo lee con la cámara y paga en `/pagar/<cuenta>`. Todo eso está en `src/server/cobros` (la caja, el pago, la red y lo vendido), `src/lib/cobros` (los montos, la cuenta que se arma tocando y lo que firma el celular), `src/components/cobros` (las escenas: `booth` es el stand con su bolsa, su frasco y la moneda, y `goods`, el dibujo de cada cosa, que sale de su nombre) y `src/i18n/cobros.ts`; las tablas, en `034-el-stand-cobra.sql`. Cómo se paga una sola vez y qué se confía, en [docs/architecture.md](../../../../docs/architecture.md#a-booth-that-charges) y en [docs/threat-model.md](../../../../docs/threat-model.md), en inglés.
+
+- **Solo dólares de prueba.** Las cuentas del stand y de quien compra las guarda el servidor. No hay devoluciones ni forma de sacar la plata.
+- **Un stand que ya vendió no se puede sacar** del evento: su cuenta se iría con él.
+- **La moneda dice la verdad.** Está en la mano de quien paga hasta que toca, queda en el aire mientras no se sepa cómo terminó el pago, y vuelve a la mano solo cuando es seguro que no salió. `tests/cobros-escenas.test.mjs` lo cuida, y cuenta las palabras de cada escena.
+- **En la edición de Solana no está**, y en un evento sin stands no aparece nada.
+
+`pnpm fair` lo recorre entero en la red de prueba y sale con error si un centavo no coincide.
+
 ## Los números para el informe
 
 `getEventStandsReport(evento)` devuelve, por auspiciante, las visitas verificadas, los canjes de su beneficio, los contactos que aceptaron (un número) y cuántos de sus visitantes completaron la ruta, y el resumen de la ruta del evento. `getStandReport(standId)` devuelve uno solo. Son agregados: el PDF del informe los toma de ahí.
@@ -35,6 +46,6 @@ La pregunta podía hacerse en la pantalla del escáner, pero ahí quien contesta
 ## Probarlo
 
 ```bash
-pnpm test                          # tests/stands.test.mjs: sellos, meta, permiso, CSV, informe, escáner del stand y pantalla en vivo
+pnpm test                          # tests/stands.test.mjs: sellos, meta, permiso, CSV, informe, escáner del stand y pantalla en vivo. tests/cobros*.test.mjs: la caja y el pago
 pnpm build && node scripts/capturas-stands.mjs   # arma un evento de muestra sin contrato, levanta el servidor y saca las capturas
 ```

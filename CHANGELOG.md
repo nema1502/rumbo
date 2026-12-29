@@ -4,6 +4,14 @@
 
 What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
+## Not released yet
+
+Everything after [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
+
+### Added
+
+- **A booth can charge, with its own QR and test dollars.** The till is the artist's own booth: they tap what the person is taking, it jumps into a paper bag with the total written on it, and the QR comes up inside the compass. The buyer reads it with their phone's camera, sees the booth, the bag and the character they chose with the coin in its hand, and pays with one tap. The coin stays in the air until the network answers. Then both phones turn green, and the receipt is a stamp. A bill is paid once, even with a double tap, two people at the same time or a server that dies halfway. The organizer sees what each booth sold, the sponsor only the total, and nobody sees who bought: each pass pays from an account of its own, which appears nowhere else. Our server keeps the accounts and there are no refunds: it is test money. `pnpm fair` runs a whole fair and checks every cent on the network. It needs migration 034 ([how it goes](docs/architecture.md#a-booth-that-charges)).
+
 ## 0.3.0, 28 December 2026
 
 Also made for Stellar Hacks: Full Orbit. Everything after [v0.2.0](https://github.com/nema1502/rumbo/releases/tag/v0.2.0).
@@ -107,6 +115,14 @@ The starting point, up to commit `ac94e1d`.
 # Cambios
 
 Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
+
+## Todavía sin publicar
+
+Todo lo que viene después de la [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
+
+### Nuevo
+
+- **Un stand puede cobrar, con su propio QR y dólares de prueba.** La caja es el propio stand: quien atiende toca lo que la persona se lleva, eso salta a una bolsa de papel con el total escrito, y el QR sale adentro de la brújula. Quien compra lo lee con la cámara de su celular, ve el stand, la bolsa y el personaje que eligió con la moneda en la mano, y paga con un toque. La moneda queda en el aire hasta que la red contesta. Ahí los dos celulares se ponen verdes, y el comprobante es una estampilla. Una cuenta se paga una sola vez, aunque toquen dos veces, paguen dos personas al mismo tiempo o se caiga el servidor en el medio. Quien organiza ve cuánto vendió cada stand, quien auspicia solo el total, y nadie ve quién compró: cada credencial paga desde una cuenta propia, que no aparece en ninguna otra parte. Las cuentas las guarda nuestro servidor y no hay devoluciones: es plata de prueba. `pnpm fair` recorre una feria entera y comprueba cada centavo en la red. Pide la migración 034 ([cómo anda](docs/architecture.md#a-booth-that-charges), en inglés).
 
 ## 0.3.0, 28 de diciembre de 2026
 

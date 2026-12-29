@@ -4,13 +4,16 @@
 import { register } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+// La dirección de la página: el botón del idioma la lee, y va en el menú de toda escena.
+import navigation from "next/dist/shared/lib/hooks-client-context.shared-runtime.js";
 
 register("./tsx.mjs", import.meta.url);
 const { I18nProvider } = await import("../../src/i18n/client.tsx");
 const { dictionaries } = await import("../../src/i18n/index.ts");
 
 export function dibujar(componente, props, lang = "es") {
-  return renderToStaticMarkup(createElement(I18nProvider, { lang, messages: dictionaries[lang] }, createElement(componente, props)));
+  const pagina = createElement(I18nProvider, { lang, messages: dictionaries[lang] }, createElement(componente, props));
+  return renderToStaticMarkup(createElement(navigation.SearchParamsContext.Provider, { value: new URLSearchParams() }, pagina));
 }
 
 const SIN_CIERRE = new Set(["input", "br", "img", "meta", "link", "hr"]);

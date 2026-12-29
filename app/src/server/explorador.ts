@@ -20,10 +20,10 @@ export function isSolanaId(id: string): boolean {
 }
 
 /**
- * El enlace del explorador a un contrato (en Solana, el registro del tipo de credencial) o a una transacción. Un
- * identificador con forma de Solana va siempre al explorador de Solana, aunque el servidor ya corra en otra red.
+ * El enlace del explorador a un contrato (en Solana, el registro del tipo de credencial), a una transacción o a una cuenta.
+ * Un identificador con forma de Solana va siempre al explorador de Solana, aunque el servidor ya corra en otra red.
  */
-export function explorerUrl(network: ReportNetwork, kind: "contract" | "tx", id: string): string {
+export function explorerUrl(network: ReportNetwork, kind: "contract" | "tx" | "account", id: string): string {
   if (network === "solana" || isSolanaId(id)) return solanaExplorerUrl(kind === "tx" ? "tx" : "address", id);
   return `https://stellar.expert/explorer/${network}/${kind}/${encodeURIComponent(id)}`;
 }

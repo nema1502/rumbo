@@ -22,6 +22,7 @@ on:
       - app/scripts/puerta-testnet.mjs
       - app/scripts/multitud.mjs
       - app/scripts/replay.mjs
+      - app/scripts/fair.mjs
       - app/scripts/un-dia.mjs
       - app/scripts/prueba-escaner.mjs
       - app/scripts/prueba-mcp.mjs
@@ -29,6 +30,7 @@ on:
       - app/scripts/lib/browser.mjs
       - app/scripts/lib/day-*.mjs
       - app/scripts/lib/door-phones.mjs
+      - app/scripts/lib/fair-data.mjs
       - app/scripts/lib/patience.mjs
       - app/scripts/lib/presence-network.mjs
       - app/scripts/lib/refused-vote.mjs
@@ -105,6 +107,7 @@ jobs:
       - run: pnpm badge
       - run: pnpm crowd
       - run: pnpm replay
+      - run: pnpm fair
       # Un día de muestra corto. Si la red lo corta por la mitad, la segunda vez sigue desde donde quedó.
       - name: pnpm day
         run: pnpm day --people 24 --minutes 6 || pnpm day --people 24 --minutes 6

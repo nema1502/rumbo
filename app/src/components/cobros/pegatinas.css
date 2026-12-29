@@ -1,0 +1,39 @@
+/* Los colores de los cobros, todos en este archivo: las cosas y los toldos, el papel de los cartelitos y de la estampilla, la bolsa y la
+   moneda. Son cosas de papel y de tela: tienen el mismo color de día y de noche, como el QR y los logos. Los contrastes los mide
+   tests/cobros-pantalla.test.mjs. */
+:root {
+  --ticket: #ffffff;
+  --ticket-tinta: #0f1c2e;
+  --ticket-sombra: rgba(5, 12, 24, 0.32);
+  /* El color de cada cosa: el pleno, su sombra y la tinta que se lee encima */
+  --pega-0: #e8541e; --pega-0-sombra: #b93e12; --pega-0-tinta: #0f1c2e;
+  --pega-1: #f5c451; --pega-1-sombra: #d49a25; --pega-1-tinta: #0f1c2e;
+  --pega-2: #086958; --pega-2-sombra: #064a3f; --pega-2-tinta: #f7f2e8;
+  --pega-3: #ffb99b; --pega-3-sombra: #e5866a; --pega-3-tinta: #0f1c2e;
+  --pega-4: #35507c; --pega-4-sombra: #22314a; --pega-4-tinta: #f7f2e8;
+  --pega-5: #8fd9c4; --pega-5-sombra: #4ea58e; --pega-5-tinta: #0f1c2e;
+  /* El stand, su bolsa de papel y la moneda */
+  --toldo-claro: #fbf6ec;
+  --mostrador-frente: #f2e0bd;
+  --kraft: #e6bd8a;
+  --kraft-sombra: #cd9f6b;
+  --kraft-fondo: #b98853;
+  --moneda: #f5c451;
+  --moneda-canto: #d49a25;
+  --sombra-de-tela: rgba(15, 28, 46, 0.16);
+  --velo: rgba(5, 12, 24, 0.55);
+  /* Adentro del aro, de noche: el mismo de la credencial (pass.css) */
+  --aro-de-noche: #15294a;
+}
+
+/* La pared del stand: de noche, la luz de los focos es más baja */
+:root, [data-light="day"] { --pared: #f3e4c6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pared: #dfc392; } }
+:root[data-theme="dark"], [data-light="night"] { --pared: #dfc392; }
+
+[data-paint="0"] { --paint: var(--pega-0); --paint-dark: var(--pega-0-sombra); --paint-ink: var(--pega-0-tinta); }
+[data-paint="1"] { --paint: var(--pega-1); --paint-dark: var(--pega-1-sombra); --paint-ink: var(--pega-1-tinta); }
+[data-paint="2"] { --paint: var(--pega-2); --paint-dark: var(--pega-2-sombra); --paint-ink: var(--pega-2-tinta); }
+[data-paint="3"] { --paint: var(--pega-3); --paint-dark: var(--pega-3-sombra); --paint-ink: var(--pega-3-tinta); }
+[data-paint="4"] { --paint: var(--pega-4); --paint-dark: var(--pega-4-sombra); --paint-ink: var(--pega-4-tinta); }
+[data-paint="5"] { --paint: var(--pega-5); --paint-dark: var(--pega-5-sombra); --paint-ink: var(--pega-5-tinta); }
