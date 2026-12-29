@@ -4,13 +4,13 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { entornoDePrueba, eventoDePrueba, pedido } from "./lib/entorno.mjs";
 import { contratoNuevo, redDeAuspicio } from "./lib/red-de-auspicio.mjs";
 import "./lib/dibujar.mjs";
-import { componente } from "./lib/componente.mjs";
+import { componente, nodes } from "./lib/componente.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");
 const { ContractError, getTestAsset } = await import("../src/server/stellar.ts");
 const { GATE_WASM, POOL_WASM } = await import("../src/server/pozo.ts");
-const { getOrCreateOrganizerKey } = await import("../src/server/panel.ts");
+const { getOrCreateOrganizerKey, getPanelState } = await import("../src/server/panel.ts");
 const { panelCookieName } = await import("../src/server/panel-sesion.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const panel = await import("../src/app/api/admin/[slug]/auspicio/route.ts");
@@ -43,7 +43,9 @@ async function ejemplo(tipo = "server", faltan = -1000) {
     const res = await panel.POST(await pedido(`http://localhost/api/admin/${slug}/auspicio`, { body, headers }), { params: Promise.resolve({ slug }) });
     return [res.status, await res.json()];
   }
-  return { cerrar, cookie, red, chain, gate, saldos: () => [usdcDe(contract), usdcDe(organizer), usdcDe(terms.sponsor)] };
+  /** Lo que dice el registro del panel, del más nuevo al más viejo. */
+  const registro = async () => (await getPanelState(await repo.getEventById(eventId), repo)).actions.map((a) => a.action);
+  return { cerrar, registro, cookie, red, chain, gate, saldos: () => [usdcDe(contract), usdcDe(organizer), usdcDe(terms.sponsor)] };
 }
 
 test("una acción no textual no cierra el pozo", async () => {
@@ -131,6 +133,43 @@ test("cierra el pozo del evento una sola vez, paga lo pendiente y devuelve el re
   }
 });
 
+test("aunque un nodo venga atrasado, contesta que cerró y con los números finales", async () => {
+  const a = await ejemplo();
+  // Los nodos públicos no van a la par: después del cierre, el que contesta todavía muestra el pozo abierto.
+  const leer = a.chain.read.read;
+  let atrasado = false;
+  const cerrarEnLaRed = a.chain.phone.close;
+  a.chain.phone.close = async (...args) => {
+    const [antes] = a.red.pozos.map((p) => ({ ...p }));
+    const tx = await cerrarEnLaRed(...args);
+    atrasado = true;
+    a.chain.read.read = async (contract, method, params) => {
+      const ahora = await leer(contract, method, params);
+      return atrasado && method === "pool" ? { ...ahora, people: antes.people, released: antes.released, refunded: antes.refunded, closed: false } : ahora;
+    };
+    return tx;
+  };
+  const finales = { people: 2, maxPeople: 5, released: 2, pending: 0, refund: 3, closed: true };
+  const [status, { state }] = await a.cerrar();
+  assert.deepEqual([status, state.numbers, a.saldos()], [200, finales, [0, 2, 3]]);
+  atrasado = false;
+  assert.deepEqual((await a.cerrar())[1].state.numbers, finales);
+  assert.deepEqual(a.red.pedidos, ["close"]);
+});
+
+test("el cierre queda en el registro del panel, una sola vez y a nombre de quien lo hizo", async () => {
+  const a = await ejemplo();
+  a.red.falla.close = new Error("sin red");
+  assert.equal((await a.cerrar())[0], 502);
+  assert.deepEqual(await a.registro(), [], "lo que no se cerró no se anota");
+  assert.equal((await a.cerrar())[0], 200);
+  assert.deepEqual(await a.registro(), ["pool_closed"]);
+  // El panel de otra persona tarda unos segundos en enterarse: si también toca Cerrar, no figura como quien lo hizo.
+  assert.equal((await a.cerrar())[0], 200);
+  assert.deepEqual(await a.registro(), ["pool_closed"]);
+  for (const lang of ["es", "en"]) assert.notEqual(makeT(lang)("panel.actividad.pool_closed"), "panel.actividad.pool_closed");
+});
+
 test("no anuncia el cierre si la red falla; si se perdió la respuesta, comprueba el resultado", async () => {
   const { cerrar, red, saldos } = await ejemplo();
   red.falla.close = new Error("sin red");
@@ -167,3 +206,40 @@ for (const [lang, label] of [["es", "Cerrar pozo de prueba"], ["en", "Close test
     for (const otro of [state, { ...abierto, authorizedBy: "sponsor" }, { ...abierto, numbers: null }, { ...abierto, closesAt: "2099-01-01T00:00:00Z" }]) assert.ok(!boton(otro));
   });
 }
+
+test("el panel dice por qué no se pudo cerrar, y se calla cuando la tarjeta ya muestra que cerró", async (t) => {
+  const { cerrar } = await ejemplo();
+  const [, { state: cerrado }] = await cerrar();
+  const abierto = { ...cerrado, numbers: { ...cerrado.numbers, closed: false } };
+  const card = componente("components/panel/AuspicioPanel.tsx", {
+    "@/i18n/client.tsx": { useT: () => makeT("es"), useLang: () => "es" },
+    "next/link": { default: "a", __esModule: true },
+    "./BotonCopiar.tsx": { BotonCopiar: "BotonCopiar" },
+  });
+  t.after(() => card.dispose());
+  for (const [name, value] of Object.entries({ window: { confirm: () => true }, document: { hidden: false } })) {
+    globalThis[name] = value;
+    t.after(() => delete globalThis[name]);
+  }
+  /** Lo que muestra el panel cada vez que se actualiza, y lo que contesta el cierre. */
+  let ahora = abierto, contesta;
+  t.mock.method(globalThis, "fetch", async (_url, init) => Response.json(init?.method === "POST" ? contesta : { state: ahora }, { status: init?.method === "POST" ? 409 : 200 }));
+  const ver = () => nodes(card.render("AuspicioPanel", { initial: abierto, slug: "prueba", timezone: "America/La_Paz", entered: 2 }));
+  const espera = () => new Promise((r) => setTimeout(r, 20));
+  const enRojo = () => ver().find((n) => n.props?.tono === "alerta")?.props.children ?? "";
+  const intentar = async (error) => {
+    contesta = { error };
+    ver().find((n) => n.type === "button" && n.props.children === "Cerrar pozo de prueba").props.onClick();
+    await espera();
+    return enRojo();
+  };
+  ver();
+  await espera();
+  assert.equal(await intentar("too_early"), "Todavía no llegó la hora de cierre. Probá en un minuto.");
+  assert.equal(await intentar("busy"), "Ya se está haciendo desde otra pestaña. Esperá un momento.");
+  assert.match(await intentar("network"), /No se pudo terminar/);
+  ahora = cerrado;
+  card.intervals.find((timer) => timer.active).fn();
+  await espera();
+  assert.equal(enRojo(), "", "ya cerró: el aviso rojo no queda");
+});

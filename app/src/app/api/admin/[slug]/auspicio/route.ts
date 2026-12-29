@@ -8,7 +8,7 @@
 //         { action: "invite", perPerson, maxPeople, advance }  que la plata la ponga quien auspicia desde su celular: el enlace
 //                                   para mandarle queda en state.invite. Repetirlo cambia los montos, hasta que alguien lo toma
 //         { action: "uninvite" }    corta ese enlace, si la plata no está puesta
-//         { action: "close" }       cierra el pozo de prueba; 409 too_early si la red todavía admite lecturas
+//         { action: "close" }       cierra el pozo de prueba: paga lo pendiente y devuelve el resto. 409 too_early si todavía no llegó la hora
 //         Errores: 400 amounts, bad_request   404 not_found   409 no_gate, no_pool, closed, organizer, busy, invited (hay un enlace
 //                  sin usar), taken (ya lo tomó un celular), sponsor (los celulares los autoriza quien auspicia, y nadie más)
 //                  429 blocked   502 usdc, network
@@ -34,7 +34,7 @@ const NO_STORE = { "Cache-Control": "no-store" };
 type Failure = Exclude<OpenPoolResult | ScannerResult | InviteResult | CloseResult, { ok: true }>["error"];
 const STATUS: Record<Failure, number> = { too_early: 409, amounts: 400, not_found: 404, no_gate: 409, no_pool: 409, closed: 409, organizer: 409, busy: 409, invited: 409, taken: 409, sponsor: 409, usdc: 502, network: 502 };
 /** Lo que queda en el registro del panel. Invitar no mueve nada todavía. */
-const DONE: Record<string, EventActionKind | null> = { open: "pool_opened", close: null, authorize: "scanner_authorized", retire: "scanner_retired", discard: "scanner_discarded", invite: null, uninvite: null };
+const DONE: Record<string, EventActionKind | null> = { open: "pool_opened", close: "pool_closed", authorize: "scanner_authorized", retire: "scanner_retired", discard: "scanner_discarded", invite: null, uninvite: null };
 const PHONES: Record<string, (eventId: string, key: string) => Promise<ScannerResult>> = { authorize: authorizeScanner, retire: retireScanner, discard: discardScanner };
 const SPONSOR: Record<string, (event: EventRecord, body: Record<string, unknown>) => Promise<OpenPoolResult | InviteResult>> = {
   open: (event, body) => openEventPool(event, body),
@@ -68,6 +68,8 @@ export async function POST(request: NextRequest, { params }: Context) {
   if (action === "close") {
     const result = await closeTestPool(event.id);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: STATUS[result.error], headers: NO_STORE });
+    // El panel de otra persona tarda unos segundos en enterarse: quien toca Cerrar en ese rato no fue quien lo cerró.
+    if (result.justClosed) await recordPanelAction(event, auth, DONE.close!);
     return NextResponse.json({ state: result.state }, { headers: NO_STORE });
   }
 

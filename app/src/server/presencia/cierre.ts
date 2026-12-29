@@ -8,7 +8,8 @@ import { sponsorshipState, type SponsorshipState } from "./pozo-evento.ts";
 import { getEventGate, getEventPool, isOpen } from "./tablas.ts";
 
 const TOO_EARLY = 205;
-export type CloseResult = { ok: true; state: SponsorshipState } | { ok: false; error: "no_gate" | "no_pool" | "sponsor" | "busy" | "too_early" | "network" };
+/** justClosed: lo cerró este pedido, y no uno anterior. */
+export type CloseResult = { ok: true; state: SponsorshipState; justClosed: boolean } | { ok: false; error: "no_gate" | "no_pool" | "sponsor" | "busy" | "too_early" | "network" };
 
 export async function closeTestPool(eventId: string): Promise<CloseResult> {
   try {
@@ -26,17 +27,23 @@ async function closeLocked(eventId: string): Promise<CloseResult> {
   if (pool.heldBy !== "server") return { ok: false, error: "sponsor" };
   const view = await readPool(gate.poolContract, String(pool.poolId));
   if (!view || view.gate !== gate.contractId || view.station !== pool.station || view.sponsor !== pool.sponsor) return { ok: false, error: "network" };
-  if (!view.closed) {
-    // La red cuenta segundos enteros. El margen depende de la puerta, no de la versión actual de la app.
+  let { closed } = view;
+  if (!closed) {
+    // La red cuenta segundos enteros.
     const now = Math.floor(Date.now() / 1000) * 1000;
     if (!(now > Date.parse(gate.closesAt) && now > Date.parse(view.closesAt))) return { ok: false, error: "too_early" };
     try {
       await phoneNetwork().close(gate.poolContract, pool.poolId);
+      closed = true;
     } catch (error) {
       if (error instanceof ContractError && error.rawCode === TOO_EARLY) return { ok: false, error: "too_early" };
       // Alguien pudo cerrarlo a la vez (206), o perderse la respuesta. Lo decide la lectura de abajo.
     }
   }
   const state = await sponsorshipState(eventId);
-  return state?.numbers?.closed ? { ok: true, state } : { ok: false, error: "network" };
+  const numbers = state?.numbers;
+  if (!state || !(closed || numbers?.closed)) return { ok: false, error: "network" };
+  // Los nodos no van a la par, y el que contesta puede mostrarlo abierto todavía: ya se sabe que lo pendiente se pagó.
+  if (numbers && !numbers.closed) state.numbers = { ...numbers, released: numbers.released + numbers.pending, pending: 0, closed: true };
+  return { ok: true, state, justClosed: !view.closed };
 }
