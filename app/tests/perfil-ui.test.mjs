@@ -159,6 +159,8 @@ function editar(initial, says = true) {
     "@/i18n/client.tsx": { useT: () => t },
     "@/components/scene/Scene.tsx": { Scene: ({ action, children }) => ({ type: "Scene", props: { children: [children, action] } }), SceneMore: "SceneMore" },
     "@/components/scene/Why.tsx": { Why: "Why" },
+    "@/components/scene/camera.ts": { isStill: () => true },
+    "@/components/pass/useActionFocus.ts": { useActionFocus() {} },
     "@/components/pass/wardrobe/OwnCharacter.tsx": { OwnCharacter: "OwnCharacter", useOwnCharacter: () => null },
     "@/components/pass/wardrobe/HeroStage.tsx": { HeroStage: "HeroStage", heroLight: () => ({}) },
     "./ShareProfile.tsx": { ShareProfile: "ShareProfile" },
@@ -182,22 +184,48 @@ test("publicar envía solo lo marcado, para esta cuenta; un cambio borra el éxi
   const name = () => ver().find(({ type, props }) => type === "input" && props.maxLength === 60);
   assert.equal(name().props.value, "Sol", "el suyo ya viene escrito");
   badge().props.onChange({ target: { checked: true } });
+  const form = () => ver().find(({ type }) => type === "form").props;
+  const isAsked = () => ver().find(({ props }) => props?.className === "perfil-consent").props["data-asked"] === true;
   assert.equal(consent().props.required, true);
-  await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });
-  assert.equal(fetch.mock.callCount(), 0);
+  assert.ok(form().noValidate, "lo que falta lo muestra la escena, y no el aviso del navegador");
+  assert.equal(isAsked(), false);
+  await form().onSubmit({ preventDefault() {} });
+  assert.deepEqual([fetch.mock.callCount(), isAsked()], [0, true]);
   consent().props.onChange({ target: { checked: true } });
-  await ver().find(({ type }) => type === "form").props.onSubmit({ preventDefault() {} });
+  assert.equal(isAsked(), false);
+  await form().onSubmit({ preventDefault() {} });
   const [url, init] = fetch.mock.calls[0].arguments;
   assert.equal(url, "/api/cuenta/perfil");
   assert.equal(init.method, "PUT");
   assert.equal(init.headers.get("x-rumbo-profile"), "new");
   assert.ok(says(ver, "perfil.apagar"));
-  assert.equal(ver().find(({ type }) => type === "ShareProfile").props.href, "/perfil/opaco", "ya tiene su enlace para copiar");
+  assert.deepEqual(ver().filter(({ type }) => type === "ShareProfile").map(({ props }) => props), [{ href: "/perfil/opaco", isMain: true }], "recién publicado, lo que sigue es compartirlo");
   assert.equal(new Headers(init.headers).get("x-rumbo-account"), "cuenta-sintetica");
   assert.deepEqual(JSON.parse(init.body), { name: "Sol", bio: "", community: "", passIds: ["p"], eventIds: [] });
   assert.ok(says(ver, "perfil.guardado"));
+  assert.ok(!says(ver, "perfil.actualizar") && !says(ver, "perfil.publicar"), "sin nada que publicar, no hay botón de publicar");
   event().props.onChange({ target: { checked: true } });
-  assert.ok(!says(ver, "perfil.guardado"));
+  assert.ok(!says(ver, "perfil.guardado") && says(ver, "perfil.actualizar"));
+  assert.notEqual(ver().find(({ type }) => type === "ShareProfile").props.isMain, true);
+  event().props.onChange({ target: { checked: false } });
+  assert.ok(!says(ver, "perfil.actualizar"), "volvió a quedar como está publicado");
+  // Con el nombre vacío no se le pregunta nada al servidor
+  name().props.onChange({ target: { value: "  " } });
+  await form().onSubmit({ preventDefault() {} });
+  assert.ok(says(ver, "perfil.invalido"));
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("un perfil ya publicado se abre con el botón para compartirlo, y marcar y desmarcar una insignia no es un cambio", () => {
+  const passes = [{ id: "a", name: "Uno" }, { id: "b", name: "Dos" }];
+  const ver = editar({ ...editor, passes, passIds: ["a", "b"], enabled: true, href: "/perfil/otro" });
+  const isSharing = () => ver().some(({ type, props }) => type === "ShareProfile" && props.isMain);
+  const badge = () => ver().find(({ props }) => props?.type === "checkbox" && props.role !== "switch");
+  assert.ok(isSharing());
+  badge().props.onChange({ target: { checked: false } });
+  assert.ok(!isSharing() && says(ver, "perfil.actualizar"));
+  badge().props.onChange({ target: { checked: true } });
+  assert.ok(isSharing());
 });
 
 test("antes de apagar pregunta: si dice que no, no se borra nada", async (ctx) => {

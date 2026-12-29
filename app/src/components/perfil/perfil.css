@@ -72,6 +72,9 @@ label.perfil-medal { position: relative; cursor: pointer; touch-action: manipula
 .perfil-consent :checked + i { background: var(--ray); }
 .perfil-consent :checked + i::after { transform: translateX(20px); }
 .perfil-consent :focus-visible + i { outline: 3px solid var(--foco); outline-offset: 3px; }
+/* Falta prenderlo para publicar */
+.perfil-consent[data-asked] label > i { box-shadow: 0 0 0 3px var(--ray); }
+.perfil form:focus-visible { outline: none; }
 .perfil-links { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .perfil-links .boton { width: auto; min-height: 48px; padding-inline: 20px; font-size: 1.05rem; border-color: var(--plate); background: none; color: var(--plate); }
 

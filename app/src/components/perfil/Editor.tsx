@@ -1,11 +1,14 @@
 "use client";
 // Donde cada quien arma su perfil público (/cuenta/perfil), y se ve como lo va a ver el resto: ella en grande, que se toca para vestirla, su
-// nombre, y sus insignias, que se prenden de a una. Empieza apagado, y para publicar hay que decir que sí. Al deslizar, lo opcional y apagarlo.
+// nombre, y sus insignias, que se prenden de a una. Empieza apagado, y para publicar hay que decir que sí. Ya publicado, el botón es para
+// compartirlo, y vuelve a publicar recién si se toca algo. Al deslizar, lo opcional y apagarlo.
 import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { finishOf } from "@/components/pass/glow/finish.ts";
 import { HeroStage, heroLight } from "@/components/pass/wardrobe/HeroStage.tsx";
 import { OwnCharacter, useOwnCharacter } from "@/components/pass/wardrobe/OwnCharacter.tsx";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
+import { useActionFocus } from "@/components/pass/useActionFocus.ts";
+import { isStill } from "@/components/scene/camera.ts";
 import { Scene, SceneMore } from "@/components/scene/Scene.tsx";
 import { Why } from "@/components/scene/Why.tsx";
 import { useT } from "@/i18n/client.tsx";
@@ -18,6 +21,11 @@ import { ShareProfile } from "./ShareProfile.tsx";
 import "./perfil.css";
 
 const empty: ProfileInput = { name: "", bio: "", community: "", passIds: [], eventIds: [] };
+/** Para comparar dos: marcar y desmarcar una insignia no es un cambio, aunque quede en otro orden. */
+const keyOf = ({ name, bio, community, passIds, eventIds }: ProfileInput): string => JSON.stringify([name, bio, community, [...passIds].sort(), [...eventIds].sort()]);
+
+/** Falta decir que sí: el interruptor se sacude. */
+const SHAKE: Keyframe[] = [0, -10, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` }));
 
 type Status = "cargando" | "guardado" | "apagado" | "invalido" | "error" | null;
 
@@ -57,9 +65,17 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     return { name, bio, community, passIds, eventIds };
   });
   const [href, setHref] = useState(initial?.enabled ? initial.href : null);
+  /** Lo que está publicado. */
+  const [live, setLive] = useState(input);
+  const isUpToDate = href !== null && keyOf(input) === keyOf(live);
   const [activation, setActivation] = useState(initial?.activation ?? "new");
   const [consent, setConsent] = useState(false);
+  /** Quiso publicar sin prenderlo. */
+  const [isAsked, setAsked] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const permission = useRef<HTMLLabelElement>(null);
+  useActionFocus(form, isUpToDate ? "share" : "publish");
   const busy = status === "cargando";
   const error = status === "error" || status === "invalido";
 
@@ -92,7 +108,8 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
       }
       setHref(result.href);
       setConsent(false);
-      if (!publish) {
+      if (publish) setLive(input);
+      else {
         setInput(empty);
         setActivation(response.headers.get("x-rumbo-profile") ?? "");
       }
@@ -141,17 +158,28 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     );
   }
 
+  /** Lo que falta lo muestra la escena, y no el aviso gris del navegador. */
   const publish = (event: FormEvent) => {
     event.preventDefault();
+    if (!input.name.trim()) {
+      form.current?.querySelector("input")?.focus();
+      return setStatus("invalido");
+    }
+    if (!href && !consent) {
+      setAsked(true);
+      permission.current?.querySelector("input")?.focus({ preventScroll: true });
+      if (permission.current && !isStill()) permission.current.animate(SHAKE, { duration: 420, easing: "ease-out" });
+      return;
+    }
     return send("PUT");
   };
   const action = (
     <>
       {feedback}
       {!href && (
-        <div className="perfil-consent">
-          <label>
-            <input type="checkbox" role="switch" required disabled={busy} checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+        <div className="perfil-consent" data-asked={isAsked || undefined}>
+          <label ref={permission}>
+            <input type="checkbox" role="switch" required disabled={busy} checked={consent} onChange={(event) => (setConsent(event.target.checked), setAsked(false))} />
             <i aria-hidden="true" />
             {t("perfil.acepto")}
           </label>
@@ -163,12 +191,16 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
           </Why>
         </div>
       )}
-      <button className="boton boton-primario" disabled={busy} type="submit">
-        {t(href ? "perfil.actualizar" : "perfil.publicar")}
-      </button>
+      {isUpToDate ? (
+        <ShareProfile href={href!} isMain />
+      ) : (
+        <button className="boton boton-primario" disabled={busy} type="submit">
+          {t(href ? "perfil.actualizar" : "perfil.publicar")}
+        </button>
+      )}
       {href && (
         <div className="perfil-links">
-          <ShareProfile href={href} />
+          {!isUpToDate && <ShareProfile href={href} />}
           <a className="enlace" href={href}>{t("perfil.ver")}</a>
         </div>
       )}
@@ -178,7 +210,7 @@ export function Editor({ initial, account }: { initial: ProfileEditor | null; ac
     // El personaje sale del nombre de sus credenciales, y no del que escribe acá: si no, vestirla en su perfil la cambiaría por otra en todas
     <OwnCharacter name={initial.holder} saved={initial.character ?? null} look={look}>
       <Lit look={look}>
-        <form autoComplete="off" onSubmit={publish}>
+        <form ref={form} tabIndex={-1} autoComplete="off" noValidate onSubmit={publish}>
           <Scene tone="night" look={look} sky={PROFILE_SKY} menu className="perfil-scene perfil-edit" action={action}>
             <h1 className="oculto-visual">{t("perfil.titulo")}</h1>
             <Self name={initial.holder} />
