@@ -56,6 +56,19 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 
 `rumbo-pass` is the source of truth for passes, check-ins and redemptions. The database keeps a mirror of them, next to what only the database knows, such as names. The panel can compare the two at any time (section 5, step 7).
 
+### Where each thing runs, and why
+
+| What | Where it runs | Why there |
+|---|---|---|
+| The front page, the drawings, the fonts and the code of the app | On Vercel's edge, at the point closest to the visitor. From Bolivia that is São Paulo | They are files that do not change between one visitor and the next |
+| Which language you get, the old domain, and the short address `/armar` | Also on the edge, in [`middleware.ts`](../app/src/middleware.ts) | The request already brings all it takes to answer. `/armar` only sends you to another page, and until 29 December it woke the server up to do it |
+| Everything that reads or writes an event: its page, the pass, the panel, what the scanner syncs | One server region, Portland (`pdx1`, in [`vercel.json`](../app/vercel.json)) | It has to be next to the database. Opening an event takes several queries, and from São Paulo each one would cross the continent and come back |
+| The database | Supabase, in Oregon (`us-west-2`): the same place as the server | A Supabase project keeps the region it was created in, so the server goes to where the data is. Moving the server alone would make every page slower |
+| The decision at the door, the proof of a secret vote, the island in 3D, the picture and the video that people share, and shrinking a logo | On the phone | The door has to work with no signal, a vote and a photo have no reason to leave the phone, and the rest is drawing |
+| The rules that must not depend on us | On the Stellar testnet | See section 3 |
+
+First byte from Bolivia on 29 December 2026, connection included, three requests each: the front page took 0.4 to 0.6 s, `/armar` took 3.7 s with the server asleep and then 0.7 and 0.6 s, and `/en`, a redirect that the edge already answered, 0.4 s every time. `/armar` is answered the same way now, and its own time is still to be measured in production.
+
 ## 2. What runs today
 
 | Piece | State | Where |

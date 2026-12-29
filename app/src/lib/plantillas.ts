@@ -9,16 +9,12 @@ import { translateMessage, type Vars } from "../i18n/format.ts";
 import type { Lang } from "../i18n/types.ts";
 import type { BenefitKind } from "../server/repo.ts";
 import type { CredentialKind } from "./credential-kinds.ts";
+import { isTemplateId, type TemplateId } from "./plantilla-ids.ts";
+
+export { TEMPLATE_IDS, isTemplateId, type TemplateId } from "./plantilla-ids.ts";
 
 function translate(lang: Lang, key: string, vars?: Vars): string {
   return translateMessage(credenciales[lang], key, vars);
-}
-
-export const TEMPLATE_IDS = ["devfest", "build-with-ai", "iwd", "hackaton", "meetup", "taller"] as const;
-export type TemplateId = (typeof TEMPLATE_IDS)[number];
-
-export function isTemplateId(value: unknown): value is TemplateId {
-  return typeof value === "string" && (TEMPLATE_IDS as readonly string[]).includes(value);
 }
 
 /** Los lugares de credencial que ofrece una plantilla: uno por tipo, y una entrada paga opcional. */

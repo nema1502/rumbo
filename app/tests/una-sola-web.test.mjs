@@ -269,9 +269,40 @@ test("sin haber elegido, la app sale en el idioma del navegador, con la misma re
   assert.match(readFileSync(join(SITE, "index.html"), "utf8"), /navigator\.language \|\| "es"\)\.toLowerCase\(\)\.startsWith\("es"\) \? "es" : "en"/);
 });
 
+test("la dirección corta de armar se contesta en el borde: con el tipo de evento, con el idioma, y sin despertar al servidor", () => {
+  conVariables({ RUMBO_OLD_HOSTS: undefined }, () => {
+    const lleva = (ruta, opciones) => {
+      const respuesta = pasar(ruta, opciones);
+      assert.equal(respuesta.status, 307, ruta);
+      assert.equal(respuesta.headers.get("x-middleware-next"), null, `${ruta}: sigue hasta el servidor`);
+      const { origin, pathname, search } = new URL(respuesta.headers.get("location"));
+      assert.equal(origin, "http://localhost:3000", ruta);
+      return pathname + search;
+    };
+    for (const [ruta, destino] of [
+      ["/armar", "/admin/nuevo"],
+      ["/armar?tipo=meetup", "/admin/nuevo?plantilla=meetup"],
+      ["/armar?plantilla=hackaton", "/admin/nuevo?plantilla=hackaton"],
+      ["/armar?plantilla=nada&tipo=taller", "/admin/nuevo?plantilla=taller"],
+      ["/armar?lang=en&plantilla=hackaton", "/admin/nuevo?plantilla=hackaton&lang=en"],
+      ["/armar?lang=fr", "/admin/nuevo"],
+      // Lo que no es de armar no pasa a la otra página: ni un tipo inventado, ni un parámetro de más, ni otro sitio
+      ["/armar?tipo=//otro.example&volver=https://otro.example&detalle=1", "/admin/nuevo"],
+    ]) assert.equal(lleva(ruta), destino);
+    // El idioma queda además en la cookie, como en cualquier otra página
+    assert.match(pasar("/armar?tipo=meetup&lang=en").headers.get("set-cookie"), /^rumbo\.lang=en;/);
+    assert.equal(pasar("/armar?tipo=meetup").headers.get("set-cookie"), null);
+    // Y las que se le parecen siguen de largo
+    for (const ruta of ["/admin/nuevo?plantilla=meetup", "/armar/algo", "/armario", "/admin/feria/armar"]) assert.equal(pasar(ruta).headers.get("location"), null, ruta);
+  });
+  // Por el dominio viejo, primero se pasa al de hoy, con todo lo que traía
+  conVariables({ RUMBO_OLD_HOSTS: VIEJO, NEXT_PUBLIC_BASE_URL: HOY }, () => assert.equal(pasar("/armar?tipo=meetup&lang=en", { host: VIEJO }).headers.get("location"), `${HOY}/armar?tipo=meetup&lang=en`));
+  assert.equal(existsSync(join(APP_DIR, "src", "app", "armar")), false, "si hay una página, el servidor la vuelve a contestar");
+});
+
 test("el middleware mira las páginas, la landing incluida, y no los archivos ni la API", () => {
   const mira = (ruta) => new RegExp(`^${enrutador.matcher[0]}$`).test(ruta);
-  for (const ruta of ["/", "/numeros", "/eventos", "/e/hackaton-comunidad", "/entrar"]) assert.equal(mira(ruta), true, ruta);
+  for (const ruta of ["/", "/numeros", "/eventos", "/e/hackaton-comunidad", "/entrar", "/armar"]) assert.equal(mira(ruta), true, ruta);
   for (const ruta of ["/index.html", "/assets/mark.svg", "/sw.js", "/robots.txt", "/_next/static/x", "/api/hora"]) assert.equal(mira(ruta), false, ruta);
 });
 
