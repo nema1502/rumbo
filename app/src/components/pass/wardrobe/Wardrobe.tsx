@@ -33,6 +33,12 @@ export interface WardrobeProps {
   onLeave(): void;
 }
 
+/** Lo que se ve en un momento. Sin personaje es el de su nombre, y no se guarda ninguno. */
+interface Choice {
+  draft: Character | null;
+  finish: FinishId;
+}
+
 /** Cómo contesta la figura: con un toque se sacude; si cambió entera, da media vuelta. */
 type Beat = "pop" | "turn";
 const BEATS: Record<Beat, Keyframe[]> = {
@@ -59,9 +65,10 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
   const dialog = useRef<HTMLDialogElement>(null);
   const figure = useRef<HTMLDivElement>(null);
   const pulse = useRef<HTMLElement>(null);
-  /** Null mientras no toque nada: sigue el de su nombre, y no se guarda ninguno. */
-  const [draft, setDraft] = useState<Character | null>(() => decodeCharacter(code));
-  const [finish, setFinish] = useState(start);
+  const [choice, setChoice] = useState<Choice>(() => ({ draft: decodeCharacter(code), finish: start }));
+  const { draft, finish } = choice;
+  /** Lo que probó antes, para volver de a un paso. */
+  const [past, setPast] = useState<readonly Choice[]>([]);
   const [beat, setBeat] = useState<{ kind: Beat; count: number }>({ kind: "pop", count: 0 });
   const [rolls, setRolls] = useState(0);
   const [said, setSaid] = useState("");
@@ -89,12 +96,25 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
     setStep("choosing");
     setBeat(({ count }) => ({ kind, count: count + 1 }));
   };
-  const wearing = (next: Character | null, kind: Beat = "pop") => {
-    setDraft(next);
+  const change = (next: Partial<Choice>, kind: Beat) => {
+    setPast([...past, choice]);
+    setChoice({ ...choice, ...next });
     answer(kind);
   };
+  const wearing = (next: Character | null, kind: Beat = "pop") => change({ draft: next }, kind);
   const toggle = (piece: "glasses" | "flower" | "hoops" | "lashes" | "skirt" | "wheelchair") => wearing({ ...now, [piece]: !now[piece] }, piece === "wheelchair" ? "turn" : "pop");
   const describe = ({ head, figure }: Character) => setSaid(`${t(`personaje.cabeza.${head}`)}. ${t(`personaje.figura.${figure}`)}.`);
+  /** Un paso para atrás. Cuando no queda ninguno, el de su nombre; y de ahí también se vuelve. */
+  const undo = () => {
+    const before = past.at(-1);
+    const next = before?.draft ?? named;
+    if (before) {
+      setPast(past.slice(0, -1));
+      setChoice(before);
+      answer(before.finish === finish && next.figure === now.figure ? "pop" : "turn");
+    } else wearing(null, "turn");
+    describe(next);
+  };
 
   const save = async () => {
     if (isSaving) return;
@@ -156,7 +176,7 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
             </Rail>
             {detail("wheelchair", "personaje.silla")}
           </div>
-          <FinishPicker group="ropero-acabado" picked={finish} accent={look.accent} hour={hour} onPick={(next) => (setFinish(next), answer("turn"))} />
+          <FinishPicker group="ropero-acabado" picked={finish} accent={look.accent} hour={hour} onPick={(next) => change({ finish: next }, "turn")} />
         </HeroStage>
 
         <div className="wardrobe-rails" inert={isSaving}>
@@ -199,12 +219,9 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
           <button
             type="button"
             className="wardrobe-round"
-            aria-label={t("personaje.volver")}
-            disabled={isNamed || isSaving}
-            onClick={() => {
-              wearing(null, "turn");
-              describe(named);
-            }}
+            aria-label={t(past.length > 0 ? "personaje.deshacer" : "personaje.volver")}
+            disabled={(past.length === 0 && isNamed) || isSaving}
+            onClick={undo}
           >
             <Icon name="undo" />
           </button>

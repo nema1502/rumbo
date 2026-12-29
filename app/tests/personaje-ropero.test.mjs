@@ -172,6 +172,28 @@ test("sin tocar a la persona no se guarda ninguna, aunque haya cambiado el acaba
   assert.deepEqual(again.saved, [[null, "black"]]);
 });
 
+test("la flecha vuelve de a un paso, también del dado y del acabado; cuando no queda ninguno, al de su nombre, y de ahí también se vuelve", async () => {
+  const own = encodeCharacter({ ...characterOf("Beto Mejía"), figure: 1, head: 5, finish: 0 });
+  const room = open({ code: own });
+  const states = [room.shown()];
+  for (const touch of [() => room.pick("Pelo largo"), () => room.press("Tirar el dado"), () => room.pick("De cromo"), () => room.press("Anteojos")]) {
+    touch();
+    states.push(room.shown());
+  }
+  for (const before of states.slice(0, -1).reverse()) {
+    room.press("Deshacer");
+    assert.deepEqual(room.shown(), before);
+  }
+  assert.equal(encodeCharacter(room.shown()), own);
+  assert.equal(room.button("Deshacer"), undefined, "ya no queda ninguno");
+  room.press("Volver al de mi nombre");
+  assert.deepEqual(room.shown(), characterOf("Beto Mejía"));
+  room.press("Deshacer");
+  assert.equal(encodeCharacter(room.shown()), own);
+  await room.press("Guardar");
+  assert.deepEqual(room.saved, [[own, "black"]]);
+});
+
 test("si no se pudo guardar se dice, y lo que armó sigue ahí para probar de nuevo", async () => {
   const room = open();
   room.pick("Capa");
