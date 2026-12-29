@@ -6,6 +6,7 @@ import { Why } from "@/components/scene/Why.tsx";
 import { LogoRumbo } from "@/components/Marca.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/format.ts";
+import { openDialog } from "@/lib/open-dialog.ts";
 import type { Till } from "@/server/cobros/caja.ts";
 import type { WorldLook } from "@/world/types.ts";
 import { Icon } from "@/world/icons.tsx";
@@ -19,17 +20,12 @@ import { lineText, price, salesText, spokenMoney } from "./words.ts";
 export function HojaVentas({ codigo, caja, look, alCerrar }: { codigo: string; caja: Till; look: WorldLook; alCerrar: () => void }) {
   const t = useT();
   const lang = useLang();
-  const ventana = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
   const { event, stand, today, all, sales, accountUrl } = caja;
-  useEffect(() => ventana.current?.showModal(), []);
-  /** Con close() el foco vuelve al frasco. */
-  function cerrar() {
-    ventana.current?.close();
-    alCerrar();
-  }
+  useEffect(() => openDialog(dialog.current), []);
 
   return (
-    <dialog ref={ventana} className="sales" aria-label={t("cobros.vendido.titulo")} onCancel={cerrar}>
+    <dialog ref={dialog} className="sales" aria-label={t("cobros.vendido.titulo")} onClose={alCerrar}>
       <Scene
         tone="dusk"
         look={look}
@@ -54,7 +50,7 @@ export function HojaVentas({ codigo, caja, look, alCerrar }: { codigo: string; c
           <span className="scene-bar-event" data-dato>
             {stand.name}
           </span>
-          <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.producto.cerrar")} onClick={cerrar}>
+          <button type="button" className="scene-bar-aside round-button" aria-label={t("cobros.producto.cerrar")} onClick={() => dialog.current?.close()}>
             <Icon name="close" />
           </button>
         </div>
