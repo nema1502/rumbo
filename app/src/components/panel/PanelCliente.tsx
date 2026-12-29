@@ -363,7 +363,7 @@ export function PanelCliente({
               <FilaCanje key={b.id} benefit={b} slug={slug} onGuardado={setState} onVencida={() => setConexion("vencida")} />
             ))}
           </ul>
-          <SumarCanje slug={slug} tipos={state.ticketTypes} onGuardado={setState} onVencida={() => setConexion("vencida")} />
+          <SumarCanje slug={slug} tipos={state.ticketTypes} conEquipos={(state.teams?.length ?? 0) > 0} onGuardado={setState} onVencida={() => setConexion("vencida")} />
         </Tarjeta>
       )}
 
@@ -560,6 +560,17 @@ export function PanelCliente({
   );
 }
 
+/** Cuántos quedan de un canje con tope. Un premio se da y después se retira: acá va lo que falta dar, y la cifra de al lado dice cuántos se retiraron. */
+function Quedan({ benefit: { kind, stock, remaining, exceeded } }: { benefit: PanelBenefitRow }) {
+  const t = useT();
+  if (stock === null || remaining === null) return null;
+  const cuantos = { n: remaining, total: stock };
+  if (exceeded > 0) return <Chip estado="alerta">{t("kit.panel.pasadas", { n: exceeded })}</Chip>;
+  if (kind === "prize") return <Chip>{remaining === 0 ? t("kit.panel.todosDados") : t("kit.panel.paraDar", cuantos)}</Chip>;
+  if (remaining === 0) return <Chip estado="alerta">{t("kit.panel.agotado")}</Chip>;
+  return <Chip estado={remaining <= Math.ceil(stock / 10) ? "pendiente" : "neutro"}>{t("kit.panel.quedan", cuantos)}</Chip>;
+}
+
 function FilaCanje({ benefit: b, slug, onGuardado, onVencida }: { benefit: PanelBenefitRow; slug: string; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
   const t = useT();
   const [editando, setEditando] = useState(false);
@@ -619,11 +630,7 @@ function FilaCanje({ benefit: b, slug, onGuardado, onVencida }: { benefit: Panel
         <span style={{ width: `${porcentaje}%` }} />
       </div>
       <span className="panel-franja-stock">
-        {b.stock !== null && b.remaining !== null && (
-          <Chip estado={b.remaining === 0 ? "alerta" : b.remaining <= Math.ceil(b.stock / 10) ? "pendiente" : "neutro"}>
-            {b.exceeded > 0 ? t("kit.panel.pasadas", { n: b.exceeded }) : b.remaining === 0 ? t("kit.panel.agotado") : t("kit.panel.quedan", { n: b.remaining, total: b.stock })}
-          </Chip>
-        )}
+        <Quedan benefit={b} />
         {!editando && (
           <Boton variante="secundario" className="boton-chico" onClick={abrir} aria-label={t("kit.panel.cambiarCanje", { canje: b.name })}>
             {t("panel.puestos.cambiar")}
@@ -662,7 +669,8 @@ function FilaCanje({ benefit: b, slug, onGuardado, onVencida }: { benefit: Panel
   );
 }
 
-function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipos: PanelTicketTypeRow[]; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
+/** `conEquipos`: ya hay alguno armado, y con él la tarjeta desde donde se le da un premio entero. */
+export function SumarCanje({ slug, tipos, conEquipos, onGuardado, onVencida }: { slug: string; tipos: PanelTicketTypeRow[]; conEquipos: boolean; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
   const t = useT();
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState("");
@@ -745,7 +753,7 @@ function SumarCanje({ slug, tipos, onGuardado, onVencida }: { slug: string; tipo
       <label className="chico">
         <input type="checkbox" checked={premio} onChange={(e) => setPremio(e.target.checked)} /> {t("kit.panel.sumarPremio")}
       </label>
-      <p className="chico apagado">{premio ? t("kit.panel.sumarPremioAyuda") : t("kit.panel.sumarAyuda")}</p>
+      <p className="chico apagado">{t(!premio ? "kit.panel.sumarAyuda" : conEquipos ? "kit.panel.sumarPremioEquipos" : "kit.panel.sumarPremioAyuda")}</p>
       {error && <Aviso tono="alerta">{error}</Aviso>}
       <div className="panel-franja-acciones">
         <Boton type="submit" className="boton-chico" disabled={guardando}>
@@ -940,10 +948,10 @@ function DetalleCadena({ cadena, nombreDe, timezone }: { cadena: EstadoCadena; n
 }
 
 /** Los equipos de la hackatón: de más dinámicas canjeadas a menos, con quién está en cada uno y su código. */
-function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelState; slug: string; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
+export function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelState; slug: string; onGuardado: (state: PanelState) => void; onVencida: () => void }) {
   const t = useT();
   const [sacando, setSacando] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<"panel.equipos.error" | "panel.equipos.noAlcanza" | null>(null);
   const [premioDe, setPremioDe] = useState<Record<string, string>>({});
   const nombreDinamica = new Map(state.dynamics.map((d) => [d.id, d.name] as const));
   const premios = state.benefits.filter((b) => b.kind === "prize" && b.id !== state.raffle?.prize.id);
@@ -953,14 +961,14 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
     const premio = premios.find((b) => b.id === benefitId);
     if (!premio || !window.confirm(t("panel.equipos.darPremioConfirmar", { premio: premio.name, equipo }))) return;
     setSacando(teamId);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/${slug}/equipos`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "prize", teamId, benefitId }) });
       if (res.status === 401) return onVencida();
-      if (!res.ok) return setError(true);
+      if (!res.ok) return setError(res.status === 409 ? "panel.equipos.noAlcanza" : "panel.equipos.error");
       onGuardado(((await res.json()) as { state: PanelState }).state);
     } catch {
-      setError(true);
+      setError("panel.equipos.error");
     } finally {
       setSacando(null);
     }
@@ -969,14 +977,14 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
   async function sacar(passId: string, nombre: string, equipo: string) {
     if (!window.confirm(t("panel.equipos.sacarConfirmar", { nombre, equipo }))) return;
     setSacando(passId);
-    setError(false);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/${slug}/equipos`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "remove", passId }) });
       if (res.status === 401) return onVencida();
-      if (!res.ok) return setError(true);
+      if (!res.ok) return setError("panel.equipos.error");
       onGuardado(((await res.json()) as { state: PanelState }).state);
     } catch {
-      setError(true);
+      setError("panel.equipos.error");
     } finally {
       setSacando(null);
     }
@@ -986,7 +994,7 @@ function EquiposPanel({ state, slug, onGuardado, onVencida }: { state: PanelStat
     <Tarjeta className="panel-equipos">
       <h2>{t("panel.equipos.titulo", { n: state.teams.length })}</h2>
       <p className="chico">{state.dynamics.length > 0 ? t("panel.equipos.ayuda") : t("panel.equipos.sinDinamicas")}</p>
-      {error && <Aviso tono="alerta">{t("panel.equipos.error")}</Aviso>}
+      {error && <Aviso tono="alerta">{t(error)}</Aviso>}
       <ol className="panel-equipos-lista">
         {state.teams.map((team) => {
           const detalle = Object.entries(team.byDynamic)

@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getDb, type Db, type Row, type SqlValue } from "./base/index.ts";
 import { isRafflePrize } from "./evento/incluye.ts";
+import { PRIZES_TAKEN } from "./evento/premios.ts";
 import { CONTRACT_BENEFIT_SLOTS } from "./kit/publicar.ts";
 import type { Benefit, EventRecord } from "./repo.ts";
 import { lockPassForScan, SqlRepo } from "./repo/sql.ts";
@@ -22,8 +23,7 @@ const isOpen = (event: EventRecord | null) => event !== null && event.published 
 /**
  * Lo que se da a mano, una fila por premio y tipo de credencial: ni el premio del sorteo ni el de la ruta de stands, con su lugar en el
  * contrato de ese tipo, y mientras quede alguno. El panel ofrece con la misma consulta con la que el vale sale y se confirma, así que lo
- * que se ofrece se puede dar. El lugar se toma al confirmar: un QR que nadie confirmó no guarda ninguno, y el de una credencial dada de
- * baja vuelve, salvo que ya lo haya retirado.
+ * que se ofrece se puede dar. El lugar se toma al confirmar: un QR que nadie confirmó no guarda ninguno.
  */
 function givable(db: Db, eventId: string, rest: string, params: readonly SqlValue[] = []): Promise<Row[]> {
   return db.all(
@@ -34,10 +34,7 @@ function givable(db: Db, eventId: string, rest: string, params: readonly SqlValu
      WHERE b.event_id = ? AND b.kind = 'prize' AND b.template_key IS NULL
        AND NOT EXISTS (SELECT 1 FROM route_goals g WHERE g.prize_benefit_id = b.id)
        AND l.chain_index >= 0 AND l.chain_index < ? AND COALESCE(t.contract_id, e.contract_id) <> ''
-       AND (b.stock IS NULL OR b.stock > (
-         SELECT COUNT(*) FROM pass_benefits pb JOIN passes p ON p.id = pb.pass_id
-         WHERE pb.benefit_id = b.id AND (p.revoked_at IS NULL OR EXISTS (
-           SELECT 1 FROM redemptions r WHERE r.pass_id = pb.pass_id AND r.benefit_id = pb.benefit_id AND r.duplicate = FALSE))))
+       AND (b.stock IS NULL OR b.stock > ${PRIZES_TAKEN})
      ${rest}`,
     [eventId, CONTRACT_BENEFIT_SLOTS, ...params],
   );
