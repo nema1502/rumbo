@@ -421,11 +421,12 @@ async function syncItem(repo: Repo, event: EventRecord, station: SyncStation, it
     if (!view.contractId) return result("rejected", null, "evento sin contrato");
     if (item.action === "redeem") return await syncRedeem(repo, event, item, view, view.contractId, chain, read);
     if (item.action === "presence") {
-      // Nunca admitir desde una relectura: la entrada impresa puede seguir pendiente de llegar a la red.
       if (view.pass.revokedAt || !read.signed || !item.proof) return result("rejected", null, UNVERIFIED_READ);
-      const printed = (await repo.listCheckInsForPass(item.passId)).filter((row) =>
-        row.via === "printed" && !row.duplicate && Date.parse(row.scannedAt) <= Date.parse(item.scannedAt));
-      if (!printed.some((row) => row.synced)) {
+      const entries = await repo.listCheckInsForPass(item.passId);
+      // Haber leído la impresa es lo que deja releer, también si fue un doble: esa persona ya había entrado por otra puerta, y esta no lo sabía.
+      const printed = entries.filter((row) => row.via === "printed" && Date.parse(row.scannedAt) <= Date.parse(item.scannedAt));
+      // Nunca admitir desde una relectura: antes tiene que estar en la red una entrada suya, la impresa o la otra. Un doble dice que está.
+      if (printed.length === 0 || !entries.some((row) => row.synced || row.duplicate)) {
         return printed.some((row) => !row.error || !PERMANENT_ERRORS.has(row.error)) ? result("retry", null, "en curso") : result("rejected", null, UNVERIFIED_READ);
       }
       const status = await noteReading(event.id, item, read.signed);

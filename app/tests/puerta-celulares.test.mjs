@@ -496,6 +496,36 @@ test("quien entró con la impresa cuenta apenas muestra su celular: la pantalla 
   } finally { s.close(); }
 });
 
+for (const [como, contoAntes] of [["con el QR de siempre", false], ["con su celular ya firmado", true]]) {
+  test(`si ya había entrado por otra puerta ${como} y vuelve con la impresa, lo que promete esta pantalla se cumple`, async (t) => {
+    const son = reloj(t);
+    const d = await conPozo();
+    const ana = await d.persona("Ana");
+    const live = await credencial(ana);
+    const celular = await celularDe(ana, live);
+    const device = await en(navegador(), () => deviceKey("puesto:x"));
+    const s = await enLaPuerta(d, device);
+    try {
+      // La otra puerta la deja entrar cuando esta ya bajó su lista: por un minuto no se entera.
+      const otra = await llamar("open", { code: d.codigo("gate"), scannerId: "otra", ...scannerKeyField(device) });
+      const { entrada } = await leer(otra, contoAntes ? await celular.qr() : await currentPayload(live, live.gate, null, Date.now()), device);
+      assert.equal((await llamar("sync", { token: otra.session.token, snapshot: false, items: [entrada] })).results[0].status, "synced");
+      await esperar(() => red.contadas.length === Number(contoAntes));
+      const verde = await s.scan(await qrImpreso(d.event.id, ana.id));
+      assert.deepEqual([verde.veredicto.kind, verde.auspicio], ["ok", "releer"]);
+      verde.onCerrar();
+      son(4);
+      const amarillo = await s.scan(await celular.qr());
+      assert.deepEqual([amarillo.veredicto.kind, amarillo.auspicio], ["already", "cuenta"]);
+      await s.fire(s.intervals.find((timer) => timer.active));
+      await esperar(() => red.contadas.length > 0);
+      assert.deepEqual((await s.queue.list(d.event.id)).map((e) => [e.action, e.status, e.lastError]), [["checkin", "duplicate", "AlreadyCheckedIn"], ["presence", "synced", null]]);
+      assert.deepEqual([red.contadas, red.puerta.length], [[ana.account], 1], "cuenta una vez, y entró una vez");
+      assert.deepEqual(await T.presenceCounts(d.event.id), { counted: 1, waiting: 0 });
+    } finally { s.close(); }
+  });
+}
+
 test("quien pasa con el celular y lleva la impresa colgada recibe un solo veredicto", async (t) => {
   const son = reloj(t);
   const d = await conPozo();
