@@ -29,11 +29,10 @@
 .wardrobe-rails { display: grid; gap: 4px; padding-top: 8px; min-width: 0; }
 .wardrobe-row { display: flex; align-items: center; min-width: 0; padding-left: 8px; }
 .rail { display: flex; gap: 8px; min-width: 0; }
-.rail-samples, .wardrobe-slide { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 44px; -webkit-overflow-scrolling: touch; }
-:is(.rail-samples, .wardrobe-slide)::-webkit-scrollbar { display: none; }
+.rail-samples, .rail-skins { flex: 1; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: 44px; -webkit-overflow-scrolling: touch; }
+:is(.rail-samples, .rail-skins)::-webkit-scrollbar { display: none; }
 /* El aire de arriba y de abajo es de la luz de la elegida: sin él se corta */
-.rail-samples { flex: 1; margin-block: -10px; padding: 16px 16px 16px 14px; }
-.wardrobe-slide { margin-block: -4px; padding: 4px 14px 4px 12px; }
+.rail-samples { margin-block: -10px; padding: 16px 16px 16px 14px; }
 
 .rail-one { position: relative; flex: none; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .rail-one > * { grid-area: 1 / 1; }
@@ -52,11 +51,14 @@
 .rail-figures :checked { box-shadow: 0 0 0 2px var(--ray), 0 0 14px 3px var(--ray-dim); }
 .rail-figures :checked + svg path { fill: var(--ray); }
 
-.rail-skins { flex: none; gap: 0; }
+.rail-skins { gap: 0; margin-block: -4px; padding: 4px 14px 4px 6px; }
+/* Con este ancho, en los celulares de siempre la del borde queda cortada: se ve que hay más */
 .rail-skins .rail-one { width: 40px; height: 48px; border-radius: 20px; }
 .rail-skins i { width: 32px; height: 32px; border-radius: 50%; }
 .rail-skins :checked + i { box-shadow: 0 0 0 3px var(--wall), 0 0 0 6px var(--ray); }
-.rail-details { flex: none; display: flex; gap: 4px; margin-left: 10px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--cream) 16%, transparent); }
+/* Los detalles van quietos, y todos a la vista: lo que se desliza son las pieles */
+.rail-details { flex: none; display: flex; gap: 4px; padding-right: 6px; border-right: 2px solid color-mix(in srgb, var(--cream) 16%, transparent); }
+.rail-details .rail-detail { width: 44px; }
 
 /* Un detalle, prendido o apagado */
 .rail-detail { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 16px; background: none; color: color-mix(in srgb, var(--cream) 72%, transparent); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -77,7 +79,6 @@
 @media (min-height: 760px) and (max-width: 899px) {
   .wardrobe-rails { gap: 8px; }
   .rail-samples .rail-one { width: 66px; height: 66px; border-radius: 20px; }
-  .rail-skins .rail-one { width: 42px; }
   .wardrobe-go { padding-top: 12px; }
 }
 
@@ -91,8 +92,7 @@
 @media (min-width: 900px) {
   .wardrobe-rails { gap: 18px; max-width: 560px; }
   .wardrobe-row { align-items: flex-start; padding: 0; }
-  .rail-samples, .wardrobe-slide { flex-wrap: wrap; overflow: visible; }
-  .wardrobe-slide { row-gap: 14px; }
+  .rail-samples, .rail-skins { flex-wrap: wrap; overflow: visible; }
   .rail-samples .rail-one { width: 68px; height: 68px; border-radius: 20px; }
   .wardrobe-go { max-width: 560px; padding: 26px 0 0; }
   .wardrobe-name { font-size: 1.6rem; padding: 9px 22px 11px; }

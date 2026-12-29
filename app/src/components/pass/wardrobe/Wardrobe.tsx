@@ -179,18 +179,18 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
               {outfits}
             </Rail>
           </div>
-          <div className="wardrobe-row wardrobe-slide">
-            <Rail group="ropero-piel" className="rail-skins" label={t("personaje.piel")} picked={now.skin} nameOf={(i) => t("personaje.piel.tono", { n: i + 1, total: SKINS.length })} onPick={(i) => wearing({ ...now, skin: i })}>
-              {SKINS.map((tone) => (
-                <i key={tone} style={{ background: tone }} />
-              ))}
-            </Rail>
+          <div className="wardrobe-row">
             <div role="group" className="rail-details" aria-label={t("personaje.detalles")}>
               {detail("glasses", "personaje.anteojos")}
               {detail("flower", "personaje.flor", isWrapped)}
               {detail("hoops", "personaje.aros", isWrapped)}
               {detail("lashes", "personaje.pestanas")}
             </div>
+            <Rail group="ropero-piel" className="rail-skins" isLong label={t("personaje.piel")} picked={now.skin} nameOf={(i) => t("personaje.piel.tono", { n: i + 1, total: SKINS.length })} onPick={(i) => wearing({ ...now, skin: i })}>
+              {SKINS.map((tone) => (
+                <i key={tone} style={{ background: tone }} />
+              ))}
+            </Rail>
           </div>
         </div>
 

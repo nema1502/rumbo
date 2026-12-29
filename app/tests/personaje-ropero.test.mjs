@@ -61,6 +61,22 @@ test("el pulgar alcanza todo: cada cosa que se toca mide 44 o más de lado en un
   }
 });
 
+test("anteojos, flor, aros y pestañas están a la vista en el celular más angosto: lo que se desliza son las pieles", () => {
+  const { styleOf } = styleSheet("components/pass/wardrobe/wardrobe.css");
+  const html = dibujar(Wardrobe, PROPS);
+  const details = /<div role="group" class="rail-details".*?<\/div>/s.exec(html)[0];
+  assert.equal(details.match(/<button/g).length, 4);
+  for (const width of [320, 360, 390]) {
+    const screen = { width, height: 640 };
+    const { flex, gap, "padding-right": air } = styleOf([".rail-details"], screen);
+    const button = parseFloat(styleOf([".rail-detail", ".rail-details .rail-detail"], screen).width);
+    assert.ok(flex === "none" && button >= 44);
+    const room = width - 8 - 4 * button - 3 * parseFloat(gap) - parseFloat(air) - 2;
+    assert.ok(room >= 2.5 * 40, `${width}: a las pieles les quedan ${room}, y se tiene que ver que siguen`);
+    assert.match(styleOf([".rail-samples", ".rail-skins"], screen).overflow, /^auto/);
+  }
+});
+
 test("nada de lo que rodea a la figura se queda con el dedo: su luz se sale de la escena y pasa por encima de las tiras", () => {
   const { styleOf } = styleSheet("components/pass/wardrobe/hero-stage.css");
   const { props } = HeroStage({ name: "Beto Mejía", finish: "black" });
