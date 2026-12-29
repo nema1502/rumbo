@@ -119,10 +119,10 @@ const LLENO = {
 };
 const CERRADA = { ...LLENO.vote, status: "closed", results: [{ label: "Agua clara", votes: 50 }, { label: "Sin filas", votes: 35 }] };
 
-function pared(lang, world, { template = "hackaton", idle = null, isFinished = world.ended } = {}) {
+function pared(lang, world, { template = "hackaton", idle = null, isFinished = world.ended, midnight = null } = {}) {
   const event = { slug: "x", name: "Hackatón Santa Cruz", startsAt: HOY, endsAt: null, timezone: "America/La_Paz", place: "Santa Cruz", venue: null };
   const enVivo = dictionaries[lang]["mundo.vivo.enVivo"];
-  const scene = { kind: "live", isFinished, now: { world, served: [] }, clock: Date.parse(HOY), time: "14:17", intro: "", idle, status: world.ended ? null : enVivo, notice: null, controls: null };
+  const scene = { kind: "live", isFinished, now: { world, served: [] }, clock: Date.parse(HOY), time: "14:17", intro: "", idle, status: world.ended ? null : enVivo, notice: null, controls: null, midnight };
   const island = { template, look: defaultLook(template), places: TEMPLATE_WORLDS[template].places, options: DEFAULT_OPTIONS };
   return loQueSeVe(dibujar(LiveIsland, { event, capacity: 200, island, scene, isWall: true, invite: null, onSettled: nada }, lang), isFinished);
 }

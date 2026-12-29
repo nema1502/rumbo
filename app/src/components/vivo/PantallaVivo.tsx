@@ -7,10 +7,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LiveIsland } from "@/components/world/live/LiveIsland.tsx";
 import { useLiveNow } from "@/components/world/live/useLiveNow.tsx";
+import { isMoment, useMidnight } from "@/components/world/live/useMidnight.ts";
 import { useReplayedDay } from "@/components/world/live/useReplayedDay.tsx";
 import { WallQr } from "@/components/world/live/WallQr.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { LANG_QUERY, otherLang } from "@/i18n/index.ts";
+import { REHEARSAL_QUERY } from "@/lib/medianoche.ts";
 import { SCREEN_KEY_QUERY, VIEW_QUERY, type ScreenAccess, type ScreenView } from "@/lib/pantalla.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
@@ -31,9 +33,11 @@ interface PantallaVivoProps {
   /** Las horas del día, si se abre directo en "El día otra vez". */
   day: DayLog | null;
   view: ScreenView;
+  /** El ensayo de la medianoche de fin de año que pide la dirección (?ensayo=20), o null. */
+  rehearsal: string | null;
 }
 
-export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view: firstView }: PantallaVivoProps) {
+export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view: firstView, rehearsal }: PantallaVivoProps) {
   const t = useT();
   const lang = useLang();
   const pathname = usePathname();
@@ -55,10 +59,11 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   /** Lo que tarda en estar listo o no salió, dicho para todos. */
   const dayProblem = day.status === "ready" ? null : t(day.status === "loading" ? "mundo.vivo.dia.cargando" : "mundo.vivo.dia.error");
 
-  // La vista queda en la dirección: si la computadora del proyector se reinicia, vuelve a la misma.
-  const here = withKey(pathname, VIEW_QUERY[view]);
+  // La vista queda en la dirección: si la computadora del proyector se reinicia, vuelve a la misma. El ensayo también, para repetirlo.
+  const asked: Record<string, string> = rehearsal === null ? {} : { [REHEARSAL_QUERY]: rehearsal };
+  const here = withKey(pathname, { ...VIEW_QUERY[view], ...asked });
   useEffect(() => window.history.replaceState(null, "", here), [here]);
-  const languageHref = withKey(pathname, { ...VIEW_QUERY[view], [LANG_QUERY]: otherLang(lang) });
+  const languageHref = withKey(pathname, { ...VIEW_QUERY[view], ...asked, [LANG_QUERY]: otherLang(lang) });
   useEffect(() => {
     if (view === "numbers" && !numbers.current?.open) numbers.current?.showModal();
   }, [view]);
@@ -69,6 +74,14 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   };
 
   const { event, capacity, issued, world } = live.state;
+  const midnight = useMidnight({ event, generatedAt: initial.generatedAt, asked: rehearsal, isReady: isSettled });
+  // Falta un minuto y la pared la mira toda la sala: lo que haya quedado abierto se cierra solo.
+  const isMidnight = midnight !== null && isMoment(midnight.phase);
+  useEffect(() => {
+    if (!isMidnight) return;
+    for (const dialog of [numbers, projector, raffle]) dialog.current?.close();
+    setView("island");
+  }, [isMidnight]);
   /** La pared de un evento de muestra la abre cualquiera: desde su celular puede entrar, y verse entrar. */
   const joinHref = acceso.kind === "sample" && !world.ended ? `/e/${encodeURIComponent(slug)}` : null;
   const liveNow = useLiveNow({
@@ -77,6 +90,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
     manages,
     languageHref,
     joinHref,
+    midnight,
     onDay: () => void openDay(),
     onNumbers: () => setView("numbers"),
     onRaffle: () => raffle.current?.showModal(),
@@ -86,7 +100,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
     replay: day.replay,
     isOn: view === "day",
     isReady: isSettled,
-    timezone: event.timezone,
+    event,
     theme: island.look.theme,
     isRunning: !world.ended,
     onLeave: () => setView("island"),

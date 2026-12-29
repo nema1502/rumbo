@@ -79,6 +79,9 @@ export function newYearOf({ startsAt, endsAt, timezone }: EventTimes): NewYear |
 
 // ---------- El ensayo ----------
 
+/** Con qué se pide en la dirección: /vivo/<evento>?ensayo=20, o /p/<pase>?ensayo=20. */
+export const REHEARSAL_QUERY = "ensayo";
+
 /** Con cuántos segundos arranca si no se dice, y entre cuáles se acepta. */
 const REHEARSAL = { usual: 20, min: 3, max: 15 * 60 };
 /** Lo que queda la noche dorada en un ensayo: después la pantalla vuelve sola a lo suyo. */
