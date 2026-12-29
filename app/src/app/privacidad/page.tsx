@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const [lang, t] = await Promise.all([getLang(), getT()]);
-  const { question, viewers, parts, deadlines, task, write, updated } = privacidad[lang];
+  const { question, viewers, parts, noLimit, task, write, updated } = privacidad[lang];
   const date = formatDate(lang, UPDATED, "UTC", { day: "numeric", month: "long", year: "numeric" });
   return (
     <>
@@ -47,7 +47,7 @@ export default async function PrivacyPage() {
             const [title, ...lines] = parts[part];
             const isTime = part === "time";
             return (
-              <Fold key={part} icon={icon} title={title} note={isTime && deadlines}>
+              <Fold key={part} icon={icon} title={title} note={isTime && noLimit}>
                 {lines.map((line) => (
                   <p key={line}>{chainText(line)}</p>
                 ))}
