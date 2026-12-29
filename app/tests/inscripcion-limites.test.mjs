@@ -63,6 +63,24 @@ test("sesenta pedidos por IP en diez minutos; el siguiente se frena, con correo 
   assert.equal((await inscripcion("de-otra-ip@example.com", "200.0.0.2")).status, 201);
 });
 
+test("sin comprobante, un tope fuera de rango deja quince intentos y siguen contando para los sesenta", async () => {
+  process.env.TURNSTILE_SITE_KEY = "publica";
+  process.env.TURNSTILE_SECRET_KEY = "privada";
+  process.env.TURNSTILE_UNVERIFIED_LIMIT = "60";
+  const ip = "192.0.2.10";
+  try {
+    for (let i = 0; i < 15; i++) assert.equal((await inscripcion(`sin-${i}@example.com`, ip)).status, 201);
+    assert.deepEqual(await inscripcion("limite@example.com", ip), { status: 429, cuerpo: { error: "turnstile_limit" } });
+  } finally {
+    delete process.env.TURNSTILE_SITE_KEY;
+    delete process.env.TURNSTILE_SECRET_KEY;
+    delete process.env.TURNSTILE_UNVERIFIED_LIMIT;
+  }
+  for (let i = 15; i < 59; i++) await registrationAttempts().note(ip);
+  assert.equal((await inscripcion("ultima@example.com", ip)).status, 201);
+  assert.deepEqual(await inscripcion("tope@example.com", ip), { status: 429, cuerpo: { error: "too_many" } });
+});
+
 test("el enlace a quien ya tenía su credencial se reenvía una vez cada diez minutos, aunque se pida desde muchas IP", async () => {
   const email = "valeria@example.com";
   assert.equal((await inscripcion(email, "201.0.0.1")).status, 201);

@@ -13,6 +13,7 @@ interface PrivacyText {
   viewers: Record<Viewer, ViewerText>;
   parts: Record<Part, readonly [title: string, ...lines: string[]]>;
   /** El dato que se ve sin abrirla. */
+  cloudflare: string;
   noLimit: string;
   task: string;
   write: string;
@@ -69,6 +70,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       time: ["Por cuánto tiempo", "Todavía no hay un plazo: tus datos no se borran solos, tampoco al dar de baja tu credencial. Falta decidirlo, y también cómo pedir que los borremos."],
     },
+    cloudflare: "Cuando te anotás, Cloudflare ve tu conexión para comprobar que sos una persona.",
     noLimit: "Sin plazo",
     task: "Seguir esa tarea en GitHub",
     write: "¿Una pregunta? Escribinos",
@@ -123,6 +125,7 @@ export const privacidad: Record<Lang, PrivacyText> = {
       ],
       time: ["For how long", "There is no limit yet: your data does not erase itself, not even when your pass is revoked. We still have to decide that, and also how to ask us to erase it."],
     },
+    cloudflare: "When you sign up, Cloudflare sees your connection to check that you’re human.",
     noLimit: "No limit yet",
     task: "Follow that task on GitHub",
     write: "A question? Message us",

@@ -1,4 +1,5 @@
 "use client";
+import { useTurnstile } from "./Turnstile.tsx";
 // Inscribir a un equipo entero: primero cómo se llama, y después cada quien, con su nombre y su correo. Están parados en fila delante de
 // la isla, de madera, y se van pintando. Cada persona sale con su propia credencial.
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
@@ -23,6 +24,7 @@ import { WaitingScene } from "./WaitingScene.tsx";
 import "./entry.css";
 
 interface TeamSignUpProps {
+  siteKey: string | null;
   action: (prev: TeamFormState, form: FormData) => Promise<TeamFormState>;
   slug: string;
   tone: SceneTone;
@@ -34,8 +36,9 @@ interface TeamSignUpProps {
   size: number;
 }
 
-export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size }: TeamSignUpProps) {
+export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asleep, size }: TeamSignUpProps) {
   const t = useT();
+  const check = useTurnstile(siteKey);
   const [state, register, isPending] = useActionState<TeamFormState, FormData>(orSay(action, t("evento.error.red")), {});
   const [team, setTeam] = useState("");
   const [mates, setMates] = useState<readonly Mate[]>(() => Array.from({ length: size }, () => NOBODY));
@@ -90,6 +93,8 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
       return setWrong(t(mateProblem(mates[unready]!)!));
     }
     const data = new FormData();
+    const token = check.take();
+    if (token) data.set("turnstileToken", token);
     data.set("evento", slug);
     data.set("equipo", team);
     mates.forEach(({ name, email }, i) => (data.set(`nombre${i}`, name), data.set(`correo${i}`, email)));
@@ -108,6 +113,7 @@ export function TeamSignUp({ action, slug, tone, look, event, isle, asleep, size
         action={
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
+            {at !== null && check.widget}
             <Boton type="submit">{t(at === null ? "escena.seguir" : "escena.equipo.vamos")}</Boton>
             {at !== null && names.includes("") && (
               <Boton variante="secundario" onClick={addMate}>
