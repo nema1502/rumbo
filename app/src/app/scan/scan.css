@@ -155,6 +155,8 @@
 .esc-veredicto:not([data-named]) .esc-veredicto-icono { width: 92px; height: 92px; }
 .esc-veredicto-detalle { max-width: 24ch; font: 600 1.5rem/1.22 var(--texto); text-wrap: balance; }
 .esc-veredicto-auspicio, .esc-veredicto-equipo { font: 600 1.15rem/1.3 var(--texto); }
+/* Quien entró con la impresa: lo que falta hacer ahora, y lo que dejó leer su celular. No es un dato más, es el motivo de la lectura */
+.esc-veredicto-auspicio[data-note="releer"], .esc-veredicto-already .esc-veredicto-auspicio { max-width: 21ch; font: 800 1.65rem/1.1 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
 /* Quién es, si no vino solo a mirar: es lo primero que se busca en una mesa */
 .esc-veredicto-quien { padding: 8px 20px; border-radius: 999px; background: var(--puerta-equipo); color: var(--puerta-tinta); font: 700 1.3rem/1.2 var(--texto); }
 /* La dieta, en grande, en el puesto de comida */

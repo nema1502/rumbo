@@ -91,7 +91,8 @@ export const escaner = {
     "escaner.auspicio.cuenta": "Cuenta para el auspicio",
     "escaner.auspicio.cuentaAlAutorizar": "Cuenta cuando autoricen este celular",
     "escaner.auspicio.completo": "El auspicio ya está completo",
-    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio: la próxima, con la credencial en el celular",
+    "escaner.auspicio.releer": "Para que cuente, leé ahora la de su celular",
+    "escaner.auspicio.noCuentaPersona": "No cuenta para el auspicio",
     "escaner.auspicio.noCuentaEscaner": "Este celular no cuenta para el auspicio",
 
     // El respaldo manual de la puerta
@@ -213,7 +214,8 @@ export const escaner = {
     "escaner.auspicio.cuenta": "Counts for the sponsor",
     "escaner.auspicio.cuentaAlAutorizar": "Counts once this phone is authorized",
     "escaner.auspicio.completo": "The sponsorship is already full",
-    "escaner.auspicio.noCuentaPersona": "Does not count for the sponsor: next time, with the pass on their phone",
+    "escaner.auspicio.releer": "To make it count, scan the pass on their phone now",
+    "escaner.auspicio.noCuentaPersona": "Does not count for the sponsor",
     "escaner.auspicio.noCuentaEscaner": "This phone does not count for the sponsor",
 
     // The manual backup at the gate

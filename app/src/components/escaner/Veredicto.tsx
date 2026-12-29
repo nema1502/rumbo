@@ -19,7 +19,7 @@ interface Props {
   veredicto: Verdict;
   puesto: ScanStation;
   timezone: string;
-  /** Si quien entró cuenta para el auspicio. Null si el evento no tiene uno que pague por persona. */
+  /** Si quien entró cuenta para el auspicio, también al releer a quien había entrado con la impresa. Null si no hay nada que decir. */
   auspicio: SponsorNote | null;
   /** Cuántas personas hay adentro, con esta ya contada. */
   count: StationCount;
@@ -155,7 +155,7 @@ export function Veredicto({ veredicto, puesto, timezone, auspicio, count, onCerr
           {left !== null && <p className="esc-veredicto-detalle">{left === 0 ? t("kit.escaner.ultima") : t("kit.escaner.quedan", { n: left })}</p>}
           {/* Cómo se leyó, si no fue el QR del celular: la credencial impresa, que se puede copiar, o marcada a mano. */}
           {veredicto.kind !== "no" && veredicto.via && <p className="esc-veredicto-via">{t(`escaner.via.${veredicto.via}`)}</p>}
-          {veredicto.kind === "ok" && auspicio && <p className="esc-veredicto-auspicio">{t(`escaner.auspicio.${auspicio}`)}</p>}
+          {veredicto.kind !== "no" && auspicio && <p className="esc-veredicto-auspicio" data-note={auspicio}>{t(`escaner.auspicio.${auspicio}`)}</p>}
         </div>
       </div>
       <div className="esc-veredicto-pie">

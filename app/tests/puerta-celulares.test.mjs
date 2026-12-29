@@ -19,17 +19,21 @@ const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { loadCredentialUnchecked } = await import("../src/server/evento/credencial.ts");
 const { gateClosesAt } = await import("../src/server/presencia/contrato.ts");
 const T = await import("../src/server/presencia/tablas.ts");
+const { authorizeScanner } = await import("../src/server/presencia/contar.ts");
 const { POST: pedirCertificado } = await import("../src/app/api/pase/[passId]/llave/route.ts");
 const rutas = { open: (await import("../src/app/api/scan/open/route.ts")).POST, sync: (await import("../src/app/api/scan/sync/route.ts")).POST };
 const { nuevaEntrada } = await import("../src/lib/cola.ts");
 const { copiaActual } = await import("../src/lib/credencial-local.ts");
 const { decideVerdict } = await import("../src/lib/escaner-api.ts");
-const { claimsAnotherPass, needsNewerGate, scannerKeyField, scannerKeyFor, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
+const { canCount, claimsAnotherPass, needsNewerGate, scannerKeyField, scannerKeyFor, sponsorNote, waitingLetters, withProof } = await import("../src/lib/escaner-presencia.ts");
 const { deviceKey } = await import("../src/lib/llave-dispositivo.ts");
 const { deviceLetters } = await import("../src/lib/presencia-lectura.ts");
 const { certifiedPhone, currentPayload } = await import("../src/lib/qr-celular.ts");
 const { importEventKey, verifyQrPayloadInBrowser } = await import("../src/lib/qr-verify.ts");
 const { ed25519Verify, usarRespaldo } = await import("../src/lib/ed25519.ts");
+const anotar = await import("../src/lib/escaner-anotar.ts");
+const { scanner } = await import("./lib/escaner-real.mjs");
+const { nodes } = await import("./lib/componente.mjs");
 
 const repo = getRepo();
 const contrato = () => StrKey.encodeContract(randomBytes(32));
@@ -111,13 +115,14 @@ globalThis.__rumboPresenceChain = {
 
 // ---------- Un evento con puerta, su gente y sus puestos ----------
 
-async function evento({ puerta = true } = {}) {
+/** `muestra`: el evento de muestra, donde cuenta cualquier celular que abra la puerta. */
+async function evento({ puerta = true, muestra = true } = {}) {
   const d = await eventoDePrueba(repo);
   const pase = contrato();
   await repo.updateTicketType(d.ticket.id, { contractId: pase });
   const gate = contrato();
   if (puerta) {
-    await T.chooseGate(d.event.id, { autoAuthorize: true });
+    await T.chooseGate(d.event.id, { autoAuthorize: muestra });
     await T.setGateContract(d.event.id, { contractId: gate, poolContract: contrato(), closesAt: new Date(gateClosesAt(d.event) * 1000).toISOString() });
     await T.addGatePass(d.event.id, pase);
   }
@@ -413,6 +418,138 @@ test("la línea de arriba y la de abajo salen solo si hay un pozo abierto", asyn
   assert.deepEqual([nota({ ...gate(1, "active"), full: true }, 1), nota({ ...gate(1, "active"), full: true }, undefined)], ["completo", "completo"]);
   assert.deepEqual([nota(gate(1, "active"), undefined), nota(gate(1, "active"), 2)], ["noCuentaPersona", "noCuentaPersona"]);
   assert.deepEqual([nota(gate(1, "retired"), 1), nota(gate(1, "active"), 1, {})], Array(2).fill("noCuentaEscaner"));
+  // Con la impresa, lo que falta es leer el celular de esa persona: solo si este puede contar y al auspicio le queda lugar.
+  assert.equal(sponsorNote(gate(1, "active"), undefined, {}, true), "releer");
+  assert.equal(sponsorNote({ ...gate(1, "active"), full: true }, undefined, {}, true), "completo");
+  assert.deepEqual([gate(1, "active"), gate(1, "waiting"), gate(1, "none")].map((g) => canCount(g, device)), [true, true, true]);
+  assert.deepEqual([undefined, gate(null, "active"), gate(1, "retired"), { ...gate(1, "active"), full: true }].map((g) => canCount(g, device)), Array(4).fill(false));
+  assert.equal(canCount(gate(1, "active"), null), false);
+});
+
+// ---------- La pantalla de verdad (Escaner.tsx), con QR y llaves de verdad ----------
+
+/** Un evento con su pozo abierto. */
+async function conPozo() {
+  const d = await evento({ muestra: false });
+  await abrirPozo(d);
+  return d;
+}
+/** El escáner de la puerta, abierto en un celular con esa llave ya autorizada (o sin ninguna). Lo que manda lo atienden las rutas de verdad. */
+async function enLaPuerta(d, device, { online = true, puerta = {} } = {}) {
+  const code = d.codigo("gate");
+  const abrir = () => llamar("open", { code, scannerId: "phone", ...scannerKeyField(device) });
+  await abrir();
+  if (device) assert.deepEqual(await authorizeScanner(d.event.id, scannerKeyField(device).scannerKey), { ok: true });
+  const { session, ...foto } = await abrir();
+  return scanner({
+    code, token: session.token, online,
+    photo: { ...foto, gate: { ...foto.gate, ...puerta } },
+    anotarLib: { ...anotar, scannerKeyFor: async () => device },
+    qrVerifier: { importEventKey, verifyQrPayloadInBrowser },
+    transport: async (url, body) => ({ status: 200, data: await llamar(url.split("/").pop(), body) }),
+  });
+}
+/** La hora con que la cámara decide si un pase es el que acaba de ver, en segundos. */
+function reloj(t) {
+  let ahora = 0;
+  t.mock.method(performance, "now", () => ahora);
+  return (segundos) => (ahora = segundos * 1000);
+}
+const enCola = async (s, d) => (await s.queue.list(d.event.id)).map((e) => e.action);
+
+test("quien entró con la impresa cuenta apenas muestra su celular: la pantalla lo pide, no espera quince segundos y dice que contó", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const impresa = await qrImpreso(d.event.id, ana.id);
+  const celular = await celularDe(ana, await credencial(ana));
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")));
+  try {
+    const verde = await s.scan(impresa);
+    assert.deepEqual([verde.veredicto.kind, verde.veredicto.via, verde.auspicio], ["ok", "printed", "releer"]);
+    verde.onCerrar();
+    son(4);
+    const amarillo = await s.scan(await celular.qr());
+    assert.deepEqual([amarillo.veredicto.kind, amarillo.veredicto.action, amarillo.auspicio], ["already", "checkin", "cuenta"]);
+    assert.deepEqual(await enCola(s, d), ["checkin", "presence"], "no es otra entrada");
+    amarillo.onCerrar();
+    // Los dos QR siguen delante de la cámara: ninguno vuelve a sonar.
+    son(8);
+    for (const qr of [await celular.qr(), impresa]) assert.equal(await s.ignored(qr), undefined);
+    assert.deepEqual(await enCola(s, d), ["checkin", "presence"]);
+    await s.fire(s.intervals.find((timer) => timer.active));
+    await esperar(() => red.cobros > 0);
+    assert.deepEqual([red.contadas, red.puerta.length], [[ana.account], 1], "cuenta una vez, y entró una vez");
+    assert.deepEqual((await s.queue.list(d.event.id)).map((e) => e.status), ["synced", "synced"]);
+    son(30);
+    const otraVez = await s.scan(await celular.qr());
+    assert.deepEqual([otraVez.veredicto.kind, otraVez.auspicio], ["already", null], "ya contó: no hay nada más que decir");
+  } finally { s.close(); }
+});
+
+test("quien pasa con el celular y lleva la impresa colgada recibe un solo veredicto", async (t) => {
+  const son = reloj(t);
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), { online: false });
+  try {
+    const verde = await s.scan(await (await celularDe(ana, await credencial(ana))).qr());
+    assert.deepEqual([verde.veredicto.kind, verde.auspicio], ["ok", "cuenta"]);
+    verde.onCerrar();
+    son(4);
+    assert.equal(await s.ignored(await qrImpreso(d.event.id, ana.id)), undefined);
+    assert.deepEqual(await enCola(s, d), ["checkin"]);
+  } finally { s.close(); }
+});
+
+test("si releer no sirve de nada, la pantalla no lo pide y la cámara sigue callada quince segundos", async (t) => {
+  const son = reloj(t);
+  const llave = await en(navegador(), () => deviceKey("puesto:x"));
+  for (const [que, device, puerta, nota] of [
+    ["sin pozo", llave, { station: null }, null],
+    ["con el auspicio completo", llave, { full: true }, "completo"],
+    ["con el celular retirado", llave, { key: "retired" }, "noCuentaPersona"],
+    ["en un navegador que no guarda llaves", null, {}, "noCuentaPersona"],
+  ]) {
+    son(0);
+    const d = await conPozo();
+    const ana = await d.persona("Ana");
+    const celular = await celularDe(ana, await credencial(ana));
+    const s = await enLaPuerta(d, device, { online: false, puerta });
+    try {
+      const verde = await s.scan(await qrImpreso(d.event.id, ana.id));
+      assert.deepEqual([verde.veredicto.kind, verde.auspicio], ["ok", nota], que);
+      verde.onCerrar();
+      son(8);
+      assert.equal(await s.ignored(await celular.qr()), undefined, que);
+      son(16);
+      const amarillo = await s.scan(await celular.qr());
+      assert.deepEqual([amarillo.veredicto.kind, amarillo.auspicio], ["already", null], que);
+      assert.deepEqual(await enCola(s, d), ["checkin"], que);
+    } finally { s.close(); }
+  }
+});
+
+test("al marcar a mano, lo del auspicio es de esa persona y no de la que se leyó antes", async () => {
+  const d = await conPozo();
+  const [ana, beto] = [await d.persona("Ana"), await d.persona("Beto")];
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), { online: false });
+  try {
+    const marcar = async (pass) => {
+      nodes(s.render()).find((n) => n.type === "Boton" && n.props.children === "Buscar").props.onClick();
+      await esperar(() => nodes(s.render()).some((n) => n.type === "Manual"));
+      nodes(s.render()).find((n) => n.type === "Manual").props.onMarcar({ passId: pass.id, name: pass.name, emailHint: "", checkedInAt: null, ticket: "" });
+      await esperar(() => s.verdict());
+      const { veredicto, auspicio, onCerrar } = s.verdict();
+      onCerrar();
+      return [veredicto.kind, veredicto.via, auspicio];
+    };
+    assert.deepEqual(await marcar(beto), ["ok", "manual", "noCuentaPersona"]);
+    const verde = await s.scan(await (await celularDe(ana, await credencial(ana))).qr());
+    assert.equal(verde.auspicio, "cuenta");
+    verde.onCerrar();
+    assert.deepEqual(await marcar(beto), ["already", undefined, null]);
+  } finally { s.close(); }
 });
 
 // ---------- Sin puerta ----------
