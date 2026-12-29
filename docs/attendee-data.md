@@ -8,7 +8,7 @@ Rumbo can erase who came to an event, once some time has passed or when they ask
 |---|---|
 | 7 days after the event | What the person does not eat |
 | 90 days after | Their name and email, their character, their team, the name they chose for the screen, and what the booths wrote about them |
-| When the person asks, even before the event ends | All of that. If they do not use their account for anything else, also its name, its character and its public profile |
+| When the person asks, even before the event ends | All of that. If they registered with their account and do not use it for anything else, also its name, its character and its public profile |
 
 The days count from the end of the event. If it has no end, from the moment its station codes expire (`stationCodesExpireAt`).
 
@@ -16,6 +16,7 @@ The days count from the end of the event. If it has no end, from the moment its 
 - **The certificate** stays valid without a name, unless the person chose to keep it there.
 - **The team** goes with its last member. While somebody is left, it keeps its name.
 - **The account** belongs to the person, and not to the event. After 90 days it is still there, with their name, and the pass still has its public key: whoever has the database can put them together. That is why a request also empties the account, unless it has another pass, or organizes or co-organizes an event.
+- **An account that came later.** If the organizer added the person from a list, or they registered without an account, and they signed in afterwards, the database does not say that the account is theirs. A request empties it only if its public profile shows that event. If not, `--request` says so. Ask them to open My account, turn off their profile and go back to the character from their name. Their name stays, and somebody with the database has to erase it, with the account that they copy from `/admin`: `UPDATE organizers SET name = '' WHERE public_key = 'G…'`.
 - **The public profile** stops showing an event that was erased because the person asked. After 90 days it still shows a badge that they picked, and they can take it out.
 
 What stays: the totals of the panel and the report, the pass without a name, its account, and what was done with it. Also the public record on Stellar, that nobody can erase, the files that somebody already downloaded, and the backups until they expire.
@@ -67,7 +68,7 @@ Rumbo puede borrar quién fue a un evento, cuando pasa un tiempo o cuando la per
 |---|---|
 | A los 7 días del evento | Lo que la persona no come |
 | A los 90 días | Su nombre y su correo, su personaje, su equipo, el nombre que eligió para la pantalla y lo que anotaron de ella los stands |
-| Cuando la persona lo pide, también antes de que termine el evento | Todo eso. Si no usa su cuenta para nada más, también el nombre de la cuenta, su personaje y su perfil público |
+| Cuando la persona lo pide, también antes de que termine el evento | Todo eso. Si se inscribió con su cuenta y no la usa para nada más, también el nombre de la cuenta, su personaje y su perfil público |
 
 Los días cuentan desde que termina el evento. Si no tiene hora de final, desde que vencen los códigos de sus puestos.
 
@@ -75,6 +76,7 @@ Los días cuentan desde que termina el evento. Si no tiene hora de final, desde 
 - **El certificado** sigue valiendo sin el nombre, salvo que la persona haya elegido dejarlo.
 - **El equipo** se va con su último integrante. Mientras quede alguien, conserva su nombre.
 - **La cuenta** es de la persona, y no del evento. A los 90 días sigue ahí, con su nombre, y la credencial conserva su clave pública: quien tenga la base las puede juntar. Por eso un pedido también vacía la cuenta, salvo que tenga otra credencial, o que organice o coorganice un evento.
+- **Una cuenta que llegó después.** Si a la persona la sumó quien organiza con una lista, o se inscribió sin cuenta, y después entró con la suya, la base no dice que esa cuenta es de ella. Un pedido la vacía solo si su perfil público muestra ese evento. Si no, `--request` lo avisa. Pedile que en Mi cuenta apague su perfil y vuelva al personaje de su nombre. Queda el nombre, y lo tiene que borrar alguien con la base, con la cuenta que esa persona copia de `/admin`: `UPDATE organizers SET name = '' WHERE public_key = 'G…'`.
 - **El perfil público** deja de mostrar un evento que se borró porque la persona lo pidió. A los 90 días todavía muestra la insignia que ella eligió, y la puede sacar.
 
 Quedan los totales del panel y del informe, la credencial sin nombre, su cuenta y lo que se hizo con ella. También el registro público de Stellar, que nadie puede borrar, los archivos que alguien ya bajó y las copias de seguridad hasta que vencen.

@@ -12,7 +12,7 @@ const { emailKey, getRepo } = await import("../src/server/repo.ts");
 const { confirmRecipient, sendGuarded } = await import("../src/server/mailer.ts");
 const { disableProfile, readEditor, readPublic, saveProfile } = await import("../src/server/perfil/service.ts");
 const { accountCharacter, passCharacter, saveAccountCharacter } = await import("../src/server/personaje.ts");
-const { borrarPase } = await import("../src/server/retencion/borrar.ts");
+const { borrarPase, conoceSuCuenta } = await import("../src/server/retencion/borrar.ts");
 const { procesarEvento, registrarPedido } = await import("../src/server/retencion/proceso.ts");
 const stands = await import("../src/server/stands.ts");
 const { claimVoucher, issueVoucher } = await import("../src/server/vales.ts");
@@ -50,15 +50,15 @@ const borrar = async (id, etapa = "solicitud", fecha = HOY) => {
 };
 
 let n = 0;
-/** Alguien que entró con su cuenta y usó todo. Con `event`, en ese evento. */
-async function persona({ nombre = "Zoraida Camba", evento } = {}) {
+/** Alguien que entró con su cuenta y usó todo. Con `evento`, en ese evento. Con `porLista`, la credencial no se hizo con esa cuenta. */
+async function persona({ nombre = "Zoraida Camba", evento, porLista = false } = {}) {
   const d = evento ?? await eventoDePrueba(repo);
   const cuenta = `GCUENTA${++n}`.padEnd(56, "Q");
   const usuario = `${nombre.split(" ")[0].toLowerCase()}.${n}`;
   const correo = `${usuario}@example.org`;
   correos.set(cuenta, correo);
   const organizer = await repo.upsertOrganizer({ publicKey: cuenta, provider: "pollar", name: nombre });
-  const { person, pass } = await paseDePrueba(repo, d, { name: nombre, email: correo, account: cuenta });
+  const { person, pass } = await paseDePrueba(repo, d, { name: nombre, email: correo, account: porLista ? undefined : cuenta });
   await repo.updatePass(pass.id, { status: "checked_in", diet: `Sin maní, avisar a ${nombre}`, contactConsent: true });
   await saveAccountCharacter(organizer, PERSONAJE);
   const publicar = (passIds, eventIds = []) => saveProfile(repo, organizer, { name: nombre, bio: `Soy ${nombre}`, community: "Club del toborochi", passIds, eventIds });
@@ -105,6 +105,23 @@ test("si lo pide, no queda nada suyo en ninguna tabla: ni el personaje, ni el eq
   assert.equal(await ana.perfil(), null);
   assert.equal(await ana.publicar([]).then(() => readEditor(repo, ana.organizer)).then((editor) => editor.enabled), true, "la cuenta sigue siendo suya: puede publicar otro");
   await disableProfile(repo, ana.organizer);
+});
+
+test("a quien vino por una lista se le vacía también la cuenta con la que entró después, si su perfil muestra ese evento", async () => {
+  const ana = await persona({ nombre: "Nazarena Ichilo", porLista: true });
+  assert.equal(await passCharacter(ana.id), PERSONAJE, "la cuenta es suya: el correo es el mismo");
+  await borrar(ana.id);
+  assert.deepEqual(await rastros("Nazarena", "Ichilo", ana.usuario), []);
+  assert.deepEqual([await accountCharacter(ana.organizer.id), await ana.perfil()], [null, null]);
+});
+
+test("si no lo muestra, la base no sabe que esa cuenta es suya: queda como estaba, y hay que pedírselo (docs/attendee-data.md)", async () => {
+  const ana = await persona({ nombre: "Abril Guapay", porLista: true });
+  await ana.publicar([]);
+  assert.equal(await conoceSuCuenta(db, ana.id), false);
+  await borrar(ana.id);
+  assert.deepEqual(await rastros("Abril", "Guapay", ana.usuario), ["organizers.name", "profiles.content"]);
+  assert.equal(await conoceSuCuenta(db, (await persona()).id), true);
 });
 
 test("a una pestaña abierta de antes no le alcanza para volver a publicar el perfil borrado", async () => {

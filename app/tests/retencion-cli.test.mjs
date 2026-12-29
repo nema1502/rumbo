@@ -104,9 +104,13 @@ test("la CLI registra el pedido verificado sin imprimirlo y no borra sin correo"
   process.env.RUMBO_RETENTION = "enabled";
   t.after(() => { delete process.env.RUMBO_RETENTION; });
   const pedido = { status: 0, stdout: "Pedido registrado. / Request recorded.\n", stderr: "" };
-  for (const op of ["--keep-name", "--hide-name", "--request", "--request"]) {
-    assert.deepEqual(ejecutar(op, datos.event.slug, pass.id), pedido);
-  }
+  for (const op of ["--keep-name", "--hide-name"]) assert.deepEqual(ejecutar(op, datos.event.slug, pass.id), pedido);
+  // No se hizo con una cuenta: si entró después con la suya, el borrado no la reconoce, y quien opera se entera acá.
+  const { stdout, ...resto } = ejecutar("--request", datos.event.slug, pass.id);
+  assert.deepEqual(resto, { status: 0, stderr: "" });
+  assert.match(stdout, /^Pedido registrado\. \/ Request recorded\.\nEsa credencial no se hizo con una cuenta\..*\nThat pass was not made with an account\..*docs\/attendee-data\.md\n$/);
+  await repo.upsertOrganizer({ publicKey: pass.account, provider: "pollar", name: person.name });
+  assert.deepEqual(ejecutar("--request", datos.event.slug, pass.id), pedido);
   for (const simular of [true, false]) {
     const resumen = { simular, eventos: 1, dieta: 0, datos: 0, solicitud: 1, avisos: 0, borrados: 0, errores: simular ? 0 : 1 };
     const archivos = ["rumbo.db", "rumbo.db-wal"].map(nombre => join(dir, nombre));
