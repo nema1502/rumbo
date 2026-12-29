@@ -142,6 +142,12 @@ class SqliteDb implements Db {
   }
 }
 
+/** Solo para consultas sobre una base existente: sin crear el archivo ni aplicar migraciones. */
+export function openSqliteReadOnly(file: string, secrets: SecretCodec): Db {
+  const sqlite = loadSqlite();
+  return new SqliteDb(new sqlite.DatabaseSync(file, { readOnly: true }), secrets);
+}
+
 /** Abre (o crea) la base SQLite y le aplica las migraciones. ":memory:" la deja en memoria. */
 export function openSqlite(file: string, secrets: SecretCodec): Db {
   assertCurrentTarget();

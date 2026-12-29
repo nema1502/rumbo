@@ -17,6 +17,7 @@ process.env.RUMBO_VOTE_DEPLOY_JSON = despliegue;
 
 const { Address, Keypair, Networks, StrKey, authorizeEntry, scValToNative, xdr } = await import("@stellar/stellar-sdk");
 const { getDb } = await import("../src/server/base/index.ts");
+const { borrarPase } = await import("../src/server/retencion/borrar.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { ContractError } = await import("../src/server/stellar.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
@@ -127,7 +128,8 @@ function sinFirmar(id, pass, cuenta, compromiso) {
   return expectedEnrollEntry(vacia.toXdr("base64"), id, pass, cuenta, compromiso);
 }
 
-globalThis.__rumboAccounts = { kind: "dev", authSigner: async (personId) => ({ address: `firma-${personId}`, signAuthEntry: async (e) => e }) };
+const cuentas = new Map();
+globalThis.__rumboAccounts = { kind: "dev", authSigner: async (personId) => ({ address: cuentas.get(personId), signAuthEntry: async (e) => e }) };
 
 beforeEach(async () => {
   Object.assign(red, { caida: false, consultas: 0, perderRespuesta: false, votos: [], firmas: [] });
@@ -162,6 +164,7 @@ async function votacionAbierta() {
 }
 async function persona(e, { entro = true, name = "Ana Prueba", email, account = Keypair.random().publicKey() } = {}) {
   const { person, pass } = await paseDePrueba(repo, e, { name, email, account });
+  cuentas.set(person.id, account);
   if (entro) {
     await repo.updatePass(pass.id, { status: "checked_in" });
     adentro.add(account);
@@ -246,7 +249,7 @@ test("se anota quien entró, una sola vez, y nadie más", async () => {
   const ana = await persona(e);
   assert.deepEqual((await ana.ver()).cuerpo, { checkedIn: true, ballots: [{ id: e.id, question: PREGUNTA.question, status: "open" }] });
   assert.deepEqual(await ana.anotarse({ ballotId: e.id, commitment: "123" }), { status: 200, cuerpo: { index: 0 } });
-  assert.deepEqual(red.firmas, [`firma-${ana.person.id}`], "firma su cuenta, por el servidor");
+  assert.deepEqual(red.firmas, [ana.account], "firma su cuenta, por el servidor");
   assert.deepEqual(await ana.anotarse({ ballotId: e.id, commitment: "123" }), { status: 200, cuerpo: { index: 0 } }, "el mismo pedido otra vez no es un error");
   assert.deepEqual(await ana.anotarse({ ballotId: e.id, commitment: "456" }), { status: 409, cuerpo: { error: "already_enrolled" } });
 
@@ -293,6 +296,33 @@ test("con la cuenta propia, la anotación la firma el dispositivo de la persona"
   assert.deepEqual(await caro.anotarse({ ballotId: e.id, commitment: "31", signedAuthEntry }), { status: 200, cuerpo: { index: 0 } });
   assert.deepEqual(red.firmas, [], "el servidor no firmó por ella");
 });
+
+for (const propia of [false, true]) {
+  test(`tras separar la credencial borrada, vota con su cuenta ${propia ? "Pollar" : "de prueba"}`, async () => {
+    const e = await votacionAbierta();
+    const llave = Keypair.random();
+    const ana = await persona(e, { account: llave.publicKey(), entro: false });
+    const otro = await paseDePrueba(repo, await eventoDePrueba(repo), { email: ana.person.email, account: ana.account });
+    if (propia) await repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: ana.account });
+    else await repo.saveDevAccount({ personId: ana.person.id, publicKey: ana.account, secretKey: llave.secret(), funded: true });
+    await getDb().transaction((tx) => borrarPase(tx, ana.pass.id, "solicitud", new Date().toISOString()));
+    await repo.updatePass(ana.pass.id, { status: "checked_in" });
+    adentro.add(ana.account);
+    const pedido = { ballotId: e.id, commitment: "23" };
+    if (propia) {
+      const { status, cuerpo } = await ana.anotarse(pedido);
+      assert.deepEqual([status, cuerpo.error], [409, "sign_required"]);
+      const entrada = xdr.SorobanAuthorizationEntry.fromXdr(cuerpo.authEntry, "base64");
+      pedido.signedAuthEntry = (await authorizeEntry(entrada, llave, cuerpo.validUntilLedger, Networks.TESTNET)).toXdr("base64");
+    }
+    assert.deepEqual(await ana.anotarse(pedido), { status: 200, cuerpo: { index: 0 } });
+    assert.deepEqual(red.firmas, propia ? [] : [ana.account]);
+    const { person } = await repo.getPassView(ana.pass.id);
+    assert.notEqual(person.id, ana.person.id);
+    assert.deepEqual([person.name, person.email], ["", ""]);
+    assert.deepEqual((await repo.getPassView(otro.pass.id)).person, ana.person);
+  });
+}
 
 test("la lista sale entera, en orden y con su raíz, aunque la red la dé de a pedazos", async () => {
   const e = await conTres();

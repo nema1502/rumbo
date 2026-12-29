@@ -340,7 +340,10 @@ async function linkOwnAccount(repo: Repo, person: Person, account: string, confi
       continue;
     }
     const ofAccount = await repo.getWalletLinkByAccount(account);
-    if (ofAccount && ofAccount.personId !== person.id) return failed("wallet_taken", `la cuenta ${account} ya es de otra persona`);
+    if (ofAccount && ofAccount.personId !== person.id) {
+      if (await repo.reclaimErasedWallet(ofAccount, person.id)) return null;
+      return failed("wallet_taken", `la cuenta ${account} ya es de otra persona`);
+    }
     const ofPerson = await repo.getWalletLink(person.id);
     if (ofPerson) return ofPerson.publicKey === account ? null : failed("wallet_mismatch", `la persona ${person.id} ya tiene otra cuenta propia`);
     // Otro pedido pudo ligar algo entre la lectura y la escritura: se mira de nuevo.
@@ -428,7 +431,10 @@ export async function registerForEvent(input: RegistrationInput): Promise<Regist
   if (own && !confirmed) {
     // Antes de tocar a la persona: una cuenta de otra persona no cambia ni su nombre.
     const linked = await repo.getWalletLinkByAccount(own);
-    if (linked && linked.personId !== known?.id) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+    if (linked && linked.personId !== known?.id) {
+      if (!(await repo.isErasedPerson(linked.personId))) return failed("wallet_taken", `la cuenta ${own} ya es de otra persona`);
+      if (known && await repo.getWalletLink(known.id)) return failed("wallet_mismatch", `la persona ${known.id} ya tiene otra cuenta propia`);
+    }
   }
 
   // La credencial lleva el nombre guardado de la persona: a quien escribió un correo ajeno le mostraría de quién es.
