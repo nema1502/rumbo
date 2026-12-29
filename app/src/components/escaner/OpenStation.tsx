@@ -2,11 +2,11 @@
 // Abrir un puesto: el código que dio quien organiza, y nada más. Son doce letras y el aro tiene doce luces: cada una prende la suya,
 // y el puesto se abre con el aro completo. Hace falta conexión esta única vez.
 import type { FormEvent, ReactNode } from "react";
-import { Dial, type DialLight } from "@/components/aura/Dial.tsx";
-import { MenuIcon } from "@/components/aura/MenuIcon.tsx";
-import { Pop } from "@/components/aura/Pop.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
-import { Why } from "@/components/aura/Why.tsx";
+import { Dial, type DialLight } from "@/components/scene/Dial.tsx";
+import { MenuIcon } from "@/components/scene/MenuIcon.tsx";
+import { Pop } from "@/components/scene/Pop.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
+import { Why } from "@/components/scene/Why.tsx";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import { STATION_CODE_LENGTH, parseStationCodeInput } from "@/lib/station-code.ts";
@@ -46,7 +46,7 @@ export function OpenStation({ code, isOpening, isOffline, error, closed, setting
     <form className="esc-pantalla esc-abrir" data-light="night" onSubmit={open}>
       <SceneBar
         aside={
-          <Pop className="scene-menu" label={t("aura.menu")} icon={<MenuIcon />}>
+          <Pop className="scene-menu" label={t("escena.menu")} icon={<MenuIcon />}>
             {settings}
           </Pop>
         }

@@ -154,7 +154,7 @@ export default async function EventPage({ params, searchParams }: { params: Para
           {back && <MainLink href={back.href}>{t(back.label)}</MainLink>}
           {!back && main && <JoinButton t={t} lang={lang} ticket={main.ticket} isSoldOut={main.isSoldOut} href={shown(main).href} />}
           {!back && !main && <p className="scene-line">{t(over ? "evento.termino" : listOnly ? "evento.porLista" : "evento.sinEntradas")}</p>}
-          {main && sample && <p className="scene-note">{t("aura.muestra.inventate")}</p>}
+          {main && sample && <p className="scene-note">{t("escena.muestra.inventate")}</p>}
           {replayed !== null && <p className="scene-note">{t("pozo.verdad.replay")}</p>}
         </EventScene>
       )}

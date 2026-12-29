@@ -11,8 +11,8 @@
 // se avisa enseguida a /api/scan/anotar (src/lib/escaner-anotar.ts), sin esperar, para que la mesa ya la vea. Una mesa,
 // con señal, pregunta ahí antes de decir "Canjeado", para que dos celulares no canjeen lo mismo ni se pasen del tope.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import "@/components/aura/scene.css";
-import { Why } from "@/components/aura/Why.tsx";
+import "@/components/scene/scene.css";
+import { Why } from "@/components/scene/Why.tsx";
 import { Aviso, Boton, Campo } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import {

@@ -4,9 +4,9 @@ import { useTurnstile } from "./Turnstile.tsx";
 // la isla, de madera, y se van pintando. Cada persona sale con su propia credencial.
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { TeamFormState } from "@/app/e/[slug]/equipo/actions.ts";
-import { tick } from "@/components/aura/camera.ts";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
@@ -61,7 +61,7 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
   const back = eventPath(slug);
   const place = { tone, look, event, isle };
   if (state.done && !isPending) return <TeamDone {...place} done={state.done} back={back} />;
-  if (isGone) return <WaitingScene look={look} event={event} name={team} seed={mates[0]!.name} isle={asleep} status={t("aura.equipo.espera")} />;
+  if (isGone) return <WaitingScene look={look} event={event} name={team} seed={mates[0]!.name} isle={asleep} status={t("escena.equipo.espera")} />;
 
   const names = mates.map(({ name }) => name.trim());
   const mate = at === null ? NOBODY : mates[at]!;
@@ -114,15 +114,15 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
           <>
             {state.error && <Aviso tono="alerta">{state.error}</Aviso>}
             {at !== null && check.widget}
-            <Boton type="submit">{t(at === null ? "aura.seguir" : "aura.equipo.vamos")}</Boton>
+            <Boton type="submit">{t(at === null ? "escena.seguir" : "escena.equipo.vamos")}</Boton>
             {at !== null && names.includes("") && (
               <Boton variante="secundario" onClick={addMate}>
-                {t("aura.equipo.sumar")}
+                {t("escena.equipo.sumar")}
               </Boton>
             )}
             {at !== null && (
               <div className="scene-note">
-                <AskWhy why={[t("aura.equipo.correos")]} />
+                <AskWhy why={[t("escena.equipo.correos")]} />
               </div>
             )}
           </>
@@ -132,12 +132,12 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
         {at === null ? (
           <div className="ask" key="team">
             <AskHead field="equipo" back={back}>
-              {t("aura.equipo.nombre")}
+              {t("escena.equipo.nombre")}
             </AskHead>
             <BigField
               id="equipo"
               value={team}
-              example={t("aura.equipo.nombre.ejemplo")}
+              example={t("escena.equipo.nombre.ejemplo")}
               hasError={wrong !== null}
               autoComplete="off"
               maxLength={60}
@@ -151,7 +151,7 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
         ) : (
           <div className="ask" key={at}>
             <AskHead field="nombre" back={() => goTo(at === 0 ? null : at - 1)}>
-              {t(at === 0 ? "aura.pregunta.name" : "aura.equipo.otra")}
+              {t(at === 0 ? "escena.pregunta.name" : "escena.equipo.otra")}
             </AskHead>
             <BigField
               {...PERSON_FIELDS.name}
@@ -168,7 +168,7 @@ export function TeamSignUp({ siteKey, action, slug, tone, look, event, isle, asl
               aria-label={t("kit.equipo.correoPersona")}
               most={30}
               value={mate.email}
-              example={t("aura.pregunta.email.ejemplo")}
+              example={t("escena.pregunta.email.ejemplo")}
               hasError={wrong !== null}
               onValue={(email) => write({ email })}
             />

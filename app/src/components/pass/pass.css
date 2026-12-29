@@ -98,7 +98,7 @@
 /* ---------- Con el QR arriba ---------- */
 
 /* En la orilla, a un costado: el lugar del medio es del puente. Si su nombre llega hasta ahí (beside.ts), baja hasta quedar debajo. De los
-   pies a la punta del aura mide 211 px a tamaño natural; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de
+   pies a la punta del resplandor mide 211 px a tamaño natural; y 641 es la altura donde pisa en una escena de 818, menos el aire de arriba y de
    abajo del nombre. */
 .pass {
   --shore-x: calc(50vw - 74px);
@@ -138,6 +138,8 @@
 /* En el final, la brújula queda arriba de la credencial encendida, con el aro cerrado. Lo que tapó no se toca ni se lee. */
 [data-glowing] .pass-dial { z-index: 4; }
 .pass[data-glowing] :is(.pass-me, .pass-count, .pass-tag, .pass-rail) { visibility: hidden; }
+/* El nombre del evento ya lo dice la credencial */
+.pass[data-glowing] .scene-bar-event { visibility: hidden; }
 
 /* ---------- El botón que levanta el QR ---------- */
 
@@ -148,8 +150,9 @@
 .pass-flip:focus-visible { border-radius: 50%; }
 .pass-flip svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* Con el QR levantado va arriba de todo, al lado del menú y con su misma forma: en ninguna pantalla puede tapar una esquina del QR
-   (tests/credencial-medidas.test.mjs). De noche ese es el lugar del dato, y el botón todavía no está. */
-[data-qr="up"] .pass-flip { left: auto; right: calc(env(safe-area-inset-right) + 68px); top: calc(env(safe-area-inset-top) + 10px); width: 44px; height: 44px; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: var(--tinta); }
+   (tests/credencial-medidas.test.mjs). De noche ese es el lugar del dato, y el botón todavía no está. Va encima de la barra, que ocupa
+   todo el ancho: por debajo, el dedo no lo alcanzaba. */
+[data-qr="up"] .pass-flip { z-index: 6; left: auto; right: calc(env(safe-area-inset-right) + 68px); top: calc(env(safe-area-inset-top) + 10px); width: 44px; height: 44px; background: color-mix(in srgb, var(--tinta) 12%, transparent); color: var(--tinta); }
 [data-qr="up"] .pass-flip svg { width: 26px; height: 26px; }
 [data-qr="up"]:is([data-phase="crossing"], [data-phase="inside"]) .scene-bar-aside { width: 44px; }
 
@@ -184,6 +187,12 @@
   [data-long="2"] .pass-who { right: var(--beside); }
 }
 @media (max-width: 599px) and (min-height: 700px) and (max-height: 799px) { [data-long="2"] .pass-who .big-name { font-size: var(--beside-name); } }
+/* Un iPhone con las barras de Safari puestas mide unos 714: debajo de un renglón largo ella quedaba atrás del botón. Va al costado */
+@media (max-width: 599px) and (min-height: 700px) and (max-height: 739px) {
+  .pass[data-long="1"] { --shore-x: calc(50vw - 35px); --shore-size: 0.42; --floor: 0px; }
+  [data-long="1"] .pass-who { right: var(--beside); }
+  [data-long="1"] .pass-who .big-name { font-size: var(--beside-name); }
+}
 /* Con las barras del navegador a la vista, el nombre va siempre al costado */
 @media (max-width: 599px) and (max-height: 699px) { .pass-who { right: var(--beside); } }
 /* Con las barras del navegador a la vista queda menos alto: todo sube un poco, y lo que se lee no llega al botón */
@@ -210,6 +219,14 @@
 /* En una tableta parada el nombre va debajo de la brújula, y no a un costado */
 @media (min-width: 600px) and (max-width: 899px) {
   .pass-who { justify-items: center; text-align: center; }
+}
+
+/* En el final, con las barras a la vista, la brújula sube al lado del menú y le deja el lugar a la credencial. Son 52 px, contra los 96 de
+   la esquina, y va encima de la barra para que el dedo la alcance. */
+@media (max-width: 899px) and (max-height: 720px) {
+  .pass[data-glowing] .pass-dial { z-index: 5; transform: translate(calc(50vw - 94px), calc(var(--corner-y) + var(--raised) - 88px)) scale(calc(var(--corner-size) * 0.542)); }
+  .pass[data-glowing] .pass-flip { z-index: 6; left: auto; right: calc(env(safe-area-inset-right) + 68px); top: 6px; width: 52px; height: 52px; }
+  .pass[data-glowing] .pass-flip svg { width: 23px; height: 23px; }
 }
 
 /* ---------- Cómo se mueve ---------- */

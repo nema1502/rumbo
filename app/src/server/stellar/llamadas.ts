@@ -18,9 +18,9 @@ import {
 } from "@stellar/stellar-sdk";
 import { getEnv } from "../env.ts";
 import { requireContractId } from "./despliegue.ts";
-import { TX_TIMEOUT_SECONDS, sendAndWait, type SubmitHooks, type TxResult } from "./envio.ts";
+import { TX_TIMEOUT_SECONDS, sendAndWait, sleepMs, type SubmitHooks, type TxResult } from "./envio.ts";
 import { ContractError, OutdatedSimulation, errorFromSimulation } from "./errores.ts";
-import { INCLUSION_FEE, NETWORK_PASSPHRASE, getRpc, getSponsor } from "./red.ts";
+import { INCLUSION_FEE, NETWORK_PASSPHRASE, getRpc, getSponsor, isBehind } from "./red.ts";
 import { withSource } from "./turnos.ts";
 
 /** Los nombres de las funciones del contrato, en un solo lugar. */
@@ -39,7 +39,9 @@ export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leav
 /** Las de la puerta de dos firmas y las del pozo (contracts/rumbo-gate y rumbo-pool). Las usa src/server/presencia/contrato.ts. */
 export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
 export type PoolFn = "create_gate" | "open" | "settle" | "cancel" | "close";
-export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn;
+/** Las de las insignias (contracts/rumbo-badge). Las usa src/server/insignia/contrato.ts. */
+export type BadgeFn = "claim" | "transfer" | "badge";
+export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn | BadgeFn;
 
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */
 export interface AuthSigner {
@@ -77,6 +79,22 @@ function leaveRoom(data: SorobanDataBuilder): bigint {
   return fee;
 }
 
+/** Cuántas veces se le pregunta a un nodo atrasado, y cada cuánto: un ledger tarda cinco segundos. */
+const LAG_TRIES = 10;
+const LAG_MS = 1_000;
+
+/**
+ * Simula. Un "no" de un nodo que todavía no vio lo último que este servidor confirmó no cuenta: alguien recién inscripto figuraba sin
+ * credencial, y una entrada recién marcada, sin marcar. Se espera a que se ponga al día.
+ */
+async function simulate(tx: Transaction, auth?: "enforce"): Promise<rpc.Api.SimulateTransactionResponse> {
+  for (let attempt = 1; ; attempt++) {
+    const sim = await getRpc().simulateTransaction(tx, undefined, auth);
+    if (!rpc.Api.isSimulationError(sim) || !isBehind(sim.latestLedger) || attempt === LAG_TRIES) return sim;
+    await sleepMs(LAG_MS);
+  }
+}
+
 /**
  * Simula, firma las autorizaciones de cada cuenta con su firmante, arma la transacción con la
  * comisión de la simulación, la firma con `source`, la manda y espera el resultado. La transacción tiene que tener a
@@ -104,7 +122,7 @@ export async function submitSponsored(
     tx = TransactionBuilder.cloneFrom(tx).clearOperations().addOperation(Operation.invokeHostFunction({ source: op.source, func: op.func, auth: presigned })).build();
   }
 
-  const sim = await server.simulateTransaction(tx, undefined, presigned.length > 0 ? "enforce" : undefined);
+  const sim = await simulate(tx, presigned.length > 0 ? "enforce" : undefined);
   if (rpc.Api.isSimulationError(sim)) throw errorFromSimulation(sim);
   if (rpc.Api.isSimulationRestore(sim)) {
     throw new ContractError("El contrato tiene estado archivado: hay que restaurarlo (restoreFootprint) antes de usarlo.", null);

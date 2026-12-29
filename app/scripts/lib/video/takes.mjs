@@ -12,8 +12,8 @@ import { APP_DIR } from "../env.mjs";
 import { sleep } from "../browser.mjs";
 import { pack } from "./ffmpeg.mjs";
 
-/** Quién va en el video, de los personajes que da el dado del evento de muestra: el primero que salga. Con un nombre corto, que en la puerta va gigante. */
-const GUESTS = ["Cris Colibrí", "Sami Toborochi"];
+/** Quién va en el video, de los personajes que da el dado del evento de muestra. Con un nombre corto, que en la puerta va gigante, y con capa y sombrero de saó, que al encenderse la credencial son la figura con más presencia. */
+const GUESTS = ["Zoe Cóndor"];
 /** El taller que se repitió con nombres inventados: su auspicio, su informe, cuánta gente entró, y cuánto volvió a quien auspicia. */
 const WORKSHOP = {
   pool: "/pozo/CBK6TOK6EMOIPZQ4R6MRE2MMHMH375HU6BY7CY5RBNHZVM5LRKWISRN3/1",
@@ -85,9 +85,9 @@ export class Shoot {
 
   /**
    * Que en ese rato la imagen se mueva y no falten cuadros. Va en lo que hace al video: el amanecer, la moneda, el farol, la isla que se
-   * arma. Un cuadro igual al anterior no cuenta.
+   * arma, la credencial que se enciende. Un cuadro igual al anterior no cuenta. `most` es el hueco más largo que se aguanta.
    */
-  isSmooth(name, from, to) {
+  isSmooth(name, from, to, most = 420) {
     const moves = [from];
     let before = null;
     this.reels[name].times.forEach((time, i) => {
@@ -98,7 +98,7 @@ export class Shoot {
     });
     const gaps = [...moves, to].map((time, i, all) => time - (all[i - 1] ?? time)).sort((a, b) => a - b);
     const [usual, longest] = [gaps[gaps.length >> 1], gaps.at(-1)];
-    if (moves.length < 4 || usual > 42 || longest > 420) throw new Error(`${name}: la imagen se traba (cambia cada ${Math.round(usual)} ms, y hay un hueco de ${Math.round(longest)}). Hay que grabarla de nuevo, con menos cosas abiertas`);
+    if (moves.length < 4 || usual > 42 || longest > most) throw new Error(`${name}: la imagen se traba (cambia cada ${Math.round(usual)} ms, y hay un hueco de ${Math.round(longest)}). Hay que grabarla de nuevo, con menos cosas abiertas`);
   }
 
   /** De qué color es algo, y lo que va escrito encima: en el montaje, el fondo sigue a la pantalla. */
@@ -244,6 +244,15 @@ async function pickUp(shoot, gate) {
   await gate.until(`!${find(VERDICT_BUTTON)}?.matches('[aria-busy="true"]')`, "que se anote el retiro");
 }
 
+/** Lo que sabe el servidor de esa credencial: devuelve cómo preguntarle algo de su guía o de su llegada, desde cualquier página. */
+async function asking(guest) {
+  const pass = await guest.eval(`(() => {
+    const { pathname, searchParams } = new URL(location.href);
+    return "/api/pase/" + pathname.split("/").at(-1) + "?k=" + encodeURIComponent(searchParams.get("k")) + "&fuente=base&guia=1";
+  })()`);
+  return (what) => `fetch(${JSON.stringify(pass)}).then((answer) => answer.json()).then(({ guide, arrival }) => ${what})`;
+}
+
 const phaseIs = (phase) => `${find(".pass")}?.dataset.phase === "${phase}"`;
 
 async function gate(shoot) {
@@ -251,11 +260,7 @@ async function gate(shoot) {
   const guest = await signUp(shoot);
   const door = await openGate(shoot, guest);
   // La página de quien auspicia: ahí el número sube cuando la puerta contó a esta persona.
-  const pass = await guest.eval(`(() => {
-    const { pathname, searchParams } = new URL(location.href);
-    return "/api/pase/" + pathname.split("/").at(-1) + "?k=" + encodeURIComponent(searchParams.get("k")) + "&fuente=base&guia=1";
-  })()`);
-  const known = (what) => `fetch(${JSON.stringify(pass)}).then((answer) => answer.json()).then(({ guide, arrival }) => ${what})`;
+  const known = await asking(guest);
   const poolPath = await door.eval(known("guide?.sponsor?.path ?? null"));
   if (!poolPath) throw new Error("el evento de muestra no tiene un auspicio abierto");
   const pool = await chrome.page("pool", PHONE);
@@ -329,17 +334,25 @@ async function alreadyInside(shoot) {
 
 // ---------- El voto ----------
 
+const PASS_BUTTON = ".pass .scene-action .boton";
+const offers = (said) => `${text(PASS_BUTTON)} === ${JSON.stringify(said)}`;
+/** La votación llegó, y ya se puede elegir. */
+const CHOOSING = `${find('.vote[data-view="choose"]')} && Math.abs(${find(".vote")}.getBoundingClientRect().top) < 40`;
+/** El voto contó, o hubo un problema. La prueba se arma en ese celular y un contrato la comprueba: tarda. */
+const COUNTED = `${find('.vote[data-view="up"]')} || ${find(".vote-problem")}`;
+const COUNTING_MS = 200_000;
+
 async function vote(shoot) {
   const { chrome, cast, t } = shoot;
   const guest = cast.guest ?? (await alreadyInside(shoot));
   cast.guest = null;
   guest.taps = [];
-  await guest.until(`${text(".pass .scene-action .boton")} === ${JSON.stringify(t("pase.boton.vote"))}`, "que el botón ofrezca votar", 60_000);
+  await guest.until(offers(t("pase.boton.vote")), "que el botón ofrezca votar", 60_000);
   await sleep(600);
   await shoot.roll(guest);
   await chrome.slow(SLOW);
-  await guest.tap(".pass .scene-action .boton");
-  await shoot.markWhen("asked", guest, `${find('.vote[data-view="choose"]')} && Math.abs(${find(".vote")}.getBoundingClientRect().top) < 40`, "la votación en pantalla");
+  await guest.tap(PASS_BUTTON);
+  await shoot.markWhen("asked", guest, CHOOSING, "la votación en pantalla");
   shoot.facts.rings = await guest.eval(`getComputedStyle(${find(".vote-dusk")}).backgroundImage.match(/rgb[^)]*\\)/g).filter((color, i, all) => color !== all[i - 1])`);
   await chrome.hold(1300);
   await guest.tap(".vote .vote-flag:nth-of-type(2)");
@@ -351,9 +364,9 @@ async function vote(shoot) {
   shoot.mark("cast");
   await guest.until(find('.vote[data-view="lantern"]'), "el farol en la mano");
   await chrome.hold(2200);
-  // La prueba se arma en ese celular y un contrato la comprueba: tarda, y en el montaje esa espera lleva su cartel. El reloj sigue
-  // atrasado: el farol sube apenas el voto cuenta, y hay que tener todos sus cuadros.
-  await guest.until(`${find('.vote[data-view="up"]')} || ${find(".vote-problem")}`, "que el voto cuente", 200_000);
+  // En el montaje esta espera lleva su cartel. El reloj sigue atrasado: el farol sube apenas el voto cuenta, y hay que tener todos sus
+  // cuadros.
+  await guest.until(COUNTED, "que el voto cuente", COUNTING_MS);
   shoot.mark("up");
   await shoot.says(guest, ".vote-up strong", t("voto.tarjeta.listo"));
   await chrome.hold(4600);
@@ -362,6 +375,119 @@ async function vote(shoot) {
   shoot.isSmooth("guest", shoot.marks.cast + 100, shoot.marks.cast + 1500);
   shoot.isSmooth("guest", shoot.marks.up + 100, shoot.marks.up + 3000);
   await chrome.slow(1);
+  // Queda abierta, con el voto hecho: le falta la medalla
+  cast.guest = guest;
+}
+
+/** Lo que tarda en pasar de la credencial a la votación, o de vuelta. Mientras cambia la luz, un toque no llega a ningún lado. */
+const CROSSING_MS = 1500;
+
+/** Alguien que ya entró vota, sin filmarlo: para grabar la medalla sola. */
+async function voteUnseen(guest) {
+  await guest.tap(PASS_BUTTON);
+  await guest.until(CHOOSING, "la votación en pantalla");
+  await sleep(CROSSING_MS);
+  await guest.tap(".vote .vote-flag:nth-of-type(2)");
+  await guest.until(text(".vote-flag:has(:checked) .vote-cloth"), "la bandera elegida");
+  await sleep(600);
+  await guest.tap(".vote .scene-action .boton-primario");
+  await guest.until(COUNTED, "que el voto cuente", COUNTING_MS);
+}
+
+// ---------- La medalla ----------
+
+/** Lo que se espera a que la red anote la insignia. Se pide sola apenas la persona entró, así que casi siempre ya está. */
+const BADGE_MS = 180_000;
+/** Cada cuánto se le pregunta algo al servidor. De seguido, Vercel frena a todos, y la insignia se deja pedir pocas veces. */
+const [ASK_MS, ASK_BADGE_MS] = [3_000, 10_000];
+
+/** La credencial pide su insignia, como la pide la app. Repetirlo da la misma. */
+const ASK_BADGE = `(async () => {
+  const { pathname, searchParams } = new URL(location.href);
+  const answer = await fetch("/api/pase/" + pathname.split("/").at(-1) + "/insignia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ k: searchParams.get("k") }) });
+  return { status: answer.status, ...(await answer.json().catch(() => ({}))) };
+})()`;
+
+/** Cae recién cuando la red la tiene: se la espera antes de encender la credencial, y así cae a su tiempo. */
+async function awaitBadge(guest) {
+  const start = Date.now();
+  for (;;) {
+    const { status, state, error } = await guest.eval(ASK_BADGE).catch(() => ({ status: 0 }));
+    if (state === "ready") return;
+    if ([403, 404, 409].includes(status)) throw new Error(`a esta credencial no le dan su insignia (${status} ${error ?? ""}): ¿está publicada, y con la insignia prendida?`);
+    if (Date.now() - start > BADGE_MS) throw new Error(`la insignia no llegó en ${BADGE_MS / 1000} s (lo último: ${status} ${error ?? state ?? "sin respuesta"}). La red de prueba está lenta: más tarde, el mismo comando`);
+    await sleep(ASK_BADGE_MS);
+  }
+}
+
+/** Los colores de un cielo de la app, de afuera hacia adentro. */
+const skyOf = (selector) => `((style) => [0, 1, 2, 3, 4].map((i) => style.getPropertyValue("--sky-" + i).trim()).filter(Boolean))(getComputedStyle(${find(selector)}))`;
+
+/** Lo último del recorrido: ve el informe y, al volver, la credencial se enciende y le cae la medalla. */
+async function badge(shoot) {
+  const { chrome, cast, t } = shoot;
+  const title = t("insignia.ventana.titulo");
+  if (title === "insignia.ventana.titulo") throw new Error("esta copia todavía no tiene los textos de la insignia: hay que traer main antes de grabarla");
+  const guest = cast.guest ?? (await alreadyInside(shoot));
+  cast.guest = null;
+  const [toVote, toReport] = [offers(t("pase.boton.vote")), offers(t("pase.boton.report"))];
+  await guest.until(`${toVote} || ${toReport}`, "que el botón ofrezca lo que sigue", 60_000);
+  if (await guest.eval(toVote)) await voteUnseen(guest);
+  if (await guest.eval(`Boolean(${find('.vote[data-view="up"]')})`)) {
+    await sleep(600);
+    await shoot.says(guest, ".vote .scene-action .boton", t("muestra.escaner.volver"));
+    await guest.tap(".vote .scene-action .boton");
+  }
+  await guest.until(`Math.abs(${find(".pass")}.getBoundingClientRect().top) < 40 && ${toReport}`, "la credencial otra vez, con el informe por ver", 60_000);
+  await sleep(CROSSING_MS);
+
+  // Se enciende cuando está todo hecho, y el auspicio paga solo: se lo espera acá, y no con la cámara prendida
+  const known = await asking(guest);
+  const isPaid = known("!guide?.sponsor || guide.sponsor.place !== null || guide.sponsor.closed !== null");
+  for (const start = Date.now(); !(await guest.eval(isPaid).catch(() => false)); await sleep(ASK_MS)) {
+    if (Date.now() - start > BADGE_MS) throw new Error(`el auspicio no contó a esta persona en ${BADGE_MS / 1000} s`);
+  }
+  await awaitBadge(guest);
+
+  const report = await guest.leaveBy(PASS_BUTTON, "el informe");
+  if (!new URL(report.url).pathname.startsWith("/informe/")) throw new Error(`en vez del informe se abrió ${new URL(report.url).pathname}`);
+  await sleep(1200);
+  // Al volver, los toques de antes ya no son de esta toma
+  guest.taps = [];
+  guest.pointer = [];
+  await shoot.roll(guest);
+  await chrome.slow(SLOW_WORLD);
+  await report.back();
+  await shoot.markWhen("lit", guest, find(".glow[data-lit]"), "que la credencial se encienda", 90_000);
+  await shoot.markWhen("falls", guest, find(".seal-show"), "que caiga la medalla", 90_000);
+  await shoot.markWhen("hit", guest, `${find(".seal-flash")}?.getAnimations().length > 0`, "que la medalla pegue");
+  shoot.facts.medal = await guest.box(".seal-big");
+  await guest.until(find(".seal-medal[data-down]"), "que la medalla quede en su esquina");
+  shoot.facts.sky = await guest.eval(skyOf(".glow"));
+  shoot.facts.place = Number(await guest.eval(text(".glow-number")));
+  const name = await guest.eval(`[...document.querySelectorAll(".glow-name span")].map((line) => line.textContent.trim()).join(" ")`);
+  if (name !== cast.name) throw new Error(`la credencial encendida tenía que decir «${cast.name}» y dice «${name}»`);
+  // En el montaje la medalla sale del celular: es este mismo dibujo, con el número de esta persona
+  shoot.facts.drawing = await guest.eval(`${find(".seal-medal .medal")}.outerHTML`);
+  await shoot.isClean(guest);
+  await shoot.cut(guest);
+  await chrome.slow(1);
+
+  // Su ventana no se filma: de ahí salen el cielo que va atrás de la medalla, y la prueba de que todo lo que dice el video es así
+  await guest.tap(".seal-medal");
+  await guest.until(find(".badge-window[open]"), "la ventana de la medalla");
+  shoot.facts.deep = await guest.eval(skyOf(".badge-window"));
+  if (shoot.facts.deep.length < 3) throw new Error("la ventana de la medalla no dice de qué color es su cielo");
+  await shoot.says(guest, ".badge-head h2", title);
+  await shoot.says(guest, ".badge-earned", t("insignia.ventana.ganada"));
+  const engraved = await guest.eval(`${find(".coin-front")}.getAttribute("aria-label")`);
+  if (engraved !== t("insignia.medalla", { numero: shoot.facts.place })) throw new Error(`la medalla no es la de la persona ${shoot.facts.place}: dice «${engraved}»`);
+  if (!(await guest.eval(`${find(".badge-check a")}.href.includes("stellar")`))) throw new Error("la medalla no dice dónde se la comprueba en Stellar");
+
+  // La caída la dibuja el montaje. De la película son la luz que se prende, y la credencial que cede con el golpe
+  const { lit, hit } = shoot.marks;
+  shoot.isSmooth("guest", lit + 60, lit + 600);
+  shoot.isSmooth("guest", hit + 80, hit + 400, 200);
   await guest.close();
 }
 
@@ -495,6 +621,7 @@ export const TAKES = {
   build: { film: (shoot) => build(shoot, { view: WIDE, name: "build", rolls: 3 }), density: 1.5 },
   gate: { film: gate, density: 2 },
   vote: { film: vote, density: 2, after: "gate" },
+  badge: { film: badge, density: 2, after: "vote" },
   crowd: { film: crowd, density: 2 },
   wall: { film: wall, density: 1.5 },
   race: { film: race, isShared: true },

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { aura } = await import("../src/i18n/aura.ts");
+const { escena } = await import("../src/i18n/escena.ts");
 const { auspicia } = await import("../src/i18n/auspicia.ts");
 const { auspiciar } = await import("../src/i18n/auspiciar.ts");
 const { comun } = await import("../src/i18n/comun.ts");
@@ -23,7 +23,7 @@ const { vivo } = await import("../src/i18n/vivo.ts");
 const { verificacion } = await import("../src/i18n/verificacion.ts");
 const { voto } = await import("../src/i18n/voto.ts");
 
-const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, informe, muestra, mundo, mundoArmar, mundoCamino, mundoVivo, aura, pase, auspicia, auspiciar };
+const AREAS = { comun, evento, escaner, panel, stands, vivo, verificacion, voto, pozo, informe, muestra, mundo, mundoArmar, mundoCamino, mundoVivo, escena, pase, auspicia, auspiciar };
 
 const todos = (lang) => Object.entries(AREAS).flatMap(([area, dict]) => Object.entries(dict[lang]).map(([clave, texto]) => ({ area, clave, texto })));
 const conPalabra = (lang, re) => todos(lang).filter(({ texto }) => re.test(texto)).map(({ clave, texto }) => `${clave}: ${texto}`);
@@ -64,7 +64,9 @@ test("la gente no ve comandos de consola: la pista para quien desarrolla va al s
 test("en el escáner y el panel, la misma cosa se llama igual: credencial en castellano, pass en inglés", () => {
   const enCastellano = [...Object.entries(escaner.es), ...Object.entries(panel.es)].filter(([, texto]) => /\bpases?\b/i.test(texto));
   assert.deepEqual(enCastellano.map(([clave, texto]) => `${clave}: ${texto}`), []);
-  const enIngles = [...Object.entries(escaner.en), ...Object.entries(panel.en)].filter(([, texto]) => /\b(credentials?|badges?)\b/i.test(texto));
+  // «badge» es solo la insignia de haber estado, que es otra cosa: ese texto avisa que el nombre del evento queda en ella
+  const deLaInsignia = "panel.editar.porListaAyuda";
+  const enIngles = [...Object.entries(escaner.en), ...Object.entries(panel.en)].filter(([clave, texto]) => clave !== deLaInsignia && /\b(credentials?|badges?)\b/i.test(texto));
   assert.deepEqual(enIngles.map(([clave, texto]) => `${clave}: ${texto}`), []);
   assert.equal(panel.es["panel.pases.titulo"], panel.es["panel.contador.credenciales"]);
 });

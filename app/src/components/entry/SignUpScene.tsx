@@ -7,10 +7,10 @@ import { useTurnstile } from "./Turnstile.tsx";
 // (AccountSignUp.tsx).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { tick } from "@/components/aura/camera.ts";
-import { Person } from "@/components/aura/Person.tsx";
-import { Scene, type SceneTone } from "@/components/aura/Scene.tsx";
-import { SceneBar } from "@/components/aura/SceneBar.tsx";
+import { tick } from "@/components/scene/camera.ts";
+import { Person } from "@/components/scene/Person.tsx";
+import { Scene, type SceneTone } from "@/components/scene/Scene.tsx";
+import { SceneBar } from "@/components/scene/SceneBar.tsx";
 import { Aviso, Boton } from "@/components/ui.tsx";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldLook } from "@/world/types.ts";
@@ -123,7 +123,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
             <div className="signup-go">
               {isLast && <PriceSticker t={t} amount={amount} />}
               <Boton type="submit" disabled={Boolean(busy) && isLast}>
-                {t(isLast ? (amount === null ? "aura.voy" : "aura.pagar") : "aura.seguir")}
+                {t(isLast ? (amount === null ? "escena.voy" : "escena.pagar") : "escena.seguir")}
               </Boton>
             </div>
             <div className="scene-note" role={busy ? "status" : undefined}>
@@ -135,7 +135,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
         <SceneBar event={event} aside={ticket} />
         <div className="ask" key={question}>
           <AskHead field={question === "diet" ? undefined : PERSON_FIELDS[question].id} back={at === 0 ? back : () => setAt(at - 1)}>
-            {t(`aura.pregunta.${question}`)}
+            {t(`escena.pregunta.${question}`)}
           </AskHead>
           {question === "diet" ? (
             <DietChips avoids={answers.avoids} avoidsToo={answers.avoidsToo} onChange={change} />
@@ -144,7 +144,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
               {...PERSON_FIELDS[question]}
               field={field}
               value={answers[question]}
-              example={t(`aura.pregunta.${question}.ejemplo`)}
+              example={t(`escena.pregunta.${question}.ejemplo`)}
               hasError={wrong !== null}
               onValue={(value) => change({ [question]: value })}
             />
@@ -153,7 +153,7 @@ export function SignUpScene({ siteKey, tone, look, event, ticket, amount, isle, 
           {asksContact && (
             <button type="button" className="extra toca" role="switch" aria-checked={answers.contact} onClick={() => change({ contact: !answers.contact })}>
               <i aria-hidden="true" />
-              <span>{t("aura.contacto", { comunidad: community })}</span>
+              <span>{t("escena.contacto", { comunidad: community })}</span>
             </button>
           )}
         </div>

@@ -1,4 +1,4 @@
-// Lo que usan pnpm presence, pnpm door y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
+// Lo que usan pnpm presence, pnpm door, pnpm badge y contracts/deploy/upload-presence.mjs para hablar con la red de prueba: cuentas nuevas,
 // contratos a partir de sus WASM guardados, USDC de Circle y transacciones, también las que el contrato va a rechazar.
 // Los nombres de funciones, argumentos y errores salen de cada WASM. Solo red de prueba, y sin leer ningún .env.
 import { createHash, randomBytes } from "node:crypto";
@@ -90,7 +90,7 @@ export const networkNow = () => Math.floor(Date.now() / 1000) + clockOffset;
 
 // ---------- Los contratos, desde sus WASM ----------
 
-/** `name`: "gate", "pool" o "pass". */
+/** `name`: "gate", "pool", "badge" o "pass". */
 export function loadContract(name) {
   const wasm = readFileSync(new URL(`../../../contracts/wasm/rumbo_${name}.wasm`, import.meta.url));
   return { name, wasm, hash: createHash("sha256").update(wasm).digest("hex"), spec: contract.Spec.fromWasm(wasm) };
@@ -127,6 +127,9 @@ const draft = (account, operations, data) => {
   return builder.build();
 };
 
+/** El último ledger donde este guion vio entrar algo suyo. */
+let seen = 0;
+
 /**
  * Firma, manda y espera. `prepare` arma la transacción con la cuenta recién leída. Si la red no la toma o se vence sin
  * entrar, arma otra: una vencida ya no puede entrar, así que nunca van dos.
@@ -144,7 +147,10 @@ async function submit(signer, prepare) {
     }
     while (networkNow() <= Number(tx.timeBounds.maxTime) + 10) {
       const found = await server.getTransaction(sent.hash);
-      if (found.status !== "NOT_FOUND") return { hash: sent.hash, tx: found, feeStroops: Number(found.resultXdr.feeCharged) };
+      if (found.status !== "NOT_FOUND") {
+        seen = Math.max(seen, found.ledger);
+        return { hash: sent.hash, tx: found, feeStroops: Number(found.resultXdr.feeCharged) };
+      }
       await sleep(1000);
     }
     problem = "it expired before a ledger took it";
@@ -159,14 +165,20 @@ function mustSucceed(done, code) {
 
 export const sendClassic = async (signer, ...operations) => mustSucceed(await submit(signer, (account) => draft(account, operations)));
 
-/** Simula y, si dice que no, prueba otra vez: el nodo que contesta puede venir un ledger atrás. */
+/**
+ * Simula. El nodo público son varios, y el que contesta puede venir unos ledgers atrás de lo que entró recién: se le vuelve a preguntar
+ * hasta que se ponga al día, diga que sí o que no. A un "no" de uno que está al día también se le pregunta tres veces.
+ */
 async function simulate(tx, code) {
   let answer;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt) await sleep(3000);
+  for (let attempt = 1, refusals = 0; attempt <= 10; attempt++) {
+    if (attempt > 1) await sleep(2000);
     answer = await server.simulateTransaction(tx);
+    if (answer.latestLedger < seen) continue;
     if (!answer.error) return answer;
+    if (++refusals === 3) break;
   }
+  if (!answer.error) return answer;
   throw new Error(`the simulation refused it: ${simulatedRefusal(answer.error, code)}`);
 }
 
@@ -247,12 +259,25 @@ export function simulatedRefusal(text, code) {
   return type ? errorName(code, type, value) : String(text).split("\n")[0];
 }
 
+/** Lo que tocan y lo que gastan varias llamadas juntas. Una entrada no se puede nombrar dos veces, y si alguna la escribe, va como escrita. */
+function together(all) {
+  const byKey = (side) => new Map(all.flatMap(({ resources }) => resources.footprint[side].map((key) => [key.toXdr("base64"), key])));
+  const [readOnly, readWrite] = [byKey("readOnly"), byKey("readWrite")];
+  for (const key of readWrite.keys()) readOnly.delete(key);
+  const sum = (field) => all.reduce((total, { resources }) => total + Number(resources[field]), 0);
+  return new SorobanDataBuilder()
+    .setFootprint([...readOnly.values()], [...readWrite.values()])
+    .setResources(sum("instructions"), sum("diskReadBytes"), sum("writeBytes"))
+    .setResourceFee(all.reduce((total, { resourceFee }) => total + BigInt(resourceFee), 0n))
+    .build();
+}
+
 /**
  * Manda algo que el contrato va a rechazar, para que quede en la red con su hash. La simulación no arma la huella de lo
- * que falla: se usa la de `twin`, una llamada que pasa y toca lo mismo.
+ * que falla: se usa la de `twin`, una llamada que pasa y toca lo mismo, o varias que juntas tocan lo mismo.
  */
 export async function sendRefused(signer, operation, { code, twin }) {
-  const data = (await ask(twin, code)).transactionData.build();
+  const data = together((await Promise.all([twin].flat().map((one) => ask(one, code)))).map(({ transactionData }) => transactionData.build()));
   const enough = new SorobanDataBuilder(data).setResourceFee((data.resourceFee * 13n) / 10n).build();
   const done = await submit(signer, async (account) => draft(account, [operation], enough));
   if (done.tx.status === "SUCCESS") throw new Error(`the contract accepted something it had to refuse (${done.hash})`);

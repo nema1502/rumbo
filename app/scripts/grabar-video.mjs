@@ -14,8 +14,8 @@
 //   --lang en,es             los idiomas
 //   --evento <uno>,<otro>    el evento de muestra de cada idioma, si no es el de siempre
 //   --fase todo              grabar, componer o todo
-//   --escena gate,vote       solo esas (abajo está la lista): se vuelve a grabar lo suyo y no se toca lo demás
-//   --seguir                 no repite lo que ya quedó: para retomar si se cortó
+//   --escena vote,wall       solo esas (abajo está la lista): se vuelve a grabar todo lo que usan, y no se toca lo demás
+//   --seguir                 no repite lo que ya quedó: para retomar si se cortó, o para sumar una escena a las que ya están
 //   --pieza video,bucle      cuáles se arman: video, bucle y vertical
 //   --salida <carpeta>       dónde quedan. Si no se dice, en data/video/listo
 //   --musica <archivo>       otra música. Sin decirle nada, a cada video se le compone la suya con lo que se ve en él; con
@@ -24,8 +24,9 @@
 //
 // En orden: lib/video/takes.mjs dice qué se filma, lib/video/stage/scenes.js cómo se ve cada escena, lib/video/words.mjs qué se lee, y
 // lib/video/music.mjs cómo suena. Hacen falta Chrome y ffmpeg (FFMPEG=<ruta>, o en el PATH), y no hace falta ninguna clave. Tarda unos
-// quince minutos por idioma. Cada corrida inscribe a una persona inventada por idioma en el evento de muestra. Lo filmado queda en
-// app/data/video, que no se versiona.
+// quince minutos por idioma. Cada corrida inscribe a una persona inventada por idioma en el evento de muestra: entra, vota y se lleva su
+// insignia. Si una escena suya se graba sola, es otra persona, que hace lo de antes sin que se la filme. Las palabras de la app salen de
+// esta copia, así que tiene que ser la misma versión que la publicada. Lo filmado queda en app/data/video, que no se versiona.
 import { existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,7 +61,7 @@ const SAMPLE = { en: "community-hackathon", es: "hackaton-de-la-comunidad" };
 /** De qué tomas sale cada escena, y en el video parado cuáles cambian: las que no tienen ninguna se dibujan enteras. Con --escena se
  *  puede nombrar una escena o una toma. */
 const SCENES = {
-  problem: [], intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], wall: ["wall"], race: ["race", "gate"], end: [],
+  problem: [], intro: ["build"], build: ["build"], gate: ["gate"], again: ["gate"], sponsor: ["gate", "crowd"], vote: ["vote"], badge: ["badge", "gate"], wall: ["wall"], race: ["race", "gate"], end: [],
   phones: ["gate"],
 };
 const UPRIGHT = { build: "build-phone" };
@@ -72,11 +73,11 @@ const UPRIGHT = { build: "build-phone" };
  */
 const PIECES = {
   video: {
-    size: { width: 1920, height: 1080 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "wall", "race", "end"], megabytes: 10, name: "rumbo", cover: 7.9,
+    size: { width: 1920, height: 1080 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "badge", "wall", "race", "end"], megabytes: 10, name: "rumbo", cover: 7.9,
     light: { width: 1600, megabytes: 4, sound: 96 }, sheet: { columns: 6, width: 480 },
   },
   bucle: { size: { width: 1200, height: 790 }, scenes: ["phones"], megabytes: 3, name: "rumbo", cover: 5.4, sheet: { columns: 4, width: 600 } },
-  vertical: { size: { width: 1080, height: 1920 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "end"], megabytes: 12, name: "rumbo-vertical", cover: 7.9, sheet: { columns: 10, width: 270 } },
+  vertical: { size: { width: 1080, height: 1920 }, scenes: ["problem", "intro", "build", "gate", "again", "sponsor", "vote", "badge", "end"], megabytes: 12, name: "rumbo-vertical", cover: 7.9, sheet: { columns: 10, width: 270 } },
 };
 const takesOf = (piece, scene) => SCENES[scene].map((take) => (piece === "vertical" && UPRIGHT[take]) || take);
 

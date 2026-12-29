@@ -2,7 +2,7 @@
 // la inscripción. Lo primero se toca (WhoSees), y lo demás se abre en la hoja.
 import type { Metadata } from "next";
 import { RUMBO_LOOK } from "@/components/album/EmptySea.tsx";
-import { SceneMore } from "@/components/aura/Scene.tsx";
+import { SceneMore } from "@/components/scene/Scene.tsx";
 import { Fold } from "@/components/pass/Fold.tsx";
 import { WhoSees } from "@/components/privacy/WhoSees.tsx";
 import { fill, formatDate } from "@/i18n/index.ts";
@@ -13,7 +13,7 @@ import { turnstileSiteKey } from "@/server/turnstile.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
 
 /** El día en que los textos se compararon con el código por última vez. */
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-28";
 
 const PARTS = [
   ["keeps", "list"],
@@ -41,7 +41,7 @@ export default async function PrivacyPage() {
         title={t("nav.privacidad")}
         question={question}
         viewers={viewers}
-        diet={t("aura.dieta.sin", { cosas: t("aura.dieta.peanut").toLowerCase() })}
+        diet={t("escena.dieta.sin", { cosas: t("escena.dieta.peanut").toLowerCase() })}
         isle={<FlatMap look={RUMBO_LOOK} places={["food", "booths", "coffee", "stage"]} />}
       />
       <SceneMore>

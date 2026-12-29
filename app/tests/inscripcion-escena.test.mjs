@@ -17,9 +17,9 @@ function open(file, name, props) {
     "next/script": { default: "Script" },
     "next/link": { default: "a" },
     "@/i18n/client.tsx": { useT: () => t, useLang: () => "es" },
-    "@/components/aura/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
-    "@/components/aura/Person.tsx": { Person: "Person" },
-    "@/components/aura/camera.ts": { jump: (change) => change(), tick() {} },
+    "@/components/scene/Scene.tsx": { Scene: ({ children, action }) => ({ type: "Scene", props: { children: [children, action] } }) },
+    "@/components/scene/Person.tsx": { Person: "Person" },
+    "@/components/scene/camera.ts": { jump: (change) => change(), tick() {} },
     "@/components/evento/VolverACredencial.tsx": { useLastPass: () => null },
     "./WaitingScene.tsx": { WaitingScene: "WaitingScene" },
   });
@@ -80,7 +80,7 @@ test("lo escrito antes de que la página despierte vale: la inscripción sigue c
   person.send({ nombre: "A" });
   assert.ok(person.shows("evento.form.nombreCorto"), "un nombre de una letra no alcanza, y se dice");
   person.send({ nombre: "Ana Quispe" });
-  assert.ok(person.shows("aura.pregunta.email"));
+  assert.ok(person.shows("escena.pregunta.email"));
   person.send({ correo: "ana@example.com" });
   assert.deepEqual(given, [["Ana Quispe", "ana@example.com"]]);
 });
@@ -110,7 +110,7 @@ test("el cuadro se monta al pedir el nombre y Voy usa ese comprobante después d
   person.send({ nombre: "A" });
   assert.ok(person.shows("evento.form.nombreCorto"));
   person.send({ nombre: "Ana Quispe" });
-  assert.ok(person.shows("aura.pregunta.email"));
+  assert.ok(person.shows("escena.pregunta.email"));
   assert.deepEqual(sent, []);
   person.send({ correo: "ana@example.com" });
   assert.deepEqual(sent, ["temprano"]);
@@ -121,7 +121,7 @@ test("el nombre del equipo, igual", () => {
   team.send({ equipo: "L" });
   assert.ok(team.shows("kit.equipo.errorNombre"));
   team.send({ equipo: "Los Cóndores" });
-  assert.ok(team.shows("aura.pregunta.name") && team.shows("Los Cóndores"));
+  assert.ok(team.shows("escena.pregunta.name") && team.shows("Los Cóndores"));
 });
 
 test("si el cuadro no carga se puede enviar la muestra, la inscripción individual y la del equipo", () => {

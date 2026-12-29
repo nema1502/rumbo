@@ -3,8 +3,8 @@
 // contorno. Así se cuenta de un vistazo cuántas vinieron de cuántas, sin ningún dato de nadie. No usa hooks: va al navegador para que
 // el dibujo de la gente no viaje dos veces.
 import type { CSSProperties } from "react";
-import { Outline, PAPER } from "@/components/aura/person/Figure.tsx";
-import { lookOf } from "@/components/aura/person/look.ts";
+import { Outline, PAPER } from "@/components/scene/person/Figure.tsx";
+import { lookOf } from "@/components/scene/person/look.ts";
 import { Cast, CastMember, paperOn, standAt } from "@/components/sponsor/Cast.tsx";
 import { seatPeople, type Figures } from "@/components/sponsor/crowd-seats.ts";
 import "@/components/sponsor/crowd.css";
@@ -65,7 +65,7 @@ export function NightCrowd({ crowd: { places, people } }: { crowd: Figures }) {
   );
 }
 
-/** La credencial en alto, encendida: arriba de la mano, en el hueco que queda entre dos cabezas. Su luz son las bandas del aura. */
+/** La credencial en alto, encendida: arriba de la mano, en el hueco que queda entre dos cabezas. Su luz son las bandas del resplandor. */
 const LitPass = () => (
   <g transform="translate(200 52)">
     <rect className="light-far" x="-34" y="-41" width="68" height="82" rx="25" />
