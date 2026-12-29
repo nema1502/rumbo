@@ -204,15 +204,15 @@ test("la medianoche sale en su lugar del día, y ahí el reloj corre a su ritmo 
   const { second, from } = twelveOf(replay);
   assert.ok(Math.abs(replay.clockAt(second) - Date.parse(TWELVE)) < 1, "son las doce en punto");
   for (const aside of [-5, -1, 3, 12]) assert.ok(Math.abs(replay.clockAt(second + aside) - Date.parse(TWELVE) - aside * 1000) < 1, `${aside}`);
-  assert.ok(second - from > 5, "al tocarla se ven los últimos cinco números");
+  assert.ok(from >= 0 && second - from > 9 && second - from < 11, "al tocarla se ve entrar corriendo a la gente, y después los últimos cinco números");
   assert.equal(replay.at(second).world.entered, 15);
   assert.equal(replay.at(second + 8).world.entered, 16, "quien entró a las 00:00:07 cruza el puente en medio de los fuegos");
 });
 
 test("de la medianoche se repiten la cuenta y el primer acto, y de ahí se pasa a la noche dorada, sin cortar un fuego", () => {
   const replay = replayOf(party());
-  const { second, from } = twelveOf(replay);
-  assert.equal(replay.sinceMidnight(from - 0.1), null);
+  const { second } = twelveOf(replay);
+  assert.equal(replay.sinceMidnight(second - 5.5), null);
   assert.ok(Math.abs(replay.sinceMidnight(second - 2) + 2) < 1e-9);
   assert.ok(Math.abs(replay.sinceMidnight(second + 9.5) - 9.5) < 1e-9);
   const jump = everySecond(replay).map((at) => replay.sinceMidnight(at)).filter((since) => since !== null);

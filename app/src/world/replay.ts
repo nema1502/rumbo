@@ -81,9 +81,10 @@ const SECONDS_PER_WEIGHT = 0.5;
 const HOLD = { voteOpened: 1.5, voteClosed: 7, raffleLocked: 2.5, raffleDrawn: 5 };
 /**
  * La medianoche de fin de año se ve entera: los últimos cinco números, y los fuegos hasta que el año quedó escrito, la aguja
- * encontró el norte y el cielo quedó limpio (midnight-show.ts).
+ * encontró el norte y el cielo quedó limpio (midnight-show.ts). Quien salta directo ahí ve primero entrar corriendo a la gente: sin
+ * ese rato, la cuenta la hace una plaza vacía.
  */
-const MIDNIGHT = { before: 5.4, after: ACT_ONE_SECONDS };
+const MIDNIGHT = { before: 5.4, after: ACT_ONE_SECONDS, comingIn: 4.5 };
 
 /** Algo que pasó, y cuánto lugar se le hace. */
 interface Beat {
@@ -228,7 +229,7 @@ export function replayOf(log: DayLog): Replay {
   const moments = [...momentsOf(log)].map(([id, at]): ReplayMoment => ({ id, second: secondOf(at) }));
   /** En qué segundo del minuto son las doce. */
   const twelve = log.midnight === null ? null : secondOf(log.midnight - MIDNIGHT.before) + MIDNIGHT.before;
-  if (twelve !== null) moments.push({ id: "midnight", second: twelve, from: twelve - MIDNIGHT.before });
+  if (twelve !== null) moments.push({ id: "midnight", second: twelve, from: Math.max(0, twelve - MIDNIGHT.before - MIDNIGHT.comingIn) });
   return {
     seconds,
     at: (second) => (second >= last.second ? end : frameWhen(log, timeAt(second))),
