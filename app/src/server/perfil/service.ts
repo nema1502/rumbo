@@ -111,6 +111,12 @@ export async function disableProfile(_repo: Repo, organizer: Organizer): Promise
   return activation;
 }
 
+/** Lo apaga el equipo con la dirección que le denunciaron, sin saber de quién es (scripts/perfil-apagar.mjs). Falso si ahí no hay ninguno. */
+export async function disableByAddress(id: string): Promise<boolean> {
+  const row = await getDb().one("UPDATE profiles SET generation = ?, public_id = NULL, content = NULL WHERE public_id = ? RETURNING organizer_id", [randomUUID(), id]);
+  return Boolean(row);
+}
+
 export async function readPublic(repo: Repo, id: string): Promise<PublicProfile | null> {
   if (!/^[a-f0-9-]{36}$/.test(id)) return null;
   try {

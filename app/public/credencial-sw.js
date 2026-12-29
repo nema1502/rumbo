@@ -1,5 +1,5 @@
 // Solo /p/. La clave y el HTML de la credencial nunca entran a Cache Storage.
-// Cambiar este archivo hace que cada celular guarde de nuevo la página: la de ahora trae las letras y no espera para siempre al wifi.
+// Cambiar este archivo hace que cada celular guarde de nuevo la página: la de ahora dibuja, también sin señal, el personaje que la persona armó.
 // La página genérica busca la copia en el almacenamiento del origen, no en este worker.
 const CACHE = "rumbo-credencial-v1";
 const SHELL = "/p/guardada";

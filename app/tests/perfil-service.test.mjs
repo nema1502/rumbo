@@ -7,7 +7,7 @@ entornoDePrueba();
 globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
 const { getDb } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
-const { disableProfile, readEditor, readPublic, saveProfile } = await import("../src/server/perfil/service.ts");
+const { disableByAddress, disableProfile, readEditor, readPublic, saveProfile } = await import("../src/server/perfil/service.ts");
 const repo = getRepo();
 const cuenta = () => repo.upsertOrganizer({ publicKey: randomUUID(), provider: "pollar", name: "Nombre privado" });
 const perfil = { name: "Luna", bio: "Una línea", community: "Mi comunidad", passIds: [], eventIds: [] };
@@ -118,6 +118,20 @@ test("apagar no depende de la evidencia, no toca otra cuenta y nunca revive el e
   assert.notEqual(await saveProfile(repo, persona, perfil), antes);
   assert.equal(await readPublic(repo, id(antes)), null);
   assert.equal((await readPublic(repo, id(ajeno))).name, perfil.name);
+});
+
+test("el equipo apaga un perfil denunciado con su dirección: una pestaña vieja no lo revive, y los demás siguen", async () => {
+  const [persona, otra] = [await cuenta(), await cuenta()];
+  const [suyo, ajeno] = [await saveProfile(repo, persona, perfil), await saveProfile(repo, otra, perfil)];
+  assert.equal(await disableByAddress(randomUUID()), false);
+  assert.equal(await disableByAddress(id(suyo)), true);
+  assert.equal(await readPublic(repo, id(suyo)), null);
+  assert.equal(await saveProfile(repo, persona, perfil, suyo), null);
+  assert.equal(await disableByAddress(id(suyo)), false);
+  assert.equal((await readPublic(repo, id(ajeno))).name, perfil.name);
+  const editor = await readEditor(repo, persona);
+  assert.equal(editor.enabled, false);
+  assert.ok(await saveProfile(repo, persona, perfil, editor.activation), "la cuenta puede volver a publicar");
 });
 
 test("apagar durante la comprobación invalida una edición pendiente, incluso si se publicó de nuevo", async () => {
