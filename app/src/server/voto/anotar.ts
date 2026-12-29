@@ -61,9 +61,10 @@ export async function enrollInBallot(repo: Repo, pass: Pass, input: EnrollInput)
   const account = pass.account;
   const chain = voteChain();
   try {
-    const link = await repo.getWalletLink(pass.personId);
+    // Al borrar sus datos, el pase puede cambiar de persona, pero nunca de cuenta.
+    const link = await repo.getWalletLinkByAccount(account);
     let enrolled: { index: number };
-    if (link?.publicKey === account) {
+    if (link) {
       if (input.signedAuthEntry === undefined) {
         const { entryXdr, validUntilLedger } = await chain.prepareEnroll(contractId, passContract, account, commitment);
         return { ok: false, error: "sign_required", authEntry: entryXdr, validUntilLedger };
@@ -75,8 +76,11 @@ export async function enrollInBallot(repo: Repo, pass: Pass, input: EnrollInput)
       enrolled = await chain.submitEnroll(contractId, passContract, account, commitment, check.entry);
     } else {
       // Quien ligó su cuenta después de esta inscripción conserva acá la de prueba, y esa la firma el servidor.
-      const accounts = link ? new DevAccountProvider(repo) : getAccountProvider(repo);
-      enrolled = await chain.enroll(contractId, passContract, account, commitment, await accounts.authSigner(pass.personId));
+      const owner = await repo.devAccountOwner(account);
+      const accounts = owner ? new DevAccountProvider(repo) : getAccountProvider(repo);
+      const signer = await accounts.authSigner(owner ?? pass.personId);
+      if (signer.address !== account) return failed("busy");
+      enrolled = await chain.enroll(contractId, passContract, account, commitment, signer);
     }
     forgetCopy(contractId);
     return { ok: true, index: enrolled.index };

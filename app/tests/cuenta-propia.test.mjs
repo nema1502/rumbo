@@ -11,6 +11,8 @@ entornoDePrueba();
 process.env.RUMBO_TRUSTED_IP_HEADER = "x-real-ip";
 const { Address, Keypair, Networks, StrKey, authorizeEntry, xdr } = await import("@stellar/stellar-sdk");
 const { getRepo } = await import("../src/server/repo.ts");
+const { getDb } = await import("../src/server/base/index.ts");
+const { borrarPase } = await import("../src/server/retencion/borrar.ts");
 const stellar = await import("../src/server/stellar.ts");
 const propia = await import("../src/server/cuenta-propia.ts");
 const { registrationAttempts, walletChallengeAttempts } = await import("../src/server/limites.ts");
@@ -99,6 +101,40 @@ const inscripcion = (datos, ticket, wallet) =>
   api(inscribir, `http://localhost/api/evento/${datos.event.slug}/inscripcion`, { ticketTypeId: ticket.id, name: "Persona Prueba", email: datos.email, lang: "es", wallet }, datos.event.slug);
 const firma = (slug, requestId, signedAuthEntry) => api(firmar, `http://localhost/api/evento/${slug}/inscripcion/firma`, { requestId, signedAuthEntry }, slug);
 const firmarAutorizacion = async (xdrB64, llave, hasta = 1060) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXdr(xdrB64, "base64"), llave, hasta, Networks.TESTNET)).toXdr("base64");
+
+test("tras el borrado, Pollar sin correo exige la prueba y liga solo la nueva inscripción", async (t) => {
+  globalThis.__rumboPollarPerson = async () => ({ kind: "no_email" });
+  t.after(() => { delete globalThis.__rumboPollarPerson; });
+  const llave = Keypair.random();
+  const email = "borrada@example.com";
+  const anterior = await inscripcion({ ...gratis, email }, gratis.ticket, await probar(llave));
+  const { passId, requestId, authEntry } = anterior.cuerpo;
+  assert.equal((await firma(gratis.event.slug, requestId, await firmarAutorizacion(authEntry, llave))).status, 201);
+  await getDb().transaction((tx) => borrarPase(tx, passId, "solicitud", new Date().toISOString()));
+  const anonima = await repo.getPassView(passId);
+  assert.deepEqual([anonima.person.name, anonima.person.email], ["", ""]);
+  const otro = { ...await eventoDePrueba(repo), email };
+  const ajena = await inscripcion(otro, otro.ticket, await probar(llave, { firmaCon: Keypair.random() }));
+  assert.deepEqual(ajena, { status: 401, cuerpo: { error: "wallet_invalid" } });
+  assert.equal(await repo.getPersonByEmail(email), null);
+  assert.equal((await repo.getWalletLinkByAccount(llave.publicKey())).personId, anonima.person.id);
+  const ocupada = await repo.upsertPerson({ name: "Persona Prueba", email: "ocupada@example.com" });
+  const otraCuenta = Keypair.random().publicKey();
+  await repo.linkWallet({ personId: ocupada.id, provider: "pollar", publicKey: otraCuenta });
+  const choque = await inscripcion({ ...otro, email: ocupada.email }, otro.ticket, await probar(llave));
+  assert.deepEqual(choque, { status: 409, cuerpo: { error: "wallet_mismatch" } });
+  assert.equal((await repo.getWalletLink(ocupada.id)).publicKey, otraCuenta);
+  assert.equal((await repo.getWalletLinkByAccount(llave.publicKey())).personId, anonima.person.id);
+  assert.equal(await repo.findPass(otro.event.id, ocupada.id), null);
+  const nueva = await inscripcion(otro, otro.ticket, await probar(llave));
+  assert.equal(nueva.status, 202, JSON.stringify(nueva.cuerpo));
+  assert.equal((await firma(otro.event.slug, nueva.cuerpo.requestId, await firmarAutorizacion(nueva.cuerpo.authEntry, llave))).status, 201);
+  const actual = await repo.getPersonByEmail(email);
+  assert.notEqual(actual.id, anonima.person.id);
+  assert.equal((await repo.getWalletLinkByAccount(llave.publicKey())).personId, actual.id);
+  assert.equal((await repo.getPass(nueva.cuerpo.passId)).personId, actual.id);
+  assert.deepEqual(await repo.getPassView(passId), anonima);
+});
 
 // ---------- SEP-53 ----------
 
