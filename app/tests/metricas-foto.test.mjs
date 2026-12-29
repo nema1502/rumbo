@@ -126,3 +126,29 @@ test("una entrada sin señal, una inscripción pendiente y un borrador se actual
   await db.transaction(tx => guardarDias(tx, Date.now()));
   assert.deepEqual(await read(), after);
 });
+
+test("excluir el evento del pase separado no pierde a quien sigue inscripto ese día", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2025-05-05T05:30:00Z") });
+  const { guardarDias, prepararSeparacion } = await import("../src/server/metricas-foto.ts");
+  const a = await eventoDePrueba(repo), b = await eventoDePrueba(repo);
+  const { person, pass } = await paseDePrueba(repo, a);
+  t.mock.timers.tick(3600000);
+  await repo.createPass({ eventId: b.event.id, ticketTypeId: b.ticket.id, personId: person.id, status: "active" });
+  const anonymous = await repo.upsertPerson({ name: "", email: "anon-open@example.com" });
+  const check = async () => {
+    const m = await getMetrics("2025-05-05", "2025-05-06");
+    assert.deepEqual([m.days[0].people, m.days[1].people, m.totals.people], [1, 0, 1]);
+  };
+  await check();
+  await db.transaction(async tx => {
+    await guardarDias(tx, Date.now());
+    await prepararSeparacion(tx, pass.id);
+    await tx.run("UPDATE passes SET person_id = ? WHERE id = ?", [anonymous.id, pass.id]);
+  });
+  await check();
+  await db.run("UPDATE events SET counts_in_metrics = FALSE WHERE id = ?", [a.event.id]);
+  await check();
+  t.mock.timers.tick(86400000);
+  await db.transaction(tx => guardarDias(tx, Date.now()));
+  await check();
+});
