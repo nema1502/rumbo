@@ -82,5 +82,9 @@ test("toda ventana de la app tiene un botón que la cierra", () => {
   const files = readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".tsx")).map((name) => [name, readFileSync(join(root, name), "utf8")]);
   const windows = files.filter(([, code]) => /<dialog\b/.test(code));
   assert.ok(windows.length >= 5);
-  for (const [name, code] of windows) assert.match(code, /<form method="dialog"|<button[^>]*onClick=\{\(\) => dialog\.current\?\.close\(\)\}/, name);
+  for (const [name, code] of windows) {
+    // La del cobro vuelve a abrirse si algo la cierra, porque alguien puede estar pagando: se sale con su cruz, que lo anula
+    const stays = /onClose=\{\(\) => openDialog\(/.test(code);
+    assert.match(code, stays ? /<button[^>]*onClick=\{alAnular\}/ : /<form method="dialog"|<button[^>]*onClick=\{\(\) => dialog\.current\?\.close\(\)\}/, name);
+  }
 });
