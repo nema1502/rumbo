@@ -63,11 +63,15 @@
 .esc-cuerpo { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; width: min(100%, 640px); margin-inline: auto; padding: 16px var(--gap) 0; }
 .esc-cuerpo .aviso { background: var(--tarjeta); }
 .esc-pie { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 12px var(--gap) 22px; }
-.esc-pie .boton { min-height: 60px; padding-inline: 26px; border-color: transparent; font: 800 1.25rem/1 var(--display); }
+.esc-pie .boton { flex: none; min-height: 60px; padding-inline: 18px; border-color: transparent; font: 800 1.25rem/1 var(--display); overflow-wrap: normal; }
 
-/* El número grande: el mismo lugar con la cámara y con cada veredicto */
-.esc-cuenta { display: flex; align-items: baseline; gap: 10px; font: 700 1.35rem/1 var(--texto); }
-.esc-cuenta b { margin-left: -0.04em; font: 800 5.6rem/0.76 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+/* El número grande: el mismo lugar con la cámara y con cada veredicto. Al lado van su palabra y, en la puerta, el botón. En un celular
+   angosto, con cien personas adentro, el que se achica es el número (--wide sale de sus cifras: lib/em-width.ts): las palabras van enteras. */
+.esc-cuenta { --al-lado: 214px; display: flex; align-items: baseline; gap: 10px; font: 700 1.35rem/1 var(--texto); }
+.esc-cuenta b {
+  margin-left: -0.04em; font: 800 5.6rem/0.76 var(--display); letter-spacing: -0.055em; font-variant-numeric: tabular-nums;
+  font-size: min(var(--cifras, 5.6rem), calc((100vw - 2 * var(--gap) - var(--al-lado)) / var(--wide)));
+}
 
 /* El botón, donde llega el pulgar */
 .esc-accion { flex: none; display: grid; gap: 10px; width: min(100%, 640px); margin-inline: auto; padding: 16px var(--gap) 22px; }
@@ -211,7 +215,7 @@
 /* La mira se achica para que el botón entre sin deslizar, también con un aviso arriba */
 @media (max-height: 640px) {
   .esc-lente { --lente: min(86vw, 34dvh); }
-  .esc-pantalla .esc-cuenta b { font-size: 4rem; }
+  .esc-pantalla { --cifras: 4rem; }
 }
 @media (max-width: 899px) {
   .esc-cuerpo:has(> .aviso) .esc-lente { --lente: min(86vw, 36dvh); }
