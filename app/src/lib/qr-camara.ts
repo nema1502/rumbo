@@ -1,5 +1,5 @@
 // Lee el QR de la cámara: qué parte del cuadro mirar y qué dice. Lo usa el escáner (Camara.tsx).
-import decodeQR from "qr/decode.js";
+import decodeQR, { _QRScanner } from "qr/decode.js";
 
 type Size = { width: number; height: number };
 type Box = Size & { left: number; top: number };
@@ -35,12 +35,43 @@ export function lookAt({ x, y, side }: Square, attempt: number): [number, number
   return [cos, sin, -sin, cos, DECODE_SIDE / 2 - cos * middleX + sin * middleY, DECODE_SIDE / 2 - sin * middleX - cos * middleY];
 }
 
+/** Un solo lienzo por cámara. Al girar quedan esquinas sin cubrir: se limpian con la matriz identidad. */
+export function cameraFrames(canvas: HTMLCanvasElement) {
+  if (canvas.width !== DECODE_SIDE) canvas.width = DECODE_SIDE;
+  if (canvas.height !== DECODE_SIDE) canvas.height = DECODE_SIDE;
+  let ctx: CanvasRenderingContext2D | null = null;
+  return (video: HTMLVideoElement, square: Square, attempt: number) => {
+    ctx ??= canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.resetTransform();
+    ctx.clearRect(0, 0, DECODE_SIDE, DECODE_SIDE);
+    ctx.setTransform(...lookAt(square, attempt));
+    ctx.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+    return ctx.getImageData(0, 0, DECODE_SIDE, DECODE_SIDE);
+  };
+}
+
 /** El lado de cada zona, en píxeles. Entran varios cuadritos del QR, así que su promedio es el gris del medio. */
 const ZONE = 24;
 
-function decode(frame: Frame): string | null {
+/** Un lector por sesión visible, sin compartir cuadros ni resultados entre cámaras. */
+export function cameraReader() {
+  const scanner = new _QRScanner({ maxSize: { width: DECODE_SIDE, height: DECODE_SIDE } });
+  return (frame: Frame) => {
+    try {
+      return readFrame(frame, scanner);
+    } finally {
+      scanner.clean();
+    }
+  };
+}
+
+function decode(frame: Frame, scanner?: _QRScanner): string | null {
   try {
-    return decodeQR(frame);
+    if (!scanner) return decodeQR(frame);
+    scanner.addImage(frame);
+    const result = scanner.decode()[0];
+    return typeof result === "string" ? result : null;
   } catch {
     return null; // qr avisa con un error cuando el cuadro no trae un código que se lea.
   }
@@ -50,7 +81,8 @@ function decode(frame: Frame): string | null {
  * Lo que dice el QR, o null. Si no se lee a la primera, prueba con el contraste parejo: con el sol en la pantalla, con poco
  * brillo o de noche, el blanco de una zona es más oscuro que el negro de otra. Escribe sobre el cuadro que recibe.
  */
-export const readFrame = (frame: Frame): string | null => decode(frame) ?? decode(evenContrast(frame));
+export const readFrame = (frame: Frame, scanner?: _QRScanner): string | null =>
+  decode(frame, scanner) ?? decode(evenContrast(frame), scanner);
 
 /** Cada punto contra el promedio de su zona y las vecinas, con la ganancia que pida el cuadro. */
 function evenContrast(frame: Frame): Frame {
@@ -61,11 +93,18 @@ function evenContrast(frame: Frame): Frame {
   // El verde alcanza como brillo, y con uno de cada cuatro puntos el promedio es el mismo.
   const sum = new Float32Array(columns * rows);
   const count = new Float32Array(columns * rows);
-  for (let y = 0; y < height; y += 2) {
-    for (let x = 0; x < width; x += 2) {
-      sum[zoneOf(x, y)]! += data[(y * width + x) * 4 + 1]!;
-      count[zoneOf(x, y)]!++;
+  // ZONE es par: empezar en cada esquina conserva exactamente el muestreo de dos en dos.
+  for (let zone = 0; zone < sum.length; zone++) {
+    const left = (zone % columns) * ZONE;
+    const top = Math.floor(zone / columns) * ZONE;
+    const right = Math.min(width, left + ZONE);
+    const bottom = Math.min(height, top + ZONE);
+    let total = 0;
+    for (let y = top; y < bottom; y += 2) {
+      for (let x = left; x < right; x += 2) total += data[(y * width + x) * 4 + 1]!;
     }
+    sum[zone] = total;
+    count[zone] = Math.ceil((right - left) / 2) * Math.ceil((bottom - top) / 2);
   }
   const mean = sum.map((_, zone) => {
     const [column, row] = [zone % columns, Math.floor(zone / columns)];
@@ -92,7 +131,9 @@ function evenContrast(frame: Frame): Frame {
     const middle = mean[zone]!;
     for (let y = top; y < Math.min(height, top + ZONE); y++) {
       for (let x = left, at = (y * width + left) * 4; x < Math.min(width, left + ZONE); x++, at += 4) {
-        data[at] = data[at + 1] = data[at + 2] = 128 + (data[at + 1]! - middle) * gain;
+        // El canal verde ya redondea y limita el valor a un byte.
+        data[at + 1] = 128 + (data[at + 1]! - middle) * gain;
+        data[at] = data[at + 2] = data[at + 1]!;
       }
     }
   }

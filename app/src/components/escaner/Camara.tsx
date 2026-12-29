@@ -4,7 +4,7 @@
 // `activa` sea false (el veredicto está en pantalla), sigue filmando pero no decodifica.
 import { useEffect, useRef } from "react";
 import { mientrasVisible } from "@/lib/escaner-dispositivo.ts";
-import { DECODE_SIDE, aimSquare, lookAt, readFrame } from "@/lib/qr-camara.ts";
+import { aimSquare, cameraFrames, cameraReader } from "@/lib/qr-camara.ts";
 import { Aim } from "./Aim.tsx";
 
 export type CameraProblem = "permiso" | "sinCamara";
@@ -33,6 +33,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
+    const capture = cameraFrames(canvas);
     return mientrasVisible(async (vigente) => {
       let stream: MediaStream | null = null;
       let frame = 0;
@@ -54,12 +55,10 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
         if (!width || !height) return;
         const box = video.getBoundingClientRect();
         const aim = video.parentElement?.querySelector(".esc-mira")?.getBoundingClientRect() ?? box;
-        canvas.width = canvas.height = DECODE_SIDE;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (!ctx) return;
-        ctx.setTransform(...lookAt(aimSquare({ width, height }, box, aim), intento++));
-        ctx.drawImage(video, 0, 0, width, height);
-        const text = readFrame(ctx.getImageData(0, 0, DECODE_SIDE, DECODE_SIDE));
+        const pixels = capture(video, aimSquare({ width, height }, box, aim), intento);
+        if (!pixels) return;
+        intento++;
+        const text = readFrame(pixels);
         if (text) onLecturaRef.current(text);
       }
 
@@ -78,6 +77,7 @@ export function Camara({ activa, etiqueta, onLectura, onError }: Props) {
         return;
       }
       if (!vigente()) return parar;
+      const readFrame = cameraReader();
       video.srcObject = stream;
       // No retiene la limpieza esperando play(): puede quedar pendiente al ocultar la página.
       void video.play().catch(() => {
