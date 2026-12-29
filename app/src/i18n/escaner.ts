@@ -6,6 +6,10 @@ export const escaner = {
   es: {
     "escaner.titulo": "Escáner",
     "escaner.puerta": "Puerta",
+    // El selector de una mesa entera: qué canje se entrega ahora.
+    "escaner.mesaCambio": "La mesa cambió, pedí el código nuevo",
+    "escaner.mesaElegir": "Elegí un canje para hoy",
+    "escaner.mesaEntrega": "Se entrega ahora",
     "escaner.codigo": "Código del puesto",
     "escaner.codigoAyuda": "Te lo da quien organiza, y es uno por puesto: lo ve en su panel. Son doce letras y números, como ABCD-EFGH-JKLM.",
     "escaner.codigoIncompleto": "Lleva letras de la A a la Z y números del 2 al 7. No cuentan los espacios ni los guiones. El 0 se lee como O y el 8 como B; si ves un 1, verificá si es I o L.",
@@ -124,6 +128,9 @@ export const escaner = {
   en: {
     "escaner.titulo": "Scanner",
     "escaner.puerta": "Gate",
+    "escaner.mesaCambio": "The table changed. Ask for the new code.",
+    "escaner.mesaElegir": "Choose what to serve today",
+    "escaner.mesaEntrega": "Now serving",
     "escaner.codigo": "Station code",
     "escaner.codigoAyuda": "The organizer gives you one per station: it is in their panel. Twelve letters and numbers, like ABCD-EFGH-JKLM.",
     "escaner.codigoIncompleto": "It uses letters A to Z and digits 2 to 7. Spaces and hyphens do not count. 0 is read as O and 8 as B; if you see a 1, check whether it is I or L.",

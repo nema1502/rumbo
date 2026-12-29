@@ -75,3 +75,13 @@ test("de punta a punta en el servidor: la entrada de la puerta con el código de
   // con el código de su puesto, entra
   assert.equal((await sync(grupo.code))[0].status, "synced");
 });
+
+test("cada foto de mesa compartida conserva su ficha, incluso con otra ficha del mismo puesto abierta", () => {
+  const stationId = "mesa:patio";
+  const code = "MESAMESAMESA";
+  const entries = ["B", "A", "B"].map((token, i) => ({ ...entrada("ev", stationId, code, String(i)), token, mesaIds: ["d", "a"], benefitId: "d" }));
+  for (const current of [true, false]) {
+    const groups = agruparParaSincronizar(entries, current ? { code, stationId, eventId: "ev", token: "B" } : { code: "PUERTAPUERTA", stationId: "gate", eventId: "ev", token: "gate" });
+    assert.deepEqual(groups.map(g => [g.actual, g.token, g.entries.map(e => e.passId)]), [[current, "B", ["0", "2"]], [false, "A", ["1"]]]);
+  }
+});
