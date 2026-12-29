@@ -31,9 +31,13 @@ export async function scanner({ savedQueue, photo = snapshot(), fresh = photo, o
     inflight.add(promise);
     return promise.finally(() => inflight.delete(promise));
   };
+  // Entre una operación y la que sigue hay unas vueltas sin nada en camino: recién con tres seguidas se da por quieto.
   const settle = async () => {
-    do { await tick(); await Promise.all([...inflight]); } while (inflight.size);
-    await tick();
+    for (let quiet = 0; quiet < 3; quiet++) {
+      await tick();
+      if (inflight.size) quiet = -1;
+      await Promise.all([...inflight]);
+    }
   };
   const oldNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const oldWindow = globalThis.window;
