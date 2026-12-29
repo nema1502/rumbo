@@ -2,6 +2,7 @@
 // de la credencial, ni nada que sirva para entrar.
 import { MEDAL, SILHOUETTE } from "@/components/badge/Medal.tsx";
 import { ARO, BOX, TIP_COLOR, draw } from "@/components/marca/aro.ts";
+import { roundBox } from "@/lib/round-box.ts";
 import type { Dress } from "./finish.ts";
 import type { GlowPaint } from "./glow.ts";
 import { CARD, ISLE, SEAL, eventOnCard, nameOnPlate, numberSize, plateTop, standing } from "./layout.ts";
@@ -200,7 +201,7 @@ export function writeName(pen: Pen, { tag }: Dress, { name, role }: StoryWords, 
   const top = bottom + 24 * k - height;
   [pen.fillStyle, pen.strokeStyle, pen.lineWidth] = [tag.paper, tag.line, 1.5];
   pen.beginPath();
-  pen.roundRect(x - width / 2, top, width, height, 17 * k);
+  roundBox(pen, x - width / 2, top, width, height, 17 * k);
   pen.fill();
   pen.stroke();
   pen.fillStyle = tag.ink;

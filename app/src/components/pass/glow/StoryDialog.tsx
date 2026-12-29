@@ -16,7 +16,7 @@ function save(file: File): void {
   URL.revokeObjectURL(link.href);
 }
 
-export function StoryDialog({ story, film, isFilming, meter, dropFilm, close }: StoryInHand) {
+export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dropFilm, close }: StoryInHand) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const picture = useRef<HTMLDivElement>(null);
@@ -56,9 +56,11 @@ export function StoryDialog({ story, film, isFilming, meter, dropFilm, close }: 
     // Si cierra el menú sin mandar nada no es un error, y la historia sigue ahí.
     void navigator.share({ files: [sent] }).catch(() => undefined);
   };
+  const action = hasFailed ? "accion.reintentar" : !sent ? "pase.espera" : canShare ? "pase.compartir" : "pase.guardar";
   return (
     <dialog ref={dialog} className="story" onClose={close}>
-      <div ref={picture} className="story-picture" aria-busy={!story}>
+      <div ref={picture} className="story-picture" aria-busy={!story && !hasFailed}>
+        {hasFailed && <p role="alert">{t("pase.imagen.error")}</p>}
         {film && <video ref={play} autoPlay loop muted playsInline aria-hidden="true" onError={dropFilm} />}
         {isFilming && (
           // Se llena mientras se hace el video. El número no se dice: cambiaría treinta veces por segundo
@@ -68,8 +70,8 @@ export function StoryDialog({ story, film, isFilming, meter, dropFilm, close }: 
         )}
       </div>
       <div className="story-actions">
-        <button type="button" className="boton boton-primario" aria-disabled={!sent} onClick={send}>
-          {t(!sent ? "pase.espera" : canShare ? "pase.compartir" : "pase.guardar")}
+        <button type="button" className="boton boton-primario" aria-disabled={!sent && !hasFailed} onClick={hasFailed ? open : send}>
+          {t(action)}
         </button>
         <button type="button" className="story-close" aria-label={t("pase.cerrar")} onClick={() => dialog.current?.close()}>
           <Icon name="close" />

@@ -18,13 +18,17 @@ const cover = (hidden) => {
   page.dispatchEvent(new Event("visibilitychange"));
 };
 
-/** La credencial que se ve (`worn`), y un anotador de cada trabajo. Cada uno termina cuando la prueba lo dice. */
+/** La credencial que se ve (`worn`), y un anotador de cada trabajo. Cada uno termina cuando la prueba lo dice. Con `fails`, la imagen no sale. */
 function card(worn = { finish: "black", hasSeal: false }) {
   const log = [];
   const films = [];
   const maker = {
     isCurrent: ({ finish, hasSeal }) => finish === worn.finish && hasSeal === worn.hasSeal,
-    picture: async () => (log.push(`imagen ${worn.finish}${worn.hasSeal ? " con medalla" : ""}`), { ...worn, sheet: {}, file: { name: "rumbo.jpg" } }),
+    picture: async () => {
+      log.push(`imagen ${worn.finish}${worn.hasSeal ? " con medalla" : ""}`);
+      if (worn.fails) throw new Error("no hay memoria");
+      return { ...worn, sheet: {}, file: { name: "rumbo.jpg" } };
+    },
     film: (story, signal, onStep) => {
       log.push("video");
       const own = Promise.withResolvers();
@@ -122,13 +126,32 @@ test("si el celular no puede hacer el video queda la imagen, y no se lo vuelve a
   assert.equal(log.filter((what) => what === "video").length, 1);
 });
 
+test("si la imagen no sale, la ventana no se cierra sola: se queda, no insiste, y se la puede pedir de nuevo", async () => {
+  const { worn, log, now } = card({ finish: "black", hasSeal: false, fails: true });
+  (await now()).open();
+  let view = await now();
+  assert.deepEqual([view.isOpen, view.hasFailed, view.story, view.isFilming, log], [true, true, null, false, ["imagen black"]]);
+  worn.fails = false;
+  view.open();
+  view = await now();
+  assert.deepEqual([view.isOpen, view.hasFailed, view.story.file.name, view.isFilming], [true, false, "rumbo.jpg", true]);
+  // Y si se la cierra sin haber salido, al volver a abrirla empieza de cero
+  const again = card({ finish: "black", hasSeal: false, fails: true });
+  (await again.now()).open();
+  (await again.now()).close();
+  assert.equal((await again.now()).isOpen, false);
+  (await again.now()).open();
+  assert.deepEqual([(await again.now()).hasFailed, again.log.length], [true, 2]);
+});
+
 test("la ventana manda lo que se ve con un toque nuevo, y mientras no hay nada el botón lo dice", (t) => {
   const { render } = componente("components/pass/glow/StoryDialog.tsx", { "@/i18n/client.tsx": { useT: () => (key) => key }, "@/world/icons.tsx": { Icon: "Icon" } });
   const shared = [];
   const own = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { canShare: () => true, share: async ({ files }) => void shared.push(files[0].name) } });
   t.after(() => Object.defineProperty(globalThis, "navigator", own));
-  const button = (hand) => nodes(render("StoryDialog", { meter: { current: null }, close() {}, dropFilm() {}, story: null, film: null, isFilming: false, ...hand })).find((node) => node.props?.className?.includes("boton-primario"));
+  const drawn = (hand) => nodes(render("StoryDialog", { meter: { current: null }, open() {}, close() {}, dropFilm() {}, story: null, hasFailed: false, film: null, isFilming: false, ...hand }));
+  const button = (hand) => drawn(hand).find((node) => node.props?.className?.includes("boton-primario"));
   const sheet = { setAttribute() {}, remove() {} };
   const empty = button({});
   assert.deepEqual([empty.props["aria-disabled"], empty.props.children], [true, "pase.espera"]);
@@ -138,6 +161,13 @@ test("la ventana manda lo que se ve con un toque nuevo, y mientras no hay nada e
   picture.props.onClick();
   button({ story: { sheet, file: { name: "rumbo.jpg" } }, film: { name: "rumbo.mp4" } }).props.onClick();
   assert.deepEqual(shared, ["rumbo.jpg", "rumbo.mp4"]);
+  // Si no salió, lo dice y el mismo botón la intenta de nuevo
+  let times = 0;
+  const failed = { hasFailed: true, open: () => times++ };
+  assert.equal(drawn(failed).find((node) => node.props?.role === "alert").props.children, "pase.imagen.error");
+  assert.deepEqual([button(failed).props["aria-disabled"], button(failed).props.children], [false, "accion.reintentar"]);
+  button(failed).props.onClick();
+  assert.deepEqual([times, shared.length], [1, 2]);
 });
 
 test("lo que se comparte no lleva el QR ni el enlace de la credencial", () => {

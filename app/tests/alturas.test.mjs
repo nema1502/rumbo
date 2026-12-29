@@ -17,6 +17,10 @@ test("al elegir, al armar y en la credencial, ninguna variable guarda una medida
   }
 });
 
+test("la hoja de compartir entra entera: donde el alto no se entendía, la imagen se cortaba y el aro del video tapaba la cruz", () => {
+  assert.doesNotMatch(read("components/pass/glow/glow.css"), /\d[sdl]vh\b/);
+});
+
 test("donde la cabecera no se puede esconder, la pantalla de armar va adelante: el nombre del evento no se tapa", () => {
   for (const [path, name] of [["components/world/build/build.css", "build"], ["components/world/build/choose.css", "choose"]]) {
     const [, layer] = new RegExp(`@supports not selector\\(:has\\(a\\)\\) \\{ \\.${name} \\{ z-index: (\\d+); \\} \\}`).exec(read(path));

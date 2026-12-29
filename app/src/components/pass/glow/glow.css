@@ -136,7 +136,7 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
 
 .story { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(20px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom)); border: 0; background: rgba(8, 15, 27, 0.92); }
 .story[open] { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 18px; }
-.story-picture { display: grid; align-self: center; height: min(calc(100svh - 148px), calc((100vw - 40px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; }
+.story-picture { display: grid; align-self: center; height: min(100 * var(--svh) - 148px, (100vw - 40px) * 16 / 9); aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; }
 .story-picture > * { grid-area: 1 / 1; width: 100%; height: 100%; }
 /* Mientras se dibuja, el papel ya está: del color de la credencial. Y lo que falta del video, en un aro que se llena. */
 .story-picture { background: radial-gradient(circle at 50% 42%, var(--sky-2, #2a2140), var(--sky-0, #050508) 72%); }
@@ -145,6 +145,11 @@ body:not(:has(#comprobar)) .glow-check { display: none; }
   border: 5px solid transparent; border-radius: 50%; background: radial-gradient(#0c0e16, #0c0e16) padding-box, conic-gradient(#f5c451 calc(var(--done) * 1turn), rgba(255, 247, 236, 0.28) 0) border-box; color: #fff7ec;
 }
 .story-meter svg { width: 24px; height: 24px; fill: currentColor; }
+/* Si no salió, se dice en un cartel como el del nombre, que se lee en los tres acabados */
+.story-picture [role="alert"] {
+  place-self: center; width: auto; height: auto; max-width: 84%; box-sizing: border-box; margin: 0; padding: 16px 22px 18px; border-radius: 20px; background: var(--tag); box-shadow: 0 0 0 1.5px var(--tag-line); color: var(--on-tag);
+  text-align: center; text-wrap: balance; font: 800 1.4rem/1.14 var(--display); letter-spacing: -0.02em;
+}
 .story-actions .boton[aria-disabled="true"] { cursor: progress; }
 .story-actions { display: flex; gap: 12px; width: min(100%, 420px); }
 .story-actions .boton { flex: 1; min-height: 64px; border-radius: 28px; font: 800 1.35rem/1 var(--display); }

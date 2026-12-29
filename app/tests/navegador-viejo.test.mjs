@@ -23,7 +23,7 @@ function without(t, ...missing) {
 }
 
 /** Lo que llegó en 2022 o después, y Next no agrega. */
-const NEW = /\.(findLast|findLastIndex|toSorted|toReversed|toSpliced)\(|\b(structuredClone)\(|\bAbortSignal\.(timeout|any)\(|\b(?:Object|Map)\.(groupBy)\(|\bPromise\.(withResolvers|try)\(|\bArray\.(fromAsync)\(/g;
+const NEW = /\.(findLast|findLastIndex|toSorted|toReversed|toSpliced|roundRect)\(|\b(structuredClone)\(|\bAbortSignal\.(timeout|any)\(|\b(?:Object|Map)\.(groupBy)\(|\bPromise\.(withResolvers|try)\(|\bArray\.(fromAsync)\(/g;
 
 test("lo que corre en el navegador no usa funciones que un celular de 2021 no trae, o pregunta antes si están", () => {
   const root = fileURLToPath(new URL("../src/", import.meta.url));

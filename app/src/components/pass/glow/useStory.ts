@@ -27,6 +27,8 @@ export interface StoryInHand {
   isOpen: boolean;
   /** Null mientras se dibuja: es un momento. */
   story: Story | null;
+  /** La imagen no salió: la ventana lo dice, y `open` la intenta de nuevo. */
+  hasFailed: boolean;
   /** Null mientras se hace, y también si no se pudo. */
   film: File | null;
   isFilming: boolean;
@@ -42,6 +44,7 @@ export function useStory(maker: StoryMaker): StoryInHand {
   const [isOpen, setOpen] = useState(false);
   const [isSeen, setSeen] = useState(true);
   const [story, setStory] = useState<Story | null>(null);
+  const [hasFailed, setFailed] = useState(false);
   const [film, setFilm] = useState<File | null>(null);
   const [isFilming, setFilming] = useState(false);
   const meter = useRef<HTMLElement>(null);
@@ -55,7 +58,7 @@ export function useStory(maker: StoryMaker): StoryInHand {
   }, []);
 
   useEffect(() => {
-    if (!isOpen || !isSeen) return;
+    if (!isOpen || !isSeen || hasFailed) return;
     const gone = new AbortController();
     const { signal } = gone;
     const work = async (): Promise<void> => {
@@ -71,15 +74,17 @@ export function useStory(maker: StoryMaker): StoryInHand {
       setFilming(false);
     };
     // De a uno: el que se cortó suelta la placa y el codificador antes de que empiece otro
-    working.current = working.current.then(() => (signal.aborted ? undefined : work())).catch(() => setOpen(false));
+    working.current = working.current.then(() => (signal.aborted ? undefined : work())).catch(() => {
+      if (!signal.aborted) setFailed(true);
+    });
     return () => {
       gone.abort();
       setFilming(false);
     };
-  }, [isOpen, isSeen, maker]);
+  }, [isOpen, isSeen, hasFailed, maker]);
 
   return {
-    isOpen, story, film, isFilming, meter,
+    isOpen, story, hasFailed, film, isFilming, meter,
     open() {
       // Se mira solo al abrir: la que se está viendo no se cambia por otra, aunque recién llegue la medalla
       if (made.current && !maker.isCurrent(made.current.story)) {
@@ -87,6 +92,7 @@ export function useStory(maker: StoryMaker): StoryInHand {
         setStory(null);
         setFilm(null);
       }
+      setFailed(false);
       setOpen(true);
     },
     close: () => setOpen(false),
