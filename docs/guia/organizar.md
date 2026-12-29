@@ -153,7 +153,7 @@ Poné **El auspicio** en tu isla antes de publicar: después ya no se puede suma
 2. Tocá **Que la ponga quien auspicia** y mandale el enlace. Es del primer celular que lo use.
 3. Esa persona pone la plata desde su celular. Ese día, desde ahí mismo, autoriza cada celular de la puerta comparando seis letras. Vos no lo podés hacer en su lugar, y nosotros tampoco.
 
-Cuentan solo quienes muestran la credencial abierta en su propio celular. Solo con la impresa, o a mano, se entra igual y no se cuenta. Si alguien entró con la impresa, la pantalla te pide la de su celular: leela ahí mismo, y cuenta. Todo es plata de prueba. [Qué prueba y qué no](../presence.md#at-the-door-of-the-app), en inglés.
+Cuentan solo quienes muestran la credencial abierta en su propio celular. Solo con la impresa, o a mano, se entra igual y no se cuenta. Si alguien entró con la impresa, la pantalla te pide la de su celular: leela ahí mismo, y cuenta. Si dice que no cuenta, ese celular no pudo firmar, por ejemplo por falta de señal: cuando la tenga, leela de nuevo. Todo es plata de prueba. [Qué prueba y qué no](../presence.md#at-the-door-of-the-app), en inglés.
 
 ## La pantalla en vivo
 
