@@ -18,11 +18,11 @@ import { isFoodBenefit } from "./kit/plantillas.ts";
 import { clientKey, noteStationGateFailure, scannerStationCodeAttempts } from "./limites.ts";
 import { describeForLog } from "./log.ts";
 import { resolveStationCode, type StationAccess } from "./panel.ts";
-import { eventCharacters } from "./personaje.ts";
 import { noteReading } from "./presencia/contar.ts";
 import { presenceChain } from "./presencia/contrato.ts";
 import { sampleStations } from "./presencia/muestra.ts";
 import { registerScanner, scanGate } from "./presencia/puerta.ts";
+import { eventCharacters } from "./personaje.ts";
 import { gateOfPass } from "./presencia/tablas.ts";
 import { getEventPublicKey } from "./qr-keys.ts";
 import { issueScanSession, markScannerSeen, readScanSession, reopenScanner, sessionFingerprint, type ScanSessionClaims } from "./sesion-escaner.ts";
@@ -143,9 +143,8 @@ export async function buildSnapshot(repo: Repo, access: StationAccess, scannerKe
     const benefits = mesa ? granted.filter((id) => id === mesa) : [];
     const redeemedAll = redeemed.get(pass.id) ?? {};
     const redeemedHere = mesa && redeemedAll[mesa] ? { [mesa]: redeemedAll[mesa] } : {};
-    const characterCode = characters?.get(pass.id);
     infos.push({
-      ...(characterCode ? { characterCode } : {}),
+      ...(characters?.has(pass.id) ? { characterCode: characters.get(pass.id) } : {}),
       id: pass.id,
       name: person.name,
       benefits,
