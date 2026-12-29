@@ -15,7 +15,7 @@ async function setup(stock = 1) {
   await repo.linkBenefit(d.ticket.id, prize, 1);
   const pass = async () => (await paseDePrueba(repo, d)).pass.id;
   const id = await pass();
-  const offered = async () => (await availableGifts(await repo.getEventById(event))).some((gift) => gift.id === prize && gift.ticketTypeIds.includes(d.ticket.id));
+  const offered = async () => (await availableGifts(await repo.getEventById(event), await repo.listBenefits(event))).some((gift) => gift.id === prize && gift.ticketTypeIds.includes(d.ticket.id));
   return { ...d, event, prize, pass, id, offered, issue: (p = id, stand) => issueVoucher(event, p, prize, stand) };
 }
 

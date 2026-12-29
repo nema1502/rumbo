@@ -135,6 +135,14 @@ test("si se corta la conexión, el mismo botón vuelve a probar", async () => {
   assert.ok(pagina.dice().includes("Libro"));
 });
 
+test("los textos están en los dos idiomas y hablan como el resto (textos.test.mjs)", () => {
+  assert.deepEqual(Object.keys(vales.en), Object.keys(vales.es));
+  const huecos = (texto) => (texto.match(/\{\w+\}/g) ?? []).sort();
+  for (const [clave, texto] of Object.entries(vales.es)) assert.deepEqual(huecos(vales.en[clave]), huecos(texto), clave);
+  assert.doesNotMatch(Object.values({ ...vales.es }).join(" "), /·|\b(hash|red|redes|cadena|direcci[oó]n|billetera|token|contrato|pases?)\b/i);
+  assert.doesNotMatch(Object.values(vales.en).join(" "), /·|\b(hash|network|chain|address|wallet|token|contract|badge)\b/i);
+});
+
 test("el panel del stand no ofrece dar premios, y todo botón de la app lleva su color", () => {
   const src = new URL("../src/", import.meta.url);
   const pantallas = readdirSync(src, { recursive: true }).filter((archivo) => archivo.endsWith(".tsx")).map((archivo) => [archivo.replaceAll("\\", "/"), readFileSync(new URL(archivo.replaceAll("\\", "/"), src), "utf8")]);

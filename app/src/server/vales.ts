@@ -3,8 +3,9 @@
 // credencial elegida, abra quien abra el enlace, y de lo que lleva el QR se guarda solo la huella.
 import { createHash, randomBytes } from "node:crypto";
 import { getDb, type Db, type Row, type SqlValue } from "./base/index.ts";
+import { isRafflePrize } from "./evento/incluye.ts";
 import { CONTRACT_BENEFIT_SLOTS } from "./kit/publicar.ts";
-import type { EventRecord } from "./repo.ts";
+import type { Benefit, EventRecord } from "./repo.ts";
 import { lockPassForScan, SqlRepo } from "./repo/sql.ts";
 import { hasEnded } from "./vivo/isla.ts";
 
@@ -42,9 +43,12 @@ function givable(db: Db, eventId: string, rest: string, params: readonly SqlValu
   );
 }
 
-/** Lo que el panel ofrece dar en este momento. Vacío en casi todos los eventos: solo hay algo si se sumó un premio a mano. */
-export async function availableGifts(event: EventRecord): Promise<Gift[]> {
-  if (!isOpen(event)) return [];
+/**
+ * Lo que el panel ofrece dar en este momento. `catalog` son los canjes del evento, que el panel ya leyó: si no se sumó ningún premio a mano,
+ * que es lo de casi siempre, no se pregunta nada más.
+ */
+export async function availableGifts(event: EventRecord, catalog: readonly Benefit[]): Promise<Gift[]> {
+  if (!isOpen(event) || !catalog.some((benefit) => benefit.kind === "prize" && !isRafflePrize(benefit))) return [];
   const gifts = new Map<string, Gift>();
   for (const row of await givable(getDb(), event.id, "ORDER BY b.sort_order, b.name, t.sort_order, t.id")) {
     const gift = gifts.get(String(row.id)) ?? { id: String(row.id), name: String(row.name), ticketTypeIds: [] };

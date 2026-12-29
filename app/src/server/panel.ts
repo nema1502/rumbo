@@ -760,7 +760,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     syncDelayed: pending.some((row) => Boolean(row.error)),
     ticketTypes: ticketTypeRows,
     benefits: benefitRows,
-    gifts: await availableGifts(event),
+    gifts: await availableGifts(event, benefits),
     passes: panelPasses,
     duplicates,
     stations,

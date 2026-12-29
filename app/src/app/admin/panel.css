@@ -109,7 +109,7 @@
 .pase-vale > summary { padding: 0; cursor: pointer; }
 .pase-vale > p { margin-top: 6px; color: var(--tinta-2); }
 .pase-vale > strong { display: block; }
-.pase-vale-qr { display: block; width: min(240px, 100%); margin-block: 6px; background: #fff; }
+.pase-vale-qr { display: block; width: min(240px, 100%); margin-block: 6px; background: white; }
 .pase-vale-lista { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 /* Las elegidas para imprimir: a la vista mientras se recorre la lista, sin tapar lo que tiene el foco del teclado */
 .tabla-pases :is(input, button) { scroll-margin-bottom: 100px; }
