@@ -36,7 +36,7 @@ const localTime = (ms) => isoToLocal(new Date(ms).toISOString(), TIMEZONE);
 /** El evento de esa dirección, si lo hizo este guion. Uno ajeno no se toca. */
 export async function findEvent(repo, slug, organizer) {
   const event = await repo.getEventBySlug(slug);
-  if (event && event.organizerAccount !== organizer.publicKey()) throw final(`/e/${slug} is another event. Choose a different name with --slug`);
+  if (event && !(await repo.resumeSample(event.id, { organizerAccount: organizer.publicKey() }))) throw final(`/e/${slug} is another event. Choose a different name with --slug`);
   return event;
 }
 
@@ -52,7 +52,7 @@ export async function createEvent(repo, { slug, lang, people, organizer }) {
     organizerName: text.organizer,
     organizerAccount: organizer.publicKey(),
     capacity: people + SEATS_TO_SPARE,
-  });
+  }, { countsInMetrics: false });
   const moved = await changeEventSlug(draft, slug);
   if (!moved.ok) throw final(`that address cannot be used (${moved.problem}). Choose a different name with --slug`);
   return repo.getEventBySlug(slug);

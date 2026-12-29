@@ -11,7 +11,7 @@ import { eventEditForm } from "./editar-evento.ts";
 import { teamCode } from "./evento/equipo.ts";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { translate, type Lang } from "../i18n/index.ts";
-import type { CredentialKind } from "../lib/credential-kinds.ts";
+import { isPublicKind, type CredentialKind } from "../lib/credential-kinds.ts";
 import type { ScanVia } from "../lib/escaner-api.ts";
 import { localLogoOrNull } from "../lib/logo.ts";
 import { base32Encode, bytesToBase64url } from "../lib/qr-codec.ts";
@@ -350,6 +350,8 @@ export interface Tally {
 export interface PanelCounters {
   /** Credenciales emitidas: pases activos o que ya entraron. */
   issued: number;
+  /** Lugares tomados según eventFull: entradas públicas emitidas (incluso bajas) o en envío. */
+  occupied: number;
   /** Pases que todavía no se activaron: la suma de los dos de abajo. */
   pending: number;
   /** De esos, los de entradas pagas: el pago no terminó. */
@@ -532,21 +534,24 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   });
   panelPasses.sort((a, b) => a.name.localeCompare(b.name, "es") || a.createdAt.localeCompare(b.createdAt));
 
-  // Lo otorgado se cuenta sobre las credenciales emitidas: un pase pendiente de pago todavía no tiene su almuerzo.
-  const issuedPasses = panelPasses.filter((p) => p.status !== "pending");
+  // La baja impide usos futuros, pero no borra la asistencia ni los canjes de quien entró.
+  const counts = (p: PanelPass) => !p.revokedAt || p.status === "checked_in";
+  const countedPasses = panelPasses.filter(counts);
+  const issuedPasses = countedPasses.filter((p) => p.status !== "pending");
   const benefitRows: PanelBenefitRow[] = benefits.map((b) => {
-    const redeemedCount = panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && pb.redeemed)).length;
+    // Una baja no devuelve a la mesa lo que ya se entregó: el stock conserva todas las entregas.
+    const deliveries = panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && pb.redeemed));
     return {
       id: b.id,
       name: b.name,
       kind: b.kind,
       station: b.station,
       granted: issuedPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id)).length,
-      redeemed: redeemedCount,
+      redeemed: deliveries.filter(counts).length,
       duplicates: redemptions.filter((r) => r.duplicate && r.benefitId === b.id).length,
       stock: b.stock,
-      remaining: b.stock === null ? null : Math.max(0, b.stock - redeemedCount),
-      exceeded: b.stock === null ? 0 : Math.max(0, redeemedCount - b.stock),
+      remaining: b.stock === null ? null : Math.max(0, b.stock - deliveries.length),
+      exceeded: b.stock === null ? 0 : Math.max(0, deliveries.length - b.stock),
     };
   });
   const tally = (kind: BenefitKind): Tally =>
@@ -558,8 +563,8 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     id: t.id,
     name: t.name,
     priceUsdc: t.priceUsdc,
-    issued: panelPasses.filter((p) => p.ticketTypeId === t.id && p.status !== "pending").length,
-    pending: panelPasses.filter((p) => p.ticketTypeId === t.id && p.status === "pending").length,
+    issued: issuedPasses.filter((p) => p.ticketTypeId === t.id).length,
+    pending: countedPasses.filter((p) => p.ticketTypeId === t.id && p.status === "pending").length,
   }));
 
   const nameOf = (passId: string) => persons.get(passId)?.name ?? passId;
@@ -648,11 +653,15 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     edit: eventEditForm(event),
     counters: {
       issued: issuedPasses.length,
-      pending: panelPasses.length - issuedPasses.length,
+      occupied: passes.filter((p) => {
+        const ticket = ticketTypeById.get(p.ticketTypeId);
+        return ticket && isPublicKind(ticket.credentialKind) && (p.status !== "pending" || p.issuing);
+      }).length,
+      pending: countedPasses.length - issuedPasses.length,
       pendingPayment: ticketTypeRows.filter((t) => t.priceUsdc > 0).reduce((n, t) => n + t.pending, 0),
       pendingSetup: ticketTypeRows.filter((t) => t.priceUsdc <= 0).reduce((n, t) => n + t.pending, 0),
       capacity,
-      checkedIn: panelPasses.filter((p) => p.status === "checked_in").length,
+      checkedIn: issuedPasses.filter((p) => p.status === "checked_in").length,
       lunch: tally("lunch"),
       prizes: tally("prize"),
     },
@@ -695,6 +704,7 @@ export interface SponsorReport {
   generatedAt: string;
   event: PanelEvent;
   issued: number;
+  occupied: number;
   /** El cupo que se muestra: el de la base, o el del contrato si es menor. Null si no hay cupo fijado. */
   capacity: number | null;
   checkedIn: number;
@@ -718,6 +728,7 @@ export async function getSponsorReport(event: EventRecord, repo: Repo = getRepo(
     generatedAt: state.generatedAt,
     event: state.event,
     issued: state.counters.issued,
+    occupied: state.counters.occupied,
     capacity: state.counters.capacity,
     checkedIn: state.counters.checkedIn,
     ticketTypes: state.ticketTypes,
