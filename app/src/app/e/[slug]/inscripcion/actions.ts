@@ -76,6 +76,8 @@ const FAILURE_KEYS: Record<FailureReason, string> = {
   signature_expired: "evento.error.autorizacionVencida",
   ticket_mismatch: "evento.error.entradaPropia",
   list_only: "evento.porLista",
+  turnstile: "turnstile.error",
+  turnstile_limit: "turnstile.limit",
 };
 
 /** De dónde llegó el pedido, para que el enlace del correo abra en el mismo servidor en desarrollo. */
@@ -149,6 +151,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
       clientKey: clientKey(await headers()),
       contactConsent: contact,
       diet: field("dieta"),
+      turnstileToken: formData.get("turnstileToken") ?? undefined,
       selfService: true,
     });
   } catch (error) {
@@ -181,6 +184,7 @@ export interface WalletRegistrationInput {
   email: string;
   contact: boolean;
   diet: string;
+  turnstileToken?: string;
   wallet: { publicKey: string; challengeId: string; signature: string };
 }
 
@@ -205,6 +209,7 @@ export async function walletRegisterAction(input: WalletRegistrationInput): Prom
       clientKey: clientKey(await headers()),
       contactConsent: input.contact === true,
       diet: String(input.diet ?? ""),
+      turnstileToken: input.turnstileToken,
       wallet: { provider: "pollar", publicKey: String(input.wallet?.publicKey ?? ""), challengeId: String(input.wallet?.challengeId ?? ""), signature: String(input.wallet?.signature ?? "") },
       selfService: true,
     });

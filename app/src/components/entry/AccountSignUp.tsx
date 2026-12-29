@@ -14,6 +14,7 @@ import type { SignUpProps } from "./SignUp.tsx";
 import { SignUpScene } from "./SignUpScene.tsx";
 import { AskWhy, SmallPrint } from "./SmallPrint.tsx";
 import { useWalletSignUp, type OpenSession } from "./useWalletSignUp.ts";
+import { Turnstile } from "./Turnstile.tsx";
 import { WaitingScene } from "./WaitingScene.tsx";
 
 interface AccountSignUpProps extends SignUpProps {
@@ -25,7 +26,7 @@ interface AccountSignUpProps extends SignUpProps {
 export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: AccountSignUpProps) {
   const { slug, tone, look, event, isle, asleep, ticket, hasFood, community } = signUp;
   const t = useT();
-  const account = useWalletSignUp({ pollarKey, session, slug, ticketId: ticket.id, amount: ticket.amount });
+  const account = useWalletSignUp({ siteKey: signUp.siteKey, pollarKey, session, slug, ticketId: ticket.id, amount: ticket.amount });
   const [answers, setAnswers] = useState<Answers>({ ...NOTHING_YET, name: session?.name ?? "", email: session?.email ?? "" });
   const [isGone, setGone] = useState(false);
   const { result, step } = account;
@@ -46,15 +47,19 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
   if (isGone) {
     return (
       <WaitingScene {...waiting} status={step ? t(`evento.cuenta.paso.${step}`) : undefined}>
-        {account.confirmation && <ConfirmacionPollar pedido={account.confirmation} />}
+        {signUp.siteKey && account.retryCheck ? (
+          <Turnstile siteKey={signUp.siteKey} answer={account.retryCheck} />
+        ) : account.confirmation ? (
+          <ConfirmacionPollar pedido={account.confirmation} />
+        ) : null}
       </WaitingScene>
     );
   }
 
-  const go = (given: Answers, form: HTMLElement | null) => {
+  const go = (given: Answers, form: HTMLElement | null, turnstileToken?: string) => {
     setAnswers(given);
     leave(form, () => setGone(true));
-    void account.signUp({ name: given.name, email: given.email, contact: given.contact, diet: dietText(t, given) });
+    void account.signUp({ turnstileToken, name: given.name, email: given.email, contact: given.contact, diet: dietText(t, given) });
   };
   const why = [
     t(session?.email ? "cuenta.form.correoConfirmado" : "cuenta.form.correoAyuda"),
@@ -65,6 +70,7 @@ export function AccountSignUp({ pollarKey, session, allowsGuest, ...signUp }: Ac
   const questions = questionsFor({ hasFood, confirmedEmail: session?.email ?? null });
   return (
     <SignUpScene
+      siteKey={signUp.siteKey}
       {...place}
       ticket={ticket.name}
       amount={ticket.amount}

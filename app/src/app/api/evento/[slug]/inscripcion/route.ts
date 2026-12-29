@@ -1,5 +1,5 @@
 // POST /api/evento/<slug>/inscripcion: inscribe (o cobra) a una persona, igual que el formulario.
-// Cuerpo: { ticketTypeId, name, email, lang?, contactConsent?, diet?, wallet? } (contactConsent: true solo si la
+// Cuerpo: { ticketTypeId, name, email, lang?, contactConsent?, diet?, wallet?, turnstileToken? } (contactConsent: true solo si la
 // persona marcó que la comunidad que organiza le escriba). Devuelve el enlace personal solo cuando la credencial
 // se acaba de crear; si el correo ya tenía la suya, se le reenvía por correo y acá no se muestra.
 //
@@ -50,6 +50,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     result = await publicRegistration({
       slug,
       ticketTypeId,
+      turnstileToken: body.turnstileToken,
       ...fields,
       lang,
       origin: request.nextUrl.origin,

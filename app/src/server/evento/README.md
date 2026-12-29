@@ -81,8 +81,19 @@ node scripts/inscribir-prueba.mjs --api http://localhost:3000   # lo mismo por l
 
 El script inscribe a una persona de prueba, lee `status()` en la cadena, verifica la firma de los dos QR (el impreso, y el del celular con su ventana de tiempo) y la clave de acceso, arma el SVG (queda en `data/`) y comprueba que inscribirse otra vez con el mismo correo no crea otro pase.
 
+## Freno contra bots (opcional)
+
+Para activarlo, creá un widget de Turnstile en Cloudflare para los dominios del evento y configurá **las dos** variables del servidor: `TURNSTILE_SITE_KEY` (pública) y `TURNSTILE_SECRET_KEY` (secreta, nunca con prefijo `NEXT_PUBLIC_`). Reiniciá el despliegue. Si falta cualquiera, no se carga el cuadro ni se pide la prueba. Antes de activarlo, hacé una inscripción completa en un navegador con las claves de prueba de Cloudflare. Comprobá que el script y el marco de `https://challenges.cloudflare.com` carguen desde la primera pregunta y que al tocar «Voy» se envíe el comprobante.
+
+Se verifica una vez por inscripción pública (una por equipo). En los POST de inscripción, incluido `/pollar`, mandá `turnstileToken` en el JSON. Dura cinco minutos y se usa una sola vez: cada reintento necesita otro, también al aceptar USDC. La firma final no lo pide. Si enviás un comprobante inválido (incluso vacío), devuelve 403 `turnstile` sin crear cuenta. No afecta la importación ni el alta en la puerta.
+
+Si no carga el cuadro, omití `turnstileToken`. Con Turnstile activo se admiten **15 intentos sin comprobante por conexión en diez minutos**. Es un cuarto de los 60 habituales: frena las altas automáticas sin dejar afuera a todo un grupo que comparte wifi. Cada integrante cuenta antes de guardar el equipo. Al superar el tope se rechaza el pedido entero con 429 `turnstile_limit`. Los topes normales siguen vigentes para todos.
+
+Para ajustarlo, configurá `TURNSTILE_UNVERIFIED_LIMIT` y reiniciá el despliegue. Acepta enteros del 1 al 59; si falta o no vale, se usan 15.
+
+**Si Cloudflare se cae, la fila sigue.** Cuando llega un comprobante y Siteverify no contesta en cuatro segundos, o devuelve 5xx, la inscripción pasa con los topes normales. Mientras dura la caída, un bot podría pasar con un comprobante inventado, y lo frenan esos mismos topes.
+
 ## Lo que falta
 
 - El SVG se descarga; la versión en PDF (con `resvg`) todavía no está.
-- Un desafío contra bots en el formulario (Turnstile, hCaptcha o parecido): pide elegir el servicio.
 - Que la respuesta no diga si el correo ya estaba inscripto: hoy una inscripción nueva muestra el enlace en pantalla y una conocida no (y tarda distinto, porque la nueva pasa por la red). Igualarlas pide decidir el recorrido, por ejemplo confirmar siempre por correo antes de mostrar la credencial.
