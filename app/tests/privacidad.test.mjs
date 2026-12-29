@@ -14,12 +14,16 @@ const { workUnitAsyncStorage } = await import("next/dist/server/app-render/work-
 const { SearchParamsContext } = await import("next/dist/shared/lib/hooks-client-context.shared-runtime.js");
 const { createElement } = await import("react");
 const { dibujar } = await import("./lib/dibujar.mjs");
+const { characterOf, encodeCharacter } = await import("../src/components/scene/person/look.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { rumboPass } = await import("../src/server/stellar.ts");
+const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
 const { publicRegistration } = await import("../src/server/evento/inscripcion.ts");
 const { buildSnapshot, processScanItems, stationOf } = await import("../src/server/escaner.ts");
 const { buildPassesCsv, buildRedemptionsCsv, ensureStationCodes, getPanelState, resolveStationCode } = await import("../src/server/panel.ts");
+const { savePassCharacter } = await import("../src/server/personaje.ts");
 const { answerConsent, buildContactsCsv, createStand, getStandPanel, recordVisit } = await import("../src/server/stands.ts");
+const { recentCharacters } = await import("../src/server/vivo/isla.ts");
 const { SOMEONE, VIEWERS, WHO_SEES } = await import("../src/components/privacy/who-sees.ts");
 const { privacidad } = await import("../src/i18n/privacidad.ts");
 const { LANG_HEADER } = await import("../src/i18n/types.ts");
@@ -29,7 +33,10 @@ const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 
 
 // ---------- Quién ve qué ----------
 
-/** Alguien que entró, almorzó y pasó por un stand, y lo que se le mandó a la red mientras tanto. */
+/** El personaje que armó: con anteojos y silla de ruedas. La última letra es el acabado de la credencial. */
+const PERSONAJE = encodeCharacter({ ...characterOf("Ana Quispe Rojas", 2), glasses: true, wheelchair: true });
+
+/** Alguien que armó su personaje, entró, almorzó y pasó por un stand, y lo que se le mandó a la red mientras tanto. */
 async function persona() {
   const datos = { name: "Ana Quispe Rojas", email: "ana.quispe@example.com", diet: "sin maní ni gluten", account: "GCUENTADEANA" };
   const aLaRed = [];
@@ -46,6 +53,7 @@ async function persona() {
   }
   const { pass } = await publicRegistration({ slug: event.slug, ticketTypeId: ticket.id, name: datos.name, email: datos.email, diet: datos.diet, lang: "es" });
   const passId = pass.id;
+  assert.equal(await savePassCharacter(passId, await getOrCreateAccessKey(passId), PERSONAJE), true);
   const stand = await createStand(event, { name: "Acme" }, repo);
   const codigos = await ensureStationCodes(event, repo);
   const puesto = async (tipo) => resolveStationCode(codigos.find(({ kind: suyo }) => suyo === tipo).code, repo);
@@ -53,7 +61,7 @@ async function persona() {
   const red = { checkIn: async (...pedido) => anotar(...pedido), redeem: async (...pedido) => anotar(...pedido), outcome: async () => "missing" };
   for (const [tipo, action] of [["gate", "checkin"], ["benefit", "redeem"]]) {
     const donde = stationOf(await puesto(tipo));
-    const lectura = { clientId: `lee-${tipo}`, action, passId, benefitId: tipo === "gate" ? null : donde.id, scannedAt: new Date().toISOString(), scannerId: "celu", qr };
+    const lectura = { clientId: `lee-${tipo}-${passId}`, action, passId, benefitId: tipo === "gate" ? null : donde.id, scannedAt: new Date().toISOString(), scannerId: "celu", qr };
     assert.equal((await processScanItems(repo, event, donde, [lectura], red))[0].status, "synced");
   }
   await recordVisit({ standId: stand.id, passId }, repo);
@@ -81,6 +89,31 @@ test("la tabla con la que se dibuja la página es lo que el servidor le manda a 
   assert.deepEqual(await elStand(), ["name", "email"]);
   await answerConsent(passId, stand.id, "declined");
   assert.deepEqual(await elStand(), []);
+});
+
+test("el personaje lo ve la puerta, y en la pantalla del evento entra sin el nombre: la página lo dice en los dos idiomas", async () => {
+  const { event, stand, aLaRed, queVe, enElPuesto } = await persona();
+  const loVe = (...partes) => JSON.stringify(partes).includes(PERSONAJE.slice(0, -1));
+  assert.deepEqual({
+    organizer: loVe(await getPanelState(event, repo)),
+    gate: loVe(await enElPuesto("gate")),
+    food: loVe(await enElPuesto("benefit"), await enElPuesto("mesa")),
+    booth: loVe(await enElPuesto("stand"), await getStandPanel(stand.id, repo)),
+    record: loVe(aLaRed),
+  }, { organizer: false, gate: true, food: false, booth: false, record: false });
+  const pantalla = await recentCharacters(event.id);
+  assert.ok(loVe(pantalla));
+  assert.deepEqual(queVe(pantalla), []);
+  const { es, en } = privacidad;
+  for (const [parte, dice, says] of [
+    ["keeps", /Si armás tu personaje, cómo es: .*anteojos o silla de ruedas/, /If you make your character, what it looks like: .*glasses or a wheelchair/],
+    ["seen", /La puerta ve también el personaje que armaste\. En la pantalla del evento entra sin tu nombre/, /The gate also sees the character you made\. On the event's screen it walks in without your name/],
+    ["phone", /con tu personaje/, /with your character/],
+    ["profile", /La prueba de una insignia une tu nombre con tu cuenta en Stellar.*también los que no marcaste/, /Proof of a badge ties your name to your Stellar account.*also the ones you didn't pick/],
+  ]) {
+    assert.match(es.parts[parte].join(" "), dice);
+    assert.match(en.parts[parte].join(" "), says);
+  }
 });
 
 test("cada tipo de puesto del escáner tiene quien lo cuente en la página", () => {
@@ -165,6 +198,13 @@ for (const lang of ["es", "en"]) {
     delete process.env.TURNSTILE_SITE_KEY;
     assert.match(activo, /Cloudflare/);
     assert.ok(activo.includes(privacidad[lang].cloudflare));
+    // El servicio de correo se nombra solo donde los correos salen de verdad.
+    assert.doesNotMatch(activo, /Resend/);
+    const correo = globalThis.__rumboMailer;
+    globalThis.__rumboMailer = { kind: "resend", send: async () => ({ id: "1", outcome: "sent" }) };
+    const conCorreo = await abrir();
+    globalThis.__rumboMailer = correo;
+    assert.ok(conCorreo.includes(privacidad[lang].resend));
     for (const texto of ["Vercel", "Supabase", "Pollar", "Stellar", ...Object.values(parts).flat()]) assert.ok(dice.includes(texto), texto);
     // Las palabras que no van en ningún texto (textos.test.mjs).
     assert.doesNotMatch(JSON.stringify(privacidad[lang]), /·|\b(hash|cadena|chain|blockchain|redes?|network|direcci[oó]n|address|wallet|billetera|token|nft|contrato|contract|xlm)\b/i);
