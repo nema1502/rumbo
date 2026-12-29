@@ -238,7 +238,7 @@ Un evento se arma tocando, sin llenar nada: se elige el tipo y su isla cae armad
 - **El logo** se achica en el navegador (`logo-file.ts`) hasta que entra en lo que el servidor acepta, y la isla se tiñe del color más parecido de los seis (`logo-color.ts`).
 - **El mapa simple** (`src/world/simple-map.ts`) es la isla dibujada, de noche y con todo prendido, sin bajar el motor en tres dimensiones ni sus mundos: unos 200 KB menos. Se prende al elegir qué armar o en "Más opciones", y queda elegido en ese aparato. Viene puesto con el ahorro de datos, en un celular de hasta tres gigas de memoria, y donde el motor ya se probó y no llegó. Cuánto tardan en bajar el motor y en armarse la isla queda en la línea de tiempo del navegador, y de ahí no sale (`rumbo:isla:bajada` y `rumbo:isla:armada`).
 - **Con el teclado y con un lector de pantalla** se arma igual: lo último que pasó se anuncia (`NoticeBar.tsx`) y el foco nunca queda en la nada (`useFocusCare.ts`). Un botón nuevo que desaparece al tocarlo tiene que decir ahí a dónde va el foco.
-- **Sin JavaScript** se cae en el formulario de siempre, que sigue entero en `?detalle=1`.
+- **Sin JavaScript** se cae en el formulario de siempre, que sigue entero en `?detalle=1`. Y si está prendido pero los archivos tardan o no llegan, lo que dibujó el servidor alcanza para seguir (`WakingStage.tsx`): qué se está por armar, su isla y, a los cuatro segundos, probar de nuevo o el formulario. Se va cuando el editor ya contesta.
 
 ### La isla, guardada
 

@@ -110,6 +110,7 @@ export const mundoArmar = {
     // Publicar y guardar
     "mundo.armar.publicar": "Publicar",
     "mundo.armar.unMomento": "Un momento",
+    "mundo.armar.formulario": "Usar el formulario",
     "mundo.armar.opciones": "Más opciones",
     "mundo.armar.guardar": "Guardar para después",
     "mundo.armar.guardarAyuda": "Sin publicarlo.",
@@ -217,6 +218,7 @@ export const mundoArmar = {
 
     "mundo.armar.publicar": "Publish",
     "mundo.armar.unMomento": "One moment",
+    "mundo.armar.formulario": "Use the form",
     "mundo.armar.opciones": "More options",
     "mundo.armar.guardar": "Save for later",
     "mundo.armar.guardarAyuda": "Without publishing.",

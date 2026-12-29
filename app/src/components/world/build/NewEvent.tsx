@@ -40,11 +40,15 @@ const HOUR_MS = 3600_000;
 const zoneFor = (city: string): string => zoneOf(city, Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE);
 
 export function NewEvent({ template: asked, ...rest }: NewEventProps) {
+  const t = useT();
   const isAwake = useIsAwake();
   const [template, goTo] = useTemplateInAddress(asked);
   const title = useFocusOnChange(template);
   if (!template) return <ChooseEvent title={title} kept={isAwake ? keptIslands() : {}} without={rest.settings.without} onChoose={goTo} />;
-  if (!isAwake) return <WakingStage plan={{ ...TEMPLATE_WORLDS[template], look: defaultLook(template) }} formHref={newFormHref(template)} />;
+  if (!isAwake) {
+    const plan = { hour: TEMPLATE_WORLDS[template].hour, look: defaultLook(template) };
+    return <WakingStage name={t(TEMPLATES[template].nameKey)} plan={plan} retryHref={newIslandHref(template)} formHref={newFormHref(template)} />;
+  }
   // Una isla por tipo: al pasar de uno a otro se empieza de nuevo, con lo suyo.
   return <NewIsland key={template} template={template} title={title} onBack={() => goTo(null)} {...rest} />;
 }
