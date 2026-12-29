@@ -11,6 +11,7 @@ import { useReplayedDay } from "@/components/world/live/useReplayedDay.tsx";
 import { WallQr } from "@/components/world/live/WallQr.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { LANG_QUERY, otherLang } from "@/i18n/index.ts";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { SCREEN_KEY_QUERY, VIEW_QUERY, type ScreenAccess, type ScreenView } from "@/lib/pantalla.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import type { EventWorld } from "@/server/world/event-world.ts";
@@ -60,7 +61,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
   useEffect(() => window.history.replaceState(null, "", here), [here]);
   const languageHref = withKey(pathname, { ...VIEW_QUERY[view], [LANG_QUERY]: otherLang(lang) });
   useEffect(() => {
-    if (view === "numbers" && !numbers.current?.open) numbers.current?.showModal();
+    if (view === "numbers") openDialog(numbers.current);
   }, [view]);
   useFocusOnView(view);
 
@@ -79,8 +80,8 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
     joinHref,
     onDay: () => void openDay(),
     onNumbers: () => setView("numbers"),
-    onRaffle: () => raffle.current?.showModal(),
-    onProjector: () => projector.current?.showModal(),
+    onRaffle: () => openDialog(raffle.current),
+    onProjector: () => openDialog(projector.current),
   });
   const replayedDay = useReplayedDay({
     replay: day.replay,

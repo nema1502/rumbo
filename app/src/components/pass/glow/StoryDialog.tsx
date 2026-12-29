@@ -4,6 +4,7 @@
 // video: el botón manda lo que haya. Es un toque nuevo, que es lo que un iPhone pide para compartir.
 import { useCallback, useEffect, useRef } from "react";
 import { useT } from "@/i18n/client.tsx";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 import type { StoryInHand } from "./useStory.ts";
 
@@ -23,7 +24,7 @@ export function StoryDialog({ story, film, isFilming, meter, dropFilm, close }: 
   const sent = film ?? story?.file;
   const canShare = sent !== undefined && typeof navigator.canShare === "function" && navigator.canShare({ files: [sent] });
 
-  useEffect(() => dialog.current?.showModal(), []);
+  useEffect(() => openDialog(dialog.current), []);
   useEffect(() => {
     if (!sheet) return;
     sheet.setAttribute("role", "img");
