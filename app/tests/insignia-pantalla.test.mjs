@@ -146,6 +146,8 @@ for (const lang of ["es", "en"]) {
     const drawActions = () => nodes(ui.render("BurnActions", { passId: "A/B", accessKey: "k", onBusy() {}, onCancel: () => changes.push("cancel"), onChange: (badge) => changes.push(badge) }));
     const buttons = () => drawActions().filter(({ type }) => type === "button").map(({ props }) => props);
     const [cancel, confirm] = buttons();
+    assert.equal(cancel.className, "boton boton-primario");
+    assert.equal(confirm.className, "boton boton-secundario");
     const warning = drawActions().find(({ props }) => props.id && props.id === confirm["aria-describedby"]).props.children;
     assert.match(warning, lang === "es" ? /no se puede deshacer.*no borra que fuiste/i : /can’t be undone.*attendance/i);
     cancel.onClick();

@@ -73,6 +73,8 @@
 .badge-stage { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; padding: 8px 0; }
 .badge-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: min(100%, 480px); margin-inline: auto; padding: 0 20px; }
 .badge-actions .boton { flex: 1; min-height: 68px; border-radius: 28px; font: 800 1.5rem/1.05 var(--display); letter-spacing: -0.02em; }
+.badge-burn .boton { padding-inline: 10px; }
+.badge-window .boton-secundario { background: #0f1c2e; color: #fff7ec; border-color: currentColor; }
 .badge-window .boton-primario, .badge-window .boton[aria-busy="true"] { background: #fff7ec; color: #0f1c2e; }
 /* La aguja que busca gira, y acostada es más larga que ancha: le hace falta aire para no tocar la palabra */
 .badge-window .boton[aria-busy="true"]::before { margin-inline: 0.45em; }
