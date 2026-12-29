@@ -4,6 +4,7 @@
 // scripts/informe.mjs, scripts/paquete-embajadores.mjs y, sumado entre eventos, scripts/pagina-publica.mjs;
 // el JSON que devuelve es el mismo que acepta `--datos`.
 import { getDb } from "./base/index.ts";
+import { prizesToEarn } from "./evento/incluye.ts";
 import { reportNetwork, type ReportNetwork } from "./explorador.ts";
 import { getLastChainSync, getPanelState } from "./panel.ts";
 import { getRepo, type BenefitKind, type EventRecord, type Repo } from "./repo.ts";
@@ -51,7 +52,8 @@ export interface EventReportData {
    */
   verifiedAttendees?: number;
   ticketTypes: Array<{ name: string; priceUsdc: number; issued: number }>;
-  benefits: Array<{ name: string; kind: BenefitKind; granted: number; redeemed: number; duplicates: number }>;
+  /** `earned`: un premio que no se sorteó, porque se dio a mano, a un equipo o por completar la ruta de stands. Los informes viejos no lo dicen. */
+  benefits: Array<{ name: string; kind: BenefitKind; granted: number; redeemed: number; duplicates: number; earned?: boolean }>;
   /** Entradas por hora, en la hora del evento ("09:00"). Vacío si no hay horas o no entran en la página. */
   arrivals: Array<{ hour: string; count: number }>;
   /** Los contratos rumbo-pass del evento, con los tipos de entrada que viven en cada uno. */
@@ -180,7 +182,8 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
   // El comprobante del sorteo: el que anotó quien organiza con el último ganador (src/server/sorteo.ts).
   const winner = state.raffle?.winners.at(-1);
   const proofUrl = winner?.proofUrl ?? null;
-  const raffle: EventReportData["raffle"] = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0) ? { proofUrl } : null;
+  const earned = await prizesToEarn(await repo.listBenefits(event.id));
+  const raffle: EventReportData["raffle"] = proofUrl || state.benefits.some((b) => b.kind === "prize" && b.granted > 0 && !earned.has(b.id)) ? { proofUrl } : null;
   if (raffle && state.raffle && winner) {
     // La misma fila que eligió el panel, aun si dos ganadores comparten hora o comprobante. Va entera porque, hasta que se aplique la
     // migración 042, la columna de la huella no está: el informe sale igual, sin ella.
@@ -204,7 +207,7 @@ export async function buildEventReportData(event: EventRecord, repo: Repo = getR
     },
     pendingSync: state.pendingSync,
     ticketTypes: state.ticketTypes.map((t) => ({ name: t.name, priceUsdc: t.priceUsdc, issued: t.issued })),
-    benefits: state.benefits.map((b) => ({ name: b.name, kind: b.kind, granted: b.granted, redeemed: b.redeemed, duplicates: b.duplicates })),
+    benefits: state.benefits.map((b) => ({ name: b.name, kind: b.kind, granted: b.granted, redeemed: b.redeemed, duplicates: b.duplicates, ...(earned.has(b.id) && { earned: true }) })),
     arrivals: arrivalsByHour(times, event.timezone),
     contracts,
     checkInTxs: { recorded: withTx.length, sample: withTx.slice(0, REPORT_TX_SAMPLE).map((e) => ({ hash: e.hash as string, at: e.at })) },
