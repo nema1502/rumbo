@@ -112,7 +112,7 @@ let libres = []; // dónde se para cada quien que entra
 let caminatas = new Set();
 let reloj = 0;
 let aLaVista = false;
-let pausado = false;
+let pausado = pagina.classList.contains("pausado");
 
 const seMueve = () => !pausado && !quieto.matches;
 const hayMovimiento = () => aLaVista && !document.hidden && seMueve();
@@ -282,6 +282,7 @@ function sumar() {
 function seguir(espera = CADA) {
   clearTimeout(reloj);
   const anda = hayMovimiento();
+  portada.classList.toggle("dormida", !anda);
   for (const caminata of caminatas) anda ? caminata.play() : caminata.pause();
   if (anda && esperan.length) reloj = setTimeout(() => { entrar(); seguir(); }, espera);
   if (espera === CAIDA) asentada = performance.now() + CAIDA;
@@ -683,9 +684,8 @@ async function caer() {
   clavarEnLaPuerta();
   new IntersectionObserver((cambios) => {
     aLaVista = cambios.at(-1).isIntersecting; // si llegan varios juntos, vale el último
-    isla.classList.toggle("dormida", !aLaVista);
     seguir(adentro === Number(dibujo.dataset.adentro) ? CAIDA : CADA);
-  }, { threshold: 0.25 }).observe(papel);
+  }).observe(papel);
 }
 if (document.readyState === "complete") caer();
 else addEventListener("load", caer);
