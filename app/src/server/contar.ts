@@ -33,7 +33,25 @@ export async function countLogin(now: number) {
   await add(getDb(), calendar.format(now), "", "entro_organizador");
 }
 
-export function countPublic(input: z.infer<typeof countInput>) {
+/**
+ * Cuántas visitas cuenta una instancia a la vez. Todas pasan por la misma fila del día: con una sala entera abriendo el evento en el mismo
+ * segundo harían cola en la base, con las conexiones que necesita quien abre su credencial. Las que no entran no se cuentan: es una
+ * estimación, y nadie espera por ella.
+ */
+export const AT_ONCE = 2;
+let counting = 0;
+
+export async function countPublic(input: z.infer<typeof countInput>): Promise<number> {
+  if (counting >= AT_ONCE) return 204;
+  counting++;
+  try {
+    return await saveCount(input);
+  } finally {
+    counting--;
+  }
+}
+
+function saveCount(input: z.infer<typeof countInput>): Promise<number> {
   const day = calendar.format(Date.now());
   return getDb().transaction(async (tx) => {
     let eventId = "";

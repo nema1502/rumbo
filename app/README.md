@@ -20,15 +20,9 @@ pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same te
 
 You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
-## Team metrics
+## The team's numbers
 
-With Pollar enabled, set `RUMBO_TEAM_ACCOUNTS` on the server to a comma-separated list of public Stellar account addresses. Sign in as an organizer with a listed account to open `/metricas` or `GET /api/metricas` (today's figures, Bolivia time). An empty list or a single invalid entry disables both routes and triggers a server warning. Remove an account from the server setting to revoke access. This grants no access to event panels or attendee lists.
-
-### Anonymous counts / Conteos anónimos
-
-`POST /api/contar` accepts same-origin page types and registration completions, not URLs or credential codes. Daily totals use Bolivia time. They are estimates of browsers, not people: one person on two devices counts twice. Only the integrated copy of the landing participates, not the standalone site. The browser remembers the last date and per-tab flags for the scanner and live screen. DNT, GPC and detected automation opt out. The public endpoint can be spoofed; it limits each connection in memory (60/minute per instance) and accepts at most 250,000 requests per day across instances.
-
-`POST /api/contar` acepta tipos de página e inscripciones terminadas del mismo sitio, no direcciones ni códigos. Las sumas diarias siguen la hora boliviana y son una señal: cuentan navegadores, no personas. Quien usa dos dispositivos cuenta dos veces. Solo participa la portada integrada, no el sitio separado. El navegador recuerda la última fecha y marca por pestaña el escáner y la pantalla en vivo. Se excluyen DNT, GPC y la automatización detectada. Se pueden inventar pedidos: el límite en memoria es de 60 por minuto por conexión e instancia, y el conjunto acepta hasta 250.000 por día.
+`/metricas` has the totals of all of Rumbo, for the people who make it, and pages are counted without knowing who came. It is closed until the server says who can open it: [what each number counts, and how to open it](../docs/metrics.md).
 
 ## Where to start reading
 
@@ -88,6 +82,10 @@ Function names and types are in English. File names and comments are in Spanish,
 | `filas`, `tipos` | rows, types | | `errores`, `correos` | errors, emails |
 
 More in English: [the architecture](../docs/architecture.md), [the threat model](../docs/threat-model.md), [the guide for organizers](../docs/guia/organize.md) and [how to contribute](../CONTRIBUTING.md).
+
+## Attendee data after an event
+
+Rumbo can erase who came to an event after 90 days, or when they ask, and it writes to the organizer first. **It is off.** [What it erases, and how to turn it on](../docs/attendee-data.md).
 
 ## After a testnet reset
 

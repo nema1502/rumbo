@@ -30,11 +30,13 @@ export function eventCharacters(eventId: string): Promise<Map<string, string>> {
   return characters(`SELECT p.id, c.code FROM passes p JOIN pass_characters c ON c.pass_id = p.id WHERE p.event_id = ? AND ${active}`, eventId);
 }
 
-// La misma selección para poner y quitar. En Postgres se bloquean los pases en orden estable.
+// La misma selección para poner y quitar. En Postgres se bloquean los pases en orden estable. A una credencial que ya se borró no se le
+// vuelve a poner: el dibujo dice cómo es esa persona.
 async function project(tx: Db, code: string | null, condition: string, params: SqlValue[]) {
   const lock = tx.dialect === "postgres" ? " FOR UPDATE OF p" : "";
   const ids = `SELECT p.id FROM passes p JOIN events e ON e.id = p.event_id
-    WHERE e.published = TRUE AND ${active} AND ${condition} ORDER BY p.id${lock}`;
+    WHERE e.published = TRUE AND ${active} AND ${condition}
+      AND NOT EXISTS (SELECT 1 FROM retention_pass r WHERE r.pass_id = p.id AND r.erased_at IS NOT NULL) ORDER BY p.id${lock}`;
   if (code === null) return tx.run(`DELETE FROM pass_characters WHERE pass_id IN (${ids})`, params);
   return tx.run(`INSERT INTO pass_characters (pass_id, code) SELECT id, ? FROM (${ids}) AS owned WHERE TRUE
     ON CONFLICT (pass_id) DO UPDATE SET code = excluded.code`, [code, ...params]);

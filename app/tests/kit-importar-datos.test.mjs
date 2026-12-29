@@ -100,17 +100,23 @@ test("una importación que se cortó a mitad de las tandas se retoma con la sigu
 test("si prepareImport se cae a la mitad, lo que alcanzó a dejar pendiente lo retoma el reintento", async () => {
   const ev = await eventoPublicado("Se cae a la mitad");
   const parsed = imp.parseGuests(lista(10, "caida"));
-  const original = repo.createPass.bind(repo);
+  // El alta se hace con el repositorio de la transacción, no con la conexión exterior.
+  const original = repo.withImportLock;
   let cuenta = 0;
-  repo.createPass = async (input) => {
-    if (++cuenta === 7) throw new Error("la conexión con la base se cortó");
-    return original(input);
-  };
+  repo.withImportLock = (id, prepare) => original.call(repo, id, async tx => {
+    const create = tx.createPass.bind(tx);
+    tx.createPass = async input => {
+      if (++cuenta === 7) throw new Error("la conexión con la base se cortó");
+      return create(input);
+    };
+    return prepare(tx);
+  });
   try {
     await assert.rejects(imp.prepareImport(repo, ev.event, parsed, opciones(ev)), /se cortó/);
   } finally {
-    repo.createPass = original;
+    repo.withImportLock = original;
   }
+  assert.equal(cuenta, 7);
   assert.equal((await repo.listPasses(ev.event.id)).length, 6);
   const reintento = await imp.prepareImport(repo, ev.event, parsed, opciones(ev));
   assert.deepEqual([reintento.summary.created, reintento.summary.resumed, reintento.summary.alreadyHere], [10, 6, 0]);
@@ -335,4 +341,22 @@ test("en producción se ignoran el contrato y el correo de mentira de las prueba
     globalThis.__rumboKitChain = guardados.chain;
     globalThis.__rumboMailer = guardados.mailer;
   }
+});
+
+test("dos preparaciones superpuestas conservan todas sus filas hasta guardar el resumen", async t => {
+  const ev = await eventoPublicado("Listas superpuestas");
+  const parsed = imp.parseGuests(lista(4, "superpuestas"));
+  const guardar = repo.updateImportRun.bind(repo);
+  const cierres = [];
+  t.mock.method(repo, "updateImportRun", async (id, summary) => {
+    cierres.push([summary.created, (await repo.listPassesByImportRun(id)).length]);
+    return guardar(id, summary);
+  });
+  const preparar = rows => imp.prepareImport(repo, ev.event, { ...parsed, rows }, opciones(ev));
+  const runs = await Promise.all([preparar(parsed.rows), preparar([...parsed.rows].reverse())]);
+  assert.deepEqual(cierres, [[4, 4], [4, 4]]);
+  assert.deepEqual(runs.map(r => r.summary.resumed).sort(), [0, 4]);
+  const ultima = runs.find(r => r.summary.resumed === 4);
+  assert.equal((await repo.listPassesByImportRun(ultima.run.id)).length, ultima.summary.created);
+  assert.equal((await repo.listPasses(ev.event.id)).length, 4);
 });

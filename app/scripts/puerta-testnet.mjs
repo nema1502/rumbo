@@ -4,7 +4,8 @@
 //
 // Publica un evento con la opción, abre el pozo, se inscriben tres personas y el celular de la puerta las lee sin red: a
 // dos con las dos firmas y a una con la credencial impresa. Vuelve la señal y entran las tres, pero cuentan dos, y recién
-// cuando quien organiza autoriza ese celular. Después prueba lo que no tiene que pasar, y compara tres veces la misma
+// cuando quien organiza autoriza ese celular. Después prueba lo que no tiene que pasar. Entonces la de la impresa abre su credencial en
+// el celular: la puerta dice que ya entró, y el pozo paga también por ella. A cada paso compara tres veces la misma
 // cuenta: lo que muestra la app, lo que dice el contrato y los saldos. Al final, lo mismo con quien auspicia teniendo su llave en su
 // celular (lib/door-sponsor.mjs): el juego de /auspiciar, y otro evento donde los celulares de la puerta los autoriza esa persona y nadie
 // más. Lo que muestra la app se pide por HTTP y lo demás se le pregunta a la red sin pasar por ella. Los celulares son llaves de este
@@ -170,11 +171,11 @@ async function main() {
     throw new Error("this step has to work without a connection");
   };
   const items = [];
-  for (const [person, qr, wanted] of [[ana, () => shows(ana), "cuentaAlAutorizar"], [beto, () => shows(beto), "cuentaAlAutorizar"], [caro, async () => caro.qr, "noCuentaPersona"]]) {
+  for (const [person, qr, wanted] of [[ana, () => shows(ana), "cuentaAlAutorizar"], [beto, () => shows(beto), "cuentaAlAutorizar"], [caro, async () => caro.qr, "releer"]]) {
     const done = await read(await qr());
     expect(`the screen for ${person.name}`, `${done.verdict.kind} ${done.note}`, `ok ${wanted}`);
     items.push(done.item);
-    say(`${person.name}: green. ${wanted === "cuentaAlAutorizar" ? "Two signatures, so the screen says that it will count once this phone is authorized" : "The printed pass has no phone to sign. She gets in, and the screen says that it does not count"}`);
+    say(`${person.name}: green. ${wanted === "cuentaAlAutorizar" ? "Two signatures, so the screen says that it will count once this phone is authorized" : "The printed pass has no phone to sign. She gets in without counting, and the screen asks for the pass on her phone"}`);
   }
   globalThis.fetch = online;
 
@@ -282,11 +283,32 @@ async function main() {
   }
   await compare(2, 2);
 
+  // ---------- 9. La de la impresa ----------
+
+  title("9. Caro came in with a printed pass. Now she opens hers on her phone");
+  const { checkedInAt } = atTheDoor.snapshot.passes.find((p) => p.id === caro.passId);
+  await bringPhone(caro);
+  const again = await read(await shows(caro));
+  expect("the screen for Caro's phone", `${again.verdict.kind} ${again.note}`, "already cuenta");
+  expect("what the phone at the door keeps", again.item.action, "presence");
+  expect("reading her once more", (await read(await shows(caro))).item, undefined);
+  const { results: [sent] } = await scan([again.item]);
+  expect("the server", sent.status, "synced");
+  say("The screen says that she is already in, and that she counts. Read once more, there is nothing else to send");
+  await until("the payment", sponsorship, (state) => state.numbers?.released === 3);
+  const { tx_hash: countedTx } = await getDb().one("SELECT tx_hash FROM presences WHERE client_id = ?", [again.item.clientId]);
+  say("The contract checks the two signatures and counts her, and the pool pays 1 USDC more");
+  note(explorer("tx", countedTx));
+  expect("check-ins on the pass contract", (await net.read(code.pass, ticket.contractId, "info", {})).checked_in, 3);
+  atTheDoor.snapshot = (await scan()).snapshot;
+  expect("when she came in", atTheDoor.snapshot.passes.find((p) => p.id === caro.passId).checkedInAt, checkedInAt);
+  await compare(3, 3);
+
   // ---------- Quien auspicia, con la llave en su celular ----------
 
   const sponsors = sponsorsFromTheirPhones({ base, ask, good, title, say, note, expect, net, code });
   await sponsors.game();
-  title("10. Another event, for a sponsor of its own");
+  title("11. Another event, for a sponsor of its own");
   const own = await publish("An event with its own sponsor", "own-door");
   say("Published, with its own gate");
   await sponsors.realEvent({
@@ -315,7 +337,13 @@ async function main() {
 
   title("What the network recorded about the first event");
   const { events } = await net.server.getEvents({ startLedger: since, filters: [{ type: "contract", contractIds: [gate, poolContract] }], limit: 100 });
-  const names = { pool_opened: "The deposit, and the advance", key_set: "The phone is authorized", presence: "Two people counted, one transaction", released: "The pool pays" };
+  const counted = (txHash) => events.filter((e) => e.txHash === txHash && scValToNative(e.topic[0]) === "presence").length;
+  const names = {
+    pool_opened: () => "The deposit, and the advance",
+    key_set: () => "The phone is authorized",
+    presence: (people) => (people > 1 ? `${people} people counted, one transaction` : "One more person counted: the one who came in with a printed pass"),
+    released: () => "The pool pays",
+  };
   const seen = new Set();
   for (const { contractId, topic, txHash } of events) {
     const name = names[scValToNative(topic[0])];
@@ -323,7 +351,7 @@ async function main() {
     const isOther = String(contractId) === poolContract && Number(scValToNative(topic[1])) !== Number(poolId);
     if (!name || isOther || seen.has(txHash)) continue;
     seen.add(txHash);
-    say(name);
+    say(name(counted(txHash)));
     note(explorer("tx", txHash));
   }
   note(`The pool: ${explorer("contract", poolContract)}  (pool ${poolId})`);

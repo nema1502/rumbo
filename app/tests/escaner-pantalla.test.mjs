@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { makeT } from "../src/i18n/index.ts";
 import { SCENE_PARTS, componente, nodes } from "./lib/componente.mjs";
+import "./lib/entorno.mjs";
+import { aLaVista, dibujar } from "./lib/dibujar.mjs";
+
+const { Veredicto } = await import("../src/components/escaner/Veredicto.tsx");
 
 for (const [lang, label] of [["es", "Este celular:"], ["en", "This phone:"]]) {
   test(`el mismo puesto identifica cada celular sin abrir el menú (${lang})`, () => {
@@ -21,5 +25,21 @@ for (const [lang, label] of [["es", "Este celular:"], ["en", "This phone:"]]) {
       assert.ok(visible.includes(id));
       assert.doesNotMatch(JSON.stringify(header), /privado/);
     }
+  });
+}
+
+for (const [lang, dice, pide] of [
+  ["es", "Cuenta para el auspicio", "Para que cuente, leé ahora la de su celular"],
+  ["en", "Counts for the sponsor", "To make it count, scan the pass on their phone now"],
+]) {
+  test(`el verde de la impresa pide leer el celular, y el amarillo dice que contó (${lang})`, () => {
+    const persona = { action: "checkin", passId: "AAAAAAAA", name: "Ana Prueba", credential: "attendee", team: null, diet: null };
+    const ve = (veredicto, auspicio) =>
+      aLaVista(dibujar(Veredicto, { veredicto, auspicio, puesto: { id: "gate", kind: "gate", name: "", place: null }, timezone: "UTC", count: { kind: "inside", value: 3 }, onCerrar() {} }, lang));
+    assert.ok(ve({ ...persona, kind: "ok", via: "printed" }, "releer").includes(pide));
+    const amarillo = { ...persona, kind: "already", at: new Date().toISOString() };
+    assert.ok(ve(amarillo, "cuenta").includes(dice));
+    assert.ok(!ve(amarillo, null).includes(dice), "si no contó por esta lectura, no se dice nada");
+    assert.ok(!ve({ ...persona, kind: "no", reason: "expired" }, "cuenta").includes(dice), "en rojo, nunca");
   });
 }

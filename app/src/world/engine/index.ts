@@ -56,8 +56,8 @@ export type WorldEvent =
   | { kind: "results"; options: readonly Option[] | null }
   /** En su paseo, la cámara se acercó a un lugar. Null cuando vuelve a la isla entera. */
   | { kind: "closeUp"; place: PlaceId | null }
-  /** La máquina no llega, o perdió la placa: conviene volver al dibujo. */
-  | { kind: "gaveUp" };
+  /** La máquina no llega (`isSlow`), o perdió la placa, que le puede pasar a cualquiera: conviene volver al dibujo. */
+  | { kind: "gaveUp"; isSlow: boolean };
 
 /** Lo que se le puede pedir. */
 export interface WorldEngine {

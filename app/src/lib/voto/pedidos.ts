@@ -8,7 +8,7 @@
 //
 // Desde que la persona se anota, la votación se pide por la dirección de su contrato y no por el id que dio el servidor
 // con la credencial: un id distinto para cada persona, todos de la misma votación, le pondría nombre a cada voto.
-import { timeLimit } from "./archivos.ts";
+import { timeLimit } from "../time-limit.ts";
 import { MIX_PEOPLE } from "./mezcla.ts";
 import { NodeError, chainBallot, chainHasVote, chainLeaves, checkEnrollEntry, type ChainBallot } from "./nodo.ts";
 import { hash2 } from "./poseidon.ts";

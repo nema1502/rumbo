@@ -28,7 +28,7 @@ export function tableOf({ kind, templateKey }: { kind: string; templateKey: stri
 export function servingNow<S extends Served>(served: readonly S[], table: TableId): S[] {
   const here = served.filter((benefit) => tableOf(benefit) === table);
   if (table !== "food") return here;
-  const meal = here.findLast(({ delivered }) => delivered > 0) ?? here[0];
+  const meal = here.filter(({ delivered }) => delivered > 0).at(-1) ?? here[0];
   return meal ? [meal] : [];
 }
 

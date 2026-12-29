@@ -40,7 +40,7 @@ for (const pagina of [true, false]) {
       const req = await pedir(cookie, lang);
       if (pagina) {
         const store = { type: "request", phase: "render", cookies: req.cookies, headers: req.headers };
-        const render = () => workAsyncStorage.run({ route: "/metricas" }, () => workUnitAsyncStorage.run(store, abrir));
+        const render = () => workAsyncStorage.run({ route: "/metricas" }, () => workUnitAsyncStorage.run(store, () => abrir({ searchParams: Promise.resolve({}) })));
         if (status === 404) return assert.rejects(render, { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
         const html = renderToStaticMarkup(await render());
         assert.match(html, lang === "en" ? /Events created today/ : /Eventos creados hoy/);

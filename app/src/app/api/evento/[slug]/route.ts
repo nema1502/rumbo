@@ -1,4 +1,4 @@
-// GET /api/evento/<slug>: lo público del evento, sus entradas (con lo que incluye cada una, sin el premio del sorteo) y su catálogo
+// GET /api/evento/<slug>: lo público del evento, sus entradas (con lo que incluye cada una: los premios se ganan, y no van ahí) y su catálogo
 // de beneficios. Sin cuentas ni contratos: eso vive en el servidor. Si el evento entra solo por lista
 // (RUMBO_LIST_ONLY_EVENTS), event.registration dice "list_only": la inscripción la lleva quien organiza y
 // POST .../inscripcion contesta 403. En los demás eventos ese campo no viene.

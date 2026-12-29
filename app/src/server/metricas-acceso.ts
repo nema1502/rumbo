@@ -23,11 +23,14 @@ function teamAccounts(): string[] {
 }
 
 /** La página y la API solo leen cifras. Este permiso no interviene en el acceso a eventos. */
-export async function teamMetrics(request?: NextRequest) {
+export async function teamAccess(request?: NextRequest) {
   if (!pollarEnabled()) return null;
   const accounts = teamAccounts();
   if (!accounts.length) return null;
   const organizer = request ? await organizerFromRequest(request) : await organizerFromCookies();
-  if (!organizer || !accounts.includes(organizer.publicKey)) return null;
-  return todaysMetrics();
+  return organizer && accounts.includes(organizer.publicKey);
+}
+
+export async function teamMetrics(request?: NextRequest) {
+  return await teamAccess(request) ? todaysMetrics() : null;
 }

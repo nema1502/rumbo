@@ -200,7 +200,7 @@ test("anotar al ganador no promete el premio a los demás de su tipo (página p�
 });
 
 test("después de anotar al ganador, la página del evento sigue diciendo que el premio se sortea", async () => {
-  const { eventIncludes, ticketIncludes } = await import("../src/server/evento/incluye.ts");
+  const { eventIncludes, prizesToEarn, ticketIncludes } = await import("../src/server/evento/incluye.ts");
   const d = await evento();
   const ana = await entro(d, "Ana Gana");
   await freezeRaffleList(d.event);
@@ -208,7 +208,7 @@ test("después de anotar al ganador, la página del evento sigue diciendo que el
     const catalog = await repo.listBenefits(d.event.id);
     const tickets = [d.ticket];
     const porEntrada = new Map([[d.ticket.id, ticketIncludes(await repo.listTicketTypeBenefits(d.ticket.id))]]);
-    return { incluye: eventIncludes(catalog, tickets, porEntrada).map(({ benefit, detail }) => [benefit.id, detail?.kind ?? null]), entrada: porEntrada.get(d.ticket.id).map((b) => b.id) };
+    return { incluye: eventIncludes(catalog, tickets, porEntrada, await prizesToEarn(catalog)).map(({ benefit, detail }) => [benefit.id, detail?.kind ?? null]), entrada: porEntrada.get(d.ticket.id).map((b) => b.id) };
   };
   const antes = await pagina();
   assert.deepEqual(antes.incluye, [[d.lunch.id, null], [d.prize.id, "sorteo"]]);

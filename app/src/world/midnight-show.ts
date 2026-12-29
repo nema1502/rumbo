@@ -121,7 +121,7 @@ export const JETS_LAST = 2.1;
 
 /** Cuánto hace que salieron los últimos chorros. Infinity si todavía no salió ninguno. */
 export function jetsAge(since: number): number {
-  const last = JETS_AT.findLast((at) => at <= since);
+  const last = JETS_AT.filter((at) => at <= since).pop();
   return last === undefined ? Infinity : since - last;
 }
 

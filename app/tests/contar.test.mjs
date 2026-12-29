@@ -83,6 +83,22 @@ test("topes por conexión y por día sin tocar el resto de la app", async () => 
   assert.equal(page.props.demo, true);
 });
 
+test("con una sala entera abriendo el evento, cada instancia cuenta de a dos y nadie espera; después sigue contando", async (t) => {
+  const { AT_ONCE, countPublic } = await import("../src/server/contar.ts");
+  assert.equal(AT_ONCE, 2);
+  await db.run("DELETE FROM metric_counts");
+  await db.run("DELETE FROM metric_budget");
+  const visitas = async () => Number((await db.one("SELECT COALESCE(SUM(total), 0) AS n FROM metric_counts WHERE kind = 'visita'")).n);
+  const abrir = t.mock.method(db, "transaction");
+  assert.deepEqual(new Set(await Promise.all(Array.from({ length: 150 }, () => countPublic(visit)))), new Set([204]));
+  assert.equal(abrir.mock.callCount(), 2, "las demás ni tocan la base");
+  assert.equal(await visitas(), 2);
+  abrir.mock.mockImplementationOnce(async () => { throw new Error("la base se cortó"); });
+  await assert.rejects(countPublic(visit), /se cortó/);
+  await countPublic(visit);
+  assert.equal(await visitas(), 3, "un conteo que falla no deja el lugar tomado");
+});
+
 test("la portada de Solana monta un solo contador en / y en /eventos", async () => {
   await import("./lib/dibujar.mjs");
   const { Children, createElement } = await import("react");

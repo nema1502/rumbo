@@ -1,5 +1,6 @@
 // Los dos archivos que hacen falta para armar el voto (unos 2,4 MB). Se bajan apenas la persona queda en la lista, así
 // al votar ya están en el celular y no los piden todos a la vez. Se piden sin decir desde qué página.
+import { timeLimit } from "../time-limit.ts";
 import { ProofError } from "./prueba.ts";
 
 /**
@@ -40,9 +41,4 @@ export async function downloadFile(file: { path: string; sha256: string }, fetch
 /** Deja los archivos en la memoria del navegador. Si no se puede no pasa nada: se bajan al votar. */
 export async function prefetchProofFiles(fetchImpl: typeof fetch = fetch): Promise<void> {
   await Promise.allSettled(PROOF_FILES.map((file) => downloadFile(file, fetchImpl)));
-}
-
-/** Un límite de tiempo para un pedido. Los navegadores viejos no lo tienen: ahí se espera lo que tarde. */
-export function timeLimit(ms: number): AbortSignal | undefined {
-  return typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
 }

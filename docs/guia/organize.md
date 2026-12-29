@@ -122,6 +122,8 @@ Each table (lunch, snacks, merch) opens the scanner with its own station code, a
 
 If the person hasn't gone through the gate, send them there. For things with no limit, the table can **Hand over anyway**: the redemption stays saved on that phone until the check-in arrives.
 
+If several things are handed out at one table, like breakfast and lunch, write the same place for them in **Where it is redeemed**: besides their own codes, you get one for the whole table. Whoever runs it picks what they are handing out in **Now serving**, and picks again the next day.
+
 With signal, the table checks before saying **Redeemed**, so two phones don't hand out the same thing twice or go over what there is.
 
 ## With no signal
@@ -151,7 +153,7 @@ Add **The sponsor** to your island before you publish: it cannot be added later.
 2. Tap **Let the sponsor put it in** and send them the link. It is for the first phone that uses it.
 3. They put the money in from their phone. On the day, they authorize each phone at the gate from there, by comparing six letters. You can't do it for them, and neither can we.
 
-Only people who show their pass open on their own phone count. With a printed pass, or by hand, they get in and don't count. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
+Only people who show their pass open on their own phone count. With only a printed pass, or by hand, they get in and don't count. If someone came in with the printed one, the screen asks for the pass on their phone: scan it right there, and they count. If it says that they do not count, that phone could not sign, for example because it has no signal: once it does, scan it again. It is all test money. [What it proves and what it does not](../presence.md#at-the-door-of-the-app).
 
 ## The live screen
 

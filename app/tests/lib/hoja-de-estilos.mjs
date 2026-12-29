@@ -23,6 +23,9 @@ const holds = (media, screen) =>
 
 const clamp = (least, value, most) => Math.max(least, Math.min(value, most));
 
+/** Las medidas del alto de la pantalla que pone globals.css para todos. */
+const EVERYWHERE = { "--dvh": "1dvh", "--svh": "1svh" };
+
 /** `paths`: desde src/, en el orden en que llegan. */
 export function styleSheet(...paths) {
   const rules = paths.flatMap((path) => rulesOf(readFileSync(new URL(`../../src/${path}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")));
@@ -41,7 +44,7 @@ export function styleSheet(...paths) {
 
   /** Una medida en píxeles. `whole`: de qué es parte un porcentaje. */
   function pixels(value, vars, screen, whole) {
-    const full = (text) => text.replace(/var\((--[\w-]+)(?:, ([^()]+))?\)/g, (_, name, other) => `(${full(vars[name] ?? other)})`);
+    const full = (text) => text.replace(/var\((--[\w-]+)(?:, ([^()]+))?\)/g, (_, name, other) => `(${full(vars[name] ?? EVERYWHERE[name] ?? other)})`);
     const units = { px: 1, rem: 16, "%": whole / 100, vw: screen.width / 100, vh: screen.height / 100, dvh: screen.height / 100, svh: screen.height / 100 };
     const sum = full(value)
       .replace(/env\([^)]*\)/g, "0")

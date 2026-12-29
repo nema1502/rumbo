@@ -1,5 +1,6 @@
 // Las burbujas que salen sobre la cabeza de alguien: un tilde al entrar, un vaso al retirar su café.
 import { Sprite, SpriteMaterial, type Object3D, type Texture } from "three";
+import { roundBox } from "../../../lib/round-box.ts";
 import { ICONS, type IconName } from "../../icon-paths.ts";
 import { Board, strokeIcon } from "../kit/board.ts";
 import type { Person } from "../crowd/person.ts";
@@ -90,7 +91,7 @@ export class Bubbles {
       context.shadowOffsetY = 3;
       context.fillStyle = background;
       context.beginPath();
-      context.roundRect(12, 10, 104, 100, 38);
+      roundBox(context, 12, 10, 104, 100, 38);
       context.fill();
       // La puntita
       context.beginPath();

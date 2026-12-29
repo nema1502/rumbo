@@ -180,7 +180,13 @@ export class Chrome {
   }
 }
 
-class Page {
+/** Corre en la página. */
+function boxOf(selector) {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  return box && { x: box.x, y: box.y, width: box.width, height: box.height };
+}
+
+export class Page {
   constructor(chrome, { name, view, session, target }) {
     Object.assign(this, { chrome, name, view, session, target });
     this.errors = [];
@@ -239,6 +245,23 @@ class Page {
     return result.value;
   }
 
+  /**
+   * Corre esa función en la página, con esos datos. Los datos viajan aparte, y nunca escritos adentro del código: ahí, una comilla de más
+   * lo cambiaría.
+   */
+  async call(run, ...data) {
+    const { result: page } = await this.send("Runtime.evaluate", { expression: "globalThis" });
+    const { result, exceptionDetails } = await this.send("Runtime.callFunctionOn", {
+      functionDeclaration: String(run),
+      objectId: page.objectId,
+      arguments: data.map((value) => ({ value })),
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (exceptionDetails) throw new Error(`${this.name}: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    return result.value;
+  }
+
   /** Espera a que eso sea verdad y devuelve cuánto vale. Si no pasa, falla y dice qué se veía. */
   async until(expression, what, ms = 30_000) {
     const start = Date.now();
@@ -265,7 +288,7 @@ class Page {
 
   /** Dónde está algo en la pantalla, en píxeles de la página. */
   box(selector) {
-    return this.eval(`(() => { const box = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return box && { x: box.x, y: box.y, width: box.width, height: box.height }; })()`);
+    return this.call(boxOf, selector);
   }
 
   /** Toca el medio de algo, como un dedo o como un ratón. Falla si está fuera de la pantalla o si otra cosa lo tapa. */

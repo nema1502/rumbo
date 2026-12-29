@@ -8,6 +8,7 @@ import { TEMPLATES } from "@/lib/plantillas.ts";
 import { hourOf } from "@/world/plan.ts";
 import type { SaveNext } from "@/world/saving.ts";
 import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type Sight, type WorldPlan } from "@/world/types.ts";
+import { useSimpleMap } from "@/world/simple-map.ts";
 import { World, panelLight } from "@/world/World.tsx";
 import { ActionBar } from "./ActionBar.tsx";
 import { useBackToClose } from "./back-stack.ts";
@@ -115,7 +116,8 @@ export function BuildStage(props: BuildStageProps) {
   useBackToClose(isPassOpen || problem !== null, closeWindow);
 
   const tapPlace = useCallback((id: PlaceId) => dispatch({ type: "tapPlace", id }), []);
-  const light = panelLight(look.theme, hourOf(plan));
+  // El mapa simple es siempre de noche, y los paneles van con él.
+  const light = useSimpleMap() ? "night" : panelLight(look.theme, hourOf(plan));
   const passButton = <PassButton look={look} qr={settings.qr} onOpen={() => setPassOpen(true)} />;
   return (
     <div

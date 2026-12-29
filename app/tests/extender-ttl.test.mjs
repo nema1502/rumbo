@@ -1,4 +1,6 @@
+import { extendBadgeTtl } from "../src/server/insignia/contrato.ts";
 import test from "node:test";
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { Address, Networks, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { main } from "../scripts/extender-ttl.mjs";
@@ -10,7 +12,7 @@ const pass = (i) => ({ account: holder(i), ticketTypeId: "free", status: "active
 const threshold = 30 * 17_280;
 const execute = ["--execute"];
 
-async function run({ args = execute, passes = [], types = [], ttl = () => threshold, fail = false, network = Networks.TESTNET } = {}) {
+async function run({ args = execute, passes = [], types = [], badges = null, ttl = () => threshold, fail = false, count, network = Networks.TESTNET } = {}) {
   const sent = [], reads = [], output = [];
   let closed = false;
   const repo = {
@@ -29,15 +31,17 @@ async function run({ args = execute, passes = [], types = [], ttl = () => thresh
         const instance = !code && key.value.key.type === "scvLedgerKeyContractInstance";
         const id = code ? null : Address.fromScAddress(key.value.contract).toString();
         const [kind, account] = code ? ["code"] : instance ? ["instance"] : scValToNative(key.value.key);
-        if (code) assert.deepEqual(Buffer.from(key.value.hash.value), Buffer.alloc(32, 3));
+        const badgeCode = code && badges && key.value.hash.value[0] === 4;
+        if (code) assert.deepEqual(Buffer.from(key.value.hash.value), Buffer.alloc(32, badgeCode ? 4 : 3));
         else {
           assert.equal(key.value.durability, xdr.ContractDataDurability.persistent);
           if (!instance) assert.equal(key.value.key.value[0].type, "scvSymbol");
+          if (kind === "Badge") assert.equal(key.value.key.value[1].type, "scvU32");
         }
         reads.push([id, kind, account]);
-        const remaining = ttl(kind, account, id);
+        const remaining = ttl(kind, account, badgeCode ? b : id);
         if (remaining === null) continue;
-        const executable = xdr.ContractExecutable.contractExecutableWasm(new xdr.Hash(Buffer.alloc(32, 3)));
+        const executable = xdr.ContractExecutable.contractExecutableWasm(new xdr.Hash(Buffer.alloc(32, badges && id === b ? 4 : 3)));
         const val = { type: "contractData", value: { val: { type: "scvContractInstance", value: { executable } } } };
         entries.push({ key, liveUntilLedgerSeq: 100 + remaining, val });
       }
@@ -50,11 +54,51 @@ async function run({ args = execute, passes = [], types = [], ttl = () => thresh
     return { hash: "tx", extended: accounts.length };
   }
   const log = (s) => output.push(s);
-  const status = await main(args, { open: () => ({ repo, rpc, extendTtl, close: () => { closed = true; } }), stdout: log, stderr: log });
+  async function invoke(id, method, args) {
+    assert.equal(method, "extend_ttl");
+    assert.equal(args.length, 1);
+    assert.equal(args[0].type, "scvVec");
+    for (const value of args[0].value) assert.equal(value.type, "scvU32");
+    const tokens = scValToNative(args[0]);
+    sent.push([id, tokens]);
+    if (fail) throw Error("secret");
+    return { hash: "tx", returnValue: count ?? tokens.length };
+  }
+  const db = new DatabaseSync(":memory:");
+  if (badges) {
+    db.exec("CREATE TABLE badge_contracts(contract_id TEXT PRIMARY KEY); CREATE TABLE badges(contract_id TEXT, number INTEGER, burned_at TEXT)");
+    for (const { contract_id, number, burned_at } of badges) {
+      db.prepare("INSERT OR IGNORE INTO badge_contracts VALUES (?)").run(contract_id);
+      if (number !== null) db.prepare("INSERT INTO badges VALUES (?, ?, ?)").run(contract_id, number, burned_at ?? null);
+    }
+  }
+  const open = () => ({
+    repo, rpc, extendTtl, extendBadgeTtl: (id, numbers) => extendBadgeTtl(id, numbers, invoke), badgesReady: async () => badges !== null,
+    getDb: () => ({ all: (sql) => db.prepare(sql).all() }),
+    close: () => { db.close(); closed = true; },
+  });
+  const status = await main(args, { open, stdout: log, stderr: log });
   assert.ok(closed);
   assert.doesNotMatch(output.join(""), /secret/);
   return { sent, reads, status, output: output.join("") };
 }
+
+test("el adaptador anterior, solo de pases, no necesita tablas de insignias", async () => {
+  for (const args of [[], execute]) {
+    const out = [], err = [];
+    const status = await main(args, {
+      open: () => ({
+        repo: { listEvents: async () => [] },
+        rpc: { getNetwork: async () => ({ passphrase: Networks.TESTNET }) },
+        extendTtl: assert.fail, close() {},
+      }),
+      stdout: (s) => out.push(JSON.parse(s)), stderr: (s) => err.push(s),
+    });
+    assert.equal(status, 0);
+    assert.deepEqual(err, []);
+    assert.deepEqual(out.map((r) => [r.execute, r.contracts, r.issues]), [[args === execute, [], []]]);
+  }
+});
 
 test("sin argumentos solo informa; no abre nada con ayuda o argumentos inválidos", async () => {
   for (const [arg, code] of [["--help", 0], ["--send", 2]]) {
@@ -128,4 +172,51 @@ test("red equivocada o TTL inválido: no envía", async () => {
     assert.notEqual(result.status, 0);
     assert.deepEqual(result.sent, []);
   }
+});
+
+const badge = (number) => ({ contract_id: b, number });
+const dueBadge = (kind) => kind === "Badge" ? 1 : threshold;
+
+test("insignias: incluye las borradas, deduplica por número y manda Vec<u32> de hasta 25", async () => {
+  const numbers = Array.from({ length: 51 }, (_, i) => i + 1);
+  const badges = [...numbers.map(badge), badge(1), { ...badge(0xffffffff), burned_at: "today" }];
+  const result = await run({ badges, ttl: dueBadge });
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.sent, [[b, numbers.slice(0, 25)], [b, numbers.slice(25, 50)], [b, [51, 0xffffffff]]]);
+  assert.equal(result.reads.filter(([, k]) => k === "Badge").length, 52);
+  assert.ok(!result.reads.some(([id, k]) => id === b && k === "Attendees"));
+  const dry = await run({ args: [], badges, ttl: dueBadge });
+  assert.deepEqual(dry.sent, []);
+  assert.equal(JSON.parse(dry.output).contracts.at(-1).tokensDue, 52);
+});
+
+test("colección sin insignias: renueva instancia o WASM con un vector vacío", async () => {
+  for (const target of ["instance", "code"]) {
+    const result = await run({ badges: [badge(null)], ttl: (kind, _, id) => id === b && kind === target ? 1 : threshold });
+    assert.equal(result.status, 0);
+    assert.deepEqual(result.sent, [[b, []]]);
+  }
+});
+
+test("insignias: avisa de registros inválidos, archivados o ausentes y solo paga por los vigentes próximos", async () => {
+  const badges = [0, -1, 1.5, 2 ** 32, 1, 2, 3, 4].map(badge);
+  badges.push({ contract_id: "invalid", number: 1 });
+  const result = await run({ badges, ttl: (kind, n) => kind === "Badge" ? [null, -1, null, threshold, 1][n] : threshold });
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.sent, [[b, [4]]]);
+  assert.equal(result.reads.filter(([, k]) => k === "Badge").length, 4);
+  for (const issue of ["archived", "missing", "invalid-contract", "invalid-token"]) assert.ok(result.output.includes(issue));
+});
+
+test("insignias: conteo inesperado, fallo de envío o red incorrecta", async () => {
+  const options = { badges: [badge(1)], ttl: dueBadge };
+  const wrong = await run({ ...options, count: 0 });
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.output, /unexpected-count/);
+  const failed = await run({ ...options, fail: true });
+  assert.equal(failed.status, 2);
+  assert.match(failed.output, /extend_ttl/);
+  const other = await run({ ...options, network: Networks.PUBLIC });
+  assert.equal(other.status, 2);
+  assert.deepEqual(other.sent, []);
 });

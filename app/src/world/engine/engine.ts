@@ -70,7 +70,7 @@ export class Engine implements WorldEngine {
       },
       viewTurn: () => this.rig.turn,
     });
-    this.screen = new Screen(canvas, (elapsed) => this.frame(elapsed), () => this.giveUp());
+    this.screen = new Screen(canvas, (elapsed) => this.frame(elapsed), () => this.giveUp(false));
     this.touch = new Touch(canvas, this.island, this.rig, {
       onPlace: (id) => this.touchedPlace(id),
       onGround: () => this.touchedGround(),
@@ -240,7 +240,7 @@ export class Engine implements WorldEngine {
     this.draw();
     const verdict = this.watch.sample(elapsed);
     if (verdict === "lower") this.applyQuality();
-    if (verdict === "giveUp") this.giveUp();
+    if (verdict === "giveUp") this.giveUp(true);
   }
 
   private advance(dt: number, elapsed: number): void {
@@ -286,9 +286,9 @@ export class Engine implements WorldEngine {
     this.newYear?.setShare(quality.sparks);
   }
 
-  private giveUp(): void {
+  private giveUp(isSlow: boolean): void {
     this.screen.stop();
-    this.emit({ kind: "gaveUp" });
+    this.emit({ kind: "gaveUp", isSlow });
   }
 
   // ---------- La medianoche de fin de año ----------

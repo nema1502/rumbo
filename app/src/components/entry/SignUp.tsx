@@ -14,6 +14,7 @@ import type { OpenSession } from "./useWalletSignUp.ts";
 
 export interface SignUpProps {
   siteKey: string | null;
+  mailEnabled: boolean;
   action: (prev: FormState, form: FormData) => Promise<FormState>;
   slug: string;
   tone: SceneTone;

@@ -13,9 +13,11 @@
   --display: "Bricolage de afiche", "Respaldo de Bricolage", system-ui, sans-serif;
   --texto: "Inter", "Respaldo de Inter", system-ui, sans-serif;
 
+  /* Un centésimo del alto de la pantalla con las barras del navegador puestas (abajo). Uno de antes de 2022 no lo sabe medir: ahí vale el de siempre */
+  --vh: 1vh;
   /* Las escenas son láminas dibujadas en 390 por 760, o en 1440 por 860. --u es lo que mide un punto de esa lámina en esta pantalla:
      todo crece y se achica junto. El mínimo es para que, con el zoom puesto, las letras crezcan. */
-  --u: max(0.82px, min(100vw / 390, 100svh / 760));
+  --u: max(0.82px, min(100vw / 390, 100 * var(--vh) / 760));
   --margen: max(16px, 20 * var(--u));
   /* Cuánto se curva el borde de arriba de cada escena */
   --curva: calc(46 * var(--u));
@@ -37,8 +39,9 @@
   /* Algo pesado que se suelta: cada vez más rápido, golpea y rebota apenas */
   --cae: linear(0, 0.012 10%, 0.06 24%, 0.16 38%, 0.33 52%, 0.57 66%, 0.86 80%, 1 87%, 0.975 91%, 1 95.5%, 0.994 98%, 1);
 }
+@supports (height: 1svh) { :root { --vh: 1svh; } }
 @media (min-width: 900px) and (orientation: landscape) {
-  :root { --u: max(0.62px, min(100vw / 1440, 100svh / 860)); --curva: calc(90 * var(--u)); }
+  :root { --u: max(0.62px, min(100vw / 1440, 100 * var(--vh) / 860)); --curva: calc(90 * var(--u)); }
 }
 
 /* ---------- Los dos idiomas ---------- */
@@ -62,10 +65,10 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
 .isla-pausa .seguir { fill: currentColor; stroke-linejoin: round; }
 .isla-pausa[hidden], .isla-pausa .seguir, .isla-pausa[aria-pressed="true"] .pausar { display: none; }
 .isla-pausa[aria-pressed="true"] .seguir { display: block; }
-/* Con el mundo de día (meetup y taller), la tinta es la del día */
-body:has(.portada[data-world="island"]) .cabecera { --foco: #a23609; color: #0f1c2e; }
-body:has(.portada[data-world="island"]) .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
-body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
+/* Con el mundo de día (meetup y taller), la tinta es la del día. Cuál es lo anota isla.js en la página */
+[data-mundo="island"] .cabecera { --foco: #a23609; color: #0f1c2e; }
+[data-mundo="island"] .cabecera .boton-icono { background: rgb(15 28 46 / 0.1); }
+[data-mundo="island"] .cabecera .boton-icono:hover { background: rgb(15 28 46 / 0.2); }
 
 /* La marca, arriba de cada escena y con los colores de su cielo: es la misma de la cabecera, repetida (index.html) */
 .firma { position: absolute; z-index: 3; top: calc(32 * var(--u)); left: 50%; min-height: 0; gap: 1px; font-size: max(0.95rem, 15 * var(--u)); transform: translateX(-50%); }
@@ -76,8 +79,8 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 
 /* ---------- Los botones ---------- */
 .boton {
-  display: inline-flex; align-items: center; justify-content: center; min-height: clamp(56px, 4.2vw, 80px); padding: 0 26px; border: 2px solid transparent; border-radius: 999px;
-  font: 800 clamp(1.2rem, 1.35vw, 1.6rem)/1.1 var(--display); letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  display: inline-flex; align-items: center; justify-content: center; min-height: max(56px, min(4.2vw, 80px)); padding: 0 26px; border: 2px solid transparent; border-radius: 999px;
+  font: 800 max(1.2rem, min(1.35vw, 1.6rem))/1.1 var(--display); letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .boton-primario { background: var(--acento); color: var(--sobre-color); }
 .boton-primario:hover { background: var(--acento-hover); }
@@ -92,7 +95,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
   font: 800 1rem/1 var(--display); transform: rotate(10deg);
 }
 /* El de probar es el botón de empezar de un juego: el triángulo, qué hacer y cuánto dura */
-.jugar { gap: 0.7em; min-height: clamp(64px, 5vw, 96px); padding: 0 1.8em 0 0.55em; font-size: clamp(1.3rem, 1.6vw, 1.9rem); text-align: left; }
+.jugar { gap: 0.7em; min-height: max(64px, min(5vw, 96px)); padding: 0 1.8em 0 0.55em; font-size: max(1.3rem, min(1.6vw, 1.9rem)); text-align: left; }
 .jugar svg { flex: none; width: 2.2em; height: 2.2em; padding: 0.44em; border-radius: 50%; background: #0f1c2e; fill: #ffd874; }
 .jugar > [lang] { font-size: 1.36em; line-height: 0.98; }
 .jugar small { display: block; margin-top: 0.1em; font-size: 0.66em; line-height: 1; }
@@ -111,11 +114,11 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .mando[hidden] { display: none; }
 
 /* ---------- 1. La isla ---------- */
-.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100svh, 75vw); padding: 64px 0 calc(var(--curva) + 10px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
+.portada { position: relative; isolation: isolate; overflow: hidden; overflow: clip; min-height: min(100 * var(--vh), 75vw); padding: 64px 0 calc(var(--curva) + 10px); display: grid; align-items: center; background: var(--w-tint); color: var(--tinta); }
 .portada[data-world="orbit"] { --suena: #ffd874; background: var(--w-deep); }
 .portada .contenedor { display: grid; grid-template-columns: min(41vw, 52rem) minmax(0, 1fr); width: min(1720px, 100% - 2 * max(16px, 4vw)); }
 .portada-titulo { align-self: end; }
-.portada h1 { position: relative; z-index: 3; margin-bottom: calc(30 * var(--u)); font: 800 min(8vw, 15.4svh, 10.5rem)/0.88 var(--display); letter-spacing: -0.05em; }
+.portada h1 { position: relative; z-index: 3; margin-bottom: calc(30 * var(--u)); font: 800 min(8vw, 15.4 * var(--vh), 10.5rem)/0.88 var(--display); letter-spacing: -0.05em; }
 .portada h1 em { display: block; margin-top: 0.42em; font-size: max(0.4em, 1.15rem); line-height: 1; letter-spacing: -0.035em; font-style: normal; color: var(--acento-texto); }
 .portada-texto { align-self: start; display: grid; justify-items: start; }
 /* Qué resuelve y, pegado, qué hace Stellar. El pedazo que la aguja está señalando se enciende. */
@@ -146,19 +149,20 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 
 /* La isla es lo más grande que se pueda, con el aro entero: sale de su columna hasta casi el borde de la pantalla */
 .isla-marco { display: contents; }
-.isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100svh - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
-.isla-papel { position: relative; aspect-ratio: 444 / 338; container-type: inline-size; }
-.isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
+.isla { --ancho: max(26rem, min((50% + 4vw - 16px) * 2.134, (100 * var(--vh) - 176px - var(--curva)) * 1.31)); grid-area: 1 / 2 / span 2; place-self: center; position: relative; width: var(--ancho); container-type: inline-size; }
+.isla-papel { position: relative; container-type: inline-size; }
+.isla-papel::before { content: ""; display: block; padding-top: 76.126%; } /* 338 de 444: el alto de la hoja, también donde no hay aspect-ratio */
+.isla-hoja, .isla-dibujo, .isla-dibujo > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
 .isla-cuenta {
   position: absolute; z-index: 3; left: 54%; top: 1%; transform: translateX(-50%); display: flex; align-items: baseline; gap: 0.4em;
-  white-space: nowrap; font: 600 clamp(0.8rem, 2.15cqw, 1.3rem)/1 var(--texto); color: var(--tinta-2);
+  white-space: nowrap; font: 600 1rem/1 var(--texto); font-size: max(0.8rem, min(2.15cqw, 1.3rem)); color: var(--tinta-2);
 }
 .isla-cuenta b { min-width: 1.2em; text-align: right; font: 800 2.4em/1 var(--display); letter-spacing: -0.04em; color: var(--tinta); transform-origin: 100% 60%; }
 .isla-cuenta i { margin-left: -0.16em; font: 800 1.35em/1 var(--display); letter-spacing: -0.02em; }
 
 /* Las otras dos islas, a lo lejos, en los rincones que el aro deja libres. Se toca una y se viaja ahí. */
 .isla-tipos button {
-  appearance: none; position: absolute; z-index: 3; bottom: 0; width: 13cqw; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  appearance: none; position: absolute; z-index: 3; bottom: 0; width: 5rem; width: 13cqw; padding: 0; border: 0; border-radius: 16px; background: none; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .isla-tipos button[aria-pressed="true"] { display: none; }
 .isla-tipos [data-lado="izquierda"] { left: 1%; }
@@ -195,7 +199,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* La aguja de la brújula: señala dónde pasa lo que la frase cuenta, y termina adentro del botón de probar */
 .aguja { position: absolute; z-index: 5; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .aguja[hidden] { display: none; }
-.aguja svg { position: absolute; left: calc(-0.5 * var(--ancha)); bottom: 0; --ancha: clamp(25px, 2.4vw, 36px); width: var(--ancha); height: calc(var(--ancha) * 49 / 24); max-width: none; overflow: visible; stroke: #0f1c2e; stroke-width: 2.6; stroke-linejoin: round; }
+.aguja svg { position: absolute; left: calc(-0.5 * var(--ancha)); bottom: 0; --ancha: max(25px, min(2.4vw, 36px)); width: var(--ancha); height: calc(var(--ancha) * 49 / 24); max-width: none; overflow: visible; stroke: #0f1c2e; stroke-width: 2.6; stroke-linejoin: round; }
 :is(.portada-linea, .sello-stellar) span { position: relative; }
 :is(.portada-linea, .sello-stellar) .suena { color: var(--suena, var(--acento-texto)); }
 [data-paso]::after { content: ""; position: absolute; inset: auto 0 -0.14em; height: 0.13em; border-radius: 9px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; }
@@ -284,32 +288,33 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* En una columna se lee como la pantalla de inicio de un juego: el título, la isla, de qué se trata y los dos botones, todo sin bajar.
    La isla ocupa el alto que dejan los demás, sea cual sea el celular. El aro de la escena que sigue asoma al pie. */
 @media (max-width: 860px) {
-  .portada { min-height: min(100svh + var(--curva) * 0.5, 240vw); padding: clamp(54px, 8.6svh, 68px) 0 calc(var(--curva) + 8px); align-items: stretch; }
+  .portada { min-height: min(100 * var(--vh) + var(--curva) * 0.5, 240vw); padding: max(54px, min(8.6 * var(--vh), 68px)) 0 calc(var(--curva) + 8px); align-items: stretch; }
   .portada .contenedor { grid-template: auto minmax(max(13.5rem, min(56vw, 20rem)), 1fr) auto / minmax(0, 1fr); text-align: center; }
-  .portada h1 { margin-bottom: 0; font-size: min(12vw, 9svh); line-height: 0.92; }
+  .portada h1 { margin-bottom: 0; font-size: min(12vw, 9 * var(--vh)); line-height: 0.92; }
   .isla-marco { display: block; position: relative; container-type: size; }
   /* Suelta en el medio de su marco: así, cada vez que entra alguien, el navegador no vuelve a medir la isla entera */
-  .isla { --ancho: min(120vw, 46rem, 100cqh * 1.3137); position: absolute; left: calc(50% - var(--ancho) / 2); top: calc(50% - var(--ancho) * 338 / 888); }
+  .isla { --libre: 100 * var(--vh) - 25rem; --ancho: min(120vw, 46rem, (var(--libre)) * 1.3137); position: absolute; left: calc(50% - var(--ancho) / 2); top: calc(50% - var(--ancho) * 338 / 888); }
+  @supports (height: 1cqh) { .isla { --libre: 100cqh; } } /* lo que de verdad queda; si no se puede medir, lo que suelen dejar las letras */
   /* Las otras dos, al borde de la pantalla, que puede ser más angosta que el dibujo */
-  .isla-tipos button { bottom: min(0px, (100vw - 131.4%) * 0.24 - 10px); width: clamp(3.4rem, 17.6vw, 6rem); }
+  .isla-tipos button { bottom: min(0px, (100vw - 131.4%) * 0.24 - 10px); width: max(3.4rem, min(17.6vw, 6rem)); }
   .isla-tipos [data-lado="izquierda"] { left: calc(50% - 50vw + 8px); }
   .isla-tipos [data-lado="derecha"] { right: calc(50% - 50vw + 8px); }
   /* Las estrellas, solo alrededor de la isla */
-  .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81svh - 84px), transparent calc(81svh - 58px)); }
+  .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81 * var(--vh) - 84px), transparent calc(81 * var(--vh) - 58px)); }
   .portada-texto { justify-items: center; }
-  .portada-linea { max-width: 22em; font-size: clamp(1rem, 2.4svh, 1.25rem); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
-  .portada .sello-stellar { margin-top: clamp(5px, 1svh, 12px); gap: 3px; font-size: 0.95rem; }
+  .portada-linea { max-width: 22em; font-size: max(1rem, min(2.4 * var(--vh), 1.25rem)); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
+  .portada .sello-stellar { margin-top: max(5px, min(1 * var(--vh), 12px)); gap: 3px; font-size: 0.95rem; }
   .portada .sello-stellar img { height: 24px; }
-  .portada .cta { justify-content: center; margin-top: clamp(12px, 2.2svh, 22px); }
+  .portada .cta { justify-content: center; margin-top: max(12px, min(2.2 * var(--vh), 22px)); }
 }
 @media (max-width: 560px) {
   .portada h1 { font-size: 13.2vw; }
   .portada h1 em { margin-top: 0.3em; font-size: 0.5em; }
-  .isla-cuenta { left: auto; right: 26%; top: 2.5%; font-size: clamp(0.7rem, 3.6vw, 0.88rem); transform: none; } /* hasta el mástil de la bandera */
+  .isla-cuenta { left: auto; right: 26%; top: 2.5%; font-size: max(0.7rem, min(3.6vw, 0.88rem)); transform: none; } /* hasta el mástil de la bandera */
   .isla-globo { max-width: 13rem; padding: 8px 12px 9px; font-size: 0.88rem; line-height: 1.3; }
   /* Los dos botones, uno al lado del otro, como en un juego: así entran enteros y la isla no se achica */
   .portada .cta { display: grid; grid-template-columns: 1.34fr 1fr; align-items: stretch; gap: 10px; width: min(100%, 26rem); }
-  .portada .cta .boton { min-height: clamp(58px, 9.2svh, 76px); margin: 0; padding: 0 12px; font-size: 1.14rem; line-height: 1.04; white-space: normal; }
+  .portada .cta .boton { min-height: max(58px, min(9.2 * var(--vh), 76px)); margin: 0; padding: 0 12px; font-size: 1.14rem; line-height: 1.04; white-space: normal; }
   .portada .cta .jugar { justify-content: center; gap: 11px; padding: 0 14px 0 10px; font-size: 1.02rem; }
   .jugar svg { width: 2.5rem; height: 2.5rem; padding: 0.5rem; }
   .jugar > [lang] { font-size: 1.5em; white-space: nowrap; }
@@ -329,7 +334,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* ---------- Lo que comparten las escenas ---------- */
 .escena {
   /* Un poco menos que la pantalla, en un celular largo: asoma la que sigue, y dan ganas de bajar */
-  --alto: clamp(746 * var(--u), 100svh, 820 * var(--u));
+  --alto: max(746 * var(--u), min(100 * var(--vh), 820 * var(--u)));
   position: relative; isolation: isolate; overflow: hidden; overflow: clip; display: flex; flex-direction: column; min-height: var(--alto); text-align: center; color: var(--tinta);
   /* Empieza en curva, encima de la anterior, y le deja el mismo lugar a la que sigue */
   margin-top: calc(-1 * var(--curva)); padding-bottom: var(--curva); border-radius: 50% 50% 0 0 / var(--curva) var(--curva) 0 0;
@@ -349,7 +354,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .escena-texto > p { margin-top: calc(14 * var(--u)); font: 600 max(1.05rem, 19 * var(--u))/1.3 var(--texto); letter-spacing: -0.01em; text-wrap: balance; }
 .lectura .escena-texto > p { position: relative; }
 /* La cuenta que asoma cuando Lía se enciende, encima de la frase (viaje.js) */
-.lectura p b { position: absolute; inset: 50% 0 auto; font: 800 1.55em/1 var(--display); letter-spacing: -0.035em; color: #ffd874; translate: 0 -50%; }
+.lectura p b { position: absolute; inset: 50% 0 auto; font: 800 1.55em/1 var(--display); letter-spacing: -0.035em; color: #ffd874; translate: 0 -50%; opacity: 0; }
 .escena > .cielo { --w-foam: #fff; --sin-letras: linear-gradient(#000 calc(52 * var(--u)), transparent calc(76 * var(--u)) calc(222 * var(--u)), #000 calc(250 * var(--u))); }
 /* La lámina: el dibujo, parado en el piso de la escena. --l es su punto. */
 .lamina { --l: var(--u); position: relative; flex: none; width: calc(390 * var(--l)); height: calc(560 * var(--l)); margin: auto auto 0; }
@@ -419,7 +424,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .disco { left: calc(-42 * var(--l)); top: calc(56 * var(--l)); width: calc(474 * var(--l)); height: calc(474 * var(--l)); }
 .disco::after { content: ""; position: absolute; inset: calc(-16 * var(--l)); border: calc(16 * var(--l)) solid #1c3252; border-radius: 50%; }
 .disco-marcas { position: absolute; z-index: 1; inset: calc(-16 * var(--l)); width: auto; height: auto; max-width: none; fill: none; stroke: #fbf6ec; }
-.mitades { position: absolute; inset: -1px; display: grid; grid-template-columns: 1fr 1fr; border-radius: 50%; overflow: hidden; }
+.mitades { position: absolute; left: -1px; top: -1px; width: calc(100% + 2px); height: calc(100% + 2px); display: grid; grid-template-columns: 1fr 1fr; border-radius: 50%; overflow: hidden; }
 .mitad { display: grid; justify-items: center; align-content: start; gap: calc(8 * var(--l)); padding-top: calc(40 * var(--l)); font: 800 calc(30 * var(--l))/1 var(--display); letter-spacing: -0.035em; }
 .mitad-si { background: #045744; color: #f7f2e8; padding-left: calc(52 * var(--l)); padding-right: calc(8 * var(--l)); }
 .mitad-no { background: #f5c451; color: #0f1c2e; padding-right: calc(52 * var(--l)); padding-left: calc(8 * var(--l)); }
@@ -440,11 +445,11 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 .auspicio .lamina { height: calc(422 * var(--l)); margin-top: calc(4 * var(--l)); }
 .auspicio-numero { inset: 0 0 auto; color: #0f1c2e; }
 .auspicio-numero b { display: block; font: 800 calc(318 * var(--l))/0.72 var(--display); letter-spacing: -0.065em; margin-left: calc(-12 * var(--l)); }
-.gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); aspect-ratio: 350 / 304; }
-.gente :is(img, picture) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gente { left: calc(12 * var(--l)); bottom: 0; width: calc(366 * var(--l)); height: calc(317.9 * var(--l)); }
+.gente img, .gente picture { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* El piso donde se para la gente es el aro de la brújula, tan grande que se ve solo su borde: ya es de noche */
 .auspicio-plata { --foco: #ffab83; --sube: 58; position: relative; flex: 1; z-index: -1; margin-top: calc(-1 * var(--sube) * var(--u)); padding: calc((var(--sube) + 16) * var(--u)) var(--margen) calc(6 * var(--u)); color: #f4efe6; }
-.auspicio-plata::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; aspect-ratio: 1; border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
+.auspicio-plata::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 240vw; height: 240vw; border: calc(12 * var(--u)) solid #2c4778; border-radius: 50%; background: var(--noche); transform: translateX(-50%); }
 /* Dos bloques, cada uno del ancho de lo que vale y con sus monedas: las de quienes fueron, y las que nadie usó */
 .auspicio dl { display: grid; grid-template-columns: 35fr 14fr; gap: 6px; margin: 0; text-align: left; }
 .auspicio dl > div { padding: calc(9 * var(--u)) calc(11 * var(--u)) calc(10 * var(--u)); border: 2px solid transparent; border-radius: calc(18 * var(--u)); white-space: nowrap; }
@@ -477,7 +482,7 @@ body:has(.portada[data-world="island"]) .cabecera .boton-icono:hover { backgroun
 /* Adelante de la isla: así ninguno queda cortado por el aro, el planeta o la bandera */
 .faroles { position: absolute; z-index: 1; left: 50%; top: calc(270 * var(--u)); width: calc(390 * var(--u)); height: calc(184 * var(--u)); transform: translateX(-50%); pointer-events: none; }
 .faroles > div { position: absolute; inset: 0; }
-.faroles i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); aspect-ratio: 180 / 190; margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
+.faroles i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(54 * var(--u) * var(--z)); height: calc(57 * var(--u) * var(--z)); margin: calc(-27 * var(--u) * var(--z)) 0 0 calc(-27 * var(--u) * var(--z)); background: url("assets/viaje/farol.svg") center / contain no-repeat; }
 
 /* El que nace de una bandera trae su color, y lo pierde al mezclarse con los demás */
 .faroles .recien { z-index: 1; }
@@ -532,7 +537,7 @@ html:not(.js) .banderas { display: none; }
 .final h2 [lang="es"] { font-size: 0.86em; }
 .final .cta { margin-top: calc(14 * var(--u)); }
 .final .cta .boton { min-width: calc(260 * var(--u)); }
-.final-isla { display: block; aspect-ratio: 444 / 338; width: calc(440 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
+.final-isla { display: block; width: calc(440 * var(--u)); height: calc(334.95 * var(--u)); margin: calc(4 * var(--u)) auto calc(-150 * var(--u)); align-self: center; }
 .final-isla img { width: 100%; height: auto; }
 /* El QR para seguir en el celular: solo donde hay una pantalla ancha y un celular al lado */
 .final-qr { display: none; }
@@ -565,8 +570,8 @@ html:not(.js) .banderas { display: none; }
   .firma .firma-aro { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
 
   /* De la escena que sigue asoma el aro, y todavía no su título */
-  .portada { min-height: min(100svh + 30 * var(--u), 75vw); }
-  .escena { --alto: clamp(800 * var(--u), 100svh + 30 * var(--u), 1000 * var(--u)); }
+  .portada { min-height: min(100 * var(--vh) + 30 * var(--u), 75vw); }
+  .escena { --alto: max(800 * var(--u), min(100 * var(--vh) + 30 * var(--u), 1000 * var(--u))); }
   .escena h2, .auspicio h2, .voto h2 { font-size: calc(122 * var(--u)); letter-spacing: -0.05em; }
   .escena-texto > p { margin-top: calc(16 * var(--u)); font-size: max(1.1rem, 26 * var(--u)); }
 
@@ -592,7 +597,7 @@ html:not(.js) .banderas { display: none; }
   .auspicio { background: radial-gradient(circle at 50% calc(400 * var(--u)), #ffe9b0 calc(270 * var(--u)), #ffd48a calc(270 * var(--u) + 1px) calc(370 * var(--u)), #ffbb70 calc(370 * var(--u) + 1px) calc(490 * var(--u)), #f99a62 calc(490 * var(--u) + 1px) calc(630 * var(--u)), #e97560 calc(630 * var(--u) + 1px) calc(790 * var(--u)), #cf5d6b calc(790 * var(--u) + 1px)); }
   .auspicio .lamina { width: calc(1000 * var(--l)); height: calc(486 * var(--l)); margin-top: calc(10 * var(--l)); }
   .auspicio-numero b { font-size: calc(440 * var(--l)); }
-  .gente { left: 0; width: 100%; aspect-ratio: 1000 / 363; }
+  .gente { left: 0; width: 100%; height: calc(363 * var(--l)); }
   .gente-de-celular { display: none; }
   .auspicio-plata { --sube: 120; width: calc(900 * var(--u)); align-self: center; padding-inline: 0; }
   .auspicio-plata p, .auspicio dt { font-size: max(1.05rem, 19 * var(--u)); }
@@ -603,7 +608,7 @@ html:not(.js) .banderas { display: none; }
   .voto .lamina { --l: calc(1.3 * var(--u)); height: calc(330 * var(--l)); }
   .voto-isla { left: calc(-305 * var(--l)); top: calc(-46 * var(--l)); width: calc(1000 * var(--l)); }
   .faroles { width: 92vw; top: calc(272 * var(--u)); height: calc(200 * var(--u)); }
-  .faroles i { width: calc(82 * var(--u) * var(--z)); margin: calc(-41 * var(--u) * var(--z)) 0 0 calc(-41 * var(--u) * var(--z)); }
+  .faroles i { width: calc(82 * var(--u) * var(--z)); height: calc(86.56 * var(--u) * var(--z)); margin: calc(-41 * var(--u) * var(--z)) 0 0 calc(-41 * var(--u) * var(--z)); }
   .banderas { inset: auto calc(-80 * var(--l)) calc(6 * var(--l)); gap: calc(22 * var(--l)); }
   .banderas button { width: calc(150 * var(--l)); padding-bottom: calc(18 * var(--l)); font-size: calc(21.5 * var(--l)); }
   .banderas button:nth-child(2) { padding-bottom: calc(34 * var(--l)); }
@@ -619,7 +624,7 @@ html:not(.js) .banderas { display: none; }
   .cielos img, .cielos li:nth-child(even) img { left: calc(50% + 1vw); top: calc(126 * var(--u)); width: 49vw; translate: -50% 0; }
 
   .final h2 { font-size: calc(190 * var(--u)); }
-  .final-isla { width: calc(820 * var(--u)); margin-bottom: calc(-246 * var(--u)); }
+  .final-isla { width: calc(820 * var(--u)); height: calc(624.2 * var(--u)); margin-bottom: calc(-246 * var(--u)); }
   .final-qr, .final-pared { position: absolute; top: calc(400 * var(--u)); display: grid; justify-items: center; gap: calc(10 * var(--u)); margin: 0; font: 800 calc(24 * var(--u))/1.05 var(--display); }
   .final-qr { right: max(3vw, 50vw - 640 * var(--u)); transform: rotate(5deg); }
   .final-pared { left: max(3vw, 50vw - 690 * var(--u)); width: calc(290 * var(--u)); text-decoration: none; transform: rotate(-4deg); }
@@ -780,13 +785,16 @@ html:not(.js) .banderas { display: none; }
 
 /* ---------- Las hojas para leer con tiempo ---------- */
 .hoja {
-  margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86dvh, 900px); padding: 30px clamp(20px, 5vw, 44px) 44px; border: 0; border-radius: 34px 34px 0 0;
+  margin: auto auto 0; width: min(760px, 100vw - 16px); max-height: min(86 * var(--vh), 900px); padding: 30px max(20px, min(5vw, 44px)) 44px; border: 0; border-radius: 34px 34px 0 0;
   --foco: #a23609; background: var(--papel); color: var(--tinta); text-align: left; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #8a94a3 transparent;
 }
 .hoja::backdrop { background: rgb(8 14 28 / 0.66); }
 .cerrar { appearance: none; position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 48px; height: 48px; margin: -10px -10px 10px 14px; border: 0; border-radius: 50%; background: #0f1c2e; color: #f7f2e8; cursor: pointer; }
 .cerrar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
-@media (prefers-reduced-motion: no-preference) {
+/* Donde el navegador no sabe de popover las abre rumbo.js, con una clase. Sin JavaScript quedan a la vista, después de los créditos */
+.sin-popover .hoja { display: none; position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; }
+.sin-popover .abierta { display: block; box-shadow: 0 0 0 200vmax rgb(8 14 28 / 0.66); }
+@supports selector(:popover-open) { @media (prefers-reduced-motion: no-preference) {
   .hoja, .hoja::backdrop { transition: transform 0.42s var(--asiento), opacity 0.3s, display 0.42s allow-discrete, overlay 0.42s allow-discrete; }
   .hoja { transform: translateY(105%); }
   .hoja:popover-open { transform: none; }
@@ -796,10 +804,10 @@ html:not(.js) .banderas { display: none; }
     .hoja:popover-open { transform: translateY(105%); }
     .hoja:popover-open::backdrop { opacity: 0; }
   }
-}
+} }
 .hoja h2 { margin: 4px 0 14px; font: 600 1rem/1.3 var(--texto); color: var(--acento-texto); }
 /* Lo primero que se lee, en grande. Con las tres líneas que siguen entra en una pantalla de celular; el resto espera cerrado */
-.hoja .primero { margin: 0 0 20px; font: 800 clamp(1.75rem, 7vw, 2.6rem)/1.04 var(--display); letter-spacing: -0.04em; color: var(--tinta); text-wrap: balance; }
+.hoja .primero { margin: 0 0 20px; font: 800 max(1.75rem, min(7vw, 2.6rem))/1.04 var(--display); letter-spacing: -0.04em; color: var(--tinta); text-wrap: balance; }
 .hoja p, .hoja li, .hoja dd { color: var(--tinta-2); }
 .hoja p + p { margin-top: 12px; }
 .hoja .primero + p { margin-top: 0; }

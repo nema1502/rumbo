@@ -15,11 +15,48 @@
 .build-side > .build-badge { display: none; }
 .build-hole { grid-area: 2 / 1; pointer-events: none; }
 
+/* ---------- Mientras la página despierta (WakingStage.tsx) ---------- */
+
+/* La isla va donde la va a poner el editor: abajo del nombre y arriba de la bandeja. Así, cuando llega, no pega un salto. */
+.build.waking { --head: 118px; --tray: 236px; overflow: hidden; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.waking > :is(header, footer) { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; padding: 0 16px; text-align: center; }
+.waking > header { grid-area: 1 / 1; }
+.waking > footer { grid-area: 3 / 1; gap: 12px; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.waking h1 { font-size: clamp(2.1rem, 9.6vw, 3.6rem); }
+.waking > header p { font: 700 1.2rem/1.3 var(--texto); color: var(--tinta-2); }
+.waking > footer p { font-weight: 650; }
+.waking nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.waking nav a {
+  display: grid; place-items: center; min-height: 54px; padding: 0 16px; border-radius: 999px; background: var(--tarjeta); color: var(--tinta); box-shadow: var(--panel-shadow);
+  font-weight: 650; text-decoration: none; -webkit-tap-highlight-color: transparent;
+}
+.waking .world-frame { top: var(--head); bottom: var(--tray); }
+/* Casi siempre el editor llega antes. Si tarda, primero se avisa y después asoman las salidas; con el teclado están desde el principio. */
+.waking > footer p { animation: waking-shows 0.4s 1.2s backwards; }
+.waking nav:not(:focus-within) { animation: waking-shows 0.4s 4s backwards; }
+@keyframes waking-shows { from { opacity: 0; pointer-events: none; } }
+@media (min-width: 900px) and (min-height: 501px) {
+  .build.waking { --head: 70px; --tray: 112px; }
+  /* El título, a un costado, y lo de abajo en un renglón: la isla ocupa el alto. */
+  .waking > header { justify-self: start; justify-items: start; text-align: left; }
+  .waking > footer { grid-auto-flow: column; place-content: center; align-items: center; gap: 18px; padding-bottom: 14px; }
+}
+/* Con el celular acostado, lo que se lee va a un costado y la isla al otro. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .build.waking { --head: 8px; --tray: 8px; }
+  .waking > :is(header, footer) { justify-self: start; justify-items: start; max-width: 46%; text-align: left; }
+  .waking h1 { font-size: 2.2rem; }
+  .waking nav { justify-content: flex-start; }
+  .waking .world-frame { left: 46%; }
+}
+
 /* La cabecera de la app flota sobre el cielo, y el pie no va: acá no se desliza. */
 body:has(.build) .pie { display: none; }
 body:has(.build) .cabecera { background: none; border: 0; pointer-events: none; }
 body:has(.build) .cabecera .contenedor { width: calc(100% - 24px); }
 body:has(.build) :is(.marca, .acciones) { pointer-events: auto; }
+/* Donde el navegador no sabe mirar qué hay en la página, la cabecera queda atrás: adelante taparía el nombre del evento. */
+@supports not selector(:has(a)) { .build { z-index: 11; } }
 body:has(.build) .marca {
   min-height: 46px; padding: 0 16px 0 8px; border-radius: 999px; background: var(--tarjeta); box-shadow: 0 0 0 1px var(--linea);
 }
@@ -158,6 +195,11 @@ body:has(.build) .marca {
   grid-area: 3 / 1; display: grid; border-radius: 28px 28px 0 0; background: var(--tarjeta);
   box-shadow: 0 0 0 1px var(--linea), var(--sombra-ruta);
 }
+/* Publicar cae justo donde estaba «Usar el formulario» (.waking): sin esto, un dedo que ya bajaba hacia esa salida publicaba el evento. Una
+   tapa que no se ve recibe los toques mientras la bandeja sube, y un momento más. No es un adorno: con menos movimiento también espera, y
+   por eso la demora va con !important, que ahí se anulan todas (motion.css). */
+.build-bottom::after { content: ""; position: absolute; inset: 0; z-index: 1; visibility: hidden; animation: build-cover 1ms backwards; animation-delay: 0.8s !important; }
+@keyframes build-cover { from { visibility: visible; } }
 .build-tray {
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 0; margin: 0; padding: 13px 6px 4px; list-style: none;
 }

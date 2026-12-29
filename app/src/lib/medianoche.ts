@@ -2,8 +2,9 @@
 // encienda a la vez. Sale solo en un evento que empieza el 31 de diciembre y sigue después de las doce, en la hora de su
 // lugar; en los demás no hay nada que mostrar.
 //
-// Acá están las cuentas: cuándo es, en qué momento va y qué número toca. Cómo se ve lo sabe cada pantalla. No importa
-// nada, así que anda igual en el navegador, en el servidor y en las pruebas.
+// Acá están las cuentas: cuándo es, en qué momento va y qué número toca. Cómo se ve lo sabe cada pantalla. No depende
+// de ninguna, así que anda igual en el navegador, en el servidor y en las pruebas.
+import { timeLimit } from "./time-limit.ts";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -189,7 +190,7 @@ const BROWSER: Device = {
   wall: () => Date.now(),
   steady: () => performance.now(),
   ask: async () => {
-    const response = await fetch("/api/hora", { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
+    const response = await fetch("/api/hora", { cache: "no-store", signal: timeLimit(TIMEOUT) });
     return ((await response.json()) as { now: number }).now;
   },
 };

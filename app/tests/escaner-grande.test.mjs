@@ -1,7 +1,11 @@
 // Lo que se ve de lejos en la puerta: el nombre tan grande como entre, y cuántas personas hay adentro. Sin pantalla y sin red.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/entorno.mjs";
+import { dibujar } from "./lib/dibujar.mjs";
+import { styleSheet } from "./lib/hoja-de-estilos.mjs";
 
+const { Tally } = await import("../src/components/escaner/Tally.tsx");
 const { emWidth, firstName } = await import("../src/lib/em-width.ts");
 const { stationCount } = await import("../src/lib/escaner-conteo.ts");
 const { GATE_STATION, revocationTag } = await import("../src/lib/escaner-api.ts");
@@ -47,4 +51,27 @@ test("una mesa cuenta lo que entregó, y un stand, sus visitas", () => {
   assert.deepEqual(stationCount({ station: table, passes }, read({ b: { redeemed: { polera: HOUR } } })), { kind: "handed", value: 2 });
   const stand = { id: "s1", kind: "stand", name: "Acme", place: null };
   assert.deepEqual(stationCount({ station: stand, passes: [pass("a", { visited: { s1: HOUR } })] }, read({ b: { visited: { otro: HOUR } } })), { kind: "visits", value: 1 });
+});
+
+// ---------- El pie de la puerta ----------
+
+test("con cien personas adentro, el número, su palabra y el botón entran en el renglón de cualquier celular, y el botón no se parte", () => {
+  const { styleOf, pixels } = styleSheet("app/scan/scan.css");
+  /** Medidas en Chrome: "adentro" y "Buscar" con la letra que llevan ahí, y cada cifra, en partes de su cuerpo. */
+  const [LABEL, SEARCH, FIGURE] = [82, 64, 0.53];
+  for (const [width, height] of [[320, 568], [360, 640], [360, 800], [375, 812], [390, 844], [430, 932]]) {
+    const screen = { width, height };
+    const { "--gap": gap, "--cifras": most } = styleOf([".esc-pantalla"], screen);
+    const [foot, count, button] = [".esc-pie", ".esc-cuenta", ".esc-pie .boton"].map((one) => styleOf([one], screen));
+    assert.deepEqual([button.flex, button["overflow-wrap"]], ["none", "normal"]);
+    const px = (value, vars = {}) => pixels(value, vars, screen);
+    const search = SEARCH + 2 * px(button["padding-inline"]) + 2;
+    for (const value of [7, 128, 999]) {
+      const wide = /--wide:([\d.]+)/.exec(dibujar(Tally, { count: { kind: "inside", value } }))[1];
+      const size = px(styleOf([".esc-cuenta b"], screen)["font-size"], { ...count, "--gap": gap, "--wide": wide, ...(most ? { "--cifras": most } : {}) });
+      const used = String(value).length * FIGURE * size + px(count.gap) + LABEL + px(foot.gap) + search;
+      assert.ok(used <= width - 2 * px(gap), `${value} en ${width}x${height}: ocupa ${Math.round(used)}`);
+      assert.ok(size >= 40, `${value} en ${width}x${height}: el número sigue siendo lo más grande, ${Math.round(size)} px`);
+    }
+  }
 });

@@ -43,7 +43,7 @@ export function letter(year: number, font: (size: number) => string): Lettering 
   for (let row = 0; row * step * 0.866 < height; row++) {
     for (let x = row % 2 === 0 ? 0 : step / 2; x < width; x += step) {
       const y = row * step * 0.866;
-      if (isPainted(x, y)) dots.push({ x: (x - width / 2) / PIXELS, y: (PIXELS * 0.6 - y) / PIXELS, digit: starts.findLastIndex((start) => x >= start) });
+      if (isPainted(x, y)) dots.push({ x: (x - width / 2) / PIXELS, y: (PIXELS * 0.6 - y) / PIXELS, digit: starts.filter((start) => x >= start).length - 1 });
     }
   }
   return { dots, width: width / PIXELS };

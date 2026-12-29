@@ -44,6 +44,7 @@ import { pollarRejected } from "./kit/publicar.ts";
 import { getEventGate, listGatePasses } from "./presencia/tablas.ts";
 import { getGate, isPermanentContractError, rumboPass, type PassStatusOnChain } from "./stellar.ts";
 import { forgetScanners, scannerSessionsByEvent } from "./sesion-escaner.ts";
+import { availableGifts, type Gift } from "./vales.ts";
 
 // ---------- La base ----------
 // Las tablas del panel (003-panel.sql) viven en la base de siempre (src/server/base), con el resto.
@@ -459,7 +460,7 @@ export interface PanelBenefitRow {
   duplicates: number;
   /** Cuántos hay en total (150 poleras), o null si no hay tope. */
   stock: number | null;
-  /** Cuántos quedan: el stock menos lo canjeado, nunca menos que cero. Null si no hay tope. */
+  /** Cuántos quedan, nunca menos que cero: de un premio, los que nadie ganó todavía; de lo demás, los que no se retiraron. Null si no hay tope. */
   remaining: number | null;
   /** Por cuántos se pasó el tope (dos mesas sin red que entregaron de más). Cero si no hay tope o no se pasó. */
   exceeded: number;
@@ -483,6 +484,8 @@ export interface PanelState {
   syncDelayed: boolean;
   ticketTypes: PanelTicketTypeRow[];
   benefits: PanelBenefitRow[];
+  /** Lo que ahora mismo se puede dar a mano con un vale, y a qué tipos de credencial. Vacío si no hay nada. */
+  gifts: Gift[];
   passes: PanelPass[];
   duplicates: PanelDuplicate[];
   /** Los códigos de puesto para los voluntarios: la puerta y una mesa por beneficio. */
@@ -626,6 +629,9 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
   const benefitRows: PanelBenefitRow[] = benefits.map((b) => {
     // Una baja no devuelve a la mesa lo que ya se entregó: el stock conserva todas las entregas.
     const deliveries = panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && pb.redeemed));
+    // Un premio que ya tiene alguien no se le puede dar a nadie más, aunque no lo haya retirado (evento/premios.ts). El del sorteo tampoco
+    // vuelve con una baja: esa credencial ya salió.
+    const taken = b.kind === "prize" ? panelPasses.filter((p) => p.benefits.some((pb) => pb.benefitId === b.id && (!p.revokedAt || pb.redeemed || isRafflePrize(b)))) : deliveries;
     return {
       id: b.id,
       name: b.name,
@@ -635,7 +641,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
       redeemed: deliveries.filter(counts).length,
       duplicates: redemptions.filter((r) => r.duplicate && r.benefitId === b.id).length,
       stock: b.stock,
-      remaining: b.stock === null ? null : Math.max(0, b.stock - deliveries.length),
+      remaining: b.stock === null ? null : Math.max(0, b.stock - taken.length),
       exceeded: b.stock === null ? 0 : Math.max(0, deliveries.length - b.stock),
     };
   });
@@ -757,6 +763,7 @@ async function collect(event: EventRecord, repo: Repo): Promise<Collected> {
     syncDelayed: pending.some((row) => Boolean(row.error)),
     ticketTypes: ticketTypeRows,
     benefits: benefitRows,
+    gifts: await availableGifts(event, benefits),
     passes: panelPasses,
     duplicates,
     stations,

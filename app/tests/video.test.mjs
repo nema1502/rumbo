@@ -4,9 +4,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { Page } from "../scripts/lib/video/chrome.mjs";
 import { perform } from "../scripts/lib/video/music.mjs";
 import { Take } from "../scripts/lib/video/stage/kit.js";
-import { privateIn } from "../scripts/lib/video/takes.mjs";
+import { paintOf, privateIn, skyOf } from "../scripts/lib/video/takes.mjs";
 import { WORDS } from "../scripts/lib/video/words.mjs";
 
 /** Lo que se lee de un texto partido en renglones, sin las marcas del acento. */
@@ -76,6 +77,27 @@ test("antes de que pegue la medalla no suena casi nada, y el golpe se lleva todo
 test("si algo cae en el video y no tiene sonido, el montaje se corta y lo dice", () => {
   const score = { seconds: 2, cuts: [{ scene: "again", from: 0 }], beats: [{ t: 1, scene: "again", kind: "fireworks" }] };
   assert.throws(() => perform(score), /se ve y no suena: again\/fireworks/);
+});
+
+test("lo que se le pregunta a una página lleva los datos aparte: uno con comillas no cambia el código que corre", async () => {
+  const sent = [];
+  const answers = { "Runtime.evaluate": { objectId: "la página" }, "Runtime.callFunctionOn": { value: ["#050508"] } };
+  const chrome = { density: 2, send: async (method, params) => (sent.push({ method, ...params }), { result: answers[method] }) };
+  const page = new Page(chrome, { name: "guest", view: {}, session: "s", target: "t" });
+  const tricky = '.glow"); alert("de afuera';
+  assert.deepEqual(await page.call(skyOf, tricky), ["#050508"]);
+  const { functionDeclaration, objectId, arguments: data } = sent.at(-1);
+  assert.deepEqual([functionDeclaration, objectId, data], [String(skyOf), "la página", [{ value: tricky }]]);
+  await page.box(tricky);
+  for (const { expression = "", functionDeclaration: code = "" } of sent) assert.ok(!`${expression}${code}`.includes("de afuera"), "el dato quedó escrito en el código");
+});
+
+test("del cielo de la página se leen los colores que tiene, y de lo demás el fondo y la tinta", (t) => {
+  const style = { backgroundColor: "rgb(5, 5, 8)", color: "rgb(255, 240, 189)", getPropertyValue: (name) => ({ "--sky-0": " #050508", "--sky-1": "#0d0c11 " })[name] ?? "" };
+  Object.assign(globalThis, { document: { querySelector: (selector) => ({ selector }) }, getComputedStyle: ({ selector }) => (selector === ".glow" ? style : assert.fail(selector)) });
+  t.after(() => ["document", "getComputedStyle"].forEach((name) => delete globalThis[name]));
+  assert.deepEqual(skyOf(".glow"), ["#050508", "#0d0c11"]);
+  assert.deepEqual(paintOf(".glow"), { back: style.backgroundColor, ink: style.color });
 });
 
 test("un correo, un enlace con su clave, el código de un puesto y una clave de la red cortan la grabación", () => {

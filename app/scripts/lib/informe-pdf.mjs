@@ -152,8 +152,10 @@ export function buildInformeTex(data, lang, { now = new Date().toISOString() } =
   );
 
   // Resumen en números
-  const redeemable = benefits.filter((b) => b.kind !== "prize");
-  const prizes = benefits.filter((b) => b.kind === "prize");
+  // Un premio que se dio a mano no salió en ningún sorteo: va con lo que se entregó, por su nombre.
+  const wasDrawn = (b) => b.kind === "prize" && !b.earned;
+  const redeemable = benefits.filter((b) => !wasDrawn(b));
+  const prizes = benefits.filter(wasDrawn);
   const totalRedeemed = benefits.reduce((acc, b) => acc + b.redeemed, 0);
   const prizesGranted = prizes.reduce((acc, b) => acc + b.granted, 0);
   const prizesDelivered = prizes.reduce((acc, b) => acc + b.redeemed, 0);

@@ -8,6 +8,8 @@ import { plainSecrets } from "../base/cifrado.ts";
 import { jsonParam, type Db, type Row, type SqlValue } from "../base/index.ts";
 import { openSqlite } from "../base/sqlite.ts";
 import { newPassId } from "../qr.ts";
+import { repetidosEnLista } from "../retencion/listas.ts";
+import { retentionInstalled } from "../retencion/schema.ts";
 import { emailKey, normalizeEmail } from "./correos.ts";
 import { ClientIdTaken, InvalidScannedAt, RevokedPass } from "./errores.ts";
 import {
@@ -39,6 +41,7 @@ import type {
   CheckIn,
   DevAccount,
   EventAction,
+  EventActionKind,
   EventPatch,
   EventRecord,
   EventStats,
@@ -131,6 +134,8 @@ export async function lockPassForScan(tx: Db, passId: string, eventId?: string):
   if (!pass || (eventId !== undefined && pass.event_id !== eventId)) return "invalid";
   return !Object.hasOwn(pass, "revoked_at") || pass.revoked_at === null ? "allowed" : "revoked";
 }
+
+const erased = "substr(email, 1, 7) = 'erased:' AND email NOT LIKE '%@%'";
 
 /** El contexto con el que se cifra la llave de una cuenta de prueba: solo se descifra en la fila de esa persona. */
 const devSecretContext = (personId: string) => `dev_accounts.secret_key:${personId}`;
@@ -437,7 +442,7 @@ export class SqlRepo implements Repo {
     const existing = await this.getPersonByEmail(email);
     if (existing) {
       // El nombre nuevo se descarta: quien ya existe conserva el suyo. Solo se completa si estaba vacío.
-      if (name && !existing.name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ?", [name, existing.id]);
+      if (name && !existing.name.trim()) await this.setPersonName(existing.id, name);
       return (await this.getPersonById(existing.id))!;
     }
     // Sin nombrar el índice del conflicto: puede chocar la clave o el correo tal cual (una persona de antes).
@@ -456,7 +461,7 @@ export class SqlRepo implements Repo {
   }
 
   async setPersonName(id: string, name: string): Promise<void> {
-    if (name.trim()) await this.db.run("UPDATE persons SET name = ? WHERE id = ?", [name.trim(), id]);
+    if (name.trim()) await this.db.run(`UPDATE persons SET name = ? WHERE id = ? AND NOT (${erased})`, [name.trim(), id]);
   }
 
   // Pases
@@ -467,13 +472,18 @@ export class SqlRepo implements Repo {
     // Una sola sentencia por pase (una importación crea cientos). Si el id de ocho letras choca con uno que ya
     // existe (40 bits de azar: casi nunca), el ON CONFLICT (id) no inserta nada y se prueba con otro; chocar en
     // (event_id, person_id) sigue siendo el error de siempre, que quien llama sabe tratar.
+    // FOR SHARE espera al borrado antes de leer el correo. Si no existe la persona, decide la FK como siempre.
+    const lock = this.db.dialect === "postgres" ? " FOR SHARE" : "";
     for (;;) {
       const inserted = await this.db.one(
         `INSERT INTO passes (id, event_id, person_id, ticket_type_id, account, status, created_at, activated_at, diet, import_run_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *`,
-        [newPassId(), input.eventId, input.personId, input.ticketTypeId, input.account ?? null, status, at, status === "pending" ? null : at, input.diet ?? null, input.importRunId ?? null],
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE NOT COALESCE((SELECT ${erased} FROM persons WHERE id = ?${lock}), FALSE)
+         ON CONFLICT (id) DO NOTHING RETURNING *`,
+        [newPassId(), input.eventId, input.personId, input.ticketTypeId, input.account ?? null, status, at, status === "pending" ? null : at, input.diet ?? null, input.importRunId ?? null, input.personId],
       );
       if (inserted) return rowToPass(inserted);
+      if (await this.db.one(`SELECT 1 FROM persons WHERE id = ? AND ${erased}`, [input.personId])) throw new Error("La persona ya fue borrada");
     }
   }
 
@@ -547,7 +557,7 @@ export class SqlRepo implements Repo {
     );
     return rows.map((row) => ({
       pass: rowToPass(row),
-      person: { id: str(row.person_id), name: str(row.person_name), email: str(row.person_email), createdAt: str(row.person_created_at) },
+      person: rowToPerson({ id: row.person_id, name: row.person_name, email: row.person_email, created_at: row.person_created_at }),
     }));
   }
 
@@ -668,7 +678,21 @@ export class SqlRepo implements Repo {
       columns.contact_consent = patch.contactConsent;
       columns.contact_consent_at = patch.contactConsent ? now() : null;
     }
-    await this.update("passes", id, columns);
+    if ((patch.diet != null || patch.contactConsent) && (await retentionInstalled(this.db))) {
+      await this.db.transaction(async (tx) => {
+        // Primero tomar el mismo turno que borrarPase; después leer las marcas ya confirmadas.
+        await lockPassForScan(tx, id);
+        const retained = await tx.one("SELECT diet_at, erased_at FROM retention_pass WHERE pass_id = ?", [id]);
+        if (retained?.diet_at != null) delete columns.diet;
+        if (retained?.erased_at != null && patch.contactConsent) {
+          delete columns.contact_consent;
+          delete columns.contact_consent_at;
+        }
+        await new SqlRepo(tx).update("passes", id, columns);
+      });
+    } else {
+      await this.update("passes", id, columns);
+    }
     // La hora de activación se fija una sola vez: al pasar a entrada no se vuelve a escribir, o la credencial
     // cambiaba de lugar entre las del evento justo delante de la persona.
     if (patch.status !== undefined && patch.status !== "pending" && patch.activatedAt === undefined) {
@@ -886,6 +910,11 @@ export class SqlRepo implements Repo {
 
   // Cuentas de desarrollo
 
+  async devAccountOwner(publicKey: string): Promise<string | null> {
+    const row = await this.db.one("SELECT person_id FROM dev_accounts WHERE public_key = ?", [publicKey]);
+    return row ? str(row.person_id) : null;
+  }
+
   async getDevAccount(personId: string): Promise<DevAccount | null> {
     const row = await this.db.one("SELECT * FROM dev_accounts WHERE person_id = ?", [personId]);
     if (!row) return null;
@@ -925,6 +954,31 @@ export class SqlRepo implements Repo {
   async getWalletLinkByAccount(publicKey: string): Promise<WalletLink | null> {
     const row = await this.db.one("SELECT * FROM wallet_links WHERE public_key = ?", [publicKey]);
     return row ? rowToWalletLink(row) : null;
+  }
+
+  async isErasedPerson(personId: string): Promise<boolean> {
+    return !!(await this.db.one(`SELECT 1 FROM persons WHERE id = ? AND ${erased} AND email_key IS NULL AND name = ''`, [personId]));
+  }
+
+  async reclaimErasedWallet(link: WalletLink, personId: string): Promise<boolean> {
+    // Mover solo el vínculo observado, nunca los pases ni una cuenta del destino.
+    // Si la nueva liga choca, deshacer también la separación de la anterior.
+    const conflict = new Error("Otra inscripción ligó la cuenta");
+    try {
+      return await this.db.transaction(async (tx) => {
+        const repo = new SqlRepo(tx);
+        if (!(await repo.isErasedPerson(link.personId))) return false;
+        const lock = tx.dialect === "postgres" ? " FOR SHARE" : "";
+        if (!(await tx.one(`SELECT 1 FROM persons WHERE id = ? AND NOT (${erased})${lock}`, [personId]))) return false;
+        const removed = await tx.run("DELETE FROM wallet_links WHERE person_id = ? AND public_key = ?", [link.personId, link.publicKey]);
+        if (!removed) return false;
+        if (!(await repo.linkWallet({ personId, publicKey: link.publicKey, provider: link.provider }))) throw conflict;
+        return true;
+      });
+    } catch (error) {
+      if (error === conflict) return false;
+      throw error;
+    }
   }
 
   async linkWallet(input: { personId: string; provider: WalletProvider; publicKey: string }): Promise<boolean> {
@@ -1136,6 +1190,19 @@ export class SqlRepo implements Repo {
 
   // Importaciones de lista
 
+  async withImportLock<T>(eventId: string, prepare: (repo: Repo) => Promise<T>): Promise<T> {
+    return this.db.transaction(async tx => {
+      // Mismo orden que procesarEvento: primero el evento, antes de leer personas o marcas.
+      // En SQLite BEGIN IMMEDIATE ya excluye a los demás escritores.
+      if (tx.dialect === "postgres") await tx.one("SELECT id FROM events WHERE id = ? FOR UPDATE", [eventId]);
+      return prepare(new SqlRepo(tx));
+    });
+  }
+
+  listImportDuplicates(eventId: string, emails: readonly string[]): Promise<Set<string>> {
+    return repetidosEnLista(this.db, eventId, emails);
+  }
+
   async createImportRun(input: { eventId: string; source: string; summary: Record<string, unknown> }): Promise<ImportRun> {
     const id = randomUUID();
     await this.db.run(`INSERT INTO import_runs (id, event_id, source, summary, created_at) VALUES (?, ?, ?, ${jsonParam(this.db)}, ?)`, [
@@ -1178,6 +1245,10 @@ export class SqlRepo implements Repo {
       [eventId, limit],
     );
     return rows.map(rowToEventAction);
+  }
+
+  async hasEventAction(eventId: string, action: EventActionKind): Promise<boolean> {
+    return (await this.db.one("SELECT 1 AS yes FROM event_actions WHERE event_id = ? AND action = ? LIMIT 1", [eventId, action])) !== null;
   }
 
   async listPassesByImportRun(runId: string): Promise<Pass[]> {
