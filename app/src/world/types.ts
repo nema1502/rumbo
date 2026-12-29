@@ -89,6 +89,8 @@ export interface WorldState {
   entered: number;
   /** Solo en vivo: últimas entradas, de la más antigua a la más reciente. Null deja el muñeco de siempre. */
   characters?: readonly (string | null)[];
+  /** En qué lugar de esa lista está quien ganó el sorteo, si salió en la pantalla: pasa al frente su muñeco. */
+  champion?: number;
   /** Cuánto se entregó en cada mesa. Falta la que el evento no tiene. */
   handed: Partial<Record<TableId, number>>;
   /** Los sellos de la ruta de stands. */

@@ -18,23 +18,36 @@ import type { Ballot } from "../voto/tabla.ts";
 import { eventBallots } from "../voto/votacion.ts";
 import { remembered } from "./memoria.ts";
 
+/** Los personajes que armaron quienes entraron, y en qué lugar de esa lista está quien ganó el sorteo. */
+export type Dressed = Pick<WorldState, "characters" | "champion">;
+
+/**
+ * Cuándo supo el servidor que esa persona entró. No es la hora en que la leyeron: una lectura sin señal sube más tarde, y les correría la
+ * ropa a quienes ya están en la pared.
+ */
+const KNOWN_SINCE = "COALESCE((SELECT MIN(c.received_at) FROM checkins c WHERE c.pass_id = p.id), p.checked_in_at, p.activated_at, p.created_at)";
+
 /** Solo las entradas más recientes, en orden de llegada. Un lugar vacío no desplaza a quien viene detrás. */
-export function recentCharacters(eventId: string) {
+export function recentCharacters(eventId: string): Promise<Dressed | null> {
   return orNothing("los personajes", eventId, async (id) => {
     const codes = await eventCharacters(id);
     if (!codes.size) return null;
     const rows = await getDb().all(
-      `SELECT CASE WHEN d.hidden = TRUE OR p.revoked_at IS NOT NULL THEN NULL ELSE p.id END AS visible
+      `SELECT CASE WHEN d.hidden = TRUE OR p.revoked_at IS NOT NULL THEN NULL ELSE p.id END AS visible,
+         (SELECT w.pass_id FROM raffle_winners w WHERE w.event_id = p.event_id ORDER BY w.created_at DESC LIMIT 1) AS winner
        FROM passes p LEFT JOIN route_display d ON d.pass_id = p.id
        WHERE p.event_id = ? AND p.status = 'checked_in'
-       ORDER BY COALESCE(p.checked_in_at, p.activated_at, p.created_at) DESC, p.id DESC LIMIT ?`,
+       ORDER BY ${KNOWN_SINCE} DESC, p.id DESC LIMIT ?`,
       [id, MAX_FIGURES],
     );
-    const characters = rows.reverse().map(({ visible }) => {
+    const shown = rows.reverse();
+    const characters = shown.map(({ visible }) => {
       const code = codes.get(String(visible));
       return code ? withoutFinish(code) : null;
     });
-    return characters.some(Boolean) ? characters : null;
+    // Quien eligió no salir en la pantalla tampoco sale por ganar
+    const champion = shown.findIndex(({ visible, winner }) => visible !== null && visible === winner);
+    return characters.some(Boolean) ? { characters, ...(champion >= 0 && { champion }) } : null;
   });
 }
 
