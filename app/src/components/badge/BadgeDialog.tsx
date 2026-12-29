@@ -9,6 +9,7 @@ import type { BadgeView } from "@/lib/insignia.ts";
 import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 import { askBadge, moveBadge } from "./ask.ts";
+import { BurnActions } from "./BurnActions.tsx";
 import { Coin } from "./Coin.tsx";
 import { medalLabel, type BadgeFace } from "./face.ts";
 import { flyFrom } from "./fly.ts";
@@ -28,7 +29,7 @@ interface BadgeDialogProps {
   badge: BadgeView;
   /** De dónde sale: el sello que se tocó. */
   from: DOMRect;
-  onChange: (badge: BadgeView) => void;
+  onChange: (badge: BadgeView | null) => void;
   onClose: () => void;
 }
 
@@ -41,6 +42,14 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState<"mala" | "red" | null>(null);
   const [isMoving, setMoving] = useState(false);
+  const [isBurning, setBurning] = useState(false);
+  const [burn, setBurn] = useState<"ask" | "done" | null>(null);
+  const busy = isMoving || isBurning;
+  const canBurn = badge.canBurn === true && !badge.wallet;
+  const cancelBurn = () => {
+    setBurn(null);
+    requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>(".badge-delete")?.focus());
+  };
   /** Desde dónde sale volando hacia la billetera, si se la llevó recién. */
   const [leftFrom, setLeftFrom] = useState<DOMRect | null>(null);
   const address = addressIn(text);
@@ -51,6 +60,12 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
     // Se abre una sola vez
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const deleted = () => {
+    setBurn("done");
+    onChange(null);
+    requestAnimationFrame(() => dialog.current?.querySelector<HTMLButtonElement>(".badge-close")?.focus());
+  };
 
   const write = (value: string) => {
     setText(value);
@@ -95,17 +110,26 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
     </p>
   );
   return (
-    <dialog ref={dialog} className="badge-window" style={style} data-step={badge.wallet ? "wallet" : isFlipped ? "back" : "front"} aria-labelledby="badge-title" onClose={onClose}>
+    <dialog ref={dialog} className="badge-window" style={style} data-step={badge.wallet ? "wallet" : isFlipped ? "back" : "front"} aria-labelledby="badge-title" onClose={onClose}
+      onCancel={(e) => {
+        if (busy || burn === "ask") e.preventDefault();
+        if (!busy && burn === "ask") cancelBurn();
+      }}
+    >
       <header className="badge-head">
-        <h2 id="badge-title">{t(badge.wallet ? "insignia.lista.titulo" : "insignia.ventana.titulo")}</h2>
+        <h2 id="badge-title">{t(burn === "ask" ? "insignia.borrar.abrir" : badge.wallet ? "insignia.lista.titulo" : "insignia.ventana.titulo")}</h2>
         <p data-dato>
           <span>{event}</span> <span>{when}</span>
         </p>
       </header>
-      <button type="button" className="badge-close" aria-label={t("pase.cerrar")} onClick={() => dialog.current?.close()}>
+      <button type="button" className="badge-close" aria-describedby={burn === "done" ? "badge-deleted" : undefined} disabled={busy} aria-label={t("pase.cerrar")} onClick={() => dialog.current?.close()}>
         <Icon name="close" />
       </button>
-      {badge.wallet ? (
+      {burn === "done" ? (
+        <div className="badge-stage">
+          <p id="badge-deleted" role="status" className="badge-earned">{t("insignia.borrar.lista")}</p>
+        </div>
+      ) : badge.wallet ? (
         <InWallet badge={badge} wallet={badge.wallet} medal={small} label={label} from={leftFrom} />
       ) : (
         <div className="badge-stage">
@@ -115,7 +139,7 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
             front={front}
             label={label}
             isFlipped={isFlipped}
-            back={
+            back={!burn && (
               <>
                 <MedalBack look={face.look} />
                 <div className="badge-slot">
@@ -148,11 +172,14 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
                   )}
                 </div>
               </>
-            }
+            )}
           />
         </div>
       )}
-      {!badge.wallet && !isFlipped && (
+      {canBurn && burn === "ask" && (
+        <BurnActions passId={passId} accessKey={accessKey} onCancel={cancelBurn} onBusy={setBurning} onChange={deleted} />
+      )}
+      {!badge.wallet && !isFlipped && !burn && (
         <footer key="front" className="badge-actions">
           <p className="badge-earned">{t("insignia.ventana.ganada")}</p>
           <ShowIt path={badge.path} title={t("insignia.ventana.estuve", { evento: event })} />
@@ -161,7 +188,16 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
               <Icon name="wallet" />
             </button>
           )}
-          {check}
+          <div className="badge-links">
+            {canBurn && (
+              <button type="button" className="badge-delete" aria-label={t("insignia.borrar.abrir")} title={t("insignia.borrar.abrir")} onClick={() => setBurn("ask")}>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+                </svg>
+              </button>
+            )}
+            {check}
+          </div>
           <p className="badge-small">
             <span>{t("insignia.lista.red")}</span> <span>{t("insignia.ventana.poap")}</span>
           </p>
@@ -173,7 +209,7 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
             <Icon name="back" />
           </button>
           {address ? (
-            <button type="button" className="boton boton-primario" aria-busy={isMoving || undefined} onClick={() => void move()}>
+            <button type="button" className="boton boton-primario" disabled={isMoving} aria-busy={isMoving || undefined} onClick={() => void move()}>
               {t(isMoving ? "insignia.llevar.yendo" : "insignia.llevar.ir")}
             </button>
           ) : (

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
-import { Keypair, contract } from "@stellar/stellar-sdk";
+import { Account, Keypair, SorobanDataBuilder, contract, xdr } from "@stellar/stellar-sdk";
 import { capturarConsola, entornoDePrueba, eventoDePrueba, paseDePrueba, pedido } from "./lib/entorno.mjs";
 import { contratoNuevo } from "./lib/red-de-auspicio.mjs";
 import { redDeInsignia } from "./lib/red-de-insignia.mjs";
@@ -15,8 +15,9 @@ const { getDb } = await import("../src/server/base/index.ts");
 const { getRepo } = await import("../src/server/repo.ts");
 const { ContractError } = await import("../src/server/stellar.ts");
 const { getOrCreateAccessKey } = await import("../src/server/evento/acceso.ts");
-const { BADGE_WASM, badgeArgs, collectionAddress } = await import("../src/server/insignia/contrato.ts");
+const { BADGE_WASM, badgeArgs, collectionAddress, rumboBadge } = await import("../src/server/insignia/contrato.ts");
 const { ensureCollection, giveBadge, publicBadge } = await import("../src/server/insignia/insignia.ts");
+const { findBadge } = await import("../src/server/insignia/tabla.ts");
 const { POST: pedir } = await import("../src/app/api/pase/[passId]/insignia/route.ts");
 const { POST: llevar } = await import("../src/app/api/pase/[passId]/insignia/billetera/route.ts");
 const { GET: leerFicha } = await import("../src/app/api/insignia/[contract]/[id]/route.ts");
@@ -52,6 +53,12 @@ const pide = async ({ id, k }) => contesta(await pedir(await pedido("https://rum
 const lleva = async ({ id, k }, wallet) => contesta(await llevar(await pedido("https://rumbo.example/", { body: { k, wallet } }), { params: Promise.resolve({ passId: id }) }));
 const ficha = async ({ contract: contrato, number }, idioma = "es") => leerFicha(await pedido("https://rumbo.example/", { method: "GET", headers: { "accept-language": idioma } }), { params: Promise.resolve({ contract: contrato, id: String(number) }) });
 const billetera = () => Keypair.random().publicKey();
+async function borra({ id, k }, extra = {}, headers = {}) {
+  const { POST } = await import("../src/app/api/pase/[passId]/insignia/borrar/route.ts");
+  const respuesta = await POST(await pedido("https://rumbo.example/", { body: { k, confirm: true, ...extra }, headers }), { params: Promise.resolve({ passId: id }) });
+  assert.equal(respuesta.headers.get("cache-control"), "no-store");
+  return contesta(respuesta);
+}
 const veces = (paso) => red.pedidos.filter((p) => p === paso).length;
 
 test("la recibe quien entró, una sola vez, y con el número de su credencial", async () => {
@@ -65,6 +72,387 @@ test("la recibe quien entró, una sola vez, y con el número de su credencial", 
   const { isNew, ...otra } = await pide(ana);
   assert.deepEqual([otra.badge, isNew], [badge, false]);
   assert.deepEqual([veces("deploy"), veces("claim")], [1, 1]);
+});
+
+test("borrarla no borra la entrada, no se vuelve a dar ni se muestra con una lectura vieja", async () => {
+  const ana = await alguien(await unEvento());
+  const { badge } = await pide(ana);
+  assert.equal(badge.canBurn, true);
+  const antes = (await repo.getPassView(ana.id)).pass;
+  red.tarda = 10;
+  for (const respuesta of await Promise.all([borra(ana), borra(ana)])) assert.deepEqual(respuesta, { status: 200, ok: true });
+  assert.equal(red.colecciones.get(badge.contract).insignias.get(1).owner, null);
+  assert.deepEqual((await repo.getPassView(ana.id)).pass, antes);
+  red.colecciones.get(badge.contract).insignias.get(1).owner = ana.cuenta;
+  assert.equal((await pide(ana)).status, 404);
+  assert.equal((await lleva(ana, billetera())).status, 404);
+  assert.equal((await ficha(badge)).status, 404);
+  assert.deepEqual([veces("burn"), veces("transfer"), veces("claim")], [1, 0, 1]);
+});
+
+test("borrar pide clave, confirmación y origen propios; no acepta destino ni una dada de baja", async () => {
+  const ana = await alguien(await unEvento());
+  assert.equal((await borra(ana)).status, 404);
+  await pide(ana);
+  assert.equal((await borra(ana, { k: "OTRA" })).status, 404);
+  for (const confirm of [undefined, false, "true"]) assert.equal((await borra(ana, { confirm })).status, 400);
+  assert.equal((await borra(ana, { contract: contratoNuevo() })).status, 400);
+  assert.equal((await borra(ana, {}, { origin: "https://otro.example" })).status, 403);
+  assert.equal((await borra(ana, {}, { "content-type": "text/plain" })).status, 400);
+  await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+  assert.equal((await borra(ana)).status, 403);
+  assert.equal(veces("burn"), 0);
+});
+
+test("si la dan de baja o cambia la clave mientras se consulta la red, no se manda el borrado", async () => {
+  const chain = globalThis.__rumboBadgeChain;
+  const leer = chain.badge;
+  for (const status of [403, 404]) {
+    const ana = await alguien(await unEvento());
+    await pide(ana);
+    chain.badge = async (...args) => {
+      if (status === 403) await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+      else await getDb().run("DELETE FROM pass_access WHERE pass_id = ?", [ana.id]);
+      return leer(...args);
+    };
+    assert.equal((await borra(ana)).status, status);
+    assert.equal(veces("burn"), 0);
+    assert.ok(await findBadge(ana.id));
+  }
+});
+
+for (const reintento of [false, true]) {
+  test(`no firma si revocan durante la simulación (${reintento ? "reintento" : "primer intento"})`, async () => {
+    const ana = await alguien(await unEvento());
+    await pide(ana);
+    const antes = globalThis.__rumboAccounts;
+    let firmas = 0;
+    globalThis.__rumboAccounts = {
+      getForPerson: async () => ana.cuenta,
+      authSigner: async () => ({ address: ana.cuenta, signAuthEntry: async () => { firmas++; } }),
+    };
+    const chain = globalThis.__rumboBadgeChain;
+    const quemar = chain.burn;
+    chain.burn = async (contract, signer, number, beforeSend) => {
+      // Si la simulación quedó vieja, invoke vuelve a pedir la firma en el mismo llamado.
+      if (reintento) await signer.signAuthEntry({}, 100);
+      await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+      await signer.signAuthEntry({}, 101);
+      return quemar(contract, signer, number, beforeSend);
+    };
+    try {
+      assert.equal((await borra(ana)).status, 403);
+      assert.equal(firmas, reintento ? 1 : 0);
+      assert.equal(veces("burn"), 0);
+    } finally {
+      globalThis.__rumboAccounts = antes;
+    }
+  });
+
+  test(`la prueba pública vuelve al confirmar el traslado después de un borrado fallido (${reintento ? "reintento" : "primer intento"})`, async () => {
+    const ana = await alguien(await unEvento());
+    const mia = billetera();
+    await pide(ana);
+    red.falla.burn = new Error("sin conexión");
+    assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
+    assert.equal(await findBadge(ana.id), null);
+    if (reintento) {
+      red.corta.add("transfer");
+      assert.equal((await capturarConsola(() => lleva(ana, mia))).resultado.status, 503);
+    }
+    assert.equal((await lleva(ana, mia)).status, 200);
+    assert.equal((await findBadge(ana.id))?.wallet, mia);
+    assert.equal((await borra(ana)).status, 409);
+    assert.equal(veces("burn"), 1);
+  });
+}
+
+for (const momento of ["antes de firmar", "antes de mandar"]) {
+  test(`no borra si la cuenta pasa a ser propia ${momento}`, async () => {
+    const ana = await alguien(await unEvento());
+    await pide(ana);
+    const antes = globalThis.__rumboAccounts;
+    let firmas = 0;
+    globalThis.__rumboAccounts = {
+      getForPerson: async () => ana.cuenta,
+      authSigner: async () => ({ address: ana.cuenta, signAuthEntry: async () => { firmas++; } }),
+    };
+    const chain = globalThis.__rumboBadgeChain;
+    const quemar = chain.burn;
+    chain.burn = async (contract, signer, number, beforeSend) => {
+      if (momento === "antes de mandar") await signer.signAuthEntry({}, 100);
+      await repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: ana.cuenta });
+      if (momento === "antes de firmar") await signer.signAuthEntry({}, 101);
+      return quemar(contract, signer, number, beforeSend);
+    };
+    try {
+      const respuesta = await borra(ana);
+      assert.deepEqual([firmas, veces("burn"), respuesta], [momento === "antes de firmar" ? 0 : 1, 0, { status: 409, error: "yours" }]);
+      assert.ok(await findBadge(ana.id));
+    } finally {
+      globalThis.__rumboAccounts = antes;
+    }
+  });
+}
+
+test("ligar otra billetera durante la simulación no cambia la custodia de la cuenta de prueba", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  const chain = globalThis.__rumboBadgeChain;
+  const quemar = chain.burn;
+  chain.burn = async (...args) => {
+    await repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: billetera() });
+    return quemar(...args);
+  };
+  assert.deepEqual(await borra(ana), { status: 200, ok: true });
+  assert.equal(veces("burn"), 1);
+});
+
+for (const momento of ["firma", "envío"]) {
+  for (const cambio of ["baja", "cuenta propia"]) {
+    test(`si cambia la custodia o el acceso al obtener la llave: ${cambio} durante la ${momento === "firma" ? "firma" : "preparación del envío"}`, async () => {
+      const ana = await alguien(await unEvento());
+      await pide(ana);
+      const antes = globalThis.__rumboAccounts;
+      const chain = globalThis.__rumboBadgeChain;
+      const quemar = chain.burn;
+      let firmando = false, intervino = false, firmas = 0;
+      chain.burn = async (contract, signer, number, beforeSend) => {
+        firmando = true;
+        await signer.signAuthEntry({}, 100);
+        firmando = false;
+        return quemar(contract, signer, number, beforeSend);
+      };
+      globalThis.__rumboAccounts = {
+        getForPerson: async () => ana.cuenta,
+        authSigner: async () => {
+          const pendiente = (await getDb().one("SELECT burn_state FROM badges WHERE pass_id = ?", [ana.id])).burn_state === "pending";
+          if (!intervino && (momento === "firma" ? firmando : pendiente)) {
+            intervino = true;
+            if (cambio === "baja") await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+            else await repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: ana.cuenta });
+          }
+          return { address: ana.cuenta, signAuthEntry: async () => { firmas++; } };
+        },
+      };
+      try {
+        const respuesta = await borra(ana);
+        assert.ok(intervino);
+        assert.deepEqual([firmas, veces("burn"), respuesta.status], [momento === "firma" ? 0 : 1, 0, cambio === "baja" ? 403 : 409]);
+        assert.ok(await findBadge(ana.id));
+      } finally {
+        globalThis.__rumboAccounts = antes;
+      }
+    });
+  }
+}
+
+for (const caso of ["corte", "TRY_AGAIN_LATER", "ERROR", "FAILED", "pendiente anterior", "FAILED con pendiente anterior"]) {
+  test(`burn no reenvía a ciegas y solo quita su pendiente ante un rechazo definitivo: ${caso}`, async () => {
+    const ana = await alguien(await unEvento());
+    await pide(ana);
+    const corte = caso === "corte";
+    const previo = caso.endsWith("pendiente anterior");
+    const fallo = caso.startsWith("FAILED");
+    if (previo) {
+      red.falla.burn = new Error("sin conexión");
+      assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
+      assert.equal(await findBadge(ana.id), null);
+    }
+    globalThis.__rumboBadgeChain.burn = rumboBadge.burn;
+    const antes = globalThis.__rumboRpc;
+    let envios = 0, consultas = 0;
+    process.env.STELLAR_SPONSOR_SECRET = Keypair.random().secret();
+    globalThis.__rumboRpc = {
+      getAccount: async (address) => new Account(address, "1"),
+      simulateTransaction: async () => ({
+        _parsed: true, latestLedger: 1, events: [], minResourceFee: "90000",
+        transactionData: new SorobanDataBuilder().setResources(1_000_000, 0, 200).setResourceFee(90_000),
+        result: { auth: [], retval: xdr.ScVal.scvVoid() },
+      }),
+      sendTransaction: async () => {
+        if (++envios > 1 || fallo) return { status: "PENDING" };
+        if (corte) throw new Error("sin conexión");
+        return { status: caso === "ERROR" ? "ERROR" : "TRY_AGAIN_LATER" };
+      },
+      pollTransaction: async () => {
+        consultas++;
+        if (fallo) return { status: "FAILED", ledger: 2, resultXdr: { result: { type: "txFailed" } }, diagnosticEventsXdr: [] };
+        return { status: "SUCCESS", ledger: 2 };
+      },
+    };
+    try {
+      const { resultado } = await capturarConsola(() => borra(ana));
+      assert.deepEqual([resultado.status, envios, consultas], fallo ? [503, 2, 2] : [corte ? 200 : 503, 1, corte ? 1 : 0]);
+      for (let i = 0; i < 2; i++) assert.equal((await pide(ana)).status, corte ? 404 : 200);
+      assert.equal(Boolean(await findBadge(ana.id)), !corte && !previo);
+    } finally {
+      globalThis.__rumboRpc = antes;
+      delete process.env.STELLAR_SPONSOR_SECRET;
+    }
+  });
+}
+
+async function alGuardarPendiente(momento, cambio, pedido) {
+  const db = getDb();
+  const run = db.run;
+  let intervino = false;
+  db.run = async (sql, params) => {
+    if (intervino || !sql.startsWith("UPDATE badges SET burn_state") || params[0] !== "pending") return run.call(db, sql, params);
+    intervino = true;
+    if (momento === "antes") await cambio();
+    const filas = await run.call(db, sql, params);
+    if (momento === "al volver") await cambio();
+    return filas;
+  };
+  try {
+    const respuesta = await pedido();
+    assert.ok(intervino);
+    return respuesta;
+  } finally {
+    db.run = run;
+  }
+}
+
+for (const momento of ["antes", "al volver"]) {
+  for (const cambio of ["baja", "misma cuenta", "otra cuenta"]) {
+    test(`último control de borrado: ${cambio}, ${momento} de guardar el pendiente`, async () => {
+      const ana = await alguien(await unEvento());
+      await pide(ana);
+      const cuenta = cambio === "misma cuenta" ? ana.cuenta : billetera();
+      const intervenir = () => cambio === "baja"
+        ? getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id])
+        : repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: cuenta });
+      const respuesta = await alGuardarPendiente(momento, intervenir, () => borra(ana));
+      if (cambio === "baja") assert.ok((await repo.getPassView(ana.id)).pass.revokedAt);
+      else assert.equal((await repo.getWalletLink(ana.person.id)).publicKey, cuenta);
+      if (cambio === "otra cuenta") {
+        assert.deepEqual([respuesta.status, veces("burn")], [200, 1]);
+      } else {
+        assert.deepEqual([respuesta.status, veces("burn")], [cambio === "baja" ? 403 : 409, 0]);
+        assert.ok(await findBadge(ana.id));
+      }
+    });
+  }
+}
+
+test("negar un reintento antes de enviarlo no deshace el pendiente anterior", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  red.falla.burn = new Error("sin conexión");
+  assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
+  const vincular = () => repo.linkWallet({ personId: ana.person.id, provider: "pollar", publicKey: ana.cuenta });
+  const respuesta = await alGuardarPendiente("al volver", vincular, () => borra(ana));
+  assert.deepEqual([respuesta.status, veces("burn")], [409, 1]);
+  assert.equal((await getDb().one("SELECT burn_state FROM badges WHERE pass_id = ?", [ana.id])).burn_state, "pending");
+});
+
+test("cancelar el pendiente no toca una confirmación de borrado o traslado que ya llegó", async () => {
+  for (const wallet of [null, billetera()]) {
+    const ana = await alguien(await unEvento());
+    await pide(ana);
+    const estado = wallet ? null : "burned";
+    const confirmar = async () => {
+      await getDb().run("UPDATE badges SET burn_state = ?, wallet = ? WHERE pass_id = ?", [estado, wallet, ana.id]);
+      await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+    };
+    const respuesta = await alGuardarPendiente("al volver", confirmar, () => borra(ana));
+    assert.deepEqual([respuesta.status, veces("burn")], [403, 0]);
+    const fila = await getDb().one("SELECT burn_state, wallet FROM badges WHERE pass_id = ?", [ana.id]);
+    assert.deepEqual([fila.burn_state, fila.wallet], [estado, wallet]);
+  }
+});
+
+test("también verifica la baja después de preparar la transacción, justo antes de mandarla", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  const chain = globalThis.__rumboBadgeChain;
+  const quemar = chain.burn;
+  chain.burn = async (...args) => {
+    await getDb().run("UPDATE passes SET revoked_at = ? WHERE id = ?", [new Date().toISOString(), ana.id]);
+    return quemar(...args);
+  };
+  assert.equal((await borra(ana)).status, 403);
+  assert.equal(veces("burn"), 0);
+  assert.ok(await findBadge(ana.id));
+});
+
+test("una respuesta perdida se comprueba en la red sin volver a pagar, incluso al recargar", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  red.corta.add("burn");
+  const chain = globalThis.__rumboBadgeChain;
+  const leer = chain.badge;
+  chain.badge = async (...args) => veces("burn") ? null : leer(...args);
+  assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
+  assert.equal(await findBadge(ana.id), null, "la prueba pública no muestra una pendiente");
+  chain.badge = leer;
+  assert.equal((await pide(ana)).status, 404);
+  assert.equal(await findBadge(ana.id), null, "la prueba pública no muestra una borrada");
+  assert.equal(veces("claim"), 1);
+  assert.deepEqual(await borra(ana), { status: 200, ok: true });
+  assert.equal(veces("burn"), 1);
+});
+
+test("ni una ausencia ni otra persona acreditan el borrado", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  const chain = globalThis.__rumboBadgeChain;
+  const leer = chain.badge;
+  for (const valor of [null, { attendee: billetera(), owner: null }, { attendee: billetera(), owner: ana.cuenta }]) {
+    chain.badge = async () => valor;
+    assert.equal((await capturarConsola(() => borra(ana))).resultado.status, 503);
+  }
+  assert.equal(veces("burn"), 0);
+  chain.badge = leer;
+  red.corta.add("burn");
+  assert.equal((await borra(ana)).status, 200);
+});
+
+test("AlreadyGiven no revive una borrada fuera de la app", async () => {
+  const evento = await unEvento();
+  const ana = await alguien(evento);
+  const { contract } = await ensureCollection(evento.event.id, evento.contrato);
+  await globalThis.__rumboBadgeChain.claim(contract, ana.cuenta);
+  red.colecciones.get(contract).insignias.get(1).owner = null;
+  assert.equal((await pide(ana)).status, 404);
+  assert.equal((await pide(ana)).status, 404);
+  assert.equal(veces("claim"), 2);
+});
+
+test("si cambió el número de la credencial, una pantalla vieja no la puede borrar", async () => {
+  const ana = await alguien(await unEvento());
+  await pide(ana);
+  await repo.updatePass(ana.id, { chainNumber: 2 });
+  assert.equal((await borra(ana)).status, 404);
+  assert.equal(veces("burn"), 0);
+});
+
+test("NoBadge al moverla solo es definitivo si la red devuelve la insignia sin dueña", async () => {
+  const ana = await alguien(await unEvento());
+  const { badge } = await pide(ana);
+  const insignias = red.colecciones.get(badge.contract).insignias;
+  const original = insignias.get(1);
+  insignias.delete(1);
+  assert.equal((await capturarConsola(() => lleva(ana, billetera()))).resultado.status, 503);
+  insignias.set(1, { ...original, owner: null });
+  assert.equal((await lleva(ana, billetera())).status, 404);
+  assert.equal((await pide(ana)).status, 404);
+  assert.equal(veces("claim"), 1);
+});
+
+test("antes de migrar se sigue dando y llevando, pero no se ofrece ni se firma el borrado", async () => {
+  const db = getDb();
+  await db.exec("ALTER TABLE badges RENAME COLUMN burn_state TO futura");
+  try {
+    const ana = await alguien(await unEvento());
+    assert.equal((await pide(ana)).badge.canBurn, false);
+    assert.equal((await borra(ana)).status, 404);
+    assert.equal((await lleva(ana, billetera())).status, 200);
+    assert.equal(veces("burn"), 0);
+  } finally {
+    await db.exec("ALTER TABLE badges RENAME COLUMN futura TO burn_state");
+  }
 });
 
 test("el evento entero usa el mismo contrato, que lleva su nombre", async () => {
@@ -137,6 +525,9 @@ test("se la lleva a su billetera una sola vez", async () => {
   assert.deepEqual([status, badge.wallet, badge.canMove], [200, mia, false]);
   assert.deepEqual(await lleva(ana, billetera()), { status: 409, error: "moved" });
   assert.equal(veces("transfer"), 1);
+  assert.equal(badge.canBurn, false);
+  assert.equal((await borra(ana)).status, 409);
+  assert.equal(veces("burn"), 0);
   assert.equal((await pide(ana)).badge.wallet, mia);
   // La red dice lo mismo que la base
   assert.equal(red.colecciones.get(badge.contract).insignias.get(1).owner, mia);
@@ -236,6 +627,9 @@ test("si la llave la tiene la persona, la insignia ya está en su cuenta y no se
     const ella = { id: pass.id, k: await getOrCreateAccessKey(pass.id) };
     assert.deepEqual((({ number, canMove }) => [number, canMove])((await pide(ella)).badge), [9, false]);
     assert.deepEqual(await lleva(ella, billetera()), { status: 409, error: "yours" });
+    assert.equal((await pide(ella)).badge.canBurn, false);
+    assert.equal((await borra(ella)).status, 409);
+    assert.equal(veces("burn"), 0);
   } finally {
     globalThis.__rumboAccounts = antes;
   }
@@ -344,6 +738,7 @@ test("lo que se le manda al contrato es lo que pide, con sus nombres y en su ord
   igual("claim", { attendee: cuenta }, badgeArgs.claim(cuenta));
   igual("transfer", { from: cuenta, to: otra, token_id: 7 }, badgeArgs.transfer(cuenta, otra, 7));
   igual("extend_ttl", { token_ids: [7, 42] }, badgeArgs.extendTtl([7, 42]));
+  igual("burn", { from: cuenta, token_id: 7 }, badgeArgs.burn(cuenta, 7));
   igual("badge", { token_id: 7 }, badgeArgs.badge(7));
 });
 

@@ -7,13 +7,14 @@ import { badgePath, type BadgeAnswer, type BadgeView } from "../../lib/insignia.
 import { DevAccountProvider, SignsOnDevice, getAccountProvider } from "../accounts.ts";
 import { serialized } from "../compartido.ts";
 import { baseUrl } from "../env.ts";
+import { isAccessKeyShaped } from "../evento/acceso.ts";
 import { arrivalOf, type Arrival } from "../evento/llegada.ts";
 import { isListOnly } from "../evento/por-lista.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getRepo, type EventRecord, type PassView } from "../repo.ts";
 import { isPermanentContractError, type AuthSigner } from "../stellar.ts";
 import { BADGE_WASM, badgeChain, badgeErrorOf, type BadgeOnChain } from "./contrato.ts";
-import { badgesReady, collectionAt, findBadge, findCollection, saveBadge, saveCollection, saveWallet, type BadgeCollection, type SavedBadge } from "./tabla.ts";
+import { badgesReady, badgeRecord, beginBurn, burnAccess, cancelPendingBurn, collectionAt, findCollection, saveBadge, saveBurn, saveCollection, saveWallet, wasBurned, type BadgeCollection, type SavedBadge } from "./tabla.ts";
 
 /** Lo que entra en el nombre de una colección: queda en la red y se paga por letra. */
 const MAX_NAME = 80;
@@ -58,15 +59,31 @@ async function signerFor({ person, pass }: PassView): Promise<AuthSigner | null>
   }
 }
 
-async function shown(view: PassView, { contract, number, txHash, wallet }: SavedBadge): Promise<BadgeView> {
+// En SQLite serialized no toma un turno: en el mismo proceso también van de a una.
+const turns = new Map<string, Promise<void>>();
+async function badgeTurn<T>(passId: string, work: () => Promise<T>): Promise<T> {
+  const previous = turns.get(passId) ?? Promise.resolve();
+  const result = previous.then(() => serialized(`badge:${passId}`, work));
+  const turn = result.then(() => {}, () => {});
+  turns.set(passId, turn);
+  try {
+    return await result;
+  } finally {
+    if (turns.get(passId) === turn) turns.delete(passId);
+  }
+}
+
+async function shown(view: PassView, { contract, number, txHash, wallet, burnState }: SavedBadge): Promise<BadgeView> {
   const network = reportNetwork();
+  const canMove = wallet === null && (await signerFor(view)) !== null;
   return {
     contract,
     number,
     path: badgePath(contract, number),
     checkUrl: txHash ? explorerUrl(network, "tx", txHash) : explorerUrl(network, "contract", contract),
     wallet,
-    canMove: wallet === null && (await signerFor(view)) !== null,
+    canMove,
+    canBurn: canMove && burnState !== undefined && number === view.pass.chainNumber,
   };
 }
 
@@ -78,7 +95,7 @@ async function alreadyGiven(view: PassView, contract: string): Promise<SavedBadg
   const { id: passId, account, chainNumber } = view.pass;
   const given = chainNumber === null ? null : await badgeChain().badge(contract, chainNumber);
   if (chainNumber === null || !given || given.attendee !== account) return null;
-  return { passId, contract, number: chainNumber, txHash: null, wallet: given.owner === account ? null : given.owner };
+  return { passId, contract, number: chainNumber, txHash: null, wallet: given.owner === account ? null : given.owner, burnState: given.owner === null ? "burned" : null };
 }
 
 export type GiveResult = BadgeAnswer | { state: "off" | "outside" };
@@ -90,22 +107,20 @@ export type GiveResult = BadgeAnswer | { state: "off" | "outside" };
  */
 export async function giveBadge(view: PassView): Promise<GiveResult> {
   if (!(await badgesReady())) return { state: "off" };
-  const saved = await findBadge(view.pass.id);
-  if (saved) return { state: "ready", badge: await shown(view, saved), isNew: false };
-  const { contractId } = view;
-  const { account } = view.pass;
-  if (!contractId || !account) return { state: "off" };
-  if (!(await hasEntered(view))) return { state: "outside" };
-
-  const known = await findCollection(contractId, BADGE_WASM);
-  // Crear el contrato del evento se paga una vez: antes, que la red ya tenga anotada esta entrada
-  if (!known && !(await badgeChain().entered(contractId, account))) return { state: "waiting" };
-  const { contract, eventId } = known ?? (await ensureCollection(view.event.id, contractId));
-  if (eventId !== view.event.id) return { state: "off" };
-  return serialized(`badge:${view.pass.id}`, async () => {
-    let badge = await findBadge(view.pass.id);
+  return badgeTurn<GiveResult>(view.pass.id, async () => {
+    let badge = await badgeRecord(view.pass.id);
     const isNew = badge === null;
     if (!badge) {
+      const { contractId } = view;
+      const { account } = view.pass;
+      if (!contractId || !account) return { state: "off" };
+      if (!(await hasEntered(view))) return { state: "outside" };
+
+      const known = await findCollection(contractId, BADGE_WASM);
+      // Crear el contrato del evento se paga una vez: antes, que la red ya tenga anotada esta entrada
+      if (!known && !(await badgeChain().entered(contractId, account))) return { state: "waiting" };
+      const { contract, eventId } = known ?? (await ensureCollection(view.event.id, contractId));
+      if (eventId !== view.event.id) return { state: "off" };
       try {
         const { number, hash } = await badgeChain().claim(contract, account);
         badge = { passId: view.pass.id, contract, number, txHash: hash, wallet: null };
@@ -117,8 +132,103 @@ export async function giveBadge(view: PassView): Promise<GiveResult> {
         if (!badge) throw error;
       }
       await saveBadge(badge);
+      if (badge.burnState === "burned") return { state: "off" };
+      badge = await badgeRecord(view.pass.id);
     }
+    if (!badge || await deleted(view, badge)) return { state: "off" };
     return { state: "ready", badge: await shown(view, badge), isNew };
+  });
+}
+
+/** NoBadge también significa que ese número nunca se dio. Solo una insignia de esa persona sin dueña confirma el borrado. */
+async function currentOwner(view: PassView, badge: SavedBadge): Promise<string | null> {
+  const given = await badgeChain().badge(badge.contract, badge.number);
+  if (!given || given.attendee !== view.pass.account || (!given.owner && given.owner !== null)) throw new Error("No se pudo comprobar la insignia");
+  if (given.owner === null && badge.burnState !== undefined) await saveBurn(badge);
+  return given.owner;
+}
+
+async function deleted(view: PassView, badge: SavedBadge): Promise<boolean> {
+  return badge.burnState === "burned" || (badge.burnState === "pending" && !badge.wallet && (await currentOwner(view, badge)) === null);
+}
+
+type BurnResult = "burned" | "none" | "moved" | "yours" | "revoked";
+
+class BurnDenied extends Error {
+  readonly reason: "none" | "revoked" | "yours";
+
+  constructor(reason: BurnDenied["reason"]) {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+/** Solo la de esa credencial, mientras siga en la cuenta cuya llave guarda este servidor. */
+export async function burnBadge(view: PassView, key: unknown): Promise<BurnResult> {
+  if (!isAccessKeyShaped(key) || !(await badgesReady())) return "none";
+  return badgeTurn<BurnResult>(view.pass.id, async () => {
+    const saved = await badgeRecord(view.pass.id);
+    if (!saved || saved.burnState === undefined || saved.number !== view.pass.chainNumber) return "none";
+    const collection = await collectionAt(saved.contract);
+    if (!collection || collection.pass !== view.contractId || collection.eventId !== view.event.id) return "none";
+    if (saved.burnState === "burned") return "burned";
+    if (saved.wallet) return "moved";
+    const signer = await signerFor(view);
+    if (!signer) return "yours";
+    const owner = await currentOwner(view, saved);
+    if (owner === null) return "burned";
+    if (owner !== signer.address) {
+      await saveWallet(saved, owner, null);
+      return "moved";
+    }
+    // Tanto la lectura de la dueña como la preparación de la transacción pueden tardar.
+    const checkAccess = async () => {
+      const current = await signerFor(view);
+      // Obtener la llave también espera a la base: la foto conjunta del acceso y la custodia va al final.
+      const denied = await burnAccess(saved, collection, view.person.id, signer.address, key);
+      if (denied) throw new BurnDenied(denied);
+      if (!current) throw new BurnDenied("yours");
+      return current;
+    };
+    let created = false;
+    // Cada intento confirmado sin efecto libera solo su marca antes de volver
+    // a simular. No se llama ante un corte con resultado incierto.
+    const cancelAttempt = async () => {
+      if (created) await cancelPendingBurn(saved);
+      created = false;
+    };
+    try {
+      await checkAccess();
+      // La espera del canal y cada simulación (incluido un reintento) ocurren antes de pedir la firma.
+      const guarded: AuthSigner = {
+        address: signer.address,
+        async signAuthEntry(entry, validUntilLedger) {
+          const current = await checkAccess();
+          return current.signAuthEntry(entry, validUntilLedger);
+        },
+      };
+      await badgeChain().burn(saved.contract, guarded, saved.number, async () => {
+        await checkAccess();
+        created = await beginBurn(saved);
+        // La baja o el cambio de cuenta pueden llegar mientras la base guarda el pendiente.
+        // Este control debe ser lo último antes de enviar.
+        try {
+          await checkAccess();
+        } catch (error) {
+          await cancelAttempt();
+          throw error;
+        }
+      }, cancelAttempt);
+    } catch (error) {
+      if (error instanceof BurnDenied) return error.reason;
+      const now = await currentOwner(view, saved);
+      if (now === null) return "burned";
+      if (now === signer.address) throw error;
+      await saveWallet(saved, now, null);
+      return "moved";
+    }
+    await saveBurn(saved);
+    return "burned";
   });
 }
 
@@ -137,9 +247,9 @@ export type MoveResult = { ok: true; badge: BadgeView } | { ok: false; error: "n
 export async function moveBadge(view: PassView, wallet: unknown): Promise<MoveResult> {
   if (!isWallet(wallet) || wallet === view.pass.account) return { ok: false, error: "wallet" };
   if (!(await badgesReady())) return { ok: false, error: "none" };
-  return serialized(`badge:${view.pass.id}`, async () => {
-    const saved = await findBadge(view.pass.id);
-    if (!saved) return { ok: false, error: "none" };
+  return badgeTurn<MoveResult>(view.pass.id, async () => {
+    const saved = await badgeRecord(view.pass.id);
+    if (!saved || await deleted(view, saved)) return { ok: false, error: "none" };
     if (saved.wallet) return { ok: false, error: "moved" };
     const signer = await signerFor(view);
     if (!signer) return { ok: false, error: "yours" };
@@ -149,13 +259,14 @@ export async function moveBadge(view: PassView, wallet: unknown): Promise<MoveRe
       txHash = (await badgeChain().transfer(saved.contract, signer, wallet, saved.number)).hash;
     } catch (error) {
       const reason = badgeErrorOf(error);
-      if (reason !== "NotYours" && reason !== "AlreadyMoved") throw error;
+      if (reason !== "NotYours" && reason !== "AlreadyMoved" && reason !== "NoBadge") throw error;
       // Una vez anterior entró y se cortó antes de guardarla: la red sabe a dónde fue. Un nodo atrasado todavía la ve en su lugar
-      const now = (await badgeChain().badge(saved.contract, saved.number))?.owner;
-      if (!now || now === view.pass.account) throw error;
+      const now = await currentOwner(view, saved);
+      if (now === null) return { ok: false, error: "none" };
+      if (now === view.pass.account) throw error;
       owner = now;
     }
-    await saveWallet(view.pass.id, owner, txHash);
+    await saveWallet(saved, owner, txHash);
     if (owner !== wallet) return { ok: false, error: "moved" };
     return { ok: true, badge: await shown(view, { ...saved, wallet: owner }) };
   });
@@ -191,7 +302,7 @@ export async function publicBadge(contract: string, idText: string): Promise<Pub
   if (!collection) return null;
   const repo = getRepo();
   const [given, event]: [BadgeOnChain | null, EventRecord | null] = await Promise.all([badgeChain().badge(contract, number), repo.getEventById(collection.eventId)]);
-  if (!given?.owner || !event) return null;
+  if (!given?.owner || !event || await wasBurned(contract, number)) return null;
   const isPrivate = isListOnly(event);
   const pass = isPrivate ? null : await repo.findPassByAccount(event.id, given.attendee);
   return {

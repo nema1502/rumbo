@@ -40,7 +40,7 @@ export type VoteFn = "enroll" | "vote" | "close" | "info" | "enrollment" | "leav
 export type GateFn = "add_pass" | "open_station" | "set_key" | "record_many" | "admit" | "redeem" | "station" | "presence";
 export type PoolFn = "create_gate" | "open" | "settle" | "cancel" | "close";
 /** Las de las insignias (contracts/rumbo-badge). Las usa src/server/insignia/contrato.ts. */
-export type BadgeFn = "claim" | "transfer" | "badge";
+export type BadgeFn = "claim" | "transfer" | "burn" | "badge";
 export type ContractFn = (typeof CONTRACT_FN)[keyof typeof CONTRACT_FN] | VoteFn | GateFn | PoolFn | BadgeFn;
 
 /** Quien firma, por una cuenta, las autorizaciones que pide el contrato. */
@@ -111,6 +111,7 @@ export async function submitSponsored(
   hooks: SubmitHooks = {},
   presigned: xdr.SorobanAuthorizationEntry[] = [],
   source: Keypair = getSponsor(),
+  fn?: ContractFn,
 ): Promise<TxResult> {
   const server = getRpc();
   const op = tx.operations[0];
@@ -152,7 +153,9 @@ export async function submitSponsored(
   built.sign(source);
   await hooks.onSubmitted?.(Buffer.from(built.hash()).toString("hex"));
 
-  return sendAndWait(server, built, hooks);
+  // Para borrar hay que volver a comprobar la custodia en cada intento. Ante un corte,
+  // se consulta el hash pero no se reenvía el sobre firmado.
+  return sendAndWait(server, built, hooks, fn === "burn" ? { delaysMs: [] } : undefined);
 }
 
 /** Construye una transacción de contrato con esa cuenta como fuente. Consume un número de secuencia. */
@@ -171,7 +174,7 @@ export async function buildInvoke(contractId: string, fn: ContractFn, args: xdr.
  */
 export function invoke(contractId: string, fn: ContractFn, args: xdr.ScVal[], signers: AuthSigner[] = [], hooks: SubmitHooks = {}, presigned: xdr.SorobanAuthorizationEntry[] = []): Promise<TxResult> {
   return withSource(async (source) => {
-    const attempt = async () => submitSponsored(await buildInvoke(contractId, fn, args, source), signers, hooks, presigned, source);
+    const attempt = async () => submitSponsored(await buildInvoke(contractId, fn, args, source), signers, hooks, presigned, source, fn);
     try {
       return await attempt();
     } catch (error) {

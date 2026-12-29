@@ -71,6 +71,16 @@ export function redDeInsignia({ ContractError }) {
           badge.owner = to;
           return { hash: hash(), returnValue: undefined };
         }),
+      burn: async (contract, from, number, beforeSend) => {
+        await beforeSend();
+        return manda("burn", () => {
+          const badge = insignia(contract, number);
+          if (badge.owner === null) throw no(303);
+          if (badge.owner !== from.address) throw no(304);
+          badge.owner = null;
+          return { hash: hash(), returnValue: undefined };
+        });
+      },
       badge: async (contract, number) => {
         red.pedidos.push("badge");
         const found = red.colecciones.get(contract)?.insignias.get(number);

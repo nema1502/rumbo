@@ -14,6 +14,8 @@ export interface BadgeView {
   wallet: string | null;
   /** Si se la puede llevar a su billetera: una sola vez, y solo si la llave de esa cuenta la guarda el servidor. */
   canMove: boolean;
+  /** Solo si Rumbo aún guarda la llave del titular y puede registrar la baja. */
+  canBurn?: boolean;
 }
 
 /**

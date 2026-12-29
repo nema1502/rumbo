@@ -26,6 +26,14 @@ export const insignia: AreaDictionary = {
     "insignia.ventana.copiada": "Enlace copiado",
     "insignia.ventana.estuve": "Estuve en {evento}",
 
+    "insignia.borrar.abrir": "Borrar insignia",
+    "insignia.borrar.aviso": "No se puede deshacer. No borra que fuiste.",
+    "insignia.borrar.cancelar": "Cancelar",
+    "insignia.borrar.confirmar": "Borrar",
+    "insignia.borrar.espera": "Borrando",
+    "insignia.borrar.error": "No pudimos confirmarlo. Probá otra vez.",
+    "insignia.borrar.lista": "Insignia borrada.",
+
     "insignia.llevar.titulo": "Tu billetera",
     "insignia.llevar.direccion": "Dirección de tu billetera de Stellar",
     "insignia.llevar.pegar": "Pegar",
@@ -81,6 +89,14 @@ export const insignia: AreaDictionary = {
     "insignia.ventana.comprobar": "Check it on Stellar",
     "insignia.ventana.copiada": "Link copied",
     "insignia.ventana.estuve": "I was at {evento}",
+
+    "insignia.borrar.abrir": "Delete badge",
+    "insignia.borrar.aviso": "This can’t be undone. Your attendance stays on record.",
+    "insignia.borrar.cancelar": "Cancel",
+    "insignia.borrar.confirmar": "Delete",
+    "insignia.borrar.espera": "Deleting",
+    "insignia.borrar.error": "Couldn’t confirm. Try again.",
+    "insignia.borrar.lista": "Badge deleted.",
 
     "insignia.llevar.titulo": "Your wallet",
     "insignia.llevar.direccion": "Your Stellar wallet address",

@@ -14,8 +14,8 @@ export interface PassBadge {
   isComing: boolean;
   /** El sello ya cayó: si se vuelve a abrir la credencial, está pegado. */
   hasFallen: { current: boolean };
-  /** Cambió: se la llevó. */
-  keep: (badge: BadgeView) => void;
+  /** Cambió: se la llevó o la borró (null). */
+  keep: (badge: BadgeView | null) => void;
 }
 
 interface BadgeOptions {
@@ -28,10 +28,11 @@ interface BadgeOptions {
 }
 
 export function useBadge({ passId, accessKey, isWanted, isShown }: BadgeOptions): PassBadge {
-  const [badge, setBadge] = useState<BadgeView | null>(null);
+  // undefined: todavía se puede pedir. null: ya no existe.
+  const [badge, setBadge] = useState<BadgeView | null>();
   const [isTired, setTired] = useState(false);
   const hasFallen = useRef(false);
-  const isAsking = accessKey !== "" && isWanted && badge === null && !isTired;
+  const isAsking = accessKey !== "" && isWanted && badge === undefined && !isTired;
 
   useEffect(() => {
     if (!isAsking) return;
@@ -42,6 +43,7 @@ export function useBadge({ passId, accessKey, isWanted, isShown }: BadgeOptions)
       const got = await askBadge(passId, accessKey);
       if (isGone) return;
       if (got.state === "ready") setBadge(got.badge);
+      else if (got.state === "missing") setBadge(null);
       else if (got.state === "again" && Date.now() + got.again < until) timer = setTimeout(() => void ask(), got.again);
       else setTired(true);
     };
@@ -57,6 +59,6 @@ export function useBadge({ passId, accessKey, isWanted, isShown }: BadgeOptions)
     if (isShown) setTired(false);
   }, [isShown]);
 
-  const keep = useCallback((next: BadgeView) => setBadge(next), []);
-  return { badge, isComing: isAsking, hasFallen, keep };
+  const keep = useCallback((next: BadgeView | null) => setBadge(next), []);
+  return { badge: badge ?? null, isComing: isAsking, hasFallen, keep };
 }
