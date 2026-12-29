@@ -210,10 +210,10 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 /* Del último minuto a los fuegos, la isla se mira y no se lee. */
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"], [data-midnight="fireworks"]) :is(.world-signs, .world-columns) { opacity: 0; }
 .world[data-midnight] .world-signs { transition: opacity 0.5s; }
-/* El saludo se apoya sobre el año. Su sombra es marrón: con negro, un fuego blanco que se abre atrás queda gris. */
+/* El saludo se apoya sobre el año. Se despega de lo que se abre atrás con un borde fino: una sombra ancha lo dejaría gris. */
 .world-greeting {
   position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap;
-  text-shadow: 0 0 0.12em #2a1200, 0 0 0.4em #2a1200;
+  text-shadow: 0 0 0.06em #2a1200, 0 0 0.06em #2a1200, 0 0 0.6em #ffb02e55;
   font: 800 min(11vh, 12.5vw)/0.9 var(--display); letter-spacing: -0.03em;
 }
 .world-greeting span { display: block; }
