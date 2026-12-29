@@ -32,6 +32,22 @@ test("apagado y simulación no escriben ni envían; un aviso fallido no da permi
   assert.equal((await leer()).diet, "sin leche");
   assert.equal(await db.one("SELECT 1 FROM retention_notices WHERE event_id = ?", [event.id]), null);
 });
+test("si el aviso llega tarde, las 24 horas cuentan desde el envío confirmado, no desde el intento fallido", async t => {
+  const { correr, enviar, leer } = await caso(t);
+  process.env.RUMBO_RETENTION = "enabled";
+  enviar.mock.mockImplementationOnce(async () => false);
+  assert.equal((await correr(7)).avisoFallido, true);
+  assert.equal((await leer()).diet, "sin leche");
+
+  assert.equal((await correr(9)).avisos, 1);
+  assert.equal(enviar.mock.calls[1].arguments[2], new Date(fin + 10 * dia).toISOString());
+  assert.equal((await leer()).diet, "sin leche");
+  await correr(10 - 1 / dia); // Un milisegundo antes.
+  assert.equal((await leer()).diet, "sin leche");
+  await correr(10);
+  assert.equal((await leer()).diet, null);
+  assert.equal(enviar.mock.callCount(), 2);
+});
 test("siete y noventa días: aviso previo, corte exacto y segunda ejecución inocua", async t => {
   const { correr, enviar, leer, pass } = await caso(t);
   process.env.RUMBO_RETENTION = "enabled";
