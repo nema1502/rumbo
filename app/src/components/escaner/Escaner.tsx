@@ -769,7 +769,8 @@ export function Escaner({ demo = false, ajustes }: { demo?: boolean; ajustes?: R
       const scannerId = deviceId();
       // La hora se pide a la vez que el puesto: así se espera un solo viaje.
       const midiendo = measureClockOffset();
-      const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId }, OPEN_TIMEOUT_MS);
+      // Con su llave, que el servidor ya conoce: si no, un celular autorizado diría que espera que lo autoricen.
+      const { status, data } = await postJson<ScanSnapshot & { error?: string }>("/api/scan/open", { code, scannerId, ...scannerKeyField(abierto && llaveRef.current) }, OPEN_TIMEOUT_MS);
       if (esCambioDeMesa(status, data)) return noSeAbrio("escaner.mesaCambio");
       if (status === 401) return noSeAbrio(data?.error === "expired" ? "escaner.codigoVencido" : "escaner.codigoMal");
       if (status === 429) return noSeAbrio("escaner.demasiadosIntentos");

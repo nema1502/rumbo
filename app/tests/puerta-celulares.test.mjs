@@ -20,6 +20,7 @@ const { loadCredentialUnchecked } = await import("../src/server/evento/credencia
 const { gateClosesAt } = await import("../src/server/presencia/contrato.ts");
 const T = await import("../src/server/presencia/tablas.ts");
 const { authorizeScanner } = await import("../src/server/presencia/contar.ts");
+const { SCAN_SESSION_TTL_MS, issueScanSession } = await import("../src/server/sesion-escaner.ts");
 const { POST: pedirCertificado } = await import("../src/app/api/pase/[passId]/llave/route.ts");
 const rutas = { open: (await import("../src/app/api/scan/open/route.ts")).POST, sync: (await import("../src/app/api/scan/sync/route.ts")).POST };
 const { nuevaEntrada } = await import("../src/lib/cola.ts");
@@ -137,7 +138,11 @@ async function abrirPozo(d) {
   await T.saveEventPool({ eventId: d.event.id, sponsor: auspicia.publicKey(), secret: auspicia.secret(), perPerson: 10_000_000n, maxPeople: 10, advance: 0n });
   await T.markEventPool(d.event.id, { station: 1, poolId: 1 });
 }
-const llamar = async (ruta, body) => (await rutas[ruta](await pedido(`http://localhost/api/scan/${ruta}`, { body, ip: "200.1.1.1" }))).json();
+const pedirA = async (ruta, body) => {
+  const res = await rutas[ruta](await pedido(`http://localhost/api/scan/${ruta}`, { body, ip: "200.1.1.1" }));
+  return { status: res.status, data: await res.json() };
+};
+const llamar = async (ruta, body) => (await pedirA(ruta, body)).data;
 const credencial = async (pass) => (await loadCredentialUnchecked(pass.id, { chain: false })).live;
 /** El servidor de verdad, sin red: lo que el celular de quien asiste llama para certificarse. */
 const servidor = async (url, body) => {
@@ -434,19 +439,23 @@ async function conPozo() {
   await abrirPozo(d);
   return d;
 }
-/** El escáner de la puerta, abierto en un celular con esa llave ya autorizada (o sin ninguna). Lo que manda lo atienden las rutas de verdad. */
-async function enLaPuerta(d, device, { online = true, puerta = {} } = {}) {
+/**
+ * El escáner de la puerta, abierto en un celular con esa llave ya autorizada (o sin ninguna). Lo que manda lo atienden las rutas de verdad,
+ * por esa `red`. `vencida`: lo abrió hace más de treinta y seis horas.
+ */
+async function enLaPuerta(d, device, { online = true, puerta = {}, vencida = false, red = pedirA } = {}) {
   const code = d.codigo("gate");
   const abrir = () => llamar("open", { code, scannerId: "phone", ...scannerKeyField(device) });
   await abrir();
   if (device) assert.deepEqual(await authorizeScanner(d.event.id, scannerKeyField(device).scannerKey), { ok: true });
   const { session, ...foto } = await abrir();
+  const { token } = vencida ? await issueScanSession({ eventId: d.event.id, code, scannerId: "phone" }, Date.now() - SCAN_SESSION_TTL_MS - 1000) : session;
   return scanner({
-    code, token: session.token, online,
+    code, token, online,
     photo: { ...foto, gate: { ...foto.gate, ...puerta } },
     anotarLib: { ...anotar, scannerKeyFor: async () => device },
     qrVerifier: { importEventKey, verifyQrPayloadInBrowser },
-    transport: async (url, body) => ({ status: 200, data: await llamar(url.split("/").pop(), body) }),
+    transport: (url, body) => red(url.split("/").pop(), body),
   });
 }
 /** La hora con que la cámara decide si un pase es el que acaba de ver, en segundos. */
@@ -543,6 +552,31 @@ test("si releer no sirve de nada, la pantalla no lo pide y la cámara sigue call
       assert.deepEqual(await enCola(s, d), ["checkin"], que);
     } finally { s.close(); }
   }
+});
+
+test("un celular ya autorizado que vuelve a abrir la puerta con un toque sigue autorizado: no muestra letras, y lo que lee cuenta", async () => {
+  const d = await conPozo();
+  const ana = await d.persona("Ana");
+  let cortada = true;
+  const s = await enLaPuerta(d, await en(navegador(), () => deviceKey("puesto:x")), {
+    vencida: true,
+    red: async (ruta, body) => {
+      if (cortada && body.code) throw new Error("sin red");
+      return pedirA(ruta, body);
+    },
+  });
+  const letras = () => nodes(s.render()).find((n) => "letters" in (n.props ?? {})).props.letters;
+  const volverAAbrir = () => nodes(s.render()).find((n) => n.type === "button" && n.props.children === "Volver a abrir el puesto");
+  try {
+    assert.equal(letras(), null);
+    cortada = false;
+    volverAAbrir().props.onClick();
+    await esperar(() => !volverAAbrir());
+    assert.equal(volverAAbrir(), undefined, "el puesto volvió a abrirse");
+    assert.equal(letras(), null);
+    const { veredicto, auspicio } = await s.scan(await (await celularDe(ana, await credencial(ana))).qr());
+    assert.deepEqual([veredicto.kind, auspicio], ["ok", "cuenta"]);
+  } finally { s.close(); }
 });
 
 test("al marcar a mano, lo del auspicio es de esa persona y no de la que se leyó antes", async () => {
