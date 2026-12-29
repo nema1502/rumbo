@@ -6,6 +6,7 @@ import { tick } from "@/components/scene/camera.ts";
 import { eventColors } from "@/components/scene/event-colors.ts";
 import { useT } from "@/i18n/client.tsx";
 import type { BadgeView } from "@/lib/insignia.ts";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 import { askBadge, moveBadge } from "./ask.ts";
 import { Coin } from "./Coin.tsx";
@@ -45,7 +46,7 @@ export function BadgeDialog({ passId, accessKey, event, when, face, badge, from,
   const address = addressIn(text);
 
   useLayoutEffect(() => {
-    dialog.current?.showModal();
+    openDialog(dialog.current);
     flyFrom(coin.current, from);
     // Se abre una sola vez
     // eslint-disable-next-line react-hooks/exhaustive-deps

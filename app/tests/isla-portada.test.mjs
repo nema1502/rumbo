@@ -90,19 +90,15 @@ test("los botones de armar dicen lo mismo que hacen: cualquier evento hasta que 
 });
 
 test("la página de armar abre con la isla que la persona tocó: las de la primera pantalla y las de los cuatro cielos", async () => {
-  const { default: build } = await import("../src/app/armar/page.tsx");
-  // Es una dirección corta: lleva a la de verdad con un aviso de Next, que dice adónde.
-  const leadsTo = async (query) => {
-    const { digest } = await build({ searchParams: Promise.resolve(query) }).then(() => assert.fail("no lleva a ningún lado"), (notice) => notice);
-    return digest.split(";")[2];
-  };
+  const { fromShortAddress, newIslandHref } = await import("../src/components/world/build/address.ts");
+  const leadsTo = (query) => fromShortAddress("/armar", new URLSearchParams(query));
   const tapped = [...page.matchAll(/href="\/armar\?tipo=([\w-]+)"/g)].map(([, id]) => id);
   assert.equal(tapped.length, 4);
   for (const id of new Set([...tapped, ...Object.keys(LANDING_ISLANDS)])) {
-    assert.match(await leadsTo({ tipo: id }), new RegExp(`=${id}$`), `/armar?tipo=${id} se olvida de la isla elegida`);
-    assert.equal(await leadsTo({ plantilla: id }), await leadsTo({ tipo: id }));
+    assert.equal(leadsTo({ tipo: id }), newIslandHref(id), `/armar?tipo=${id} se olvida de la isla elegida`);
+    assert.match(newIslandHref(id), new RegExp(`=${id}$`));
   }
-  assert.doesNotMatch(await leadsTo({}), /=/, "sin elegir, se elige ahí");
+  assert.equal(leadsTo({}), newIslandHref(null), "sin elegir, se elige ahí");
 });
 
 test("los colores que usa el dibujo están todos, y la isla no trae nada de afuera", () => {

@@ -56,6 +56,19 @@ An event publishes **one contract per ticket type**, because the price is fixed 
 
 `rumbo-pass` is the source of truth for passes, check-ins and redemptions. The database keeps a mirror of them, next to what only the database knows, such as names. The panel can compare the two at any time (section 5, step 7).
 
+### Where each thing runs, and why
+
+| What | Where it runs | Why there |
+|---|---|---|
+| The front page, the drawings, the fonts and the code of the app | On Vercel's edge, at the point closest to the visitor. From Bolivia that is São Paulo | They are files that do not change between one visitor and the next |
+| Which language you get, the old domain, and the short address `/armar` | Also on the edge, in [`middleware.ts`](../app/src/middleware.ts) | The request already brings all it takes to answer. `/armar` only sends you to another page, and until 29 December it woke the server up to do it |
+| Everything that reads or writes an event: its page, the pass, the panel, what the scanner syncs | One server region, Portland (`pdx1`, in [`vercel.json`](../app/vercel.json)) | It has to be next to the database. Opening an event takes several queries, and from São Paulo each one would cross the continent and come back |
+| The database | Supabase, in Oregon (`us-west-2`): the same place as the server | A Supabase project keeps the region it was created in, so the server goes to where the data is. Moving the server alone would make every page slower |
+| The decision at the door, the proof of a secret vote, the island in 3D, the picture and the video that people share, and shrinking a logo | On the phone | The door has to work with no signal, a vote and a photo have no reason to leave the phone, and the rest is drawing |
+| The rules that must not depend on us | On the Stellar testnet | See section 3 |
+
+First byte from Bolivia on 29 December 2026, connection included, three requests each: the front page took 0.4 to 0.6 s, `/armar` took 3.7 s with the server asleep and then 0.7 and 0.6 s, and `/en`, a redirect that the edge already answered, 0.4 s every time. `/armar` is answered the same way now, and its own time is still to be measured in production.
+
 ## 2. What runs today
 
 | Piece | State | Where |
@@ -82,7 +95,7 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 - **It is not a second copy of the event.** A building is there because the event has that credential, that redemption or that pool. `event_worlds` keeps only what a draft does not know: the look, how many booths, what is voted, how much the sponsor pays per person.
 - **The wall gets totals, never people.** Every three seconds it asks for one set of numbers ([`WorldState`](../app/src/world/types.ts)): how many came in, how much each table handed out, how much the sponsor paid. The island splits the difference into facts and finds a figure to act out each one, so nobody is handed anything before they have crossed the bridge. There is a figure per person, up to three hundred, and none of them is anyone in particular.
 - **"Replay the day" is a list of times.** When each thing happened, without saying who. [`replay.ts`](../app/src/world/replay.ts) fits them in a minute, cuts the empty stretches and gives back the totals of any second, so live and replay are the same screen.
-- **Drawn twice.** An SVG of a few kilobytes arrives with the page and is all you see without a graphics card. The 3D engine ([`world/engine`](../app/src/world/engine), on [three.js](https://threejs.org)) downloads apart, and only on the screens that use it: making, publishing and the wall.
+- **Drawn twice.** An SVG of a few kilobytes arrives with the page and is all you see without a graphics card. The 3D engine ([`world/engine`](../app/src/world/engine), on [three.js](https://threejs.org)) downloads apart, and only on the screens that use it: making, publishing and the wall. With the simple map it never downloads. Anyone can choose it, and it comes on by itself with the data saver, on a phone with little memory or, while making an event, where the engine could not keep up in the last week. The wall does not look at that last one: it tries the engine every time it opens ([`simple-map.ts`](../app/src/world/simple-map.ts)).
 - **What it says is counted.** [A test](../app/tests/mundo-textos.test.mjs) draws each screen in both languages and fails if it goes over twenty words.
 
 ### Opening a pass from another app

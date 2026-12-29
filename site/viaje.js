@@ -1,6 +1,7 @@
 // Lo que pasa en cada escena de la portada cuando llega a la pantalla. Cómo se mueve cada cosa está en viaje.css; acá, cuándo. Cada
 // escena pasa una vez y queda quieta. Sin este guion, o con movimiento reducido, ya están todas como quedan al final.
 (() => {
+if (!("replaceChildren" in document.body)) return; // un navegador de antes de 2020: las escenas quedan como terminan
 const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 const ancha = matchMedia("(min-width: 900px) and (orientation: landscape)"); // la misma medida que en viaje.css
 const espera = (ms) => new Promise((listo) => setTimeout(listo, ms));

@@ -29,7 +29,7 @@ export function DayPlayer({ replay: { seconds, moments }, player, theme, time, i
   const t = useT();
   const { second, isPlaying, isOver, toggle, seek, jump } = player;
   const [track, width] = useWidth();
-  const current = moments.findLast((moment) => moment.second - ALMOST_SECONDS <= second)?.id;
+  const current = moments.filter((moment) => moment.second - ALMOST_SECONDS <= second).at(-1)?.id;
   const action = t(`mundo.vivo.dia.${isOver ? "deNuevo" : isPlaying ? "pausar" : "seguir"}`);
   const leave = t(isRunning ? "mundo.vivo.dia.salir" : "mundo.vivo.cerrar");
   const share = (at: number) => `${(at / seconds) * 100}%`;

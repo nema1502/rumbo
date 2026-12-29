@@ -4,6 +4,7 @@
 // mitad del viaje. Y se vuelve a medir cada tanto, porque el reloj del celular puede saltar después (cuando se
 // sincroniza solo, o cuando alguien lo cambia).
 import { clockOffset } from "./qr-live.ts";
+import { timeLimit } from "./time-limit.ts";
 
 /** Cada cuánto conviene volver a medir mientras la pantalla está a la vista. */
 export const CLOCK_REMEASURE_MS = 60_000;
@@ -19,7 +20,7 @@ export const CLOCK_JUMP_MS = 5_000;
 export async function measureClockOffset(fetchImpl: typeof fetch = fetch, now: () => number = Date.now): Promise<number | null> {
   try {
     const before = now();
-    const response = await fetchImpl("/api/hora", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    const response = await fetchImpl("/api/hora", { cache: "no-store", signal: timeLimit(4000) });
     const after = now();
     if (!response.ok) return null;
     const { now: serverNow } = (await response.json()) as { now?: unknown };

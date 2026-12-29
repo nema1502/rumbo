@@ -210,7 +210,10 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
   .flat-viewer { animation: flat-hop 1.6s var(--suave) infinite alternate; }
   .flat-next { animation: flat-glow 1.4s ease-in-out infinite alternate; }
   .world .flat-traveller { animation: flat-drift 7s ease-in-out infinite alternate; }
+  /* El mapa simple: cae la noche y se prenden las luces. */
+  .world[data-simple] > :is(.flat-sky, .world-frame) { animation: world-lights 0.7s var(--suave) backwards; }
 }
+@keyframes world-lights { from { opacity: 0; } }
 @keyframes flat-hop { to { transform: translateY(-5px); } }
 @keyframes flat-glow { from { opacity: 0.55; } }
 @keyframes flat-drift { from { transform: translate(-5px, 1px); } to { transform: translate(6px, -2px); } }

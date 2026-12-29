@@ -4,8 +4,8 @@
 //
 // Primero sale el dibujo, que viaja con la página y se ve al instante. Si el equipo tiene placa de video, el motor se baja
 // aparte y, cuando tiene su primer cuadro, se abre en un círculo desde el medio de la brújula: nunca se ven dos islas a la vez.
-// Si no la tiene, o la máquina no llega, queda el dibujo, con los mismos números. Los carteles son siempre los mismos botones:
-// el foco no se pierde al cambiar.
+// Si no la tiene, si la máquina no llega o si se eligió el mapa simple (simple-map.ts), queda el dibujo, con los mismos números. Los
+// carteles son siempre los mismos botones: el foco no se pierde al cambiar.
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useT } from "@/i18n/client.tsx";
 import type { WorldEvent } from "./engine/index.ts";
@@ -15,6 +15,7 @@ import { buoyBox, placeBox } from "./flat/view.ts";
 import { PlaceSigns, type Sign } from "./PlaceSigns.tsx";
 import { newsBetween, placeCounts } from "./totals.ts";
 import { PLACE_IDS, type OptionalPlaceId, type PlaceId, type Rect, type ThemeId, type WorldProps, type WorldState } from "./types.ts";
+import { useSimpleMap } from "./simple-map.ts";
 import type { Pin } from "./usePinned.ts";
 import { useStill, useWorldEngine } from "./useWorldEngine.ts";
 import { VoteColumns } from "./VoteColumns.tsx";
@@ -35,6 +36,12 @@ export const lightAt = (hour: number, mode: WorldProps["mode"] = "live"): FlatLi
 
 /** Con qué colores van los paneles que se apoyan en un mundo: en el espacio es siempre de noche, y en la isla manda la hora. */
 export const panelLight = (theme: ThemeId, hour: number): FlatLight => (theme === "orbit" ? "night" : lightAt(hour));
+
+/**
+ * El mapa simple se arma de noche, a cualquier hora: el aro negro con sus marcas de oro y cada lugar prendido, como en la credencial
+ * negra. Es cuando mejor se ve dibujada, y así elegirlo no es quedarse con la isla a medias.
+ */
+const SIMPLE_LIGHT: FlatLight = "eclipse";
 
 /** Con qué colores va lo que se escribe directo sobre el cielo: con el cielo todavía rosa, las letras claras no se leen. */
 export const skyLight = (theme: ThemeId, hour: number, mode: WorldProps["mode"]): FlatLight => (theme === "orbit" ? "night" : lightAt(hour, mode));
@@ -121,7 +128,8 @@ export function World(props: WorldProps) {
   const building = mode === "build";
   const open = props.open ?? !building;
   const state = props.state ?? null;
-  const light = lightAt(hour, mode);
+  const isSimple = useSimpleMap(mode) && building;
+  const light = isSimple ? SIMPLE_LIGHT : lightAt(hour, mode);
 
   const { shown, voteOptions, hovered, hear } = useEngineNotes(props);
   const canvasBox = useRef<HTMLDivElement>(null);
@@ -156,7 +164,7 @@ export function World(props: WorldProps) {
   const place = selected === "flag" ? null : selected;
 
   return (
-    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined} style={openingFrom(frame)}>
+    <div className="world" data-engine={settled ? "on" : engine ? "arriving" : undefined} data-simple={isSimple || undefined} style={openingFrom(frame)}>
       <Backdrop look={look} light={light} />
       <div className="world-frame" style={frame && { left: frame.x, top: frame.y, width: frame.width, height: frame.height }}>
         <div className="world-paper">
@@ -172,6 +180,7 @@ export function World(props: WorldProps) {
               open={open}
               next={place}
               light={light}
+              ringLights={isSimple || undefined}
               label={label}
             />
           )}

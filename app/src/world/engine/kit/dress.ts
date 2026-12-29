@@ -1,5 +1,6 @@
 // Cómo está vestido el evento: su nombre, su color y su bandera, que es un dibujo o el logo propio. Lo llevan la bandera
 // del aro, la puerta, la pantalla del escenario y la vela del barco, y todos se repintan si cambia mientras se arma.
+import { roundBox } from "../../../lib/round-box.ts";
 import { ACCENTS } from "../../flat/palette.ts";
 import { ICONS } from "../../icon-paths.ts";
 import type { Rect, WorldLook } from "../../types.ts";
@@ -38,7 +39,7 @@ export function paintMark(context: CanvasRenderingContext2D, dress: Dress, x: nu
   }
   context.fillStyle = WHITE;
   context.beginPath();
-  context.roundRect(x - size, y - size / 2, size * 2, size, size * 0.14);
+  roundBox(context, x - size, y - size / 2, size * 2, size, size * 0.14);
   context.fill();
   drawLogo(context, dress.logo, { x, y, width: size * 1.8, height: size * 0.84 });
 }

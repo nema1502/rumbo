@@ -80,6 +80,7 @@ export default async function DraftPage({ params, searchParams }: { params: Para
         signInHref: pollarEnabled() ? signInHref(draftIslandHref(slug)) : null,
         takesKey: false,
       }}
+      href={draftIslandHref(slug)}
       formHref={draftFormHref(slug)}
       listHref={access.via === "organizer" ? "/admin" : null}
       keep={guardarMundo}

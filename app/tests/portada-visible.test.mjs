@@ -62,7 +62,7 @@ function page(saveData = false) {
   flags.closest = () => ({ querySelector: () => ({ getBoundingClientRect: box }) });
   const sections = [{ ...node(), dataset: { cielo: "red" } }, ...scenes];
   const document = {
-    ...node(), body: node(), documentElement: { classList: { contains: () => false } }, createElement: (tag) => tag !== "i" ? node() : {
+    ...node(), body: { ...node(), replaceChildren() {} }, documentElement: { classList: { contains: () => false } }, createElement: (tag) => tag !== "i" ? node() : {
       ...node(), animate, getBoundingClientRect: box, style: { setProperty() {}, getPropertyValue: () => "1" },
     },
     querySelector(selector) {

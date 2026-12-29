@@ -39,6 +39,8 @@ export interface FlatMapProps {
   /** Con cielo hasta los bordes, para una tapa: la isla entra entera y el fondo llena la caja, sea del ancho que sea. */
   cover?: boolean;
   light?: FlatLight;
+  /** El filo y las luces del aro. En órbita van siempre: sin mar atrás, el aro se perdería en lo oscuro. */
+  ringLights?: boolean;
   /** La bandera sobre tela clara, para cuando el fondo ya es del color del evento. */
   paperFlag?: boolean;
   /** Lo que dice el lector de pantalla. Si falta, el dibujo es un adorno al lado de un texto. */
@@ -68,7 +70,7 @@ export function FlatMap(props: FlatMapProps) {
   const present: PlaceId[] = hasGate ? ["gate", ...places] : [...places];
   const outside = waitingFigures(waiting);
   const traveller = TRAVELLER[look.theme];
-  const hasRingLights = look.theme === "orbit" && !mini;
+  const hasRingLights = (props.ringLights ?? look.theme === "orbit") && !mini;
   const land = { c, theme: look.theme, places, mini };
 
   const standing: Standing[] = present.flatMap((id) => {
@@ -92,7 +94,7 @@ export function FlatMap(props: FlatMapProps) {
       viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.width} ${VIEW.height}`}
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
     >
-      {cover && <Sky theme={look.theme} c={c} mini={mini} />}
+      {cover && <Sky theme={look.theme} c={c} mini={mini} isEclipse={isEclipse} />}
       <Surroundings theme={look.theme} c={c} mini={mini} />
       <Shallows {...land} />
       <Ring c={rim} side="back" mini={mini} />
@@ -125,7 +127,7 @@ export function FlatMap(props: FlatMapProps) {
 export function FlatSky({ look, light = "auto" }: { look: WorldLook; light?: FlatLight }) {
   return (
     <svg className="flat flat-sky" data-world={look.theme} data-accent={look.accent} viewBox="-700 -450 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <Sky theme={look.theme} c={paintFor(look, light)} mini={false} />
+      <Sky theme={look.theme} c={paintFor(look, light)} mini={false} isEclipse={light === "eclipse"} />
     </svg>
   );
 }

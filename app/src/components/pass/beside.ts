@@ -15,7 +15,9 @@ const WIDTHS = [336, 390];
 /** Cuántos renglones del nombre pasan de ese ancho, contando desde arriba hasta el último que pasa. */
 export function linesPast(name: string, reach: number): number {
   const size = nameSize(name, NAME_ROOM);
-  return Math.max(...WIDTHS.map((width) => nameLines(name, size, width).findLastIndex((line) => line > reach) + 1));
+  // Se cuenta a mano: sin findLastIndex, que es de 2022, un celular viejo se quedaba sin credencial.
+  const upToLast = (lines: readonly number[]) => lines.reduce((last, line, i) => (line > reach ? i + 1 : last), 0);
+  return Math.max(...WIDTHS.map((width) => upToLast(nameLines(name, size, width))));
 }
 
 /** Lo que las hojas de estilo necesitan saber de este nombre. */

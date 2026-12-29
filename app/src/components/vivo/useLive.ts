@@ -1,6 +1,7 @@
 // Los números de la pantalla en vivo: se piden cada tres segundos mientras la pestaña está a la vista, y al volver a ella.
 // Qué respuesta vale si la red se demora lo decide poll.ts.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { timeLimit } from "@/lib/time-limit.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import { Poll, type Connection } from "./poll.ts";
 
@@ -19,7 +20,7 @@ export interface Live {
 }
 
 async function askLive(url: string): Promise<LiveState | "expired"> {
-  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const response = await fetch(url, { cache: "no-store", signal: timeLimit(TIMEOUT_MS) });
   if (response.status === 401) return "expired";
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as LiveState;

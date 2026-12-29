@@ -3,6 +3,7 @@
 // navegador: el foco no se escapa, Escape la cierra, y al cerrarse el foco vuelve a donde estaba.
 import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useT } from "@/i18n/client.tsx";
+import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
 
 /** Escape cierra la ventana y nada más: la ficha que quedó atrás sigue abierta, y ahí vuelve el foco. */
@@ -20,9 +21,7 @@ export function Modal({ title, onClose, isBare = false, children }: ModalProps) 
   const t = useT();
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
+  useEffect(() => openDialog(dialog.current), []);
   // Tocar afuera es tocar el propio dialog: lo de adentro lo cubre un div.
   const closeFromOutside = (event: MouseEvent<HTMLDialogElement>) => {
     if (event.target === event.currentTarget) event.currentTarget.close();

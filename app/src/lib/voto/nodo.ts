@@ -2,7 +2,7 @@
 // anotaron, y si su voto llegó. Son dos pedidos de lectura, así que va escrito a mano lo justo del formato de la red
 // (XDR) en lugar de bajar el SDK entero, que pesa cientos de veces más. tests/voto-nodo.test.mjs lo compara con el SDK.
 import { isBusyAnswer, isBusyStatus } from "../nodo-ocupado.ts";
-import { timeLimit } from "./archivos.ts";
+import { timeLimit } from "../time-limit.ts";
 
 /** El nodo público de la Stellar Development Foundation. Va escrito acá: si lo dijera el servidor, sería creerle igual. */
 export const NODE_URL = "https://soroban-testnet.stellar.org";

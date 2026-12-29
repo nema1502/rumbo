@@ -91,13 +91,13 @@ export interface FilmOptions extends Pick<StoryOptions, "dress" | "words"> {
   glow: Glow;
   /** La medalla de haber estado, si la imagen la lleva: el video empieza igual que ella. */
   medal: SVGSVGElement | null;
-  /** Si la placa está libre. Mientras no, el video espera: lo que se ve va primero. */
-  isFree: () => boolean;
   signal: AbortSignal;
+  /** Cuánto va, de 0 a 1. */
+  onStep?: (share: number) => void;
 }
 
 /** Se hace después de la imagen (story.ts), que ya trajo las letras. Null si este navegador no sabe, o si ya no hace falta. */
-export async function filmStory(root: HTMLElement, { dress, words, paint: shown, glow, medal, isFree, signal }: FilmOptions): Promise<File | null> {
+export async function filmStory(root: HTMLElement, { dress, words, paint: shown, glow, medal, signal, onStep }: FilmOptions): Promise<File | null> {
   const config = await configFor(dress.finish === "black" ? DARK_BITRATE : BITRATE);
   const paint = config && shown.copy();
   const film = paint && openPane(document.createElement("canvas"), FILM);
@@ -129,10 +129,11 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
     film.size(SIZE.width / 4, SIZE.height * 1.5, 1);
     film.set({ uCenter: [spot.x * DENSITY, spot.y * DENSITY] });
     const points = new Uint8Array(SIZE.width * SIZE.height * 1.5);
-    let i = 0;
-    for (const moment of momentsOf(glow, words.number !== "", medal !== null)) {
-      do await wait(isFree() ? 0 : 150);
-      while (!signal.aborted && !hasFailed && (encoder.encodeQueueSize > 2 || !isFree()));
+    const moments = [...momentsOf(glow, words.number !== "", medal !== null)];
+    for (const [i, moment] of moments.entries()) {
+      // Entre un cuadro y otro la página contesta: se puede mandar la imagen, o cerrar, sin esperar al video
+      do await wait();
+      while (!signal.aborted && !hasFailed && encoder.encodeQueueSize > 2);
       if (signal.aborted || hasFailed) return null;
       const lit = paint.at({ width: WIDE, height: TALL, density: DENSITY }, spot, moment);
       card.clearRect(0, 0, WIDE, TALL);
@@ -159,8 +160,9 @@ export async function filmStory(root: HTMLElement, { dress, words, paint: shown,
       film.draw();
       if (!film.read(points)) return null;
       const frame = new VideoFrame(points, { format: "I420", codedWidth: SIZE.width, codedHeight: SIZE.height, timestamp: (i * 1e6) / FPS, duration: 1e6 / FPS, colorSpace: COLORS });
-      encoder.encode(frame, { keyFrame: i++ % (2 * FPS) === 0 });
+      encoder.encode(frame, { keyFrame: i % (2 * FPS) === 0 });
       frame.close();
+      onStep?.((i + 1) / moments.length);
     }
     await encoder.flush();
     return made && !hasFailed ? new File([mp4(made, FPS, frames)], "rumbo.mp4", { type: "video/mp4" }) : null;

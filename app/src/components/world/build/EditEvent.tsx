@@ -32,7 +32,8 @@ interface EditEventProps {
   /** Lo que no se pudo guardar al crearlo: el evento está, y se sigue desde acá. */
   error: SaveError | null;
   settings: BuildSettings;
-  /** El formulario de siempre, con todos los detalles. */
+  /** Este borrador, como isla, y el formulario de siempre, con todos los detalles. */
+  href: string;
   formHref: string;
   /** La lista de eventos, para volver, o null si se entró con la clave de este. */
   listHref: string | null;
@@ -40,7 +41,8 @@ interface EditEventProps {
 }
 
 export function EditEvent(props: EditEventProps) {
-  return useIsAwake() ? <DraftIsland {...props} /> : <WakingStage plan={{ look: props.plan.look, hour: hourOf(props.plan) }} formHref={props.formHref} />;
+  const { plan, href, formHref } = props;
+  return useIsAwake() ? <DraftIsland {...props} /> : <WakingStage name={plan.name} plan={{ look: plan.look, hour: hourOf(plan) }} retryHref={href} formHref={formHref} />;
 }
 
 function DraftIsland({ eventId, version: opened, plan, isPast, greeting, error, settings, formHref, listHref, keep }: EditEventProps) {
