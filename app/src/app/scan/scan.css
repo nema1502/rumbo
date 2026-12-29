@@ -63,7 +63,8 @@
 .esc-cuerpo { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; width: min(100%, 640px); margin-inline: auto; padding: 16px var(--gap) 0; }
 .esc-cuerpo .aviso { background: var(--tarjeta); }
 .esc-cuerpo .aviso .enlace { padding: 0; color: var(--tinta); font-weight: 700; text-decoration: underline; }
-.esc-pie { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 12px var(--gap) 22px; }
+/* Si un botón más ancho no entra al lado del número, baja: no se corta contra el borde */
+.esc-pie { flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 12px var(--gap) 22px; }
 .esc-pie .boton { flex: none; min-height: 60px; padding-inline: 18px; border-color: transparent; font: 800 1.25rem/1 var(--display); overflow-wrap: normal; }
 
 /* El número grande: el mismo lugar con la cámara y con cada veredicto. Al lado van su palabra y, en la puerta, el botón. En un celular

@@ -64,7 +64,7 @@ export async function scanner({ savedQueue, photo = snapshot(), fresh = photo, o
     "@/lib/qr-luma.ts": qrLuma,
     "@/lib/reloj.ts": { measureClockOffset: async () => 0 },
     "@/lib/qr-verify.ts": { importEventKey: qrVerifier?.importEventKey ?? (() => new Uint8Array()), verifyQrPayloadInBrowser: (text, key, at, gate) => track(async () => { verified.push(text); return qrVerifier ? qrVerifier.verifyQrPayloadInBrowser(text, key, at, gate) : verification; }) },
-    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, parseStationCodeInput: stationCode.parseStationCodeInput, stationCodesExpired: stationCode.stationCodesExpired },
+    "@/lib/station-code.ts": { STATION_CODE_LENGTH: 12, normalizeStationCode: (s) => s, formatStationCode: stationCode.formatStationCode, parseStationCodeInput: stationCode.parseStationCodeInput, stationCodesExpired: stationCode.stationCodesExpired },
     // Pantalla, visibilidad y enlace del puesto (#20) tienen sus propias pruebas en escaner-dispositivo.test.mjs.
     "@/lib/escaner-dispositivo.ts": { consumirCodigoFragmento: () => null, mantenerPantalla: () => () => {}, mientrasVisible: () => () => {}, urlsRecursosSeguros: (urls) => [...urls] },
     "@/lib/ed25519.ts": { prepararRespaldoEd25519: async () => true },
