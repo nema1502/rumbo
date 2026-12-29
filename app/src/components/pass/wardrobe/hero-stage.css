@@ -14,6 +14,8 @@
 
 .hero-stage { position: relative; isolation: isolate; }
 .hero-stage > * { position: absolute; }
+/* Todo esto se mira y no se toca: la luz se sale de la escena, y el dedo tiene que llegar a lo que hay debajo */
+.hero-halo, .hero-sun, .hero-pulse, .hero-floor { pointer-events: none; }
 /* La luz sale de atrás de la persona y se apaga antes de llegar a los bordes */
 .hero-halo { z-index: -2; inset: -10% -20% -30%; background: radial-gradient(closest-side at 50% 46%, color-mix(in srgb, var(--halo) 88%, transparent) 34%, color-mix(in srgb, var(--halo) 34%, transparent) 62%, transparent); }
 .hero-sun { z-index: -1; left: -9%; top: -9%; width: 118%; height: 112%; max-width: none; overflow: visible; }

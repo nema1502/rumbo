@@ -14,6 +14,7 @@ const { HEADS, OUTFITS, SKINS, decodeCharacter, encodeCharacter } = await import
 const { characterOf } = await import("../src/components/scene/person/look.ts");
 const { finishOf } = await import("../src/components/pass/glow/finish.ts");
 const { Wardrobe } = await import("../src/components/pass/wardrobe/Wardrobe.tsx");
+const { HeroStage } = await import("../src/components/pass/wardrobe/HeroStage.tsx");
 
 const LOOK = { theme: "orbit", accent: "orange", emblem: "code", logoUrl: null };
 const PROPS = { name: "Beto Mejía", code: null, look: LOOK, hour: 18, finish: "black", onSave: async () => {}, onLeave() {} };
@@ -56,6 +57,14 @@ test("el pulgar alcanza todo: cada cosa que se toca mide 44 o más de lado en un
     const { width, height } = styleOf([".rail-skins .rail-one"], screen);
     assert.ok(parseFloat(width) >= 40 && parseFloat(height) >= 48);
   }
+});
+
+test("nada de lo que rodea a la figura se queda con el dedo: su luz se sale de la escena y pasa por encima de las tiras", () => {
+  const { styleOf } = styleSheet("components/pass/wardrobe/hero-stage.css");
+  const { props } = HeroStage({ name: "Beto Mejía", finish: "black" });
+  const drawn = props.children.flat().filter(Boolean).map((part) => (typeof part.type === "function" ? part.type(part.props) : part).props.className);
+  assert.ok(drawn.length >= 5, drawn.join(", "));
+  for (const name of drawn) assert.equal(styleOf([`.${name}`], { width: 390, height: 844 })["pointer-events"], "none", name);
 });
 
 test("cuál está puesta se ve también en un celular viejo, donde el navegador no entiende :has() ni color-mix()", () => {
