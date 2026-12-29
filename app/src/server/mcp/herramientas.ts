@@ -521,19 +521,20 @@ export async function resendLinks(ctx: McpContext, args: EventArgs & { batch_siz
   const lang = args.lang ?? ctx.lang;
   const { event } = await resolveEvent(ctx, args.event, args.organizer_key);
   const result = await resendCredentialLinks(event, args.batch_size ?? RESEND_BATCH_SIZE, { mailer: ctx.mailer ?? getMailer(), lang, origin: ctx.origin }, ctx.repo);
-  return {
-    ...result,
-    next:
-      result.notConfigured > 0
-        ? `This server has no email service yet: ${result.notConfigured} people have their credential and link, but no email went out. Each person can get their link again from the event page with their email, and an imported list has its links CSV in the organizer panel.`
-        : result.remaining > 0
-          ? `${result.remaining} people are left for the next batch: call resend_links again.`
-          : result.held > 0
-            ? `${result.held} people were not emailed: they have to confirm their address first, or a daily limit was reached. Their links can be copied from the organizer panel.`
-            : result.skipped > 0
-              ? `${result.skipped} people got their link less than ten minutes ago and were not emailed again.`
-              : "Everyone who has not checked in yet got their link again.",
-  };
+  if (result.notConfigured > 0 && result.notConfigured === result.eligible) {
+    return {
+      ...result,
+      next: `This server has no email service yet: ${result.notConfigured} people have their credential and link, but no email went out. Each person can get their link again from the event page with their email, and an imported list has its links CSV in the organizer panel.`,
+    };
+  }
+  const next = [translate(lang, "panel.recordatorio.resumen", { ...result })];
+  if (result.failed || result.held || result.notConfigured) {
+    next.push(lang === "es" ? "Podés copiar los enlaces desde el panel." : "You can copy the links from the organizer panel.");
+  }
+  if (result.remaining) {
+    next.push(lang === "es" ? "Para la próxima tanda, volvé a llamar a resend_links." : "For the next batch, call resend_links again.");
+  }
+  return { ...result, next: next.join(" ") };
 }
 
 // ---------- event_status ----------

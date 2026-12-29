@@ -183,7 +183,8 @@ export const evento = {
 
     // El pedido de confirmar una dirección nueva: su correo (titulo y texto) y su página, /confirmar
     "evento.confirmar.titulo": "Confirmá tu correo en Rumbo",
-    "evento.confirmar.texto": "Hay una credencial con este correo en un evento que usa Rumbo. Para que te llegue su enlace, confirmá que el correo es tuyo. Si no esperabas nada, ignorá este mensaje.",
+    "evento.confirmar.evento": "Evento: {evento}",
+    "evento.confirmar.texto": "Hay una credencial con este correo en Rumbo. Para que te llegue su enlace, confirmá que el correo es tuyo. Si no esperabas nada, ignorá este mensaje.",
     "evento.confirmar.pregunta": "Confirmá\ntu correo",
     "evento.confirmar.para": "Y te mandamos el enlace a tu credencial.",
     "evento.confirmar.boton": "Confirmar",
@@ -202,7 +203,7 @@ export const evento = {
     "evento.correo.cuando": "{fecha}, en {lugar}.",
     "evento.correo.enlace": "Tu credencial:",
     "evento.correo.abrir": "Abrir mi credencial",
-    "evento.correo.mostra": "Mostrá el QR en la puerta y en cada canje. Este enlace es personal: guardá el correo.",
+    "evento.correo.mostra": "Mostrá el QR en la puerta y en cada canje. Este enlace es personal: guardá el correo. Antes de salir, guardá tu credencial en la pantalla de inicio.",
     "evento.correo.noFuiste": "Si no te inscribiste, ignorá este correo.",
     "evento.correo.firma": "Rumbo",
 
@@ -384,7 +385,8 @@ export const evento = {
     "evento.beneficio.entregado": "Delivered",
 
     "evento.confirmar.titulo": "Confirm your email on Rumbo",
-    "evento.confirmar.texto": "There is a pass with this email at an event that uses Rumbo. To get its link, confirm that the email is yours. If you were not expecting anything, ignore this message.",
+    "evento.confirmar.evento": "Event: {evento}",
+    "evento.confirmar.texto": "There is a pass with this email on Rumbo. To get its link, confirm that the email is yours. If you were not expecting anything, ignore this message.",
     "evento.confirmar.pregunta": "Confirm\nyour email",
     "evento.confirmar.para": "Then we send you the link to your pass.",
     "evento.confirmar.boton": "Confirm",
@@ -402,7 +404,7 @@ export const evento = {
     "evento.correo.cuando": "{fecha}, at {lugar}.",
     "evento.correo.enlace": "Your pass:",
     "evento.correo.abrir": "Open my pass",
-    "evento.correo.mostra": "Show the QR code at the door and at every redemption. This link is personal: keep this email.",
+    "evento.correo.mostra": "Show the QR code at the door and at every redemption. This link is personal: keep this email. Before you head out, add your pass to your home screen.",
     "evento.correo.noFuiste": "If you did not register, ignore this email.",
     "evento.correo.firma": "Rumbo",
 

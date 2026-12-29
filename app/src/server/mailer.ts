@@ -2,7 +2,7 @@
 // Nunca llaves ni contraseñas en un correo. Quien manda un correo recibe un resultado honesto: "sent" si de
 // verdad salió, "not_configured" si en este servidor todavía no hay con qué mandarlo (y entonces el enlace se
 // muestra en pantalla, o quien organiza lo baja en CSV). DevMailer escribe cada correo en data/correos/ en
-// desarrollo y no manda nada en producción; ResendMailer queda como esqueleto.
+// desarrollo y no manda nada en producción; ResendMailer requiere configuración explícita.
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,7 +10,7 @@ import { makeT, type Lang } from "../i18n/index.ts";
 import { isEmailShaped } from "../lib/correo.ts";
 import { getDb, type Db } from "./base/index.ts";
 import { baseUrl, dataDir, getEnv } from "./env.ts";
-import { emailKey } from "./repo.ts";
+import { emailKey, normalizeEmail } from "./repo.ts";
 import { describeForLog } from "./log.ts";
 
 export interface Mail {
@@ -74,6 +74,7 @@ export class DevMailer implements Mailer {
 }
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+const isSample = (to: string) => normalizeEmail(to).endsWith("@example.com");
 const recipientKey = (to: string) => digest(emailKey(to));
 const DAILY_RECIPIENT = 3;
 const DAILY_EVENT = 100;
@@ -84,7 +85,24 @@ type Transport = Pick<Mailer, "send"> & { readonly kind?: Mailer["kind"] };
 
 /** Con estos no sale ningún correo: se contesta enseguida, sin tocar la base, y nadie queda esperando una confirmación. */
 const sendsNothing = (transport: Transport): boolean =>
-  transport.kind === "none" || transport instanceof ResendMailer || (transport instanceof DevMailer && process.env.NODE_ENV === "production");
+  transport.kind === "none" || (transport instanceof ResendMailer && !transport.configured) || (transport instanceof DevMailer && process.env.NODE_ENV === "production");
+
+/** El panel solo ofrece envíos reales, no los archivos locales de desarrollo. */
+export function canSendMail(transport: Mailer = getMailer()): boolean {
+  return transport.kind === "resend" && !sendsNothing(transport);
+}
+
+// Un pase por persona y evento. La presencia de esta fila indica entrega aceptada, no un intento.
+// Se guarda aparte de los dos cupos para que ni los fallos ni las confirmaciones alteren la fila.
+const deliveredPrefix = (eventId: string) => `delivered:${digest(eventId)}:`;
+
+export async function deliveredToday(eventId: string, transport: Transport) {
+  if (sendsNothing(transport)) return () => false;
+  const prefix = deliveredPrefix(eventId);
+  const rows = await getDb().all("SELECT bucket FROM mail_daily WHERE day_utc = ? AND bucket LIKE ?", [new Date().toISOString().slice(0, 10), prefix + "%"]);
+  const delivered = new Set(rows.map(row => row.bucket));
+  return (passId: string) => delivered.has(prefix + digest(passId));
+}
 
 /** Única salida de las credenciales, también para transportes inyectados. Se reserva antes de tocar el
  * transporte: un error de entrega ambiguo consume el intento, pero nunca se espera al proveedor con la
@@ -96,7 +114,7 @@ export async function sendGuarded(
   budgetClock: () => Date = () => new Date(),
 ): Promise<MailOutcome | "blocked" | "confirmation"> {
   if (sendsNothing(transport)) return "not_configured";
-  if (!isEmailShaped(mail.to) || /[\p{Cc}\p{Cf},;<>]/u.test(mail.to)) return "blocked";
+  if (!validMailbox(mail.to) || (transport instanceof ResendMailer && isSample(mail.to))) return "blocked";
   const db = getDb();
   const recipient = recipientKey(mail.to);
   const token = randomBytes(32).toString("base64url");
@@ -169,6 +187,17 @@ export async function sendGuarded(
       if (reservation.first) await db.run("DELETE FROM mail_recipients WHERE token_hash = ?", [tokenHash]);
       throw error;
     }
+    if (!reservation.first && result?.outcome === "sent") {
+      try {
+        await db.run(
+          "INSERT INTO mail_daily (bucket, day_utc, attempts) VALUES (?, ?, 0) ON CONFLICT (bucket, day_utc) DO NOTHING",
+          [deliveredPrefix(eventId) + digest(passId), utcDay()],
+        );
+      } catch {
+        // Ya salió: no invitar a repetirlo ni saltarse el freno de diez minutos por un fallo al ordenar la cola.
+        console.warn("[correo] No se pudo registrar el envío para ordenar los recordatorios.");
+      }
+    }
     if (result?.outcome !== "not_configured") return reservation.first ? "confirmation" : "sent";
     await db.transaction(tx => release(tx, reservation));
     return "not_configured";
@@ -192,30 +221,44 @@ export async function confirmRecipient(token: string) {
   });
 }
 
-let resendWarned = false;
+// Una sola dirección simple, sin nombre de presentación ni listas.
+function validMailbox(address: string): boolean {
+  if (typeof address !== "string" || !isEmailShaped(address)) return false;
+  const [local, domain] = address.split("@");
+  return local.length <= 64 && local.split(".").every(part => /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i.test(part))
+    && domain.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
 
-/**
- * TODO: mandar con Resend (dominio propio con SPF y DKIM, ver docs/stack.md).
- * Hace falta RESEND_API_KEY y RESEND_FROM en .env.local. Mientras no esté, contesta "not_configured".
- */
 export class ResendMailer implements Mailer {
   readonly kind = "resend" as const;
+  readonly configured: boolean;
   private readonly apiKey: string;
   private readonly from: string;
 
   constructor(apiKey: string, from: string) {
     this.apiKey = apiKey;
     this.from = from;
+    this.configured = /^re_[a-zA-Z0-9_-]+$/.test(apiKey) && validMailbox(from);
   }
 
-  async send(_mail: Mail): Promise<MailResult> {
-    void this.apiKey;
-    void this.from;
-    if (!resendWarned) {
-      resendWarned = true;
-      console.warn("[correo] ResendMailer todavía no está implementado: ningún correo sale. Los enlaces se muestran en pantalla y se bajan en CSV.");
+  async send({ to, subject, text, html }: Mail): Promise<MailResult> {
+    if (!this.configured || !validMailbox(to) || isSample(to)) return NOT_CONFIGURED;
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({ from: this.from, to, subject, text, html }),
+      });
+      if (response.ok) {
+        const { id } = await response.json();
+        if (typeof id === "string" && id.trim()) return { id, outcome: "sent" };
+      }
+    } catch {
+      // Ni el error de red ni la respuesta deben llegar al registro: pueden incluir el pedido.
     }
-    return NOT_CONFIGURED;
+    throw new Error("Resend: envío fallido");
   }
 }
 
