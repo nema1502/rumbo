@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, isLang } from "@/i18n/index.ts";
 import { clientKey } from "@/server/limites.ts";
 import { RegistrationNotFound } from "@/server/evento/inscripcion.ts";
+import { describeForLog, withoutEmails } from "@/server/log.ts";
 import { registerWithPollarSolana, solanaPollarEnabled, type PollarSolanaFailure, type PollarSolanaResult } from "@/server/solana/pollar.ts";
 
 export const dynamic = "force-dynamic";
@@ -60,12 +61,12 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return NextResponse.json({ error: "not_found", what: error.what }, { status: 404 });
-    console.error("[inscripcion-pollar]", error);
+    console.error(`[inscripcion-pollar] ${describeForLog(error)}`);
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   switch (result.kind) {
     case "failed":
-      if (result.reason === "network") console.warn("[inscripcion-pollar]", result.detail);
+      if (result.reason === "network") console.warn(`[inscripcion-pollar] ${withoutEmails(result.detail)}`);
       return NextResponse.json({ error: result.reason }, { status: FAILURE_STATUS[result.reason] });
     case "existing":
       return NextResponse.json({ status: "existing" });
