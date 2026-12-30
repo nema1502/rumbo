@@ -32,7 +32,7 @@ export function SoundInBar() {
   if (state === "none") return null;
   const { icon, label } = soundFace(state);
   return (
-    <button type="button" className="live-leave" onClick={toggle} aria-label={t(label)} title={t(label)}>
+    <button type="button" className="live-leave" onClick={toggle} aria-label={t(label)} title={t(label)} data-sound>
       <Icon name={icon} />
     </button>
   );

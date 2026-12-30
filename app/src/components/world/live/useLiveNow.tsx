@@ -63,7 +63,7 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
   }
   if (sound.state !== "none") {
     const { label, icon } = soundFace(sound.state);
-    actions.push({ label: t(label), face: { icon }, onPress: sound.toggle });
+    actions.push({ label: t(label), face: { icon }, onPress: sound.toggle, isSound: true });
   }
   actions.push({ label: t("nav.idiomaAria"), face: { text: t("nav.idioma") }, href: languageHref, hrefLang: otherLang(lang) });
   if (manages) actions.push({ label: t("mundo.vivo.panel"), face: { icon: "back" }, href: `/admin/${slug}` });

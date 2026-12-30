@@ -23,4 +23,9 @@
 }
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .sound-corner { bottom: max(14px, env(safe-area-inset-bottom)); }
+  /* Con un botón más, las dos barras tienen que entrar igual en el celular más angosto. */
+  .live-dock:has([data-sound]) :is(a, button), .live-dock:has([data-sound]):has(> :nth-child(6)) [data-main] { flex: 1 1 46px; min-width: 0; }
+  .live-dock:has([data-sound]):not(:has(> :nth-child(6))) [data-main] { flex: 1 0 auto; gap: 7px; padding: 0 13px 0 10px; }
+  .live-player:has([data-sound]) .live-leave { min-width: 40px; }
+  .live-player:has([data-sound]) .live-track { margin-inline: 14px; }
 }
