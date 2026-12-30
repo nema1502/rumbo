@@ -16,6 +16,8 @@ export interface DockAction {
   isMain?: boolean;
   /** Va solo en una pantalla grande, o solo en un celular. */
   only?: "wall" | "phone";
+  /** El del sonido, que está una sola noche: ahí la barra se aprieta un poco para que entre igual (sound.css). */
+  isSound?: boolean;
 }
 
 export function Dock({ actions, isHidden }: { actions: readonly DockAction[]; isHidden: boolean }) {
@@ -31,8 +33,8 @@ export function Dock({ actions, isHidden }: { actions: readonly DockAction[]; is
 
 /** El primero lleva data-arrive: ahí cae el foco al volver de otra vista (PantallaVivo.tsx). */
 function DockItem({ action, isFirst }: { action: DockAction; isFirst: boolean }) {
-  const { label, face, onPress, href, hrefLang, isMain, only } = action;
-  const shared = { "data-main": isMain || undefined, "data-only": only, "data-arrive": isFirst || undefined, "aria-label": label, title: isMain ? undefined : label };
+  const { label, face, onPress, href, hrefLang, isMain, only, isSound } = action;
+  const shared = { "data-main": isMain || undefined, "data-only": only, "data-sound": isSound, "data-arrive": isFirst || undefined, "aria-label": label, title: isMain ? undefined : label };
   const inside = (
     <>
       {"icon" in face ? <Icon name={face.icon} /> : <span>{face.text}</span>}

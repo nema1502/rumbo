@@ -8,7 +8,9 @@ import type { LiveState } from "@/server/vivo.ts";
 import { Dock, type DockAction } from "./Dock.tsx";
 import type { Scene } from "./scene.ts";
 import type { MidnightNow } from "./useMidnight.ts";
+import { soundFace } from "./SoundButton.tsx";
 import { useFullscreen, useIdle } from "./useQuietScreen.ts";
+import { useSound } from "./useWallSound.ts";
 
 interface LiveNowOptions {
   slug: string;
@@ -39,6 +41,7 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
   const lang = useLang();
   const isIdle = useIdle();
   const fullscreen = useFullscreen();
+  const sound = useSound();
   const { world, benefits, event, generatedAt, characters, champion } = state;
   const now = useMemo(() => ({ world: characters ? { ...world, characters, champion } : world, served: benefits }), [world, benefits, characters, champion]);
   const count = (n: number) => formatAmount(lang, n);
@@ -58,6 +61,10 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
     const label = t(fullscreen.on ? "mundo.vivo.salirCompleta" : "mundo.vivo.completa");
     actions.push({ label, face: { icon: "fullscreen" }, onPress: fullscreen.toggle, only: "wall" });
   }
+  if (sound.state !== "none") {
+    const { label, icon } = soundFace(sound.state);
+    actions.push({ label: t(label), face: { icon }, onPress: sound.toggle, isSound: true });
+  }
   actions.push({ label: t("nav.idiomaAria"), face: { text: t("nav.idioma") }, href: languageHref, hrefLang: otherLang(lang) });
   if (manages) actions.push({ label: t("mundo.vivo.panel"), face: { icon: "back" }, href: `/admin/${slug}` });
 
@@ -74,6 +81,7 @@ export function useLiveNow({ slug, live: { state, connection }, manages, languag
     // Terminado el evento, lo que queda es mirarlo otra vez: el botón no se esconde.
     controls: <Dock actions={actions} isHidden={isIdle && !world.ended} />,
     midnight,
+    day: null,
   };
 }
 
