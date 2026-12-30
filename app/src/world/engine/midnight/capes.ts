@@ -35,10 +35,10 @@ const FOLLOWS = { pace: 25, drag: 0.5 };
 const LONGEST_STEP = 1 / 60;
 /** Cuánto tira para atrás al caminar, y cuánto la levanta caer o la estira saltar. */
 const TRAIL = 0.34;
-const AIR = { rising: 0.16, falling: 0.36, most: 1.15 };
+const AIR = { rising: 0.16, falling: 0.24, most: 0.62 };
 
 /** Los golpes de la noche: el trueno y el último vienen del cielo de adelante, y la aguja, del medio de la plaza. */
-const BLOWS = THUMPS.map((at) => (at === NEEDLE_LOCKS ? { at, from: { x: 0, z: 0 }, force: 1.9 } : { at, from: { x: 0, z: -15 }, force: 2.7 }));
+const BLOWS = THUMPS.map((at) => (at === NEEDLE_LOCKS ? { at, from: { x: 0, z: 0 }, force: 1.9 } : { at, from: { x: 0, z: -15 }, force: 1.7 }));
 const BLOW_FADES = 0.42;
 /** A cada fuego de los costados le sigue su trueno, más chico, que empuja desde su lado. */
 const SMALL_BLOWS = SHOW.filter(({ x }) => x !== 0).map(({ at, x, size }) => ({ at: at + 0.26 + 0.24 * size, push: -Math.sign(x) * size * 0.75 }));

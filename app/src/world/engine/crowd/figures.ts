@@ -2,7 +2,7 @@
 // trescientas personas son unos veinte dibujos por cuadro.
 import { Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Object3D } from "three";
 import type { Materials } from "../kit/materials.ts";
-import { distance, lerp, type Point3 } from "../kit/math.ts";
+import { distance, lerp, smoothstep, type Point3 } from "../kit/math.ts";
 import { ORANGE, WHITE } from "../kit/palette.ts";
 import { CROWD_LIMIT, type Crowd } from "./crowd.ts";
 import { HAIR_PARTS } from "./hair.ts";
@@ -25,8 +25,13 @@ export interface Wrap {
   end(): void;
 }
 
-/** Con capa nadie es un muñequito: el cuerpo se estira, la cabeza se achica desde el cuello, y los brazos son más largos y más finos. */
-const HERO = { taller: 1.44, seated: 1.1, head: 0.73, arms: { long: 1.36, thick: 0.78 }, neck: 0.62 };
+/**
+ * Con capa nadie es un muñequito: el cuerpo se estira, la cabeza se achica desde el cuello, y los brazos son más largos y más finos. En alto se abren
+ * en V, en radianes: pegados a la cabeza, a contraluz parecen orejas.
+ */
+const HERO = { taller: 1.44, seated: 1.1, head: 0.73, arms: { long: 1.36, thick: 0.78, open: 0.45 }, neck: 0.62 };
+/** Desde qué giro un brazo está en alto, y dónde lo está del todo. */
+const RAISED = { from: -2, to: -2.7 };
 
 /** Desde dónde se mira. */
 interface Sighting {
@@ -123,10 +128,11 @@ export class Figures {
   }
 
   private drawArms(pose: Pose, sleeve: string, skin: string, worn: number): void {
-    const { long, thick } = HERO.arms;
+    const { long, thick, open } = HERO.arms;
     this.scale.set(lerp(1, thick, worn), lerp(1, long, worn), lerp(1, thick, worn));
     pose.arms.forEach(({ swing, spread }, i) => {
-      this.turn.setFromEuler(this.angles.set(swing, 0, spread, "XYZ"));
+      const wide = SIDES[i]! * open * worn * smoothstep(RAISED.from, RAISED.to, swing);
+      this.turn.setFromEuler(this.angles.set(swing, 0, spread + wide, "XYZ"));
       this.limb.compose(this.position.set(SIDES[i]! * 0.2, SHOULDER_HEIGHT, 0), this.turn, this.scale);
       this.limb.premultiply(this.body);
       this.add("arm", this.limb, sleeve);

@@ -105,7 +105,7 @@ test("a oscuras no se mueve ni el aire; con el trueno se levanta primero el homb
       if (lift > peaks[knot]) [peaks[knot], when[knot]] = [lift, i * FRAME];
     });
   }
-  assert.ok(peaks.every((peak) => peak > 1.2), `vuela: ${peaks.map((peak) => peak.toFixed(2))}`);
+  assert.ok(peaks.every((peak) => peak > 1.2 && peak < 2.3), `vuela, y no queda acostada: ${peaks.map((peak) => peak.toFixed(2))}`);
   assert.ok(when.every((at, i) => i === 0 || at > when[i - 1]), `cada nudo después del de arriba: ${when}`);
   assert.ok(when[3] - when[0] > 0.06 && when[3] - when[0] < 0.3, "ese atraso es lo que le da peso");
   at(4.5);
@@ -122,7 +122,23 @@ test("cuando alguien salta, la capa lo sigue: se pega al subir y se abre al caer
     step();
     [lowest, highest] = [Math.min(lowest, upward()), Math.max(highest, upward())];
   }
-  assert.ok(lowest < -0.4 && highest > 0.6, `${lowest.toFixed(2)} y ${highest.toFixed(2)}`);
+  // A uno estaría acostada en el aire: con la cámara a la altura de la cintura parece un tutú.
+  assert.ok(lowest < -0.4 && highest > 0.5 && highest < 0.8, `${lowest.toFixed(2)} y ${highest.toFixed(2)}`);
+});
+
+test("con capa los brazos en alto se abren en V; sin ella, como siempre", () => {
+  /** Cuánto se abre cada brazo por cada tanto que sube. */
+  const armsAt = (second) => {
+    const { figures, crowd, people, at } = party();
+    at(second);
+    people[0].raised = 1;
+    figures.draw(crowd, 0, false);
+    // Son las piezas que van de a dos por persona. El segundo eje de su matriz es para dónde apunta el brazo.
+    const { array } = figures.objects.find(({ count, instanceMatrix }) => count === 2 && instanceMatrix.count > 600).instanceMatrix;
+    return [0, 16].map((arm) => Math.abs(array[arm + 4] / array[arm + 5]));
+  };
+  const [usual, wide] = [armsAt(-35), armsAt(-20)];
+  wide.forEach((open, i) => assert.ok(open > usual[i] * 1.5, `${open.toFixed(2)} contra ${usual[i].toFixed(2)}`));
 });
 
 test("con movimiento reducido también la llevan, quieta: el reloj salta y no corre", () => {
@@ -162,11 +178,13 @@ test("la ronda: los dos primeros lugares adelante, los demás de a dos en el arc
       if (beside !== null) assert.deepEqual([seats[beside].beside, seats[beside].z], [i, z], "hombro con hombro");
       if (i < 2) assert.ok(z > 4 && Math.abs(x) < 0.6);
       else assert.ok(Math.abs(Math.atan2(x, z)) > 0.6, "adelante no se les para nadie al lado");
-      // Desde la cámara, que está a 8,6, los dos de adelante tapan lo que queda justo atrás de ellos.
-      if (i >= 2 && people <= 20) assert.ok(z > 0 || Math.abs((x - 0.2) / (8.6 - z)) > 0.1, `${people}: a la vista`);
     }
     const exact = seats.filter(({ isExact }) => isExact);
     for (const [i, seat] of exact.entries()) for (const other of exact.slice(i + 1)) assert.ok(apart(seat, other) > 0.55, `${people}`);
+  }
+  // Desde la cámara, que está a 8,6, los dos de adelante tapan lo que queda justo atrás de ellos: ahí no se para nadie.
+  for (let people = 3; people <= 26; people++) {
+    for (const { x, z } of roundOf(people).slice(2)) assert.ok(z > 0 || Math.abs((x - 0.2) / (8.6 - z)) > 0.16, `${people}: a la vista`);
   }
   assert.equal(roundOf(1)[0].beside, null);
   assert.equal(roundOf(3)[2].beside, null, "quien quedó sin pareja está sola, y no abraza el aire");
@@ -221,6 +239,20 @@ test("en la foto de grupo nadie salta: los pies en el piso, un brazo arriba y el
   const [first] = people.filter(({ entry }) => entry === 0);
   const [hug, up] = arms(first).sort((a, b) => b.spread - a.spread);
   assert.ok(hug.spread > 1.8 && up.swing < -2.5, JSON.stringify(arms(first)));
+});
+
+test("cuando parece que terminó, cada quien baja los brazos a su tiempo, y en un rato no queda ninguno arriba", () => {
+  const { stage, crowd, day, run } = plaza(15);
+  day.gather(true);
+  stage.joy = 1;
+  run(4);
+  const up = () => crowd.only("inside").filter(({ raised }) => raised > 0.1).length;
+  assert.equal(up(), 15);
+  Object.assign(stage, { joy: 0, held: true });
+  run(0.4);
+  assert.ok(up() > 2 && up() < 13, `de a poco: quedan ${up()}`);
+  run(0.5);
+  assert.equal(up(), 0);
 });
 
 test("mientras se espera el trueno nadie se mueve", () => {

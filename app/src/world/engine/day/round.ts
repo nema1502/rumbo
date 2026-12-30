@@ -10,8 +10,8 @@ const PER_ROW = 34;
 export const ROUND_LIMIT = ROWS.length * PER_ROW;
 /** Quienes van adelante. La cámara va apenas corrida del medio, y ellos con ella. */
 const FRONT = { people: 2, x: 0.15 };
-/** De qué ángulo a qué ángulo se paran los demás, de cada lado. */
-const SIDE = { from: radians(41), to: radians(153) };
+/** De qué ángulo a qué ángulo se paran los demás, de cada lado. Más atrás, los dos de adelante los taparían. */
+const SIDE = { from: radians(41), to: radians(137) };
 /** Hasta cuántas personas hay lugar para ir de a dos. */
 const COZY = 26;
 /** Lo que separa a dos que están hombro con hombro. */

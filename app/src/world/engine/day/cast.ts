@@ -217,7 +217,8 @@ export class Cast {
   /** Quien no está haciendo nada mira, saluda o salta. Al terminar el día, festeja. */
   mingle(dt: number, celebrating: boolean): void {
     if (this.stage.joy > 0) return this.rejoice(dt, this.stage.joy);
-    if (this.stage.still || this.stage.held) return;
+    if (this.stage.still) return;
+    if (this.stage.held) return this.hush();
     for (const person of this.stage.crowd.only("inside")) {
       if (person.route.length > 0) continue;
       if (Math.random() < dt * (celebrating ? 0.55 : 0.022)) {
@@ -227,6 +228,11 @@ export class Cast {
       // En la ronda de fin de año no se distraen: se los tiene que ver de espaldas, abrazados, al cruzar la puerta.
       if (!person.busy && !person.hugging && Math.random() < dt * 0.05) person.watching = this.neighborOf(person);
     }
+  }
+
+  /** Se queda todo quieto. Quien tenía los brazos arriba los baja, cada quien a su tiempo. */
+  private hush(): void {
+    for (const person of this.stage.crowd.only("inside")) person.cheering = Math.min(person.cheering, 0.24 + 0.44 * person.lane);
   }
 
   private addInside(): void {
