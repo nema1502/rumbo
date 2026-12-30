@@ -138,6 +138,12 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
         {midnight?.isRehearsal && <RehearsalTag />}
         {isMidnight && kind === "live" && <SoundInCorner isEarly={midnight.phase === "lastMinute"} />}
         {day && <DayTitle event={event} player={day} />}
+        {/* A quien abre el día con un enlace le falta un toque para oírlo: se le ofrece hasta que empieza la cuenta. */}
+        {day && !midnight && (
+          <div className="sound-offer">
+            <SoundInvite />
+          </div>
+        )}
 
         {isOver ? (
           <Ending name={event.name} world={world} />

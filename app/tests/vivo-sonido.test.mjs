@@ -214,6 +214,20 @@ test("se oye entrar a la gente en el día repetido, y en el vivo no: ahí entra 
   assert.deepEqual([heard("day"), heard("live")], [[3], []]);
 });
 
+test("a quien abre el día repetido con un enlace se le ofrece el sonido, hasta que empieza la cuenta", () => {
+  const offers = (midnight, day) => {
+    const event = { slug: "x", name: "La puerta del 2027", place: "Santa Cruz", venue: null, ...PARTY };
+    const scene = { kind: day ? "day" : "live", isFinished: false, now: { world: WORLD, served: [] }, clock: 0, time: "", intro: "", idle: null, status: null, notice: null, controls: null, midnight, day };
+    const island = { template: "meetup", look: LOOK, places: TEMPLATE_WORLDS.meetup.places, options: DEFAULT_OPTIONS };
+    const page = componente("components/world/live/LiveIsland.tsx", { ...STUBS, ...soundIs("waiting"), "./DayTitle.tsx": { DayTitle: "DayTitle" }, "./Midnight.tsx": { MidnightLayer: "MidnightLayer", RehearsalTag: "RehearsalTag", SmallClock: "SmallClock" } });
+    return nodes(page.render("LiveIsland", { event, capacity: 20, island, scene, isWall: true, invite: null, onSettled() {} })).some(({ props }) => props?.className === "sound-offer");
+  };
+  const day = { second: 9, now: () => 9, isPlaying: true, isRunning: true, isOver: false };
+  assert.equal(offers(null, day), true);
+  assert.equal(offers({ phase: "lastTen", count: 5, year: 2027, isRehearsal: false, since: () => -5 }, day), false);
+  assert.equal(offers(null, null), false, "en el vivo va al lado del reloj");
+});
+
 test("mientras nadie tocó la pantalla, el sonido se ofrece al lado del reloj; en la esquina, solo hasta los últimos diez", () => {
   const draw = (state, name, props = {}) => nodes(componente("components/world/live/SoundButton.tsx", { ...STUBS, ...soundIs(state) }).render(name, props));
   assert.ok(draw("waiting", "SoundInvite").some(({ type }) => type === "button"));

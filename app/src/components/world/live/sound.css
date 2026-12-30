@@ -6,6 +6,8 @@
 }
 .sound-invite svg { width: 1.35em; height: 1.35em; margin-block: -0.15em; }
 
+.sound-offer { position: absolute; z-index: 4; top: var(--edge); right: var(--side); font-size: 1.1em; }
+
 /* Durante la medianoche la barra no está: queda este, y se va con el ratón. */
 .sound-corner {
   position: absolute; z-index: 4; right: var(--side); bottom: var(--edge); display: inline-flex; align-items: center; justify-content: center; gap: 9px;

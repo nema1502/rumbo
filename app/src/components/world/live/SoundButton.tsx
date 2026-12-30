@@ -1,6 +1,7 @@
 "use client";
-// El parlante de la pared: prende el sonido, o lo calla. Está en la barra de abajo, al lado del reloj chico mientras nadie tocó la
-// pantalla y, durante la medianoche, solo en una esquina cuando alguien mueve el ratón. La tecla M hace lo mismo.
+// El parlante de la pared: prende el sonido, o lo calla. Está en la barra de abajo; mientras nadie tocó la pantalla, también al lado del
+// reloj chico y en una esquina del día repetido; y durante la medianoche, solo en una esquina cuando alguien mueve el ratón. La tecla M
+// hace lo mismo.
 import { useT } from "@/i18n/client.tsx";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import { useIdle } from "./useQuietScreen.ts";
@@ -11,7 +12,7 @@ import "./sound.css";
 export const soundFace = (state: SoundState): { icon: IconName; label: string } =>
   state === "on" ? { icon: "sound", label: "mundo.vivo.callar" } : { icon: "muted", label: "mundo.vivo.sonido" };
 
-/** Faltan minutos y nadie tocó la pantalla: va escrito, porque sin un toque no va a sonar nada. */
+/** Nadie tocó la pantalla todavía: va escrito, porque sin un toque no va a sonar nada. */
 export function SoundInvite() {
   const t = useT();
   const { state, toggle } = useSound();
