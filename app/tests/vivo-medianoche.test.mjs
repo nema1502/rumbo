@@ -213,8 +213,37 @@ test("mientras se cuenta va el número solo, y en los diez minutos de antes un r
   assert.equal(midnightText(draw("es", during("dark", -0.2))), "");
   const soon = draw("es", during("soon", -545));
   assert.match(soon, /role="timer"[^>]*>9:05</);
-  assert.doesNotMatch(soon, /data-moment|mid-count|mid-dusk/, "no molesta: la pared sigue como estaba");
+  assert.doesNotMatch(soon, /data-moment|mid-count|mid-dusk|mid-bands/, "no molesta: la pared sigue como estaba");
   assert.ok(aLaVista(soon).includes("adentro"));
+});
+
+test("la pared pide dos cosas y se calla: abrir la credencial en los diez minutos de antes, y apagar la luz cuando empieza la cuenta", () => {
+  for (const [lang, pass, lights] of [["es", "Abrí tu credencial", "Apaguen la luz"], ["en", "Open your pass", "Lights off"]]) {
+    assert.ok(aLaVista(draw(lang, during("soon", -545))).includes(pass));
+    assert.equal(midnightText(draw(lang, during("lastMinute", -59.5))), `60 ${lights}`);
+    assert.equal(midnightText(draw(lang, during("lastMinute", -50.5))), `51 ${lights}`);
+    // A los diez segundos quien lo leyó ya la apagó: queda el número.
+    assert.equal(midnightText(draw(lang, during("lastMinute", -49.5))), "50");
+    for (const [phase, since] of [["lastTen", -5], ["dark", -0.2], ["fireworks", 12], ["golden", 60]]) {
+      const seen = aLaVista(draw(lang, during(phase, since)));
+      assert.ok(!seen.includes(pass) && !seen.includes(lights), phase);
+    }
+  }
+});
+
+test("con gente adentro el número va atrás de ellos y hay bandas de cine; sin nadie, la cuenta queda adelante de la isla", () => {
+  const styleOf = (html, name) => new RegExp(`class="${name}"[^>]*style="([^"]*)"`).exec(html)[1];
+  for (const [phase, since] of [["lastMinute", -20.5], ["lastTen", -4.5]]) {
+    const together = draw("es", during(phase, since));
+    assert.doesNotMatch(together, /data-alone/);
+    assert.match(styleOf(together, "mid-bands"), new RegExp(`--since:${since}s`), "las bandas saben por qué segundo van");
+    assert.match(together, new RegExp(`class="mid-count"[^>]*--left:${Math.ceil(-since)}`));
+    const alone = draw("es", during(phase, since), { entered: 0 });
+    assert.match(alone, /class="mid-count"[^>]*data-alone/);
+    assert.doesNotMatch(alone, /mid-bands/);
+  }
+  // Quien abre la pantalla a los doce segundos encuentra las bandas donde van.
+  assert.match(styleOf(draw("es", during("fireworks", 12)), "mid-bands"), /--since:12s/);
 });
 
 test("un ensayo lo dice, en todos los momentos", () => {

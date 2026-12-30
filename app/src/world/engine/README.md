@@ -25,9 +25,9 @@ day in a fraction of a second and checks that no number runs ahead or falls behi
 
 ## Midnight on New Year's Eve
 
-An event that is open when the year changes gets a show. The rim turns into a clock of sixty lamps, the island goes dark,
-and at twelve there are fireworks, the new year written in lights, and everyone who came in jumps. In any other event none
-of this is ever created.
+An event that is open when the year changes gets a show. The rim turns into a clock of sixty lamps, the island goes dark, and
+the camera comes down, goes through the gate and stops one step behind the people who came in. At twelve the fireworks open in
+front of them, the new year is written in lights, and everyone jumps. In any other event none of this is ever created.
 
 1. The page says where the night is: `setMidnight({ phase, year, since })`. `since()` is how many seconds have passed since
    twelve on the server's clock (`src/lib/medianoche.ts`), the one the phones follow too.
@@ -37,6 +37,17 @@ of this is ever created.
    memory and no chance. Two walls look the same, whoever opens the page late lands on the right second, and the replay can
    pause it.
 4. The graphics card moves the sparks (`midnight/streaks.ts`), so there can be thousands. A slow machine draws fewer.
+5. `view/rail.ts` is the shot list: at each second, where the camera is, what it looks at, with which lens and how much light is
+   left. The director keeps working underneath and does not know. The rail wins by its `weight`, from 0 to 1, so a crane is only
+   a weight that goes up or down (`view/camera.ts`). With nobody inside there is no rail, and with reduced motion there is one
+   still picture.
+6. There is one light and it always comes from behind the people: from the number, from the firework that is burning or from the
+   year. `new-year.ts` says where it is, `view/lighting.ts` moves the sun there (no light is added, so the graphics card has
+   nothing new to prepare), and `kit/edge.ts` draws the outline. Things that shine on their own do not hear about light, so
+   `Island.shade` turns them down.
+
+The number of the countdown is not in the canvas. The page draws it behind (`src/components/world/live/midnight.css`), and the
+canvas has no background while it counts.
 
 Big flashes are at least a third of a second apart: more than three in one second can cause a seizure.
 `tests/mundo-medianoche.test.mjs` checks it. All of it is built ten minutes early and drawn once where nobody sees it, so
@@ -68,6 +79,7 @@ The compass, the places and the people are the same. The rest comes from the eve
 | How a place falls, bounces and sinks, and the land that grows under it | `places/site.ts`, `places/land.ts` |
 | Who walks, where to and when | `day/`, `crowd/` |
 | What the camera looks at | `view/shots.ts`, `view/director.ts` |
+| Where the camera goes at midnight, and with how much light | `view/rail.ts` |
 | Picture quality on slow machines | `view/quality.ts` |
 | Midnight on New Year's Eve | `midnight/`, and what happens when in `../midnight-show.ts` |
 | Colors, boxes, flags and other tools shared by all of it | `kit/` |
