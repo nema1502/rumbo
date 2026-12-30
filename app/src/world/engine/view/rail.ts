@@ -66,10 +66,10 @@ const TAKES: readonly Take[] = [
   {
     // Las doce: clavada hasta que llega el trueno, y después un paso adelante, mirando cada vez más arriba
     keys: [
-      { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.2, edge: 0.25 },
-      { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.2, edge: 0.25 },
-      { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, fill: 0.2, edge: 0.25 },
-      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, fill: 0.2, edge: 0.25 },
+      { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.14, edge: 0.4 },
+      { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.14, edge: 0.4 },
+      { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, fill: 0.14, edge: 0.8 },
+      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, fill: 0.14, edge: 0.8 },
     ],
   },
   {

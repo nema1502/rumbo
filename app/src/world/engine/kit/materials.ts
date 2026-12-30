@@ -30,6 +30,15 @@ export const GLOW = {
 
 const WINDOW_LIT = new Color("#FFD27A");
 
+/**
+ * A las doce, entre la gente, el mundo es de negro y oro: de cada color queda solo lo claro y lo oscuro. Lo usan los juguetes y el piso, con
+ * el mismo `uGilt`: en 0, que es siempre salvo esa noche, no cambia nada.
+ */
+export const GILT_GLSL = {
+  common: "uniform float uGilt;",
+  color: "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.33, 0.17) * dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), uGilt);",
+};
+
 export class Materials {
   /** Lo de juguete: cada pieza con su color, más lo que lleve del color del evento. */
   readonly toy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
@@ -41,6 +50,8 @@ export class Materials {
   readonly golden = { value: 0 };
   /** El contorno de luz de lo que está a contraluz. Fuera de la medianoche de fin de año está apagado. */
   readonly edge = new Edge();
+  /** Cuánto se fueron los colores al negro y oro, de 0 a 1. */
+  readonly gilt = { value: 0 };
   /** Cuánto queda de la luz de las ventanas aunque sea de noche, de 0 a 1. */
   windowShare = 1;
   private readonly windowDark = new Color(SLATE);
@@ -48,12 +59,12 @@ export class Materials {
   constructor() {
     patchShader(this.toy, {
       name: "rumbo-toy",
-      uniforms: { uAccent: this.accent, ...this.edge.uniforms },
+      uniforms: { uAccent: this.accent, uGilt: this.gilt, ...this.edge.uniforms },
       vertex: {
         common: "attribute float accent;\nuniform vec3 uAccent;",
         color_vertex: "vColor.rgb += uAccent * accent;",
       },
-      fragment: EDGE_GLSL,
+      fragment: { ...EDGE_GLSL, common: `${EDGE_GLSL.common}\n${GILT_GLSL.common}`, color_fragment: GILT_GLSL.color },
     });
   }
 

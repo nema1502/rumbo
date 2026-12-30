@@ -43,7 +43,7 @@ const OUTSIDE = { base: 0.38, edge: 0.25, dimmed: { base: 0.05, edge: 0.9 }, ret
 /** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
 const YEAR_SHARE = 0.12;
 /** El color de la luz del número, y del año. */
-const GOLD = new Color("#FFB02E");
+const GOLD = new Color("#FFA234");
 /** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve mientras se escribe el año, al revés. */
 const GARLAND = { hangs: -24, from: -10, until: -0.6, back: DIGITS_AT[0]!, takes: 2 };
 

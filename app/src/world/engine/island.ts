@@ -64,7 +64,7 @@ export class Island implements SiteEvents {
   private readonly flag: EventFlag;
   private readonly figures: Figures;
   /** Lo que brilla solo, con su color: las luces del aro, la pantalla del escenario, el letrero de la puerta, un reflejo. */
-  private readonly shining: { material: MeshBasicMaterial; color: Color }[];
+  private readonly shining: readonly Shining[];
   private readonly onLanded: (id: PlaceId) => void;
 
   /** `onLanded` avisa cuando un lugar pega contra el piso. */
@@ -73,7 +73,7 @@ export class Island implements SiteEvents {
     this.onLanded = onLanded;
     const { outside } = theme;
     this.rim = new Rim(this.crowd, this.timeline, { geared: outside !== null, hover: outside?.hover ?? 0 });
-    this.terrain = new Terrain(theme.ground);
+    this.terrain = new Terrain(theme.ground, this.materials.gilt);
     this.surroundings = theme.createSurroundings(this.terrain.uniforms, this.materials);
     this.vessel = theme.createVessel(this.materials);
     this.visitor = theme.createVisitor(this.materials, (at) => this.splash(at, 3));
@@ -140,13 +140,16 @@ export class Island implements SiteEvents {
     this.surroundings.gild(isGolden);
   }
 
-  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y el piso va perdiendo su color. */
+  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y a todo lo demás le va sacando el color. */
   shade(share: number): void {
-    for (const { material, color } of this.shining) material.color.copy(color).multiplyScalar(share);
+    for (const { material, color, opacity } of this.shining) {
+      if (material.transparent) material.opacity = opacity * share;
+      else material.color.copy(color).multiplyScalar(share);
+    }
     this.materials.windowShare = share;
+    this.materials.gilt.value = 1 - share;
     this.surroundings.shade(share);
     this.flag.spotlight = share;
-    this.terrain.gilt.value = 1 - share;
   }
 
   // ---------- Los lugares, al ponerse y al sacarse (SiteEvents) ----------
@@ -303,8 +306,15 @@ export class Island implements SiteEvents {
   }
 }
 
+/** Algo que brilla solo, como estaba. */
+interface Shining {
+  material: MeshBasicMaterial;
+  color: Color;
+  opacity: number;
+}
+
 /** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
-function shiningIn(objects: readonly Object3D[], { window }: Materials): { material: MeshBasicMaterial; color: Color }[] {
+function shiningIn(objects: readonly Object3D[], { window }: Materials): Shining[] {
   const found = new Set<MeshBasicMaterial>();
   for (const object of objects) {
     object.traverse((part) => {
@@ -312,5 +322,5 @@ function shiningIn(objects: readonly Object3D[], { window }: Materials): { mater
       if (material instanceof MeshBasicMaterial && material !== window && material.blending === NormalBlending) found.add(material);
     });
   }
-  return [...found].map((material) => ({ material, color: material.color.clone() }));
+  return [...found].map((material) => ({ material, color: material.color.clone(), opacity: material.opacity }));
 }

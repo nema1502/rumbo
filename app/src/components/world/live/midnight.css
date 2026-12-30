@@ -83,15 +83,15 @@
    horizonte, porque negro sobre negro no se vería. */
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) {
   /* Una brasa: del oro casi blanco del diez al naranja hondo del uno. Si solo se apagara, quedaría color barro. */
-  --hot: calc(var(--left) * 10%); --lit: calc(0.68 + 0.032 * var(--left));
+  --hot: calc(var(--left) * 10%); --lit: calc(0.78 + 0.022 * var(--left));
   --size: min(73vh, 60vw); bottom: 0; place-items: start center; padding: 16vh 0 0; opacity: var(--lit);
   background:
-    radial-gradient(ellipse 62vh 58vh at 50% 42vh, rgb(255 176 46 / 0.34), transparent),
-    radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 176 46 / 0.22), transparent);
+    radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.34), transparent),
+    radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 154 46 / 0.2), transparent);
 }
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
   background-image: linear-gradient(
-    180deg, color-mix(in srgb, #ffe3a6 var(--hot), #f58a1f) 14%, color-mix(in srgb, #ffc04d var(--hot), #e2650f) 58%, color-mix(in srgb, #ffa826 var(--hot), #b8430a) 92%
+    180deg, color-mix(in srgb, #ffe0a0 var(--hot), #ff8c1f) 14%, color-mix(in srgb, #ffc04d var(--hot), #ee6a10) 58%, color-mix(in srgb, #ffa826 var(--hot), #c24a0a) 92%
   );
 }
 
