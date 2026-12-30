@@ -1,15 +1,18 @@
-/* La medianoche de fin de año en la pared (Midnight.tsx): el reloj chico, la cuenta de borde a borde, el instante a oscuras y
+/* La medianoche de fin de año en la pared (Midnight.tsx): el reloj chico, la cuenta, las bandas del cine, el instante a oscuras y
    cuánta gente llegó junta. Negro y oro, como la credencial negra. Prefijo mid-. */
 
 .live {
   /* Lo que espeja el oro pulido: el cielo arriba, el piso abajo y la raya del horizonte en el medio (pass/glow/finish.ts). */
   --mid-gold: linear-gradient(180deg, #fff6d2 12%, #ffdf86 26%, #e09a22 47%, #8a4d09 53.5%, #6b3d08 55%, #a8660f 63%, #e2a02c 79%, #ffe9ae 92%);
   --mid-light: #ffd27a;
+  /* Lo que sobra arriba y abajo para que quede una pantalla de cine. En una angosta o en una muy ancha no sobra nada. */
+  --mid-band: max(0px, (100vh - 100vw / 2.39) / 2);
 }
 
 /* ---------- Diez minutos antes ---------- */
 
 .live-chip.mid-clock { background: #1b1206; color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font-variant-numeric: tabular-nums; }
+.mid-ready { color: var(--mid-light); font-weight: 700; }
 .mid-rehearsal {
   position: absolute; z-index: 4; top: var(--edge); right: var(--side); padding: 0.35em 0.95em; border-radius: 999px; background: #1b1206;
   color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font: 700 1.05em/1.3 var(--texto); pointer-events: none;
@@ -22,8 +25,17 @@
 .live[data-moment][data-kind="day"] .live-hole { inset: 0 0 calc(var(--foot) + var(--edge)); }
 .live[data-moment][data-kind="live"] .live-dock { visibility: hidden; }
 .live[data-midnight] .live-main { transition: opacity 0.6s; }
+.live[data-moment] { background: #000; }
+/* La cámara tarda tres segundos en llegar a la noche dorada, y los paneles vuelven cuando ya está ahí. */
+.live[data-midnight="golden"] .live-main { transition: opacity 1.2s 3s; }
 
-/* Las luces que quedan: un círculo alrededor de la plaza, más chico con cada número. */
+/* Las bandas. Todo pasa en cien segundos, del último minuto al último fuego: cada segundo es un uno por ciento, y el sesenta son las doce. */
+.mid-bands i { position: absolute; z-index: 2; inset: 0 0 auto; height: var(--mid-band); background: #000; pointer-events: none; translate: 0 -101%; }
+.mid-bands i:last-child { --away: 1; inset: auto 0 0; translate: 0 101%; }
+@media (max-aspect-ratio: 1) { .mid-bands { display: none; } }
+
+/* Las luces que quedan: un círculo alrededor de la plaza, más chico con cada número. Con la cámara entre la gente no va: ahí la única
+   luz es la del número, que está atrás de todos. */
 @property --mid-reach { syntax: "<number>"; inherits: true; initial-value: 130; }
 .mid-dusk {
   --mid-reach: calc(var(--mid-left) * 7.2 + 6);
@@ -31,6 +43,7 @@
   background: radial-gradient(ellipse 100% 78% at 50% 54%, transparent calc(var(--mid-reach) * 0.55%), rgb(0 0 0 / 0.93) calc(var(--mid-reach) * 1%));
 }
 .live[data-midnight="lastTen"] .mid-dusk { opacity: 1; }
+.live[data-midnight="lastTen"] .live-stage:has(.world[data-engine="on"]) .mid-dusk:not([data-alone]) { opacity: 0; }
 .live[data-midnight="dark"] .mid-dusk { z-index: 4; opacity: 1; background: #000; }
 
 /* ---------- Desde las doce, los paneles y los carteles también son de negro y oro ---------- */
@@ -51,12 +64,25 @@
   display: block; padding: 0 0.06em; background: var(--mid-gold) 50% / 100% 0.86em no-repeat; background-clip: text; color: transparent;
   font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+/* Con el motor el número va atrás de la isla, que lo tapa en parte: es lo único que alumbra, y a la gente la recorta. */
+.live-stage:has(.world[data-engine="on"]) .mid-count:not([data-alone]) { z-index: -1; }
 /* Los últimos diez, de borde a borde. Uno solo puede ser más grande que dos juntos. */
 .mid-count[data-phase="lastTen"] { --size: min(132vh, 142vw); place-items: center; padding: 0; }
 .mid-count[data-phase="lastTen"][data-digits="2"] { --size: min(132vh, 80vw); }
 /* Al repetir el día, la línea ocupa el pie. */
 .live[data-kind="day"] .mid-count { bottom: calc(var(--foot) + var(--edge)); }
 .live[data-kind="day"] .mid-count[data-phase="lastTen"] { --size: min(112vh, 142vw); }
+/* Atrás de la gente es un edificio y no un cartel: no rebota. Cada uno nace más apagado que el anterior, con su halo y una bruma en el
+   horizonte, porque negro sobre negro no se vería. */
+.live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) {
+  --size: min(73vh, 60vw); --lit: calc(0.44 + 0.056 * var(--left)); bottom: 0; place-items: start center; padding: 16vh 0 0; opacity: var(--lit);
+  background:
+    radial-gradient(ellipse 62vh 58vh at 50% 42vh, rgb(255 176 46 / 0.34), transparent),
+    radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 176 46 / 0.22), transparent);
+}
+.live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
+  background-image: linear-gradient(180deg, #ffe3a6 14%, #ffc04d 62%, #f0a02c 90%);
+}
 
 /* ---------- Las doce ---------- */
 
@@ -65,7 +91,18 @@
   font: 800 clamp(1.7rem, 4vw, 6rem)/1.05 var(--display); letter-spacing: -0.02em; text-shadow: 0 0 0.6em #000, 0 0 0.25em #000;
 }
 .mid-together strong { color: var(--mid-light); font-size: 1.6em; font-variant-numeric: tabular-nums; }
+/* En las pantallas con bandas va adentro de la de abajo, y no tapa a nadie. */
+@media (min-aspect-ratio: 1) and (max-aspect-ratio: 2.1) {
+  .live:not([data-kind="day"]) .mid-together {
+    bottom: 0; display: flex; align-items: center; justify-content: center; gap: 0.28em; height: var(--mid-band); font-size: 5.2vh; line-height: 1;
+  }
+  .live:not([data-kind="day"]) .mid-together strong { font-size: 8.5vh; }
+}
 .live[data-kind="day"] .mid-together { bottom: calc(var(--foot) + var(--edge) * 1.6); }
+.mid-lights {
+  position: absolute; z-index: 2; inset: auto var(--side) max(6vh, env(safe-area-inset-bottom)); color: #fff7ec; text-align: center; pointer-events: none;
+  font: 800 clamp(1.5rem, 3.4vw, 5rem)/1.05 var(--display); letter-spacing: -0.02em; text-shadow: 0 0 0.6em #000, 0 0 0.25em #000;
+}
 
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .live[data-moment] .live-stage { justify-content: flex-end; }
@@ -79,7 +116,12 @@
   .live[data-midnight="dark"] .mid-dusk { transition: none; }
   .mid-count[data-phase="lastMinute"] span { animation: mid-beat 1s var(--late) linear both; }
   .mid-count[data-phase="lastTen"] span { animation: mid-hit 1s var(--late) linear both; }
-  .mid-together { animation: mid-rise 0.9s calc(9.3s + var(--late)) var(--suave) backwards; }
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) { animation: mid-lit 1s var(--late) linear both; }
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span { animation: none; }
+  .mid-together { animation: mid-said 3.5s calc(9.3s + var(--late)) linear both; }
+  .mid-lights { animation: mid-said 10s var(--late) linear both; }
+  .mid-bands i { animation: mid-bands 100s calc(-60s - var(--since)) linear both; }
+  .live[data-midnight="golden"] :is(.live-side, .live-corner) { animation: mid-back 1.2s 3s linear backwards; }
 }
 @keyframes mid-beat { 0% { scale: 1.09; } 22% { scale: 1; } }
 /* Pega, se queda, y se va hacia la plaza: entre un número y otro se ve qué luces quedan. */
@@ -89,4 +131,23 @@
   15%, 58% { opacity: 1; scale: 1; }
   80%, 100% { opacity: 0; scale: 0.62; }
 }
-@keyframes mid-rise { from { opacity: 0; translate: 0 0.5em; } }
+/* Se enciende de golpe, se sostiene, y se apaga justo antes del que sigue. */
+@keyframes mid-lit {
+  0%, 100% { opacity: 0; }
+  9%, 82% { opacity: var(--lit); }
+}
+/* Lo que se dice un rato y se va: entra y sale fundido. */
+@keyframes mid-said {
+  0%, 100% { opacity: 0; }
+  12%, 88% { opacity: 1; }
+}
+@keyframes mid-back { from { opacity: 0; } }
+@keyframes mid-bands {
+  0%, 43% { translate: 0 calc(-101% + 202% * var(--away, 0)); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  46.6%, 59.6% { translate: 0 0; animation-timing-function: step-end; }
+  59.7%, 69.09% { translate: 0 calc(-101% + 202% * var(--away, 0)); animation-timing-function: step-end; }
+  69.1%, 72.4% { translate: 0 0; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  73.1%, 94.5% { translate: 0 calc(-101% + 202% * var(--away, 0)); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  96.2%, 97% { translate: 0 0; animation-timing-function: ease-out; }
+  97.12%, 100% { translate: 0 calc(-101% + 202% * var(--away, 0)); }
+}

@@ -11,6 +11,8 @@ export const mundo = {
     "mundo.motor.teclas": "Con las flechas la girás, y con más y menos te acercás o te alejás. Todo lo que se toca en la isla está también en los botones.",
 
     // La medianoche de fin de año. El año va al lado, escrito en luces
+    "mundo.anio.credencial": "Abrí tu credencial",
+    "mundo.anio.luz": "Apaguen la luz",
     "mundo.anio.feliz": "Feliz",
     "mundo.anio.llegamos": "Llegamos {n}",
     "mundo.anio.llego": "Llegó {n} persona",
@@ -134,6 +136,8 @@ export const mundo = {
     "mundo.cartel.poner": "Add: {lugar}",
     "mundo.motor.teclas": "Arrow keys turn it, plus and minus move closer or away. Everything you can tap on the island is also in the buttons.",
 
+    "mundo.anio.credencial": "Open your pass",
+    "mundo.anio.luz": "Lights off",
     "mundo.anio.feliz": "Happy",
     "mundo.anio.llegamos": "{n} of us made it",
     "mundo.anio.llego": "{n} person made it",
