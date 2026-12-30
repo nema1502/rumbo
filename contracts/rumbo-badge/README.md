@@ -42,7 +42,7 @@ They are never renumbered.
 - **Nobody signs a claim.** The door already decided. Anyone can send the transaction, and it only works for an account with a check-in. The Rumbo server sends it and pays for it.
 - **The number is the number of the pass.** With a counter, two people claiming at the same moment would want the same number, and one of the two transactions would fail. Here a full room claims at once, and no transaction waits for another.
 - **It moves once.** Rumbo gives an account to people who do not have one, so the badge is born there. If you have a wallet, you take it home. After that this contract does not move it again: a badge that goes from hand to hand says who paid, not who came. It cannot stop somebody from selling the wallet that has it.
-- **Whoever has it can delete it.** The app does not have that button yet. Deleting it does not delete the check-in, which stays in the event's contract.
+- **Whoever has it can delete it.** The app has a button for it, while the badge is still in the account that came in. Deleting it does not delete the check-in, which stays in the event's contract.
 - **It is given when you open your lit pass, not at the door.** The line never waits for it.
 
 ## Threat model

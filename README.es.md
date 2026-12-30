@@ -54,11 +54,11 @@ En el evento de muestra cualquier celular puede abrir la puerta, y la cuenta de 
 
 Invitar es fácil. El resto del día sigue en papel y en una planilla, y una semana después quien auspicia recibe un número que alguien recuerda.
 
-En el equipo hay quien organizó [18 eventos de comunidad](https://luma.com/user/usr-SGB2SamT5N12kpW) desde octubre de 2025. Al taller del 22 de agosto **confirmaron 49 personas y entraron 35**. [Repetimos ese sábado en Rumbo](docs/replay.md), con nombres inventados: quien auspicia y paga por persona paga por 35, y la plata de las otras 14 vuelve.
+En el equipo hay quien organizó [18 eventos de comunidad](https://luma.com/user/usr-SGB2SamT5N12kpW) desde octubre de 2025 (esa página cuenta 22, con algunos que no se hicieron). Al taller del 22 de agosto **confirmaron 49 personas y entraron 35**. [Repetimos ese sábado en Rumbo](docs/replay.md), con nombres inventados: quien auspicia y paga por persona paga por 35, y la plata de las otras 14 vuelve.
 
 La lista de ese día también dice 35. Pero esa lista la escribe quien organiza, y en un trato así es también quien cobra. **Acá firman dos celulares por cada persona.**
 
-Pagar por quien fue no lo inventamos nosotros. MLH les devuelve la plata a quienes organizan sus eventos de Hacktoberfest [por cada entrada verificada](https://hacktoberfest-handbook.mlh.com/reimbursements), solo en su propia plataforma. Una [oferta de Microsoft para comunidades](https://plainsightevents.com/microsoft) cubre la comida a 15 dólares por persona, y pide el número y una foto. A ese precio, los 14 lugares vacíos de aquel sábado son 210 dólares.
+Pagar por quien fue no lo inventamos nosotros. MLH les devuelve lo que gastaron a quienes organizan sus eventos de Hacktoberfest, [hasta un tope por cada entrada verificada](https://hacktoberfest-handbook.mlh.com/reimbursements), solo en su propia plataforma. Una [oferta de Microsoft para comunidades](https://plainsightevents.com/microsoft) cubre la comida a 15 dólares por persona, y pide los recibos, el número y una foto. Ese número nadie más lo puede comprobar: lo da quien recibe la plata.
 
 **A Stellar le pasa lo mismo.** Su programa de embajadores admite [hasta 25 dólares de comida y bebida por persona](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), y cuenta un evento solo si tuvo [al menos veinte asistentes verificados](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). Lo que hoy sube cada capítulo son fotos, y planillas con los correos de la gente que fue. En Meridian 2025, su propia conferencia, las insignias de asistencia le dieron a la fundación [un dato que nunca había tenido](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025) (en inglés): cuántas pidió la gente en cada sesión fue «una buena aproximación» de cuáles gustaron más. Ningún capítulo usa Rumbo todavía.
 
@@ -85,7 +85,7 @@ Rumbo es para quienes organizan eventos gratis de comunidad, de 30 a 500 persona
 
 Dos cosas que no encontramos en Stellar, las dos hechas en esta hackatón:
 
-- **La puerta es el padrón.** Nadie lo escribe. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
+- **La puerta es el padrón.** Nadie lo escribe a mano, pero quien tiene la llave de la puerta podría sumar a alguien, y hoy la tiene nuestro servidor. Nuestro contrato [`rumbo-vote`](contracts/rumbo-vote/README.es.md) le pregunta a [`rumbo-pass`](contracts/rumbo-pass/README.es.md) si entraste, y si no entraste te rechaza. El voto no dice de quién es.
 - **Quien auspicia paga por la gente que fue, y autoriza los celulares que la cuentan,** desde el suyo, con una llave que nuestro servidor nunca ve. Una persona cuenta solo si [firmaron dos celulares](docs/presence.md), el suyo y el que la leyó. Los dos lo pueden hacer sin conexión.
 
 Las partes no son nuevas. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll y otros hicieron algunas antes, y [acá está quién hizo qué](docs/alternatives.md), en inglés. **Lo que Rumbo suma es la unión:** una sola lectura en la puerta te deja retirar el almuerzo, te deja votar, te cuenta para quien auspicia y te deja llevarte una insignia. Y cualquiera lo puede contar en Stellar.
@@ -154,7 +154,7 @@ flowchart LR
 
 - **Cinco contratos chicos en Rust**, que no se pueden actualizar. Cada uno tiene [su propia página](contracts).
 - **Los nombres y los correos nunca tocan la cadena**, ni siquiera como hash.
-- **Quien asiste nunca necesita XLM.** El servidor paga cada comisión, unos 0,05 XLM por persona en la red de prueba.
+- **Quien asiste nunca necesita XLM.** El servidor paga cada comisión, unos 0,09 XLM por persona en la red de prueba, y 0,21 más si se lleva la insignia.
 - **Lo que prueba la cadena es "una sola vez", y quién contó.** No prueba por sí sola que alguien estuvo en el lugar: [a quién hay que creerle todavía](docs/threat-model.md).
 
 [La arquitectura](docs/architecture.md), en inglés, enlaza cada afirmación con su archivo. [El documento técnico](docs/paper/rumbo.es.pdf) cuenta en ocho páginas qué firma cada celular, por qué la plata de quien auspicia siempre cierra y cuánta gente necesita un voto secreto. Y [dos animaciones](docs/animations) lo muestran en medio minuto cada una.
@@ -180,7 +180,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 | Cada pantalla es una escena: la credencial de noche, el amanecer cuando entrás, la puerta, el voto y el informe. Una portada que se recorre en vez de leerse, y un logo nuevo | 27 dic | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | Vestís a tu propio personaje, con abrigo, capa o campera, y publicás un perfil con las insignias que elegís mostrar | 28 y 29 dic | [#294](https://github.com/nema1502/rumbo/pull/294), [#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335) |
 | Un evento que cruza el año termina como una película: la cámara entra por la puerta, la pared suena, y en cada celular se abre una puerta con un afiche y tu nombre | 29 y 30 dic | [#333](https://github.com/nema1502/rumbo/pull/333), [#344](https://github.com/nema1502/rumbo/pull/344), [#343](https://github.com/nema1502/rumbo/pull/343), [#342](https://github.com/nema1502/rumbo/pull/342) |
-| Premios que se dan a mano, una mesa que entrega varias cosas, y una puerta que sigue leyendo cuando vence su sesión | 29 dic | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
+| Premios que se dan a mano, una mesa que entrega varias cosas, y una puerta que sigue leyendo cuando vence su sesión. La mesa se empezó el 3 de diciembre | 27 al 29 dic | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
 | Todo en un celular barato: un evento se arma sin bajar el motor 3D, y la credencial abre en un Android 5 | 29 dic | [#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329) |
 | Insignias que se renuevan antes de que Stellar las archive, y un botón para borrar la tuya | 29 dic | [#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332) |
 | Nuestros propios números, día por día y sin las muestras. Y dos cosas hechas y apagadas: el correo con la credencial, y el borrado de los datos personales después del evento | 28 y 29 dic | [#268](https://github.com/nema1502/rumbo/pull/268), [#270](https://github.com/nema1502/rumbo/pull/270), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327) |
@@ -197,7 +197,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 
 </details>
 
-**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces, solo sus comentarios; la inscripción, la credencial con su QR que cambia, el escáner sin conexión, el panel, el informe para quien auspicia, la importación de Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió entre el 3 y el 6 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes.
+**Lo que existía antes del 14 de diciembre:** el contrato `rumbo-pass`, cuyo código no cambió desde entonces, solo sus comentarios; la inscripción, la credencial con su QR que cambia, el escáner sin conexión, el panel, el informe para quien auspicia, la importación de Luma, los stands, los equipos, la lista del sorteo, la API y el servidor MCP, el ingreso con Pollar y la edición de Solana. Siete mejoras que Guido escribió el 3 de diciembre se fusionaron el 26 ([#161](https://github.com/nema1502/rumbo/pull/161)): también son de antes. Y casi toda una octava, la mesa que entrega varias cosas ([#106](https://github.com/nema1502/rumbo/pull/106)): Guido la escribió ese mismo día, la corrigió el 27 y el 28, y se fusionó el 29.
 
 ## Qué anda y qué no
 
@@ -208,7 +208,8 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
   - Nuestro servidor guarda la llave de la puerta. En el evento de muestra, y en uno donde no invitás a quien auspicia, guarda también su cuenta de prueba.
   - Si invitás a quien auspicia, su llave vive en un solo navegador, sin copia, y no comprobamos quién abrió el enlace.
   - Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas.
-  - Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo.
+  - Con pocos votantes, un voto secreto se puede adivinar: por eso la app pide diez como mínimo. Los votos los manda nuestro servidor, que puede cerrar una votación antes, y nadie de afuera del equipo aportó todavía a su clave de prueba: [todos sus límites](contracts/rumbo-vote/README.es.md).
+  - Quien auspicia puede pagar por menos gente de la que fue, si no autoriza un celular.
   - El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone de verdad ni en muchos celulares en un lugar de verdad. En Safari, en el simulador de Apple de un iPhone 17, el evento de muestra y el juego de quien auspicia anduvieron de punta a punta; un simulador no tiene cámara.
   - Un stand cobra solo dólares de prueba. Su cuenta, y las cuentas con las que la gente compra, las guarda nuestro servidor: un stand todavía no puede sacar su plata, y no hay devoluciones.
   - La página de quien auspicia, la insignia y la caja del stand se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.

@@ -96,6 +96,8 @@ Measured on testnet on 27 December 2026. A transaction can use up to 400 million
 | Deploy a vote | | 0.31 XLM |
 | Upload the code, only once | | 1.98 XLM |
 
+On 30 December testnet charged 0.0458 XLM to join and 0.0413 to vote.
+
 The first person costs more because that call pays 120 days of storage for the contract and for the first page of commitments. A new page opens every 32 people, and is paid then. Voters need no XLM: in the app, Rumbo's account pays.
 
 The list, the votes and the count get 120 days of storage when they are first written. Later writes renew them only when fewer than 30 days are left. Until the first person joins, the contract itself has only the minimum of the network, seven days on testnet.

@@ -97,6 +97,8 @@ Medido en la red de prueba el 27 de diciembre de 2026. El tope por transacción 
 | Desplegar una votación | | 0,31 XLM |
 | Subir el código, una sola vez | | 1,98 XLM |
 
+El 30 de diciembre la red de prueba cobró 0,0458 XLM por anotarse y 0,0413 por votar.
+
 La primera anotación cuesta más porque paga 120 días de guardado del contrato y de la primera página de compromisos. Cada 32 personas se abre otra página, que también se paga entonces. La persona no necesita XLM: en la app lo paga la cuenta patrocinadora.
 
 La lista, los votos y el conteo tienen 120 días de guardado desde que se escriben por primera vez. Lo que se escribe después los renueva solo si quedan menos de 30. Hasta que se anota la primera persona, el contrato tiene el mínimo de la red, siete días en la de prueba.

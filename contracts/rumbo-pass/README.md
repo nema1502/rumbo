@@ -85,6 +85,8 @@ Measured on testnet on 26 December 2026. The first call of each contract costs m
 | `check_in` | 0.0083 to 0.0084 XLM |
 | `redeem` | 0.0022 XLM |
 
+On 30 December testnet charged more for the same calls: 0.0705 XLM for `register`, 0.0716 for `buy`, 0.0152 for `check_in` and 0.0035 for `redeem`.
+
 How it was measured, and the first-call numbers, are in [the architecture document](../../docs/architecture.md#8-measured-costs-and-times).
 
 ## Test and build
