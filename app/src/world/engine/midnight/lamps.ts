@@ -18,6 +18,7 @@ uniform float uSince;
 uniform float uSize;
 uniform float uPixels;
 uniform float uSpan;
+uniform float uShare;
 varying float vLight;
 varying float vHot;
 
@@ -32,7 +33,7 @@ void main() {
   // Cada tanto pasa un brillo de una punta a la otra, como en una marquesina.
   float sweep = position.x / uSpan - mix(-0.8, 0.8, fract(uSince / 5.5));
   vHot = max(vHot, second * 0.42 * exp(-sweep * sweep * 90.0));
-  vLight = max(first, second) * beat;
+  vLight = max(first, second) * beat * uShare;
   float size = uSize * length(modelViewMatrix[0].xyz) * (1.0 + 0.7 * vHot);
   gl_PointSize = vLight <= 0.01 ? 0.0 : max(size * uPixels * projectionMatrix[1][1] / -seen.z, 3.0);
 }
@@ -58,6 +59,7 @@ void main() {
 export class Lamps {
   readonly points: Points<BufferGeometry, ShaderMaterial>;
   private readonly since = { value: -Infinity };
+  private readonly share = { value: 1 };
 
   /** `size` es el ancho de un foco con su resplandor, en unidades de la isla. */
   constructor(lamps: readonly Lamp[], size: number) {
@@ -68,6 +70,7 @@ export class Lamps {
       uSize: { value: size },
       uPixels: pixels,
       uSpan: { value: Math.max(...xs) - Math.min(...xs) },
+      uShare: this.share,
       uGlass: { value: new Color("#FFF6DC") },
       uGlow: { value: new Color("#FFB02E") },
     };
@@ -80,8 +83,10 @@ export class Lamps {
     };
   }
 
-  step(since: number): void {
+  /** `share` es cuánta luz les queda, de 0 a 1. */
+  step(since: number, share = 1): void {
     this.since.value = since;
+    this.share.value = share;
   }
 }
 

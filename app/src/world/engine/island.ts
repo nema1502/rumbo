@@ -58,6 +58,8 @@ export class Island implements SiteEvents {
   /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/), y si es el momento de la foto de grupo. */
   joy = 0;
   posing = false;
+  /** Nadie se mueve: se espera el trueno. */
+  held = false;
   private isCleared = false;
 
   private readonly theme: WorldTheme;

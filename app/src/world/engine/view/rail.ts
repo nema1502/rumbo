@@ -4,6 +4,7 @@
 //
 // La isla entera se mira desde arriba, y de eso se ocupa el director (director.ts), que sigue andando abajo sin enterarse. El riel le
 // gana según su peso, de 0 a 1: así, una grúa es un peso que sube o que baja (camera.ts).
+import { THUNDER } from "../../midnight-show.ts";
 import { clamp, lerp, smoothstep, type Point3 } from "../kit/math.ts";
 
 type Spot = readonly [x: number, y: number, z: number];
@@ -32,14 +33,22 @@ interface Take {
   isRush?: boolean;
   /** Cada segundo pega un número: la luz sale de él (hitAt). */
   hasBeats?: boolean;
+  /** Desde el cielo y derecho para abajo: el año y el saludo, de canto, serían una raya. */
+  isAbove?: boolean;
 }
 
 /** Lo que se ve en un celular parado: más alto y mucho más angosto, así que la lente se abre y mira un poco más arriba. */
-const PHONE = { aspect: 0.95, lens: 76, higher: 1.6 };
+const PHONE = { aspect: 0.95, lens: 76, higher: 1.6, above: 46 };
 
 /** Un paso atrás de la ronda y a la altura de la cintura: desde ahí se mira casi toda la noche. */
 const BEHIND: Spot = [0.2, 1, 8.6];
 const TO_THE_NUMBER: Spot = [0.1, 4.85, -4];
+
+/** Desde el cielo, a esa distancia y corrida hacia el norte, que es donde se clava la aguja. No justo a plomo: la cámara no sabría para dónde queda arriba. */
+const above = (distance: number, north: number): Pick<Key, "eye" | "look"> => ({
+  eye: [0, 0.6 + distance * Math.sin(1.5), north + distance * Math.cos(1.5)],
+  look: [0, 0.6, north],
+});
 
 const TAKES: readonly Take[] = [
   {
@@ -69,7 +78,14 @@ const TAKES: readonly Take[] = [
       { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.14, edge: 0.4 },
       { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.14, edge: 0.4 },
       { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, fill: 0.14, edge: 0.8 },
-      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, fill: 0.14, edge: 0.8 },
+    ],
+  },
+  {
+    // La isla desde el cielo, exacta, como una brújula: la aguja hace lo que le falta de vuelta y se clava en el norte
+    isAbove: true,
+    keys: [
+      { at: 5.4, ...above(100, 0), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
+      { at: 9.1, ...above(88, -2.4), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
     ],
   },
   {
@@ -80,6 +96,20 @@ const TAKES: readonly Take[] = [
       { at: 14.4, eye: [1.6, 5.2, 9.3], look: [0, 4.9, 0], lens: 60, weight: 1, base: 0.2, fill: 0.4, edge: 0.9 },
       { at: 15.6, eye: [4.6, 12, 17], look: [0, 7.4, 0], lens: 52, base: 0.3, fill: 0.8, edge: 0.4 },
       { at: 17.2, eye: [6, 15, 22], look: [0, 5, 0], lens: 40, weight: 0, base: 0.38, fill: 1, edge: 0.25 },
+    ],
+  },
+  {
+    // Otra vez adentro: los diez que se apuran, sobre las cabezas. Cuando se apagan, la mirada baja a la gente a oscuras y parece que terminó.
+    // Con el último trueno mira otra vez para arriba, y se va por donde se fue la primera vez.
+    keys: [
+      { at: 30.3, eye: BEHIND, look: [0, 6.6, -4], lens: 62, base: 0.14, fill: 0.14, edge: 0.4 },
+      { at: 34.2, eye: BEHIND, look: [0, 6.6, -4], lens: 62, base: 0.14, fill: 0.14, edge: 0.4 },
+      { at: 36.4, eye: BEHIND, look: [0, 5.1, -4], lens: 58, base: 0.05, fill: 0.14, edge: 1.1 },
+      { at: 37.5, eye: BEHIND, look: [0, 5.1, -4], lens: 58, base: 0.05, fill: 0.14, edge: 1.1 },
+      { at: 38.6, eye: BEHIND, look: [0, 5.7, -3], lens: 60, weight: 1, base: 0.14, fill: 0.14, edge: 0.8 },
+      { at: 39.7, eye: [0.7, 6.8, 8.3], look: [0, 5.6, -1], lens: 60, base: 0.24, fill: 0.4, edge: 0.6 },
+      { at: 41, eye: [4.2, 13.4, 17.5], look: [0, 6, 0], lens: 50, base: 0.5, fill: 0.75, edge: 0.3 },
+      { at: 43, eye: [6, 18, 26], look: [0, 3, 0], lens: 38, weight: 0, base: 1, fill: 1, edge: 0 },
     ],
   },
 ];
@@ -96,6 +126,8 @@ export interface RailView {
   edge: number;
   /** El golpe de luz del número que pega en este segundo, de 0 a 1. */
   hit: number;
+  /** Es la isla mirada desde el cielo: no está entre la gente. */
+  isAbove: boolean;
 }
 
 interface RailOptions {
@@ -124,8 +156,10 @@ export function railAt(since: number, { aspect, hasPeople, still }: RailOptions)
     fill: read((key) => key.fill),
     edge: read((key) => key.edge),
     hit: take.hasBeats ? hitAt(since) : 0,
+    isAbove: take.isAbove ?? false,
   };
-  return aspect < PHONE.aspect ? onPhone(view) : view;
+  if (aspect >= PHONE.aspect) return view;
+  return view.isAbove ? { ...view, lens: PHONE.above } : onPhone(view);
 }
 
 /** Afuera la pantalla parada no cambia nada. Adentro, la lente se abre para que entren más personas. */
@@ -153,8 +187,12 @@ const passed = ([from, until]: Change, since: number): number => (from === until
 export const bandsAt = (since: number): number => Math.max(...BANDS.map(({ closes, opens }) => passed(closes, since) - passed(opens, since)));
 
 /** Cuándo se despeja la plaza: los puestos quedarían entre la gente y la luz, y en la foto de grupo se llevarían la mirada. */
-const CLEARED: readonly Change[] = [[-10, 5.4], [9.1, 13.4]];
+const CLEARED: readonly Change[] = [[-10, 5.4], [9.1, 13.4], [30.3, 38.6]];
 export const isClearedAt = (since: number): boolean => CLEARED.some(([from, until]) => since >= from && since < until);
+
+/** Cuándo se contiene la respiración: a oscuras, y cuando parece que terminó. Nadie se mueve hasta que llega el trueno. */
+const HELD: readonly Change[] = [[-0.5, THUNDER], [34.6, 37 + THUNDER]];
+export const isHeldAt = (since: number): boolean => HELD.some(([from, until]) => since >= from && since < until);
 
 // ---------- De un punto a otro ----------
 
@@ -200,6 +238,12 @@ export function hitAt(since: number): number {
   if (since < -10 || since >= 0) return 0;
   const age = since - Math.floor(since);
   const number = -Math.floor(since);
-  const light = Math.min(1, age / 0.09) * lerp(1, 0.28, clamp((age - 0.09) / 0.42, 0, 1)) * clamp((1 - age) / 0.18, 0, 1);
-  return light * lerp(0.5, 1, (number - 1) / 9);
+  return shownAt(since) * lerp(1, 0.28, clamp((age - 0.09) / 0.42, 0, 1)) * lerp(0.5, 1, (number - 1) / 9);
+}
+
+/** Cuánto se ve el número en ese instante, de 0 a 1: lo mismo que hace la hoja de estilos (mid-lit, en midnight.css). */
+export function shownAt(since: number): number {
+  if (since < -10 || since >= -0.5) return 0;
+  const age = since - Math.floor(since);
+  return Math.min(1, age / 0.09) * clamp((1 - age) / 0.18, 0, 1);
 }

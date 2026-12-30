@@ -6,6 +6,7 @@ import { patchShader } from "../kit/shader.ts";
 import { FIELD_CELLS, IslandField } from "./field.ts";
 import { colorDeclarations, FIELD_GLSL, type WorldUniforms } from "./glsl.ts";
 import { glslNumber, heightOf, reliefGlsl, type Relief } from "./relief.ts";
+import { Wet, WET_GLSL } from "./wet.ts";
 
 /** Los colores que usa el piso de cualquier mundo: el sendero y sus partes gastadas, la plaza, el dial y la luz de noche. */
 type CommonColors = Record<"uPath" | "uPathWorn" | "uPlaza" | "uDial" | "uLamp", string>;
@@ -72,6 +73,7 @@ export class Terrain {
   readonly field = new IslandField();
   readonly mesh: Mesh;
   readonly uniforms: WorldUniforms;
+  readonly wet = new Wet();
   private readonly relief: Relief;
 
   /** `gilt` es el de los materiales de la isla: a las doce el piso y lo que está encima se van juntos al negro y oro. */
@@ -82,16 +84,18 @@ export class Terrain {
     const shared = [FIELD_GLSL, reliefGlsl(relief), "varying vec2 vPlace;"].join("\n");
     patchShader(material, {
       name: "rumbo-ground",
-      uniforms: { ...this.uniforms, ...colorUniforms(colors), uGilt: gilt },
+      uniforms: { ...this.uniforms, ...colorUniforms(colors), uGilt: gilt, ...this.wet.uniforms },
       vertex: {
         common: shared,
         begin_vertex: "vPlace = position.xz;\ntransformed.y = reliefHeight(fieldAt(vPlace).r);",
       },
       fragment: {
+        ...WET_GLSL,
         common: [
           `#define GROUND_EDGE ${glslNumber(edge)}`,
           shared,
           GILT_GLSL.common,
+          WET_GLSL.common!,
           colorDeclarations(Object.keys(colors)),
           DIAL_GLSL,
           soil,

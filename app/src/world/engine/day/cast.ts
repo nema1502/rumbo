@@ -182,7 +182,7 @@ export class Cast {
   /** Quien no está haciendo nada mira, saluda o salta. Al terminar el día, festeja. */
   mingle(dt: number, celebrating: boolean): void {
     if (this.stage.joy > 0) return this.rejoice(dt, this.stage.joy);
-    if (this.stage.still) return;
+    if (this.stage.still || this.stage.held) return;
     for (const person of this.stage.crowd.only("inside")) {
       if (person.route.length > 0) continue;
       if (Math.random() < dt * (celebrating ? 0.55 : 0.022)) {

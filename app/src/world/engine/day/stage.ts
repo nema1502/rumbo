@@ -21,6 +21,8 @@ export interface DayStage {
   readonly joy: number;
   /** Es el momento de la foto de grupo: nadie salta. */
   readonly posing: boolean;
+  /** Se espera el trueno de fin de año: nadie se mueve. */
+  readonly held: boolean;
   /** Un punto lejano, para donde miran todos cuando cambia el año: el lado del cielo donde se abren los fuegos. */
   readonly viewer: Point;
 

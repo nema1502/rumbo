@@ -200,9 +200,12 @@ export function cascadeAt(since: number): number {
 /** Cuándo se mira de cerca a quienes llegaron juntos, y se dice cuántos son. Es el respiro entre los dos actos. */
 export const PEOPLE = { from: 9.1, until: 13.4 };
 
-/** Cuánto festeja la gente que entró, de 0 a 1: salta toda con el trueno de las doce, cuando se la mira de cerca y al final. */
+/**
+ * Cuánto festeja la gente que entró, de 0 a 1: salta toda con el trueno de las doce, cuando se la mira de cerca y al final. Cuando parece que
+ * terminó se queda quieta, hasta el último trueno.
+ */
 export function joyAt(since: number): number {
-  if (since < THUNDER || since > FIREWORKS_SECONDS + 2) return 0;
+  if (since < THUNDER || since > FIREWORKS_SECONDS + 2 || (since >= 34.6 && since < 37 + THUNDER)) return 0;
   const isBig = since < 3 || (since > PEOPLE.from - 0.6 && since < PEOPLE.until + 0.4) || since > 30;
   return isBig ? 1 : 0.6;
 }
