@@ -19,7 +19,7 @@ const CENTER = { x: POSTER.width / 2, y: POSTER.height / 2 };
 /** Una altura del afiche, en la pantalla: el medio de las dos es el mismo. */
 const high = (y: number) => `calc(50% + ${y - CENTER.y} * var(--p))`;
 const stops = (list: readonly (readonly [number, string])[]) => list.map(([at, color]) => `${color} ${px(at)}`).join(", ");
-const down = (top: number, { from, until, stops: [first, last] }: { from: number; until: number; stops: readonly [string, string] }) => `linear-gradient(${first} ${high(from - top)}, ${last} ${high(until - top)})`;
+const down = ({ from, until, stops: [first, last] }: { from: number; until: number; stops: readonly [string, string] }) => `linear-gradient(${first} ${high(from)}, ${last} ${high(until)})`;
 
 /** La misma luz cuando se calma: de oro y no gris, que es lo que daría apagarla. */
 const DIM = [[0, "#ffd06a"], [300, "#f2a834"], [600, "#b8690f"], [900, "#7a3f06"]] as const;
@@ -33,7 +33,8 @@ const PAINT = {
   "--spill": stops(LEAF),
   "--edge-color": EDGE.color,
   "--edge-around": `0 0 ${px(EDGE.blur)} ${EDGE.around}`,
-  "--shade": `${down(0, VEILS.above)}, ${down(0, VEILS.below)}`,
+  "--shade": down(VEILS.above),
+  "--low": down(VEILS.below),
   "--air": `radial-gradient(circle at 50% ${high(AIR.y)}, ${AIR.stops.map((color, i) => `${color} ${px((AIR.reach * i) / 2)}`).join(", ")})`,
   "--floor-top": high(FLOOR.from),
   "--floor": `linear-gradient(${FLOOR.stops[0]}, ${FLOOR.stops[1]} ${px(FLOOR.until - FLOOR.from)})`,
@@ -41,6 +42,14 @@ const PAINT = {
 } as CSSProperties;
 
 const share = (part: number, whole: number) => `${(100 * part) / whole}%`;
+
+/** Lo que mide la persona en el afiche, de los pies a la cabeza, de pie y en su silla; y qué parte del alto de la pantalla ocupa mientras se cuenta. */
+const [TALL, SEATED, FAR] = [1243, 920, 0.44];
+/** De lejos ocupa siempre lo mismo: en un celular largo y en uno corto, su cabeza le tapa los pies al número. */
+function farScale(isSeated: boolean): number {
+  const unit = Math.min(innerWidth / POSTER.width, innerHeight / POSTER.height);
+  return Math.min(0.9, (FAR * innerHeight) / ((isSeated ? SEATED : TALL) * unit));
+}
 
 /** Una capa, en su lugar del afiche. */
 function Painted({ layer: { canvas, x, y, width, height }, className, style }: { layer: Layer; className: string; style?: CSSProperties }) {
@@ -69,6 +78,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
   const dialog = useRef<HTMLDialogElement>(null);
   const light = useRef<HTMLElement>(null);
   const [isQuiet] = useState(isStill);
+  const [small] = useState(() => farScale(layers.isSeated));
   const second = useSeconds(clock, !isLate && since < 0);
   useLayoutEffect(() => openDialog(dialog.current), []);
   // Con menos movimiento no hay nada que la hoja de estilos cuente sola: a las doce se cambia
@@ -97,8 +107,8 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
     return () => breath.cancel();
   }, [clock, isLate, isQuiet]);
 
-  const { digits, cloth, body, sparks, title, feet, hangs, isSeated } = layers;
-  const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": isSeated ? 0.9 : 0.76, "--hangs-at": share(hangs.y, POSTER.height) } as CSSProperties;
+  const { digits, cloth, body, sparks, title, feet, hangs } = layers;
+  const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs.y, POSTER.height) } as CSSProperties;
   return (
     <dialog ref={dialog} className="twelve" data-late={isLate || undefined} data-quiet={isQuiet ? (hasStruck ? "poster" : "count") : undefined} style={style} aria-label={t("mundo.anio.dicho", { anio: year })} onClose={onLeave}>
       <BrowserTint day="#000000" night="#000000" />
@@ -109,9 +119,12 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
           <i className="twelve-flood" />
           <i className="twelve-leaf" data-side="left" />
           <i className="twelve-leaf" data-side="right" />
+          <i className="twelve-ground" />
+          <i className="twelve-low" />
           <i className="twelve-slit" />
           <i className="twelve-shade" />
         </div>
+        <i className="twelve-halo" />
         {/* Cada segundo es otro elemento: así su golpe de luz empieza de nuevo. Va atrás de la persona, y lo que lo apaga, adelante de todo */}
         {second && second.count <= 10 && !(isQuiet && hasStruck) && (
           <p key={second.count} className="twelve-count" data-digits={second.count > 9 ? 2 : 1} data-last={second.count === 1 || undefined} style={burning(second)}>
