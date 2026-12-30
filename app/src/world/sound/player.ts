@@ -91,6 +91,11 @@ export class Desk {
     return this.ctx.currentTime + 0.005;
   }
 
+  /** Ya está hecho. */
+  has({ kind, turn }: Sound): boolean {
+    return this.made.has(`${kind} ${turn}`);
+  }
+
   /** Un sonido listo para tocar. Si todavía no estaba, o estaba a medias, lo termina ya. */
   private ready({ kind, turn }: Sound): AudioBuffer {
     const key = `${kind} ${turn}`;
@@ -188,6 +193,8 @@ const AHEAD = 2;
 /** El reloj de la partitura se puede correr esto sin que sea un salto: se lo sigue de a poco. */
 const JUMP = 0.12;
 const FOLLOWS = 0.2;
+/** Si a esto de sonar todavía no estaba hecho, se lo termina de una vez: es peor trabar un instante la pantalla que no oírlo. */
+const LAST_CALL = 0.7;
 /** Un golpe que ya pasó hace más que esto no se toca: tarde es peor que nunca. */
 const TOO_LATE = 0.05;
 /** Lo que se retoma por la mitad si se llega tarde: el aire, la cola de una campana. De un golpe corto no queda nada. */
@@ -211,7 +218,10 @@ class Follower {
   private readonly track: Track;
   /** En qué instante del reloj del sonido cae el segundo cero. Null: está quieta. */
   private zero: number | null = null;
-  /** Hasta qué segundo ya está agendado. */
+  /** Desde qué segundo se la sigue, y lo que ya se agendó, o ya no llegó. */
+  private from = 0;
+  private readonly done = new Set<Sound>();
+  /** Hasta qué segundo están puestos los silencios. */
   private until = -Infinity;
   private seen = -Infinity;
   private voices: (Voice & { ends: number })[] = [];
@@ -236,6 +246,8 @@ class Follower {
 
   private start(since: number, zero: number): void {
     this.zero = zero;
+    this.from = since;
+    this.done.clear();
     this.until = -Infinity;
     if (this.track.hasSilences) this.desk.setGate(!isHushed(since), CUTS);
   }
@@ -255,19 +267,23 @@ class Follower {
 
   private schedule(until: number): void {
     const zero = this.zero!;
-    const isFresh = this.until === -Infinity;
     for (const sound of this.track.sounds()) {
       if (sound.at > until) break;
-      if (sound.at <= this.until) continue;
+      if (this.done.has(sound)) continue;
       const when = zero + sound.at;
-      // Si no estaba hecho, recién ahora se sabe si llega a tiempo
+      // Al empezar por la mitad se retoma lo largo que ya venía sonando, apenas esté hecho
+      const isOld = sound.at < this.from - TOO_LATE;
+      if (isOld && !LONG.has(sound.kind)) {
+        this.done.add(sound);
+        continue;
+      }
+      if (!this.desk.has(sound) && (isOld || when - this.desk.soonest > LAST_CALL)) continue;
+      this.done.add(sound);
       const lasts = this.desk.lasts(sound);
       const now = this.desk.soonest;
-      const isLate = now - when > TOO_LATE;
-      if (isLate && !(isFresh && LONG.has(sound.kind))) continue;
-      const from = isLate ? now - when : 0;
-      if (from > lasts - 0.1) continue;
-      this.voices.push({ ...this.desk.play(sound, Math.max(now, when), from), ends: when + lasts });
+      const late = now - when;
+      if (late > (isOld ? lasts - 0.1 : TOO_LATE)) continue;
+      this.voices.push({ ...this.desk.play(sound, Math.max(now, when), late > TOO_LATE ? late : 0), ends: when + lasts });
     }
     if (this.track.hasSilences) {
       const isNext = (at: number): boolean => at > this.until && at <= until && zero + at > this.desk.soonest;

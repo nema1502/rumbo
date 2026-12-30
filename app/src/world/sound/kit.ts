@@ -13,15 +13,15 @@ const TAU = Math.PI * 2;
 export type Take = readonly Float32Array<ArrayBuffer>[];
 /** Uno que se está haciendo. Los largos paran cada tanto: así se los hace de a pedazos, sin trabar la pantalla. */
 export type Making = Generator<undefined, Take, undefined>;
-/** Cada cuántas muestras paran: un cuarto de segundo, que son un par de milésimas de trabajo. */
-const BLOCK = 12_000;
+/** Cada cuántas muestras paran: una décima de segundo, que es una milésima de trabajo. */
+const BLOCK = 4800;
 
 // ---------- Herramientas ----------
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const lerp = (from: number, to: number, share: number): number => from + (to - from) * share;
 /** Una subida sin esquinas, de cero a uno. */
-const ease = (k: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(k));
+const ease = (k: number): number => (k >= 1 ? 1 : k <= 0 ? 0 : 0.5 - 0.5 * Math.cos(Math.PI * k));
 export const decibels = (value: number): number => 10 ** (value / 20);
 const silence = (seconds: number): Float32Array<ArrayBuffer> => new Float32Array(Math.round(seconds * RATE));
 
@@ -41,12 +41,20 @@ const between = (random: Dice, from: number, to: number): number => lerp(from, t
 const about = (random: Dice, share: number): number => 1 + share * (random() * 2 - 1);
 
 /** Lo deja con el pico en 1, los dos canales por igual, y se asegura de que termine en cero. */
-function finish(sides: Float32Array<ArrayBuffer>[], fade = 0.02): Take {
+function* finish(sides: Float32Array<ArrayBuffer>[], fade = 0.02): Making {
   let top = 1e-9;
-  for (const side of sides) for (const value of side) top = Math.max(top, Math.abs(value));
+  for (const side of sides) {
+    for (let i = 0; i < side.length; i++) {
+      top = Math.max(top, Math.abs(side[i]!));
+      if (i % (BLOCK * 8) === 0) yield;
+    }
+  }
   const tail = Math.round(fade * RATE);
   for (const side of sides) {
-    for (let i = 0; i < side.length; i++) side[i]! *= (1 / top) * (i > side.length - tail ? ease((side.length - i) / tail) : 1);
+    for (let i = 0; i < side.length; i++) {
+      side[i]! *= (1 / top) * ease((side.length - i) / tail);
+      if (i % (BLOCK * 8) === 0) yield;
+    }
   }
   return sides;
 }
@@ -165,7 +173,7 @@ function* glass(turn: number): Making {
   hit(0, 1);
   // A veces el cuchillo rebota
   if (turn % 3 === 1) hit(between(random, 0.05, 0.07), 0.16);
-  return finish([sound]);
+  return yield* finish([sound]);
 }
 
 /** El relé de un foco: dos chispazos de metal muy juntos. */
@@ -177,7 +185,7 @@ function* lamp(turn: number): Making {
     dust(sound, { low: 1800, high: 9500, level, fall: 0.0012, attack: 0.0002, at, random });
     strike(sound, { freq: 2420, modes: [[1, 0.34, 0.045], [1.73, 0.3, 0.035], [2.9, 0.24, 0.025], [0.36, 0.2, 0.05]], attack: 0.0003, random, uneven: 0.5, at, level });
   }
-  return finish([sound], 0.01);
+  return yield* finish([sound], 0.01);
 }
 
 /**
@@ -199,7 +207,7 @@ function* lever(turn: number): Making {
   dust(sound, { low: 90, high: 900, level: 2.2, fall: 0.011, attack: 0.0015, at: box, random });
   // Y el resorte que queda temblando
   strike(sound, { freq: 2110, modes: [[1, 0.05, 0.3], [1.31, 0.04, 0.24]], attack: 0.004, random, at: box + 0.008 });
-  return finish([sound]);
+  return yield* finish([sound]);
 }
 
 /** El corazón, oído desde adentro: no pega, empuja. Lleva algo de medios para que se note en un parlante chico. */
@@ -216,7 +224,7 @@ function* heart(turn: number): Making {
     const push = ease(t / rises) * Math.exp(-((t / falls) ** 1.7));
     sound[i] = Math.tanh(2.6 * (Math.sin(phase) + 2.4 * muscle.step(noise).low) * push) + valve.step(noise).band * 3.4 * ease(t / 0.012) * Math.exp(-t / 0.026);
   }
-  return finish([sound], 0.08);
+  return yield* finish([sound], 0.08);
 }
 
 /** Un nudillo en una puerta de madera, y la puerta entera que contesta. */
@@ -228,7 +236,7 @@ function* knuckle(turn: number): Making {
   dust(sound, { low: 500, high: 4600, level: 2.2, fall: 0.004, attack: 0.0008, random });
   // Los otros dos nudillos llegan un instante después
   for (const at of [between(random, 0.004, 0.008), between(random, 0.01, 0.016)]) dust(sound, { low: 350, high: 2400, level: 0.6, fall: 0.004, attack: 0.001, at, random });
-  return finish([sound]);
+  return yield* finish([sound]);
 }
 
 /** Un diente del trinquete: una lengüeta de metal que cae de un diente al otro. */
@@ -241,7 +249,7 @@ function* ratchet(turn: number): Making {
   }
   // El hierro grande que lo sostiene
   strike(sound, { freq: 212, modes: [[1, 0.5, 0.11], [2.4, 0.42, 0.08], [3.9, 0.3, 0.06]], attack: 0.0015, random, split: 0.01, at: 0.006, level: 0.3 });
-  return finish([sound]);
+  return yield* finish([sound]);
 }
 
 /** La aguja que se clava: primero el golpe en la piedra, y encima el metal que queda cantando. */
@@ -261,7 +269,7 @@ function* lock(): Making {
   // Vibra unas veces antes de quedarse quieta
   dust(sound, { low: 180, high: 1400, level: 0.7, fall: 0.016, attack: 0.002, at: 0.068, random });
   dust(sound, { low: 180, high: 1100, level: 0.32, fall: 0.014, attack: 0.002, at: 0.121, random });
-  return finish([sound], 0.3);
+  return yield* finish([sound], 0.3);
 }
 
 /**
@@ -282,7 +290,7 @@ function* bell(turn: number): Making {
   // El badajo
   dust(sound, { low: 700, high: 6200, level: 1.1, fall: 0.007, attack: 0.0008, random });
   strike(sound, { freq: 158, modes: [[1, 0.3, 0.12], [2.3, 0.24, 0.09]], attack: 0.003, random, split: 0.02 });
-  return finish([sound], 1.6);
+  return yield* finish([sound], 1.6);
 }
 
 // ---------- La pólvora ----------
@@ -398,7 +406,7 @@ function* boom(turn: number): Making {
     for (let i = 0; i < size; i++) side[i] = floor.step(BODY * Math.tanh((lerp(1.3, 2.4, weight) * side[i]!) / BODY) + Math.tanh(blow[i] ?? 0)).high;
     yield;
   }
-  return finish(sides, 0.5);
+  return yield* finish(sides, 0.5);
 }
 
 /** Las chispas de un sauce: miles de estallidos mínimos, cada uno distinto y de otro lado, que se van apagando. */
@@ -440,7 +448,7 @@ function* crackle(turn: number): Making {
       if (i % BLOCK === 0) yield;
     }
   }
-  return finish(sides, 0.4);
+  return yield* finish(sides, 0.4);
 }
 
 /** La mecha de una cifra: chisporrotea cada vez más fuerte, y al prenderse suelta el aire. */
@@ -462,7 +470,7 @@ function* fuse(turn: number): Making {
     const blow = puff.step(noise).band * (lit < 0 ? 0 : ease(lit / 0.018) * Math.exp(-lit / 0.09));
     sound[i] = hiss * grows * 0.55 + blow * 1.5;
   }
-  return finish([sound], 0.1);
+  return yield* finish([sound], 0.1);
 }
 
 /** La cascada: arena que cae, con alguna chispa. Sube en segundo y medio, y se va en dos. */
@@ -482,7 +490,7 @@ function* hiss(): Making {
       if (i % BLOCK === 0) yield;
     }
   }
-  return finish(sides, 0.1);
+  return yield* finish(sides, 0.1);
 }
 
 /** El mortero que tira el último cohete: aire que sale de golpe de un caño. */
@@ -493,7 +501,7 @@ function* mortar(): Making {
   strike(sound, { freq: 92, modes: [[1, 1, 0.42], [3.02, 0.62, 0.26], [5.07, 0.3, 0.16], [7.1, 0.14, 0.1]], attack: 0.007, random, split: 0.02 });
   dust(sound, { low: 60, high: 520, level: 3.2, fall: 0.05, attack: 0.006, random });
   dust(sound, { low: 500, high: 2600, level: 0.8, fall: 0.03, attack: 0.004, at: 0.004, random });
-  return finish([sound], 0.2);
+  return yield* finish([sound], 0.2);
 }
 
 /** El silbido del cohete que sube: baja de a poco, tiembla, y se pierde. */
@@ -513,7 +521,7 @@ function* whistle(): Making {
     const tone = Math.sin(phase) + 0.22 * Math.sin(2 * phase + 1) + 0.07 * Math.sin(3 * phase);
     sound[i] = (tone * flutter + air.step(random() * 2 - 1).band * 0.9) * ease(t / 0.09) * (1 - k) ** 1.5;
   }
-  return finish([sound], 0.05);
+  return yield* finish([sound], 0.05);
 }
 
 /** El aire de la noche mientras la cámara baja: viene en ráfagas, cada una silba un poco más arriba, y crece hasta la puerta. */
@@ -548,7 +556,7 @@ function* air(): Making {
       if (i % BLOCK === 0) yield;
     }
   }
-  return finish(sides, 0.06);
+  return yield* finish(sides, 0.06);
 }
 
 // ---------- Todos ----------

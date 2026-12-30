@@ -189,11 +189,20 @@ afterEach(() => {
   mock.timers.reset();
 });
 
+/** Todos los sonidos, hechos una sola vez para todas las pruebas: en la pared se hacen diez minutos antes. */
+const KIT = new Map();
+for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH]) {
+  if (KIT.has(`${kind} ${turn}`)) continue;
+  const sides = finishNow(startSound(kind, turn));
+  KIT.set(`${kind} ${turn}`, { numberOfChannels: sides.length, duration: sides[0].length / RATE });
+}
+
 /** Una pared que va por ese segundo. `pass` deja pasar el tiempo, de a medio segundo. */
-function wall(since, { second = -Infinity, isStill = false } = {}) {
+function wall(since, { second = -Infinity, isStill = false, kit = KIT } = {}) {
   const ctx = new FakeContext();
   const hour = { since, second, isRunning: true };
   const player = new WallPlayer(ctx, { since: () => hour.since, second: () => hour.second, isStill: () => isStill });
+  for (const [name, buffer] of kit) player.desk.made.set(name, buffer);
   player.run(true);
   const pass = (seconds) => {
     for (let left = seconds; left > 1e-9; left -= 0.5) {
@@ -267,6 +276,20 @@ test("quien llega tarde oye lo largo por donde va, y ningún golpe viejo", () =>
   isNear(late[0].offset, 10, 0.1, "por la mitad");
 });
 
+test("lo que todavía no está hecho no traba la pantalla: espera a estarlo, y recién a último momento se hace de una vez", () => {
+  const { ctx, player, pass } = wall(-3, { kit: new Map() });
+  // En los próximos dos segundos suena también la llave del dos, pero falta.
+  assert.deepEqual([...player.desk.made.keys()].sort(), ["heart 0", "heart 1", "switch 7"], "solo lo que ya casi suena");
+  pass(2.5);
+  const zero = 103 - ctx.outputLatency;
+  assert.equal(ctx.played.filter(({ when }) => when > zero - 2 && when < zero - 0.5).length, SCORE.filter(({ at }) => at > -2 && at < -0.5).length, "y no falta ninguno");
+  const late = wall(-20, { kit: new Map() });
+  assert.ok(!late.player.desk.made.has("air 0"), "el aire, que es largo, espera");
+  late.player.desk.made.set("air 0", KIT.get("air 0"));
+  late.pass(0.5);
+  isNear(late.ctx.played.find(({ offset }) => offset > 0).offset, 10.5, 0.1, "y entra por donde va");
+});
+
 test("si el equipo durmió, vuelve a sonar solo", async () => {
   const { ctx, pass } = wall(-6);
   const before = ctx.played.length;
@@ -299,7 +322,7 @@ test("El día otra vez empieza con dos golpes en la puerta, y con movimiento red
 });
 
 test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos", () => {
-  const { player } = wall(-Infinity);
+  const { player } = wall(-Infinity, { kit: new Map() });
   player.prepare(-1);
   mock.timers.tick(0);
   assert.ok(player.desk.made.has("switch 9"), "primero lo que viene primero");
