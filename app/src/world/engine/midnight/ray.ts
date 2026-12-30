@@ -37,12 +37,14 @@ void main() {
   float aside = abs(dot(vPlace, vec2(tip.y, -tip.x)));
   // El rayo: un hilo casi blanco con su resplandor, más ancho cuanto más lejos. La cola de la aguja es corta y tenue.
   float wide = (0.05 + 0.012 * away) * (1.0 + 2.2 * uLock);
-  float ray = exp(-pow(aside / wide, 2.0)) + 0.32 * exp(-aside / (wide * 3.2));
+  float across = aside / wide;
+  float ray = exp(-across * across) + 0.32 * exp(-across / 3.2);
   ray *= ahead > 0.0 ? smoothstep(0.5, 1.4, away) * mix(1.0, 0.5, away / ${REACH.toFixed(2)}) : 0.3 * (1.0 - smoothstep(2.6, 3.9, away)) * smoothstep(0.5, 1.4, away);
   // Lo barrido queda del lado de donde viene.
   float behind = mod(atan(-vPlace.x, -vPlace.y) - uTurn, ${TAU.toFixed(5)});
   float swept = exp(-behind / uTrail) * 0.34 * smoothstep(0.6, 3.0, away) * (1.0 - 0.55 * away / ${REACH.toFixed(2)});
-  float wave = exp(-pow((away - uWave) / 0.5, 2.0)) * uLock * step(0.01, uWave) * 0.75;
+  float crest = (away - uWave) / 0.5;
+  float wave = exp(-crest * crest) * uLock * step(0.01, uWave) * 0.75;
   float edge = 1.0 - smoothstep(${(REACH - 0.6).toFixed(2)}, ${REACH.toFixed(2)}, away);
   float light = (ray * (0.85 + 0.9 * uLock) + swept + wave) * edge;
   gl_FragColor = vec4(mix(uGold, uHot, clamp(ray * 0.9 + uLock * 0.3, 0.0, 1.0)), min(light, 1.0));
