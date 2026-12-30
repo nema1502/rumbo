@@ -4,7 +4,8 @@
 // Que no suene a máquina sale de tres cosas. Lo que se golpea tiene los modos de un objeto de verdad, de a pares apenas desparejos:
 // por eso late. Ningún golpe es uno solo: rebota, y trae las paredes de alrededor. Y nada se repite igual: cada uno tiene sus
 // versiones. Las proporciones, lo que tarda en apagarse cada parte y el dibujo de los rebotes se midieron en grabaciones de verdad.
-import type { SoundKind } from "./score.ts";
+import { WRITE_SECONDS } from "../midnight-show.ts";
+import { AIR, type SoundKind } from "./score.ts";
 
 export const RATE = 48_000;
 const TAU = Math.PI * 2;
@@ -468,7 +469,7 @@ function* crackle(turn: number): Making {
 /** La mecha de una cifra: chisporrotea cada vez más fuerte, y al prenderse suelta el aire. */
 function* fuse(turn: number): Making {
   const random = dice(1201 + turn);
-  const burns = 0.55;
+  const burns = WRITE_SECONDS;
   const sound = silence(1.1);
   const [above, below, puff] = [new Filter(2300), new Filter(9000), new Filter(700, 0.8)];
   let spit = 0;
@@ -540,7 +541,7 @@ function* whistle(): Making {
 
 /** El aire de la noche mientras la cámara baja: viene en ráfagas, cada una silba un poco más arriba, y crece hasta la puerta. */
 function* air(): Making {
-  const seconds = 19.2;
+  const seconds = AIR.until - AIR.from;
   // Cada ráfaga: cuándo y con cuánta fuerza. Entre una y otra se pasa de a poco, y la última es la más fuerte: se corta ahí
   const random = dice(1601);
   const gusts: [at: number, force: number][] = [[0, 0.1]];

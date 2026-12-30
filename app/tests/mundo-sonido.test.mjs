@@ -97,6 +97,16 @@ test("desde la última chispa la pared se calla", () => {
   }
 });
 
+test("lo que dura, dura lo mismo que lo que se ve: el aire hasta la puerta, la mecha de cada cifra y la cascada", () => {
+  const secondsOf = (kind) => finishNow(startSound(kind, 0))[0].length / RATE;
+  isNear(of("air")[0].at + secondsOf("air"), AIR.until, 1e-3, "aire");
+  assert.deepEqual(of("fuse").map(({ at }) => at), show.DIGITS_AT);
+  const [cascade] = of("hiss");
+  assert.ok(show.cascadeAt(cascade.at) === 0 && show.cascadeAt(cascade.at + 0.1) > 0);
+  const ends = cascade.at + secondsOf("hiss");
+  assert.ok(show.cascadeAt(ends) === 0 && show.cascadeAt(ends - 0.1) > 0);
+});
+
 test("el mismo segundo da siempre la misma lista, y nada depende de cuándo se pregunta", async () => {
   assert.deepEqual(soundsOf(), SCORE);
   const again = await import("../src/world/sound/score.ts?otra-vez");
