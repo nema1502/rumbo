@@ -4,6 +4,7 @@ import { test } from "node:test";
 import ts from "typescript";
 import { makeT } from "../src/i18n/index.ts";
 import * as light from "../src/lib/luz-credencial.ts";
+import * as midnight from "../src/lib/medianoche.ts";
 import { credentialHref } from "../src/server/cuenta.ts";
 import { nodes } from "./lib/componente.mjs";
 
@@ -27,6 +28,7 @@ function pantalla(lang, revoked = false) {
   return {
     "next/headers": { cookies: () => new Map() },
     "@/lib/luz-credencial.ts": light,
+    "@/lib/medianoche.ts": midnight,
     "next/navigation": { notFound: () => { throw new Error("404"); }, redirect: href => { throw new Error(`redirect:${href}`); } },
     "@/server/cuenta.ts": { credentialHref },
     "react/jsx-runtime": { jsx, jsxs: jsx },

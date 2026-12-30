@@ -80,7 +80,6 @@ interface TwelveProps {
 export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeave }: TwelveProps) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
-  const close = () => dialog.current?.close();
   const light = useRef<HTMLElement>(null);
   const veil = useRef<HTMLElement>(null);
   const [isQuiet] = useState(isStill);
@@ -189,7 +188,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
         </p>
       )}
       {/* La pantalla es el botón que devuelve el QR. Cuando el afiche ya se leyó hay además uno a la vista, al lado del que lo manda */}
-      <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={close} />
+      <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={() => dialog.current?.close()} />
       <div className="twelve-acts">
         {file && (
           // El archivo ya está hecho: contesta en el acto
@@ -197,7 +196,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
             {t(canSend(file) ? "pase.compartir" : "pase.guardar")}
           </button>
         )}
-        <button type="button" className="twelve-qr" aria-label={t("pase.verQr")} onClick={close}>
+        <button type="button" className="twelve-qr" aria-label={t("pase.verQr")} onClick={() => dialog.current?.close()}>
           <QrIcon />
         </button>
       </div>
