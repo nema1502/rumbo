@@ -367,15 +367,15 @@ test("en el día repetido cada persona que entra suena un paso más arriba, y si
   assert.equal(ctx.played.slice(from).filter(({ options }) => options.buffer.duration < 0.31 && options.buffer.duration > 0.29).length, 5, "ni en pausa ni durante la cuenta");
 });
 
-test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos", () => {
+test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos y en el orden en que suenan", () => {
   const { player } = wall(-Infinity, { kit: new Map() });
+  const expected = [...new Set(SCORE.filter(({ at }) => at >= -1).map(({ kind, turn }) => `${kind} ${turn}`))];
+  const { made } = player.desk;
   player.prepare(-1);
   mock.timers.tick(0);
-  assert.ok(player.desk.made.has("switch 9"), "primero lo que viene primero");
-  assert.ok(!player.desk.made.has("boom 10"), "y no todo de una vez");
-  for (let i = 0; i < 1000; i++) mock.timers.tick(10);
-  for (const { kind, turn } of SCORE.filter(({ at }) => at >= -1)) assert.ok(player.desk.made.has(`${kind} ${turn}`), `${kind} ${turn}`);
-  assert.ok(!player.desk.made.has("air 0"), "lo que ya pasó no se hace");
+  assert.ok(made.size < expected.length, "no todo de una vez");
+  for (let i = 0; i < 50_000 && made.size < expected.length; i++) mock.timers.tick(10);
+  assert.deepEqual([...made.keys()], expected, "y lo que ya pasó no se hace");
 });
 
 test("se calla en menos de 150 milésimas", () => {
