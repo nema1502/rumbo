@@ -87,14 +87,14 @@ test("mientras la cámara mira la aguja desde el cielo suena como una ruleta que
 const RAIL = new URL("../src/world/engine/view/rail.ts", import.meta.url);
 test("se oye desde donde se mira: el sonido se ahoga en los mismos segundos en que la cámara está en el cielo, y el aire se corta al cruzar la puerta", { skip: !existsSync(RAIL) && "falta el riel de la cámara" }, async () => {
   const { railAt } = await import(RAIL);
-  const { GATE } = await import("../src/world/engine/places/site.ts");
+  const { PLACES } = await import("../src/world/places.ts");
   const viewAt = (since, hasPeople = true) => railAt(since, { aspect: 16 / 9, hasPeople, still: false });
   for (let since = 0; since < 43; since += 0.05) {
     const isAbove = viewAt(since)?.isAbove === true;
     assert.equal(isAbove, HAS_SKY_SHOT && since >= FROM_ABOVE.from && since < FROM_ABOVE.until, `a los ${since.toFixed(2)}`);
   }
   assert.equal(viewAt(6, false), null, "sin nadie adentro no sube");
-  assert.ok(viewAt(AIR.until - 0.7).eye.z > GATE.z && viewAt(AIR.until + 0.7).eye.z < GATE.z, "la puerta");
+  isNear(viewAt(AIR.until).eye.z, PLACES.gate.distance, 0.4, "la puerta");
 });
 
 test("son doce campanadas, una cada tres segundos, y la última queda en el falso final", () => {
