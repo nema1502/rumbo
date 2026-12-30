@@ -104,11 +104,11 @@ export class SoundSwitch {
 
   private async load(ctx: AudioContext): Promise<void> {
     this.isLoading = true;
-    // Sin señal no se pudo bajar: con el próximo toque se prueba de nuevo.
     const loaded = await loadPlayer().catch(() => null);
     if (ctx !== this.ctx) return;
     this.isLoading = false;
-    if (!loaded) return;
+    // Sin señal no se pudo bajar: con el próximo toque se prueba de nuevo.
+    if (!loaded) return this.state === "on" ? this.set("waiting") : undefined;
     try {
       this.player = new loaded.WallPlayer(ctx, this.hours);
     } catch {

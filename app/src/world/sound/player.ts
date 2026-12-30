@@ -159,8 +159,8 @@ export class Desk {
   }
 
   /** Cierra la compuerta en ese instante, o la abre: con ella se corta también la cola de la sala. */
-  shut(when: number, lasts = SHUTS): void {
-    this.gate.gain.setValueAtTime(1, Math.max(this.ctx.currentTime, when - lasts));
+  shut(when: number): void {
+    this.gate.gain.setValueAtTime(1, Math.max(this.ctx.currentTime, when - SHUTS));
     this.gate.gain.linearRampToValueAtTime(0, Math.max(this.ctx.currentTime + 0.001, when));
   }
   open(when: number): void {
@@ -169,21 +169,18 @@ export class Desk {
   }
   /** La deja abierta o cerrada ya mismo, y olvida lo que tenía agendado. */
   setGate(isOpen: boolean, lasts: number): void {
-    const { currentTime } = this.ctx;
-    const { gain } = this.gate;
-    const now = gain.value;
-    gain.cancelScheduledValues(currentTime);
-    gain.setValueAtTime(now, currentTime);
-    gain.linearRampToValueAtTime(isOpen ? 1 : 0, currentTime + lasts);
+    this.slide(this.gate, isOpen ? 1 : 0, lasts);
+  }
+  setVolume(share: number, lasts: number): void {
+    this.slide(this.volume, share, lasts);
   }
 
-  setVolume(share: number, lasts: number): void {
+  private slide({ gain }: GainNode, to: number, lasts: number): void {
     const { currentTime } = this.ctx;
-    const { gain } = this.volume;
-    const now = gain.value;
+    const from = gain.value;
     gain.cancelScheduledValues(currentTime);
-    gain.setValueAtTime(now, currentTime);
-    gain.linearRampToValueAtTime(share, currentTime + lasts);
+    gain.setValueAtTime(from, currentTime);
+    gain.linearRampToValueAtTime(to, currentTime + lasts);
   }
 }
 
@@ -359,7 +356,11 @@ export class WallPlayer {
 
   /** La copa que contesta un toque. Es la prueba de volumen: si se oyó, está todo listo. */
   touch(): void {
-    this.wake(() => this.desk.play(TOUCH, this.desk.soonest));
+    this.wake(() => {
+      // Al pausar, o al terminar, había quedado cerrada
+      if (!this.isRunning) this.desk.setGate(true, 0.002);
+      this.desk.play(TOUCH, this.desk.soonest);
+    });
     if (!this.isRunning) this.rest();
   }
 

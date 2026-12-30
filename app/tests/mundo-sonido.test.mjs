@@ -322,6 +322,15 @@ test("cuando no hay nada para tocar suelta el parlante, y lo vuelve a tomar para
   assert.equal(ctx.state, "running");
 });
 
+test("después de una pausa, un toque se vuelve a oír", () => {
+  const { player } = wall(3);
+  const gate = () => player.desk.gate.gain.moves.at(-1).value;
+  player.run(false);
+  assert.equal(gate(), 0, "en la pausa se calla también la sala");
+  player.touch();
+  assert.equal(gate(), 1);
+});
+
 test("El día otra vez empieza con dos golpes en la puerta, y con movimiento reducido no golpea nadie", () => {
   const starts = (options) => wall(-Infinity, { second: 0, ...options }).ctx.played.map(({ when }) => Math.round((when - 100 + 0.05) * 100) / 100);
   assert.deepEqual(starts(), [0.25, 0.52]);
