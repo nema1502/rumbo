@@ -1,0 +1,8 @@
+/* La figura de la que se copia el afiche (PosterFigure.tsx). Tiene que estar puesta en la página, porque escondida del todo el navegador no
+   dice hacia dónde va girada cada parte; pero no ocupa lugar, no se ve y está quieta. */
+.poster-figure {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none;
+  /* La luz que le llega de atrás, de la más clara a la que se apaga, y la cinta de la que cuelga su credencial */
+  --sky-4: #fff1bd; --sky-3: #ffb52b; --sky-2: #8f5710; --event-light: #ffb52b; --marca-punta: #d9480f;
+}
+.poster-figure * { animation: none !important; }
