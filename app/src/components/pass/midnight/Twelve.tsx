@@ -10,8 +10,9 @@ import { openDialog } from "@/lib/open-dialog.ts";
 import { DIGITS_AT, WRITE_SECONDS } from "@/world/midnight-show.ts";
 import { AIR, BEYOND, EDGE, FLOOR, GAP, LEAF, POSTER, VEILS, type Layer, type PosterLayers } from "../glow/poster.ts";
 import { canSend, send } from "../glow/send.ts";
+import { QrIcon } from "../QrIcon.tsx";
 import "./twelve.css";
-import { BREATH, BUZZES, EMBERS, OPENS, RESTS, breathFrames, veilFrames, type Frame } from "./when.ts";
+import { BREATH, BUZZES, EMBERS, OPENS, breathFrames, veilFrames, type Frame } from "./when.ts";
 
 /** Una medida del afiche, en la pantalla. */
 const px = (size: number) => `calc(${size} * var(--p))`;
@@ -79,6 +80,7 @@ interface TwelveProps {
 export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeave }: TwelveProps) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
   const light = useRef<HTMLElement>(null);
   const veil = useRef<HTMLElement>(null);
   const [isQuiet] = useState(isStill);
@@ -121,8 +123,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
       if (document.hidden) return;
       const passed = (clock() - since) * 1000;
       for (const one of dialog.current?.getAnimations?.({ subtree: true }) ?? []) {
-        const isShare = (one.effect as KeyframeEffect | null)?.target?.classList.contains("twelve-share");
-        if (!isShare && Math.abs(Number(one.currentTime) - passed) > NOTICEABLE) one.currentTime = passed;
+        if (Math.abs(Number(one.currentTime) - passed) > NOTICEABLE) one.currentTime = passed;
       }
     };
     const timer = setTimeout(align, SETTLES);
@@ -187,24 +188,20 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
           {t("pase.anio.arriba")}
         </p>
       )}
-      {/* La pantalla es el botón que devuelve el QR */}
-      <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={() => dialog.current?.close()} />
-      {file && <Share file={file} clock={clock} isLate={isLate} />}
+      {/* La pantalla es el botón que devuelve el QR. Cuando el afiche ya se leyó hay además uno a la vista, al lado del que lo manda */}
+      <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={close} />
+      <div className="twelve-acts">
+        {file && (
+          // El archivo ya está hecho: contesta en el acto
+          <button type="button" className="boton boton-primario twelve-share" onClick={() => send(file)}>
+            {t(canSend(file) ? "pase.compartir" : "pase.guardar")}
+          </button>
+        )}
+        <button type="button" className="twelve-qr" aria-label={t("pase.verQr")} onClick={close}>
+          <QrIcon />
+        </button>
+      </div>
     </dialog>
-  );
-}
-
-/** En cuánto se lee el afiche si ya habían pasado las doce, en segundos. */
-const READ_LATE = 1.5;
-
-/** Manda el afiche, que ya está hecho: contesta en el acto. Asoma cuando se terminó de leer. */
-function Share({ file, clock, isLate }: Pick<TwelveProps, "clock" | "isLate"> & { file: File }) {
-  const t = useT();
-  const [left] = useState(() => (isLate ? READ_LATE : RESTS - clock()));
-  return (
-    <button type="button" className="boton boton-primario twelve-share" style={{ "--left": `${left}s` } as CSSProperties} onClick={() => send(file)}>
-      {t(canSend(file) ? "pase.compartir" : "pase.guardar")}
-    </button>
   );
 }
 

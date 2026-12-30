@@ -410,6 +410,36 @@ test("un ensayo se ve aunque todavía no haya entrado nadie: se ensaya antes de 
   assert.equal(twelveIn(await pass.to(3, "live")), undefined);
 });
 
+/** El afiche en la pantalla, con el archivo ya hecho o sin él. */
+function drawTwelve(file) {
+  const layer = { canvas: {}, x: 0, y: 0, width: 1080, height: 1920 };
+  const both = { dark: layer, lit: layer };
+  const view = componente("components/pass/midnight/Twelve.tsx", {
+    "@/i18n/client.tsx": { useT: () => (key) => dictionaries.es[key] },
+    "@/components/scene/BrowserTint.tsx": { BrowserTint: "BrowserTint" },
+    "@/components/scene/camera.ts": { isStill: () => false, tick() {} },
+    "@/components/scene/person/hero/kit.tsx": { blend: (from) => from },
+    "@/lib/open-dialog.ts": { openDialog() {} },
+  });
+  const layers = { digits: [{ gold: layer, hot: layer }], cloth: both, body: both, sparks: layer, title: layer, glint: layer, feet: 1600, hangs: 500, isSeated: false };
+  Object.assign(globalThis, { innerWidth: 390, innerHeight: 844 });
+  const drawn = nodes(view.render("Twelve", { layers, facts: layer, since: 20, isLate: true, clock: () => 20, year: 2027, file, onLeave() {} }));
+  let closed = 0;
+  drawn.find(({ type }) => type === "dialog").props.ref.current = { close: () => void closed++ };
+  const words = ({ props }) => [props.children].flat().filter((child) => typeof child === "string").join("") || props["aria-label"];
+  return { buttons: drawn.filter(({ type }) => type === "button"), words, closed: () => closed };
+}
+
+test("con el afiche a la vista se ve cómo volver al QR, al lado de «Compartir» y aunque el archivo no se haya podido hacer", () => {
+  const { buttons, words, closed } = drawTwelve({ name: "rumbo.jpg" });
+  // La primera es la pantalla entera, que devuelve el QR desde que empieza la cuenta
+  assert.deepEqual(buttons.map(words), ["Mostrar mi QR", "Guardar", "Mostrar mi QR"]);
+  buttons[0].props.onClick();
+  buttons[2].props.onClick();
+  assert.equal(closed(), 2);
+  assert.deepEqual(drawTwelve(null).buttons.map(words), ["Mostrar mi QR", "Mostrar mi QR"]);
+});
+
 test("si este celular no puede, la credencial queda como siempre", async () => {
   const pass = openPass({ fails: true });
   await pass.to(-100, "ready");
