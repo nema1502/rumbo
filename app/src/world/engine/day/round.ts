@@ -1,13 +1,18 @@
 // La ronda de la última cuenta: dónde se para cada quien alrededor de la brújula. Las dos primeras personas que llegaron esperan adelante y
-// en el medio, hombro con hombro, con el número justo atrás. Las demás, de a dos en el arco que queda.
-import { polar, radians, TAU, type Point } from "../kit/math.ts";
+// en el medio, hombro con hombro, con el número justo atrás. Las demás, de a dos a los costados: al lado no, porque les sacarían el lugar, y
+// justo atrás tampoco, porque no se las vería.
+import { polar, radians, type Point } from "../kit/math.ts";
 
-/** A cuánto del centro va cada fila, y cuánta gente entra en una. */
+/** A cuánto del centro va cada fila, y cuánta gente entra en una. Con más que esto en total, el resto se queda donde está. */
 const ROWS = [4.15, 3.5, 2.8];
 const PER_ROW = 34;
 export const ROUND_LIMIT = ROWS.length * PER_ROW;
-/** Quienes van adelante, y cuánto arco les queda libre de cada lado. La cámara va apenas corrida del medio, y ellos con ella. */
-const FRONT = { people: 2, x: 0.15, clear: radians(41) };
+/** Quienes van adelante. La cámara va apenas corrida del medio, y ellos con ella. */
+const FRONT = { people: 2, x: 0.15 };
+/** De qué ángulo a qué ángulo se paran los demás, de cada lado. */
+const SIDE = { from: radians(41), to: radians(153) };
+/** Hasta cuántas personas hay lugar para ir de a dos. */
+const COZY = 26;
 /** Lo que separa a dos que están hombro con hombro. */
 const SHOULDER_TO_SHOULDER = 0.6;
 
@@ -22,10 +27,8 @@ export interface Seat extends Point {
 export function roundOf(people: number): Seat[] {
   const front = Math.min(FRONT.people, people);
   const others = Math.min(people, ROUND_LIMIT) - front;
-  const arc = TAU - 2 * FRONT.clear;
-  const towards = (share: number): number => FRONT.clear + share * arc;
   const first = together({ x: FRONT.x, z: ROWS[0]! }, front, 0);
-  if (others > PER_ROW) {
+  if (others > COZY) {
     const rows = Math.ceil(others / PER_ROW);
     const crowded = Array.from({ length: others }, (_, i) => ({ ...polar(towards((i + 0.5) / others), ROWS[i % rows]!), beside: null, isExact: false }));
     return [...first, ...crowded];
@@ -35,6 +38,12 @@ export function roundOf(people: number): Seat[] {
     together(polar(towards((i + 0.5) / groups), ROWS[0]!), Math.min(2, others - i * 2), front + i * 2),
   );
   return [...first, ...around.flat()];
+}
+
+/** De 0 a 1 se va por un costado hasta el fondo, y se vuelve por el otro. */
+function towards(share: number): number {
+  const along = SIDE.from + (share < 0.5 ? share : 1 - share) * 2 * (SIDE.to - SIDE.from);
+  return share < 0.5 ? along : -along;
 }
 
 /** Dos al lado, mirando los dos para el fondo: así se los ve juntos desde la puerta. `from` es el lugar del primero en la lista. */

@@ -66,9 +66,9 @@ export class Year {
     setShare(this.drips.geometry, share);
   }
 
-  /** `dripping`: cuánto gotea, de 0 a 1. */
-  step(since: number, dripping: number): void {
-    this.lamps.step(since);
+  /** `dripping`: cuánto gotea, de 0 a 1. Y `share`, cuánta luz les queda a sus focos. */
+  step(since: number, dripping: number, share = 1): void {
+    this.lamps.step(since, share);
     this.density.value = dripping;
     this.drips.visible = dripping > 0 && since > DIGITS_AT[0]!;
     this.drips.material.uniforms.uAge!.value = since;

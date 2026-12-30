@@ -6,6 +6,7 @@ import { Board } from "../kit/board.ts";
 import { GLOW } from "../kit/materials.ts";
 import { clamp, lerp, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
+import { Smoke } from "./smoke.ts";
 import { createStreaks, setShare, streakShape, type Aim, type Streaks, type StreakLook } from "./streaks.ts";
 
 /** El cielo que queda arriba de la isla, en unidades de la isla y mirado de frente. */
@@ -158,13 +159,13 @@ export interface FireLight {
 /** Un fuego de la partitura: su cohete, su fogonazo y sus chispas. */
 class Firework {
   readonly objects: (Streaks | Sprite)[];
-  private readonly burst: Burst;
+  readonly burst: Burst;
   private readonly sparks: Streaks;
   private readonly rocket: Streaks | null;
   private readonly flash: Sprite;
-  private readonly center = new Vector3();
+  readonly center = new Vector3();
+  readonly reach = { value: 1 };
   private readonly from = new Vector3();
-  private readonly reach = { value: 1 };
 
   constructor(burst: Burst, index: number, shapes: Record<BurstKind, InstancedBufferGeometry>, rocket: InstancedBufferGeometry, glow: Texture) {
     this.burst = burst;
@@ -254,13 +255,14 @@ export class Fireworks {
   private readonly shapes: Record<BurstKind, InstancedBufferGeometry>;
   private readonly rocket = streakShape(ROCKET, ROCKET_LOOK.pieces);
   private readonly works: Firework[];
+  private readonly smoke = new Smoke();
 
   constructor() {
     const shapeOf = (kind: BurstKind) => streakShape(KINDS[kind].sparks, KINDS[kind].pieces);
     this.shapes = { willow: shapeOf("willow"), palm: shapeOf("palm"), ball: shapeOf("ball"), ring: shapeOf("ring") };
     const glow = glowTexture();
     this.works = SHOW.map((burst, i) => new Firework(burst, i, this.shapes, this.rocket, glow));
-    this.object.add(...this.works.flatMap(({ objects }) => objects));
+    this.object.add(this.smoke.object, ...this.works.flatMap(({ objects }) => objects));
   }
 
   /** Dónde se abren, según lo que entra en la pantalla. `launchFrom` dice de qué punto de la isla sale cada uno. */
@@ -271,6 +273,7 @@ export class Fireworks {
   /** Cuántas chispas se dibujan, de 0 a 1: en una máquina lenta, menos. */
   setShare(share: number): void {
     for (const shape of [...Object.values(this.shapes), this.rocket]) setShare(shape, share);
+    this.smoke.setShare(share);
   }
 
   step(since: number): void {
@@ -280,6 +283,7 @@ export class Fireworks {
     light.center.set(0, 0, 0);
     light.color.setRGB(0, 0, 0);
     for (const work of this.works) work.addLight(since, light);
+    this.smoke.step(since, this.works, light.share > 0 ? cooled.copy(light.color).multiplyScalar(1 / light.share) : COOLING.ember);
     if (light.share === 0) return;
     light.center.divideScalar(light.share).applyAxisAngle(UP, this.object.rotation.y);
     light.color.multiplyScalar(1 / light.share);
@@ -288,6 +292,7 @@ export class Fireworks {
   /** Todos a la vez, apagados: es para que la placa los prepare. */
   showAll(): void {
     for (const { objects } of this.works) for (const object of objects) object.visible = true;
+    this.smoke.showAll();
   }
 }
 

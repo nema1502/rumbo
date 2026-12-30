@@ -126,6 +126,13 @@
   .live:not([data-kind="day"]) .mid-together strong { font-size: 8.5vh; }
 }
 .live[data-kind="day"] .mid-together { bottom: calc(var(--foot) + var(--edge) * 1.6); }
+/* Al repetir el día abajo está su barra: va adentro de la banda de arriba. */
+@media (min-aspect-ratio: 1) and (max-aspect-ratio: 1.9) {
+  .live[data-kind="day"] .mid-together {
+    inset: 0 var(--side) auto; display: flex; align-items: center; justify-content: center; gap: 0.28em; height: var(--mid-band); font-size: 5.2vh; line-height: 1;
+  }
+  .live[data-kind="day"] .mid-together strong { font-size: 8.5vh; }
+}
 .mid-lights {
   position: absolute; z-index: 2; inset: auto var(--side) max(6vh, env(safe-area-inset-bottom)); color: #fff7ec; text-align: center; pointer-events: none;
   font: 800 clamp(1.5rem, 3.4vw, 5rem)/1.05 var(--display); letter-spacing: -0.02em; text-shadow: 0 0 0.6em #000, 0 0 0.25em #000;
@@ -137,7 +144,7 @@
   /* Quien mira la pared en su celular no tiene lugar para el renglón, y su credencial la tiene en la mano. */
   .mid-ready { display: none; }
   .mid-count { --size: min(30vh, 62vw); padding-top: 9vh; }
-  .mid-together { bottom: max(9vh, env(safe-area-inset-bottom)); font-size: clamp(1.7rem, 8.4vw, 3.4rem); }
+  .mid-together { bottom: max(4vh, env(safe-area-inset-bottom)); font-size: clamp(1.7rem, 8.4vw, 3.4rem); }
 }
 
 @media (prefers-reduced-motion: no-preference) {

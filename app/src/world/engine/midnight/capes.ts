@@ -33,7 +33,8 @@ const f = (value: number): string => value.toFixed(4);
 const CLOTH_GLSL = /* glsl */ `
 attribute float brim;
 attribute vec3 lining;
-// Cuánto se corre cada nudo. Y en el último número: su compás, su largo y cuánto le falta para alcanzar a quien se da vuelta.
+// Cuánto se corre cada nudo. Y en el último número: su compás, su largo, cuánto le falta para alcanzar a quien se da vuelta, y si abajo hay
+// una falda.
 attribute vec4 bend1;
 attribute vec4 bend2;
 attribute vec4 bend3;
@@ -76,6 +77,9 @@ vec3 capeAt(vec2 at) {
     way -= outward * min(dot(way, outward) - 0.03, 0.0);
     place += normalize(way) * piece * ${f(CUT.length)} * bend2.w;
   }
+  // Lo de abajo no asoma: la tela pasa por afuera del cuerpo, y de la falda.
+  float body = mix(0.235, mix(0.25, 0.345, bend4.w), smoothstep(0.42, 0.16, place.y));
+  place += outward * max(0.0, body - dot(place, outward)) * smoothstep(0.0, 0.25, down);
   // Los pliegues nacen del hombro y se abren hacia el ruedo, que sube y baja con ellos.
   float pleat = cos(at.x * 15.0 + beat + 0.4 * sin(uSince * 0.9 + beat));
   return place + (outward * 0.032 + vec3(0.0, 0.013, 0.0)) * pleat * down * min(bend2.w, 1.0);
@@ -216,7 +220,7 @@ export class Capes implements Wrap {
     this.mesh.setMatrixAt(n, body);
     // Los nudos están dichos en la isla, y la tela, en el cuerpo de quien la lleva.
     const [sin, cos] = [Math.sin(person.heading), Math.cos(person.heading)];
-    const last = [cloth.beat, worn * (person.look.wheelchair ? 0.6 : 1), cloth.twist, 0];
+    const last = [cloth.beat, worn * (person.look.wheelchair ? 0.6 : 1), cloth.twist, Number(person.look.skirt)];
     this.bends.forEach((attribute, knot) => {
       const [x, y, z] = [cloth.bends[knot * 3]!, cloth.bends[knot * 3 + 1]!, cloth.bends[knot * 3 + 2]!];
       attribute.setXYZW(n, x * cos - z * sin, y, x * sin + z * cos, last[knot]!);

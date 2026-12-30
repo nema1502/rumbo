@@ -149,6 +149,8 @@ test("la ronda: los dos primeros lugares adelante, los demás de a dos en el arc
       if (beside !== null) assert.deepEqual([seats[beside].beside, seats[beside].z], [i, z], "hombro con hombro");
       if (i < 2) assert.ok(z > 4 && Math.abs(x) < 0.6);
       else assert.ok(Math.abs(Math.atan2(x, z)) > 0.6, "adelante no se les para nadie al lado");
+      // Desde la cámara, que está a 8,6, los dos de adelante tapan lo que queda justo atrás de ellos.
+      if (i >= 2 && people <= 20) assert.ok(z > 0 || Math.abs((x - 0.2) / (8.6 - z)) > 0.1, `${people}: a la vista`);
     }
     const exact = seats.filter(({ isExact }) => isExact);
     for (const [i, seat] of exact.entries()) for (const other of exact.slice(i + 1)) assert.ok(apart(seat, other) > 0.55, `${people}`);

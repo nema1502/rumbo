@@ -43,9 +43,9 @@ const SETTLES = { from: FIREWORKS_SECONDS, to: FIREWORKS_SECONDS + 3.5 };
 const NUMBER_AT: Point3 = { x: 0, y: 10.3, z: -28.2 };
 /**
  * Con cuánta luz se miran los fuegos desde afuera, con cuánta queda la isla cuando parece que terminó, y desde cuándo vuelve la de siempre.
- * Hasta ahí es una maqueta de oro sobre negro: `gilt` es cuánto se le va el color.
+ * Hasta ahí es una maqueta de oro sobre negro: `gilt` es cuánto se le va el color, y `stays`, cuánto no vuelve en toda la noche.
  */
-const OUTSIDE = { base: 0.26, edge: 0.4, gilt: 0.9, dimmed: { base: 0.05, edge: 0.5 }, returns: { from: 38.6, to: 43 } };
+const OUTSIDE = { base: 0.26, edge: 0.4, gilt: 0.9, stays: 0.62, dimmed: { base: 0.05, edge: 0.5 }, returns: { from: 38.6, to: 43 } };
 /** Cuánto suma cada fuego al contorno: de lejos, menos, o el aro entero se vería de oro macizo. */
 const FIRE_EDGE = { outside: 0.5, inside: 1.6 };
 /** Mientras la cámara baja, la isla va perdiendo el color, y el puente pasa de su luz al oro: es el camino a la puerta. */
@@ -176,7 +176,7 @@ export class NewYear {
       own,
       flash,
     });
-    this.island.shade(own, Math.max(1 - own, isLit ? 0 : fades.gilt * smoothstep(fades.from, fades.to, since)));
+    this.island.shade(own, Math.max(1 - own, isLit ? OUTSIDE.stays : fades.gilt * smoothstep(fades.from, fades.to, since)));
     // Mientras se cuenta se va apagando con lo demás: en el uno casi no queda.
     const thinner = isLit ? 1 : inside.base / 0.4;
     const veil = (HAZE.still + HAZE.hit * hit) * thinner + HAZE.fire * glow + HAZE.flash * flash;
@@ -227,9 +227,10 @@ export class NewYear {
     this.ray.step(since, rail?.isAbove ?? false);
     this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail?.weight ?? 0);
     this.fireworks.step(since);
-    this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05);
-    // En el falso final se apagan también sus focos: en lo negro queda el año solo.
-    const lamps = 1 - 0.93 * dimAt(since);
+    // Mientras arde un fuego los focos ceden, para que él sea lo más claro. Y en el falso final se apagan: en lo negro queda el año solo.
+    const yields = 1 - 0.35 * glowAt(since);
+    const lamps = yields * (1 - 0.93 * dimAt(since));
+    this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05, yields);
     this.rim.step(since, lamps);
     this.garland.step(since, lamps);
     this.island.garland.bare = since >= GARLAND.hangs;
