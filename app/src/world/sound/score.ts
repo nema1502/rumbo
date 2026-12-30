@@ -3,7 +3,7 @@
 //
 // Como ella, sale toda de cuántos segundos pasaron desde las doce: sin azar ni memoria. Es la misma en la pared y en "El día otra
 // vez", y se prueba sin navegador. Cómo suena cada cosa está en kit.ts, y quién la toca, en player.ts.
-import { DIGITS_AT, luck, needleTurns, NEEDLE_LOCKS, SHOW, THUNDER, type Burst, type BurstKind } from "../midnight-show.ts";
+import { DIGITS_AT, luck, needleTurns, NEEDLE_LOCKS, PEOPLE, SHOW, THUNDER, type Burst, type BurstKind } from "../midnight-show.ts";
 
 /**
  * La copa que se golpea antes de un brindis; el foco que se apaga; el aire de afuera; la llave de luz de cada número y el corazón; el
@@ -100,10 +100,13 @@ export function farAt(since: number): number {
   return clamp01((since - 14.4) / 7.6) * clamp01((30.3 - since) / 2.3);
 }
 
-/** Desde el cielo, mientras se mira la aguja, todo lo demás se oye ahogado: cuánto menos, en decibeles, y hasta qué altura. */
+/**
+ * Mientras la cámara mira la aguja desde el cielo, todo lo demás se oye ahogado: hasta qué altura, en hercios. Con `until` igual a `from`
+ * no hay plano desde el cielo, y se oye todo de cerca.
+ */
 const FROM_ABOVE = { from: 5.4, until: 9.1, clear: 900 };
 const isFromAbove = (since: number): boolean => since >= FROM_ABOVE.from && since < FROM_ABOVE.until;
-/** Y cada vez más, hasta que la aguja se clava: ese segundo tiene que quedar casi vacío. */
+/** Cuánto menos, en decibeles: cada vez más, hasta que la aguja se clava. Ese segundo tiene que quedar casi vacío. */
 const underAt = (since: number): number => (since < NEEDLE_LOCKS ? lerp(14, 24, clamp01((since - FROM_ABOVE.from) / 1.8)) : 14);
 
 /** Cuánto después de su luz llega el trueno de un fuego: el grande, medio segundo; el que está lejos, un rato más. */
@@ -139,9 +142,10 @@ const booms = SHOW.map((burst, i): Sound => {
   });
 });
 
-/** Las chispas de un sauce tardan en caer hasta donde se las oye. */
+/** Las chispas de un sauce tardan en caer hasta donde se las oye. Mientras se mira a la gente, no: se tiene que oír la sala. */
 const CRACKLE_LATE = 1.4;
-const crackles = SHOW.filter(({ kind, at }) => kind === "willow" && !isFromAbove(at)).map(({ at, x, size }, i) =>
+const isPeople = (since: number): boolean => since >= PEOPLE.from && since < PEOPLE.until;
+const crackles = SHOW.filter(({ kind, at }) => kind === "willow" && !isPeople(at + CRACKLE_LATE)).map(({ at, x, size }, i) =>
   sound(at + CRACKLE_LATE, "crackle", -20 - 6 * (1 - size) - 14 * farAt(at), { pan: sideOf(x), turn: i % 3, rate: 0.96 + 0.08 * luck(i + 20), clear: farAt(at) > 0 ? 6500 : Infinity }),
 );
 
