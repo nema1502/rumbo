@@ -11,7 +11,7 @@ import { DIGITS_AT, WRITE_SECONDS } from "@/world/midnight-show.ts";
 import { AIR, BEYOND, EDGE, FLOOR, GAP, LEAF, POSTER, VEILS, type Layer, type PosterLayers } from "../glow/poster.ts";
 import { canSend, send } from "../glow/send.ts";
 import "./twelve.css";
-import { BREATH, BUZZES, EMBERS, OPENS, breathFrames, veilFrames, type Frame } from "./when.ts";
+import { BREATH, BUZZES, EMBERS, OPENS, RESTS, breathFrames, veilFrames, type Frame } from "./when.ts";
 
 /** Una medida del afiche, en la pantalla. */
 const px = (size: number) => `calc(${size} * var(--p))`;
@@ -194,12 +194,15 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
   );
 }
 
+/** En cuánto se lee el afiche si ya habían pasado las doce, en segundos. */
+const READ_LATE = 1.5;
+
 /** Manda el afiche, que ya está hecho: contesta en el acto. Asoma cuando se terminó de leer. */
 function Share({ file, clock, isLate }: Pick<TwelveProps, "clock" | "isLate"> & { file: File }) {
   const t = useT();
-  const [at] = useState(() => (isLate ? -Infinity : -clock()));
+  const [left] = useState(() => (isLate ? READ_LATE : RESTS - clock()));
   return (
-    <button type="button" className="boton boton-primario twelve-share" style={{ "--at": `${Math.max(at, -60)}s` } as CSSProperties} onClick={() => send(file)}>
+    <button type="button" className="boton boton-primario twelve-share" style={{ "--left": `${left}s` } as CSSProperties} onClick={() => send(file)}>
       {t(canSend(file) ? "pase.compartir" : "pase.guardar")}
     </button>
   );

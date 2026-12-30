@@ -121,13 +121,14 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
 
   // Una vez que se leyó quedan los que eran: no cambia porque alguien llegue a la una
   const [facts, setFacts] = useState<PosterLayers["facts"] | null>(null);
-  const isRead = shown !== null && stage === "late" && file !== null;
+  const isPast = stage === "late";
+  const isRead = shown !== null && isPast && file !== null;
   useEffect(() => {
     if (layers && !isRead) setFacts(factsLayer(words));
   }, [layers, words, isRead]);
 
   // El celular de quien espera no se apaga solo
-  const isAwaited = isDue && stage !== "late";
+  const isAwaited = isDue && !isPast;
   useEffect(() => (isAwaited ? mantenerPantalla() : undefined), [isAwaited]);
 
   const follow = useSeguirDeCerca();
@@ -145,26 +146,28 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
 
   // ---------- Entra ----------
 
-  const isTime = stage === "live" || stage === "late";
+  const isTime = stage === "live" || isPast;
   useEffect(() => {
     if (!isDue || !layers || !isTime || shown) return;
+    // Cuando ya pasó no hay apuro: la puerta se abre con el archivo hecho, y el botón ya manda
+    if (isPast && !file) return;
     const open = () => {
       // Con el ropero abierto, o por mandar su historia, no se la interrumpe
       if (document.hidden || document.querySelector("dialog[open]") || !memory.isDue()) return;
       memory.opened();
-      setShown({ since: since(), isLate: stage === "late" });
+      setShown({ since: since(), isLate: isPast });
     };
     open();
     const timer = setInterval(open, LOOKS_EVERY);
     return () => clearInterval(timer);
-  }, [isDue, layers, isTime, shown, stage, since, memory]);
+  }, [isDue, layers, isTime, isPast, file, shown, since, memory]);
 
   // El archivo se arma cuando ya se sabe cuántos son: compartir contesta en el acto
   useEffect(() => {
-    if (!shown || !layers || !facts || isRead) return;
-    const timer = setTimeout(() => void posterFile({ ...layers, facts }).then(setFile, () => undefined), Math.max(0, shown.isLate ? 1500 : (KNOWS + 1 - since()) * 1000));
+    if (!layers || !facts || isRead || !(shown || isPast)) return;
+    const timer = setTimeout(() => void posterFile({ ...layers, facts }).then(setFile, () => undefined), Math.max(0, (KNOWS + 1 - since()) * 1000));
     return () => clearTimeout(timer);
-  }, [shown, layers, facts, isRead, since]);
+  }, [shown, isPast, layers, facts, isRead, since]);
   useEffect(() => {
     if (isRead) memory.done();
   }, [isRead, memory]);

@@ -215,7 +215,7 @@ function openPass({ lang = "es", fails = false, ...props } = {}) {
   const draw = async () => {
     for (let i = 0; i < 5; i++) {
       midnight.render("PassMidnight", now);
-      for (const timer of midnight.timers.filter(({ active, ms }) => active && ms === 300)) (timer.active = false), timer.fn();
+      for (const timer of midnight.timers.filter(({ active, ms }) => active && (ms === 300 || ms === 0))) (timer.active = false), timer.fn();
       await settle();
     }
     return nodes(midnight.render("PassMidnight", now));
@@ -281,7 +281,8 @@ test("con otra ventana abierta, o con el celular guardado, no interrumpe: entra 
   await later.to(5, "live");
   assert.equal(twelveIn(await later.to(400, "late")), undefined);
   page.hidden = false;
-  assert.equal(twelveIn(await later.tick(500)).props.isLate, true, "encuentra la puerta, que se le abre");
+  const { isLate, file } = twelveIn(await later.tick(500)).props;
+  assert.deepEqual([isLate, file.name], [true, "rumbo.jpg"], "encuentra la puerta, que se le abre, y el botón ya manda");
 });
 
 test("si este celular no puede, la credencial queda como siempre", async () => {

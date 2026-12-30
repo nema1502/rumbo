@@ -1,6 +1,6 @@
 /* Las doce en la mano (Twelve.tsx). Todo se cuenta desde las doce: --at es cuánto falta para que lleguen cuando aparece la pantalla (negativo si
-   ya pasaron), y cada cosa se atrasa eso más su segundo. Solo se mueven transform y opacity, y lo que se ve al final es el afiche: sin
-   animaciones queda ahí. Prefijo twelve-. */
+   ya pasaron), y cada cosa se atrasa eso más su segundo. Se mueven transform y opacity, que es lo que la placa hace sola, y dos cosas chicas de
+   un solo golpe: el filo de la persona y el brillo del título. Lo que se ve al final es el afiche: sin animaciones queda ahí. Prefijo twelve-. */
 
 .twelve {
   /* Lo que mide en la pantalla un píxel del afiche, que entra entero */
@@ -119,7 +119,7 @@
   .twelve:not([data-late]) .twelve-title { animation: twelve-writes 0.9s calc(var(--at) + 9.6s) ease-out backwards; }
   .twelve:not([data-late]) .twelve-facts { animation: twelve-writes 0.9s calc(var(--at) + 10.6s) ease-out backwards; }
   .twelve:not([data-late]) .twelve-glint { animation: twelve-glints 1.1s calc(var(--at) + 11.7s) var(--suave); }
-  .twelve-share { animation: twelve-comes 0.5s calc(var(--at) + 13.2s) ease-out backwards; }
+  .twelve-share { animation: twelve-comes 0.5s var(--left) ease-out backwards; }
 
   /* Quien llega después: lo mismo, en un segundo y medio */
   .twelve[data-late] .twelve-slit { animation: twelve-slits 0.45s linear backwards; }
@@ -191,4 +191,5 @@
 .twelve[data-quiet="count"] .twelve-person { transform: var(--far); }
 .twelve[data-quiet="count"] :is(.twelve-count, .twelve-halo, .twelve-up) { opacity: 1; }
 .twelve[data-quiet="count"] :is(.twelve-count[data-waits], .twelve-up[data-gone]) { opacity: 0; }
-.twelve[data-quiet="poster"] :is(.twelve-camera, .twelve-stage) { animation: twelve-shows 0.3s linear backwards; }
+/* Un fundido no es movimiento: globals.css deja en nada las demás animaciones, y esta queda */
+.twelve[data-quiet="poster"] :is(.twelve-camera, .twelve-stage) { animation: twelve-shows 0.3s linear backwards !important; }
