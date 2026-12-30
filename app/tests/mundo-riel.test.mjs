@@ -1,11 +1,10 @@
 // El riel de la medianoche de fin de año (src/world/engine/view/rail.ts): la cámara baja, cruza la puerta y se para un paso atrás de
 // quienes entraron. Que pase por el hueco y no por la pared, que no dé tirones, que entren todas las cabezas con el año arriba, que la
-// luz venga siempre de atrás, y que en cualquier otra noche no quede nada de esto.
+// luz venga siempre de atrás, que las bandas cambien con la cámara, y que en cualquier otra noche no quede nada de esto.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const { hitAt, railAt } = await import("../src/world/engine/view/rail.ts");
+const { bandsAt, hitAt, isClearedAt, isHeldAt, railAt } = await import("../src/world/engine/view/rail.ts");
 const { CameraRig } = await import("../src/world/engine/view/camera.ts");
 const { Director } = await import("../src/world/engine/view/director.ts");
 const { Lighting } = await import("../src/world/engine/view/lighting.ts");
@@ -17,15 +16,17 @@ const { randomLook } = await import("../src/world/engine/crowd/wardrobe.ts");
 const { Materials } = await import("../src/world/engine/kit/materials.ts");
 const { orbit } = await import("../src/world/engine/themes/orbit/index.ts");
 const { island } = await import("../src/world/engine/themes/island/index.ts");
-const { viewAt } = await import("../src/world/midnight-show.ts");
-const { Color } = await import("three");
+const { roundOf } = await import("../src/world/engine/day/round.ts");
+const { Bands } = await import("../src/world/engine/midnight/bands.ts");
+const { flashAt, NEEDLE_LOCKS, viewAt } = await import("../src/world/midnight-show.ts");
+const { Color, Vector3 } = await import("three");
 
 const WIDE = 16 / 9;
 const PHONE = 390 / 844;
 const FULL = { aspect: WIDE, hasPeople: true, still: false };
 const FRAME = 1 / 60;
-/** Los segundos en que la cámara corta: a oscuras, y para la foto de grupo. */
-const CUTS = [-10, -0.5, 9.1];
+/** Los segundos en que la cámara corta: a oscuras, para ver la aguja desde el cielo, para la foto de grupo, y para el final. */
+const CUTS = [-10, -0.5, 5.4, 9.1, 30.3];
 
 const seconds = (from, until, step = 0.05) => Array.from({ length: Math.round((until - from) / step) + 1 }, (_, i) => from + i * step);
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -69,11 +70,15 @@ test("baja de la toma general, cruza la puerta por el hueco y se para un paso at
 });
 
 test("se mueve sin tirones: despacio por el puente, y adentro de un plano nunca salta", () => {
-  const { at, step, rig } = wall();
-  at(-32);
+  for (const [from, until] of [[-32, 19], [30, 46]]) smooth(from, until);
+});
+
+function smooth(from, until) {
+  const { at, step, rig } = wall({ from: from - 5 });
+  at(from);
   let before = null;
   let speed = null;
-  for (let now = -32; now < 19; ) {
+  for (let now = from; now < until; ) {
     now = step();
     const here = rig.camera.position.clone();
     const isCut = CUTS.some((cut) => now >= cut && now - FRAME < cut);
@@ -87,13 +92,36 @@ test("se mueve sin tirones: despacio por el puente, y adentro de un plano nunca 
     } else speed = null;
     before = here;
   }
-});
+}
 
 test("a las doce está clavada hasta que llega el trueno, y al despegar no se hunde en el piso", () => {
   const first = railAt(0, FULL);
   for (const at of [0.1, 0.3, 0.49]) assert.deepEqual([railAt(at, FULL).eye, railAt(at, FULL).look], [first.eye, first.look]);
   assert.ok(railAt(3, FULL).eye.z < first.eye.z, "y recién ahí da un paso adelante");
-  for (const at of seconds(-10, 17.1)) assert.ok(railAt(at, FULL).eye.y >= 0.999, `a los ${at.toFixed(2)}`);
+  for (const at of [...seconds(-10, 17.1), ...seconds(30.3, 42.9)]) assert.ok(railAt(at, FULL).eye.y >= 0.999, `a los ${at.toFixed(2)}`);
+});
+
+test("la aguja se mira desde el cielo: derecho para abajo, con el norte arriba y el aro entero en el cuadro", () => {
+  const { rig, at } = wall({ from: 4 });
+  for (const second of [5.5, NEEDLE_LOCKS, 9]) {
+    at(second);
+    assert.ok(railAt(second, FULL).isAbove && rig.camera.getWorldDirection(new Vector3()).y < -0.99);
+    const [north, south] = [rig.project({ x: 0, y: 0.8, z: -20.6 }), rig.project({ x: 0, y: 0.8, z: 20.6 })];
+    assert.ok(north.y > 0 && north.y < 100 && south.y > 980, `a los ${second}: ${north.y.toFixed(0)}, ${south.y.toFixed(0)}`);
+    assert.ok(Math.abs(north.x - 960) < 1 && Math.abs(south.x - 960) < 1, "sin torcerse");
+  }
+  assert.equal(railAt(5.39, FULL).isAbove, false);
+  assert.equal(railAt(9.11, FULL).isAbove, false);
+});
+
+test("parece que terminó: la mirada baja a la gente a oscuras, nadie se mueve hasta el último trueno, y ahí se despega", () => {
+  const up = (at) => railAt(at, FULL).look.y;
+  assert.ok(up(36.5) < up(33) - 1 && up(38.6) > up(37));
+  assert.ok(railAt(36.5, FULL).base < 0.06);
+  for (const at of [-0.4, 0, 0.49, 35, 37, 37.49]) assert.ok(isHeldAt(at), `quieta a los ${at}`);
+  for (const at of [-5, 0.5, 11, 33, 37.5]) assert.ok(!isHeldAt(at), `suelta a los ${at}`);
+  assert.equal(railAt(36, FULL).weight, 1);
+  assert.equal(railAt(43, FULL), null, "y la noche dorada es del director");
 });
 
 test("en los tres últimos números se acerca cada vez más rápido", () => {
@@ -128,12 +156,8 @@ test("cuando el riel suelta la cámara queda como siempre: la misma lente, y sin
 
 // ---------- Lo que entra en el cuadro ----------
 
-const HEAD = 0.6 + 1.24;
-const ring = (people) =>
-  Array.from({ length: people }, (_, i) => {
-    const angle = Math.PI / 8 + ((i + 0.5) / people) * 2 * Math.PI;
-    return { x: Math.sin(angle) * 4.15, z: Math.cos(angle) * 4.15 };
-  });
+/** La coronilla de alguien con capa, parado en la plaza. */
+const HEAD = 0.6 + 1.29;
 
 test("con diez, quince o veinte personas se ven todas las cabezas abajo del cielo, y el año arriba de ellas", () => {
   for (const [second, room] of [[-5, [0.55, 0.8]], [0.3, [0.55, 0.85]], [11, [0.55, 0.8]]]) {
@@ -144,22 +168,32 @@ test("con diez, quince o veinte personas se ven todas las cabezas abajo del ciel
       return { x: x / 1920, y: y / 1080 };
     };
     for (const people of [10, 15, 20]) {
-      const heads = ring(people).map(({ x, z }) => seen({ x, y: HEAD, z }));
+      const heads = roundOf(people).map(({ x, z }) => seen({ x, y: HEAD, z }));
       for (const { x, y } of heads) assert.ok(x > 0 && x < 1 && y > room[0] && y < room[1], `${people} a los ${second}: ${x.toFixed(2)}, ${y.toFixed(2)}`);
     }
     // El año, donde lo pone new-year.ts cuando se mira desde adentro.
-    const [left, right] = [seen({ x: -7.4, y: 4.8, z: -8 }), seen({ x: 7.4, y: 4.8, z: -8 })];
+    const [left, right] = [seen({ x: -7.4, y: 5.7, z: -8 }), seen({ x: 7.4, y: 5.7, z: -8 })];
     if (second !== 11) continue;
     assert.ok(Math.abs(left.x + right.x - 1) < 0.08, "en el medio");
     assert.ok(right.x - left.x > 0.35 && right.x - left.x < 0.5, `ocupa ${(right.x - left.x).toFixed(2)} del ancho`);
-    assert.ok(left.y < 0.62, "y ninguna cabeza le tapa más que el borde de abajo");
+    assert.ok(Math.max(left.y, right.y) < 0.58, "y ninguna cabeza lo toca");
   }
+});
+
+test("quienes están adelante quedan en el medio, y el resto no se les pone al lado", () => {
+  const { rig, at } = wall({ from: -6 });
+  at(-5);
+  const [first, second, ...others] = roundOf(15).map(({ x, z }) => rig.project({ x, y: HEAD, z }).x / 1920);
+  assert.ok(Math.abs((first + second) / 2 - 0.5) < 0.02, `${first} y ${second}`);
+  // De los que están de este lado de la plaza: los del fondo se ven chicos, atrás.
+  const near = roundOf(15).slice(2).flatMap(({ z }, i) => (z > 0 ? [others[i]] : []));
+  assert.ok(near.length > 0 && near.every((x) => Math.abs(x - 0.5) > 0.2), `${near}`);
 });
 
 test("en un celular parado la lente se abre, y entran a los dos lados", () => {
   const { rig, at } = wall({ width: 390, height: 844, from: -6 });
   at(-5);
-  const near = ring(15).filter(({ z }) => z > 3.9).map(({ x, z }) => rig.project({ x, y: HEAD, z }).x / 390);
+  const near = roundOf(15).filter(({ z }) => z > 3.9).map(({ x, z }) => rig.project({ x, y: HEAD, z }).x / 390);
   assert.ok(near.length >= 2 && near.every((x) => x > 0 && x < 1), `${near}`);
   assert.ok(railAt(-5, { ...FULL, aspect: PHONE }).lens > railAt(-5, FULL).lens);
 });
@@ -171,7 +205,7 @@ test("quien pasa al lado de la cámara no la tapa: se achica, y vuelve a su tama
   crowd.add(person);
   const torso = figures.objects.find(({ castShadow }) => castShadow);
   const tall = (eye) => {
-    figures.draw(crowd, 0, true, eye);
+    figures.draw(crowd, 0, true, { eye });
     return torso.instanceMatrix.array[5];
   };
   const usual = tall(null);
@@ -200,10 +234,23 @@ test("entre un golpe y otro queda cada vez menos, y a las doce la isla está a o
   assert.equal(railAt(-0.6, FULL).base, 0);
   assert.ok(railAt(0.2, FULL).base < 0.2);
   // De atrás de la gente la luz que viene de todos lados es casi nada: si no, no habría silueta.
-  for (const at of seconds(-10, 13.4, 0.2)) assert.ok(railAt(at, FULL).fill < 0.2, `${at}`);
+  for (const at of [...seconds(-10, 13.4, 0.2), ...seconds(30.3, 38.5, 0.2)]) {
+    const { fill, isAbove } = railAt(at, FULL);
+    assert.ok(isAbove || fill < 0.2, `${at}`);
+  }
 });
 
-const mood = (extra) => ({ gold: 1, left: 0.14, glow: 0, black: 1, from: { x: 0, y: 15, z: -11 }, aimed: 1, warm: new Color("#FFE3A6"), fill: 0.14, edge: 0.4, lamp: 0, own: 0.02, ...extra });
+test("los puestos se corren mientras se está entre la gente, y desde el cielo y desde lejos están en su lugar", () => {
+  for (const at of [-10, -5, 0, 5.3, 9.1, 13.3, 31, 36, 38]) assert.ok(isClearedAt(at), `${at}`);
+  for (const at of [-20, -10.1, 5.4, 9, 13.4, 20, 38.6, 60]) assert.ok(!isClearedAt(at), `${at}`);
+});
+
+test("el cielo entero se enciende dos veces en la noche: a las doce y con el último fuego", () => {
+  assert.deepEqual([flashAt(-1), flashAt(-0.001)], [0, 0]);
+  for (const at of [0, 37]) assert.ok(flashAt(at + 0.03) > 0.9 && flashAt(at + 0.5) < 0.4 && flashAt(at + 3) < 0.01, `${at}`);
+});
+
+const mood = (extra) => ({ gold: 1, left: 0.14, glow: 0, black: 1, from: { x: 0, y: 15, z: -11 }, aimed: 1, warm: new Color("#FFE3A6"), fill: 0.14, edge: 0.4, lamp: 0, own: 0.02, flash: 0, ...extra });
 
 test("la luz sale de donde explota, y no de todos lados; al terminar vuelve a ser la de cualquier noche", () => {
   for (const theme of [orbit, island]) {
@@ -225,7 +272,7 @@ test("la luz sale de donde explota, y no de todos lados; al terminar vuelve a se
 
 test("mientras se cuenta el cielo se corre, para que atrás se vea el número; en cualquier otra hora es el de siempre", () => {
   const sky = new Sky(orbit.light);
-  const { uAmount, uFollow } = sky.mesh.material.uniforms;
+  const { uAmount, uFlash, uFollow } = sky.mesh.material.uniforms;
   sky.light(4);
   const usual = uAmount.value;
   assert.ok(usual > 0.5 && uFollow.value === 0);
@@ -233,8 +280,10 @@ test("mientras se cuenta el cielo se corre, para que atrás se vea el número; e
   assert.deepEqual([uAmount.value, sky.mesh.visible], [0, false]);
   sky.light(4, mood({ gold: 1 }));
   assert.deepEqual([uAmount.value, uFollow.value], [1, 1], "a las doce es negro, y el resplandor va atrás del fuego");
+  sky.light(4, mood({ gold: 1, flash: 0.8 }));
+  assert.equal(uFlash.value, 0.8);
   sky.light(4, null);
-  assert.deepEqual([uAmount.value, uFollow.value], [usual, 0]);
+  assert.deepEqual([uAmount.value, uFollow.value, uFlash.value], [usual, 0, 0]);
 });
 
 test("en cualquier otro evento no hay filo ni se va ningún color", () => {
@@ -245,19 +294,23 @@ test("en cualquier otro evento no hay filo ni se va ningún color", () => {
 // ---------- Las bandas del cine ----------
 
 test("las bandas negras se cierran cuando se mira a la gente y se abren cuando se mira el cielo, en el mismo segundo que la cámara", () => {
-  const css = readFileSync(new URL("../src/components/world/live/midnight.css", import.meta.url), "utf8");
-  const [, frames] = /@keyframes mid-bands \{([\s\S]*?)\n\}/.exec(css);
-  // Toda la medianoche dura cien segundos, desde el último minuto: cada uno por ciento es un segundo.
-  const marks = [...frames.matchAll(/([\d.%, ]+) \{ translate: 0 ([^;]+);/g)]
-    .flatMap(([, at, where]) => at.split(",").map((share) => ({ at: parseFloat(share) - 60, isClosed: where === "0" })))
-    .sort((a, b) => a.at - b.at);
-  const isClosed = (second) => {
-    const after = marks.findIndex(({ at }) => at > second);
-    const [from, to] = [marks[after - 1], marks[after]];
-    return from.isClosed === to.isClosed || second - from.at < 0.001 ? from.isClosed : null;
-  };
-  const expected = { "-30": false, "-13.3": true, "-5": true, "-0.6": true, 0.3: false, 5: false, 9.05: false, 9.15: true, 11: true, 13.2: false, 17: false, 36.5: true, 37.2: false };
-  for (const [second, closed] of Object.entries(expected)) assert.equal(isClosed(Number(second)), closed, `a los ${second}`);
+  const closed = [-13.3, -5, -0.6, 9.1, 11, 12.3, 36.3, 36.9];
+  const open = [-30, -17, -0.5, 0.3, 5, 7, 9.09, 13.2, 17, 31, 34.4, 37.2, 60];
+  for (const at of closed) assert.equal(bandsAt(at), 1, `cerradas a los ${at}`);
+  for (const at of open) assert.equal(bandsAt(at), 0, `abiertas a los ${at}`);
+  assert.ok(bandsAt(-15) > 0.2 && bandsAt(-15) < 0.8, "al bajar, de a poco");
   // La foto de grupo empieza con un corte: la banda y la cámara cambian juntas.
-  assert.ok(Math.abs(railAt(9.09, FULL).eye.x - railAt(9.11, FULL).eye.x) > 0.5);
+  assert.ok(Math.abs(railAt(9.09, FULL).eye.y - railAt(9.11, FULL).eye.y) > 5);
+});
+
+test("las bandas dejan una pantalla de cine, y en una parada o en una más ancha no van", () => {
+  const bands = new Bands();
+  const high = (closed, aspect) => {
+    bands.step(closed, aspect);
+    return bands.mesh.visible ? bands.mesh.material.uniforms.uHigh.value : 0;
+  };
+  // Lo que queda entre las dos tiene la forma del cine.
+  assert.ok(Math.abs(WIDE / (1 - 2 * high(1, WIDE)) - 2.39) < 1e-9);
+  assert.ok(high(0.5, WIDE) < high(1, WIDE));
+  assert.deepEqual([high(0, WIDE), high(1, PHONE), high(1, 2.6)], [0, 0, 0]);
 });
