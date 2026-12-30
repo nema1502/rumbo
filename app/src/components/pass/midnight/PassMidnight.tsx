@@ -69,6 +69,12 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
   const [shown, setShown] = useState<{ since: number; isLate: boolean } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [isOver, setOver] = useState(false);
+  // Se ensayó un rato antes, y ahora viene la de verdad: empieza de cero, aunque el ensayo haya quedado abierto
+  useEffect(() => {
+    setShown(null);
+    setFile(null);
+    setOver(false);
+  }, [newYear]);
 
   const { name: title, timezone } = event;
   const words = useMemo((): PosterWords => {

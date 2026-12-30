@@ -285,6 +285,20 @@ test("con otra ventana abierta, o con el celular guardado, no interrumpe: entra 
   assert.deepEqual([isLate, file.name], [true, "rumbo.jpg"], "encuentra la puerta, que se le abre, y el botón ya manda");
 });
 
+test("quien ensayó un rato antes ve igual la de verdad, aunque haya dejado el ensayo abierto o lo haya cerrado", async () => {
+  for (const closes of [true, false]) {
+    const pass = openPass({ passId: closes ? "AAAAAAAA" : "BBBBBBBB" });
+    pass.night.newYear = { ...NIGHT, at: AT - 720_000, isRehearsal: true };
+    await pass.to(-16, "ready");
+    const rehearsed = twelveIn(await pass.to(-15, "live"));
+    assert.ok(rehearsed);
+    if (closes) rehearsed.props.onLeave();
+    pass.night.newYear = NIGHT;
+    assert.equal(twelveIn(await pass.to(-600, "ready")), undefined, "vuelve la credencial");
+    assert.equal(twelveIn(await pass.to(-15, "live")).props.since, -15);
+  }
+});
+
 test("si este celular no puede, la credencial queda como siempre", async () => {
   const pass = openPass({ fails: true });
   await pass.to(-100, "ready");
