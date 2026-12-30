@@ -50,6 +50,7 @@ export class CameraRig {
   private rail: RailView | null = null;
   private readonly eye = new Vector3();
   private readonly target = new Vector3();
+  private readonly offset = new Vector3();
   private readonly projected = new Vector3();
 
   /** Desde dónde se mira ahora, y en qué pantalla. */
@@ -146,10 +147,14 @@ export class CameraRig {
     const out = Math.cos(tilt) * distance;
     this.eye.set(x + Math.sin(turn) * out, y + Math.sin(tilt) * distance, z + Math.cos(turn) * out);
     this.target.set(x, y, z);
-    if (!this.rail) return;
+    if (!this.rail || this.rail.weight === 0) return;
     const { eye, look, weight } = this.rail;
-    this.eye.lerp(eye, weight);
-    this.target.lerp(look, weight);
+    // Se mezclan el lado y la distancia, y no el punto en el aire: de lejos avanza mucho y de cerca poco, y así se siente pareja.
+    const from = this.eye.sub(this.target);
+    const to = this.offset.subVectors(eye, look);
+    const away = from.length() ** (1 - weight) * to.length() ** weight;
+    this.eye.copy(from.normalize().lerp(to.normalize(), weight).setLength(away));
+    this.eye.add(this.target.lerp(look, weight));
   }
 
   private aim(jolt: number): void {

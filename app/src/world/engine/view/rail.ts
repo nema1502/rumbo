@@ -16,7 +16,7 @@ interface Key {
   look: Spot;
   /** La lente: cuántos grados entran a lo alto de la pantalla. */
   lens: number;
-  /** Cuánto le gana al director. Si falta, del todo. */
+  /** Cuánto le gana al director. Donde falta va de un punto que lo diga al otro, y si no lo dice ninguno, le gana del todo. */
   weight?: number;
   /** Cuánta luz queda en la isla, sin contar la de los fuegos. */
   base: number;
@@ -46,7 +46,8 @@ const TAKES: readonly Take[] = [
     // Baja de la toma general, se detiene un instante frente al puente, lo recorre a la altura de una persona y cruza la puerta
     keys: [
       { at: -30, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, weight: 0, base: 0.7, fill: 0.8, edge: 0 },
-      { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, base: 0.7, fill: 0.8, edge: 0.2 },
+      { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, weight: 1, base: 0.7, fill: 0.8, edge: 0.2 },
+      { at: -15.7, eye: [0, 3.05, 24.6], look: [0, 2.6, 0], lens: 41.2, base: 0.68, fill: 0.74, edge: 0.25 },
       { at: -13.4, eye: [0, 2.75, 17.2], look: [0, 2.9, 0], lens: 46, base: 0.58, fill: 0.5, edge: 0.4 },
       { at: -11.4, eye: [0, 1.75, 11], look: [0, 3.4, -2], lens: 52, base: 0.48, fill: 0.28, edge: 0.6 },
       { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, fill: 0.12, edge: 0.6 },
@@ -76,9 +77,9 @@ const TAKES: readonly Take[] = [
     keys: [
       { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.14, edge: 1.5 },
       { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.14, edge: 1.5 },
-      { at: 14.2, eye: [1.6, 4.5, 8.7], look: [0, 4.4, 0], lens: 58, base: 0.2, fill: 0.4, edge: 0.7 },
-      { at: 15.2, eye: [5, 13.5, 20], look: [0, 5, 0], lens: 44, base: 0.3, fill: 0.8, edge: 0.4 },
-      { at: 16.8, eye: [14, 20, 40], look: [0, 5, 0], lens: 32, weight: 0, base: 0.38, fill: 1, edge: 0.25 },
+      { at: 14.4, eye: [1.6, 5.2, 9.3], look: [0, 4.9, 0], lens: 60, weight: 1, base: 0.2, fill: 0.4, edge: 0.9 },
+      { at: 15.6, eye: [4.6, 12, 17], look: [0, 7.4, 0], lens: 52, base: 0.3, fill: 0.8, edge: 0.4 },
+      { at: 17.2, eye: [6, 15, 22], look: [0, 5, 0], lens: 40, weight: 0, base: 0.38, fill: 1, edge: 0.25 },
     ],
   },
 ];
@@ -102,22 +103,23 @@ interface RailOptions {
   aspect: number;
   /** Sin nadie adentro no hay atrás de quién pararse. */
   hasPeople: boolean;
-  /** La persona pidió menos movimiento: no hay viaje, y queda una sola foto desde adentro, la de los últimos diez. */
+  /** La persona pidió menos movimiento: no hay viaje. Queda una sola foto desde adentro, la de los últimos diez, y los fuegos se ven de lejos. */
   still: boolean;
 }
 
 /** Null es que en ese segundo manda el director. */
 export function railAt(since: number, { aspect, hasPeople, still }: RailOptions): RailView | null {
-  if (!hasPeople || (still && since < -10)) return null;
+  if (!hasPeople || (still && (since < -10 || since >= 0))) return null;
   const take = TAKES.find(({ keys }) => since >= keys[0]!.at && since < keys.at(-1)!.at);
   if (!take) return null;
   const read = (of: (key: Key) => number): number => valueAt(take, since, of);
+  const weighed = take.keys.filter(({ weight }) => weight !== undefined);
   const point = (of: (key: Key) => Spot): Point3 => ({ x: read((key) => of(key)[0]), y: read((key) => of(key)[1]), z: read((key) => of(key)[2]) });
   const view = {
     eye: point((key) => key.eye),
     look: point((key) => key.look),
     lens: read((key) => key.lens),
-    weight: read((key) => key.weight ?? 1),
+    weight: weighed.length > 1 ? valueAt({ keys: weighed }, since, (key) => key.weight!) : 1,
     base: take.hasBeats ? floorAt(since) : read((key) => key.base),
     fill: read((key) => key.fill),
     edge: read((key) => key.edge),
@@ -137,7 +139,8 @@ function onPhone(view: RailView): RailView {
 
 /** Pasa por cada punto sin esquinas y sin pasarse de largo: si se pasara, al despegar primero se hundiría en el piso. */
 function valueAt({ keys, isRush }: Take, since: number, of: (key: Key) => number): number {
-  const next = Math.max(1, keys.findIndex(({ at }) => at > since));
+  const ahead = keys.findIndex(({ at }) => at > since);
+  const next = ahead === -1 ? keys.length - 1 : Math.max(1, ahead);
   const [from, to] = [keys[next - 1]!, keys[next]!];
   const span = to.at - from.at;
   const share = clamp((since - from.at) / span, 0, 1);
@@ -150,15 +153,17 @@ function valueAt({ keys, isRush }: Take, since: number, of: (key: Key) => number
   return of(from) + (three - 2 * two + share) * leaving + (3 * two - 2 * three) * rise + (three - two) * arriving;
 }
 
-/** A qué velocidad pasa por un punto: quieta en las puntas y donde se da vuelta, y si no, entre la de antes y la de después. */
+/** A qué velocidad pasa por un punto: quieta en las puntas y donde se da vuelta, y si no, entre la que traía y la que lleva después. */
 function paceAt(keys: readonly Key[], index: number, of: (key: Key) => number): number {
   const [before, here, after] = [keys[index - 1], keys[index]!, keys[index + 1]];
   if (!before || !after) return 0;
   const [spanIn, spanOut] = [here.at - before.at, after.at - here.at];
   const [slopeIn, slopeOut] = [(of(here) - of(before)) / spanIn, (of(after) - of(here)) / spanOut];
   if (slopeIn * slopeOut <= 0) return 0;
-  const [weightIn, weightOut] = [2 * spanOut + spanIn, spanOut + 2 * spanIn];
-  return (weightIn + weightOut) / (weightIn / slopeIn + weightOut / slopeOut);
+  const pace = (slopeIn * spanOut + slopeOut * spanIn) / (spanIn + spanOut);
+  // Más rápido que esto, se pasaría de largo.
+  const most = 3 * Math.min(Math.abs(slopeIn), Math.abs(slopeOut));
+  return clamp(pace, -most, most);
 }
 
 // ---------- La luz del número ----------
