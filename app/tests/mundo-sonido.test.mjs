@@ -1,0 +1,286 @@
+// El sonido de la pared en la medianoche (src/world/sound): que la luz llegue siempre antes que el trueno, que los dos silencios sean
+// silencios, que ningún golpe suene dos veces igual, que nada quede colgado si se pausa o se salta el día, y que quien pidió menos
+// movimiento no oiga ninguna explosión. Se prueba sin navegador: los sonidos son cuentas, y la mesa toca en un contexto de mentira.
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, mock, test } from "node:test";
+
+const show = await import("../src/world/midnight-show.ts");
+const { AIR, farAt, OPENING_SOUNDS, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH } = await import("../src/world/sound/score.ts");
+const { finishNow, makeRoom, RATE, startSound } = await import("../src/world/sound/kit.ts");
+const { WallPlayer } = await import("../src/world/sound/player.ts");
+
+const SCORE = soundsOf();
+const of = (kind, from = -Infinity, until = Infinity) => SCORE.filter((sound) => sound.kind === kind && sound.at >= from && sound.at < until);
+const isNear = (value, expected, margin, what) => assert.ok(Math.abs(value - expected) <= margin, `${what ?? ""} ${value}, y no ${expected}`);
+
+// ---------- La partitura ----------
+
+test("cada fuego tiene su trueno, y llega después de su luz: más tarde cuanto más grande y más lejos", () => {
+  const booms = of("boom").map(({ at }) => at);
+  assert.equal(booms.length, show.SHOW.length);
+  for (const burst of show.SHOW) {
+    const late = thunderOf(burst) - burst.at;
+    assert.ok(late >= 0.2 && late <= 0.9, `el de los ${burst.at} segundos llega a los ${late}`);
+    assert.ok(booms.some((at) => Math.abs(at - burst.at - late) < 1e-9), `${burst.at}`);
+  }
+  // Los dos grandes van con el temblor de la isla.
+  for (const at of [show.THUMPS[0], show.THUMPS[2]]) assert.ok(booms.some((boom) => Math.abs(boom - at) < 1e-9), `${at}`);
+  assert.equal(of("lock")[0].at, show.THUMPS[1], "y el del medio es la aguja que se clava");
+});
+
+test("antes de los dos fuegos grandes no empieza nada, y los silencios terminan con su trueno", () => {
+  assert.deepEqual(SILENCES, [{ from: -0.5, until: 0.5 }, { from: 37, until: 37.5 }]);
+  for (const { from, until } of SILENCES) {
+    assert.deepEqual(SCORE.filter(({ at }) => at >= from && at < until), []);
+    assert.ok(SCORE.some(({ at, kind }) => at === until && kind === "boom"));
+  }
+});
+
+test("lo más fuerte de la noche son los dos truenos grandes, y mientras se mira a la gente queda la campana sola", () => {
+  const loudest = Math.max(...SCORE.map(({ gain }) => gain));
+  assert.deepEqual(SCORE.filter(({ gain }) => gain === loudest).map(({ at }) => at), [0.5, 37.5]);
+  assert.ok(loudest <= -1);
+  const close = SCORE.filter(({ at }) => at >= show.PEOPLE.from && at < show.PEOPLE.until);
+  assert.deepEqual(close.map(({ kind, at }) => [kind, at]), [["bell", 9.5], ["bell", 12.5]]);
+  assert.ok(close.every(({ gain }) => gain <= loudest - 12), "se tiene que oír la sala");
+});
+
+test("la cuenta: una llave de luz por número, cada una más fuerte y en una sala más grande, y el último latido es uno solo", () => {
+  const switches = of("switch");
+  assert.equal(switches.length, 10);
+  switches.forEach(({ at, gain, size, room }, i) => {
+    isNear(at, -10 + i + 0.09, 1e-9, "llave");
+    if (i > 0) assert.ok(gain > switches[i - 1].gain && size > switches[i - 1].size && room > switches[i - 1].room);
+  });
+  const beats = Array.from({ length: 10 }, (_, i) => of("heart", i - 10, i - 9).length);
+  assert.deepEqual(beats, [2, 2, 2, 2, 2, 2, 2, 4, 4, 1]);
+  assert.ok(AIR.until < -10, "el aire de afuera se cortó antes");
+});
+
+test("el último minuto: tres copas, y un tic por foco que da la vuelta con él", async () => {
+  assert.deepEqual(of("glass").map(({ at }) => Math.round(at * 100) / 100), [-599.4, -300, -299.7, -60, -59.7, -59.38]);
+  const lamps = of("lamp");
+  assert.deepEqual(lamps.map(({ at }) => at), Array.from({ length: 50 }, (_, i) => i - 60));
+  assert.ok(lamps.some(({ pan }) => pan > 0.5) && lamps.some(({ pan }) => pan < -0.5));
+  const { LIVE_TURN } = await import("../src/world/engine/view/shots.ts");
+  assert.equal(SEEN_FROM, LIVE_TURN, "se oyen desde donde se los mira");
+});
+
+test("la aguja suena como una ruleta que frena: cada diente tarda más que el anterior, y antes de clavarse hay un segundo de nada", () => {
+  const teeth = of("ratchet").map(({ at }) => at);
+  assert.equal(teeth.length, 8);
+  teeth.forEach((at, i) => {
+    isNear((show.needleTurns(at) * 24) % 1 > 0.5 ? 1 - ((show.needleTurns(at) * 24) % 1) : (show.needleTurns(at) * 24) % 1, 0, 1e-6, "un diente");
+    if (i > 1) assert.ok(at - teeth[i - 1] > teeth[i - 1] - teeth[i - 2]);
+  });
+  assert.ok(show.NEEDLE_LOCKS - teeth.at(-1) > 1);
+});
+
+test("son doce campanadas, una cada tres segundos, y la última queda en el falso final", () => {
+  assert.equal(TOLLS_AT.length, 12);
+  assert.deepEqual(of("bell").map(({ at }) => at), TOLLS_AT);
+  assert.ok(TOLLS_AT.every((at, i) => i === 0 || at - TOLLS_AT[i - 1] === 3));
+  assert.ok(show.dimAt(TOLLS_AT.at(-1) + 1.5) > 0);
+});
+
+test("en el segundo acto los fuegos se van lejos y vuelven para el final", () => {
+  for (const since of [0, 9, 14.4, 30.4, 37]) assert.equal(farAt(since), 0, `${since}`);
+  assert.equal(farAt(24), 1);
+  const [close, away] = [of("boom", 31, 34), of("boom", 23, 28)];
+  assert.ok(Math.max(...away.map(({ gain }) => gain)) < Math.min(...close.map(({ gain }) => gain)) - 8);
+  assert.ok(away.every(({ clear }) => clear <= 900) && close.every(({ clear }) => clear === Infinity));
+});
+
+test("desde la última chispa la pared se calla", () => {
+  assert.ok(SCORE.every(({ at }) => at < 40));
+  for (const { at, kind, turn, rate } of SCORE.filter((sound) => sound.at > 30)) {
+    assert.ok(at + finishNow(startSound(kind, turn))[0].length / RATE / rate <= SOUNDS_UNTIL + 0.2, `${kind} de los ${at}`);
+  }
+});
+
+test("el mismo segundo da siempre la misma lista, y nada depende de cuándo se pregunta", async () => {
+  assert.deepEqual(soundsOf(), SCORE);
+  const again = await import("../src/world/sound/score.ts?otra-vez");
+  assert.deepEqual(again.soundsOf(), SCORE);
+  assert.ok(SCORE.every(({ at }, i) => i === 0 || at >= SCORE[i - 1].at), "en orden");
+});
+
+test("con movimiento reducido suenan las copas y las campanadas, y ningún trueno", () => {
+  const quiet = soundsOf(true);
+  assert.deepEqual([...new Set(quiet.map(({ kind }) => kind))].sort(), ["bell", "glass"]);
+  assert.equal(quiet.length, 6 + 12);
+});
+
+// ---------- Los sonidos ----------
+
+test("cada sonido es un sonido: con su pico justo, sin saltos en las puntas, y siempre el mismo", () => {
+  const known = new Map();
+  for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH]) known.set(`${kind} ${turn}`, [kind, turn]);
+  for (const [name, [kind, turn]] of known) {
+    const sides = finishNow(startSound(kind, turn));
+    const peak = Math.max(...sides.map((side) => side.reduce((most, value) => Math.max(most, Math.abs(value)), 0)));
+    // El aire es más fuerte justo cuando se corta.
+    assert.ok(peak <= 1.0001 && peak > (kind === "air" ? 0.9 : 0.9999), `${name}: ${peak}`);
+    for (const side of sides) {
+      assert.ok(side.every(Number.isFinite), name);
+      assert.ok(Math.abs(side[0]) < 0.02 && Math.abs(side.at(-1)) < 1e-3, `${name}: empieza en ${side[0]} y termina en ${side.at(-1)}`);
+    }
+    if (kind !== "boom" && kind !== "air") assert.deepEqual(finishNow(startSound(kind, turn)), sides, name);
+  }
+});
+
+test("ningún golpe suena dos veces igual: diez llaves de luz distintas, y dos truenos seguidos nunca son el mismo", () => {
+  assert.equal(new Set(of("switch").map(({ turn }) => turn)).size, 10);
+  const [one, other] = [0, 1].map((turn) => finishNow(startSound("switch", turn))[0]);
+  assert.notDeepEqual(one, other);
+  const booms = of("boom");
+  booms.forEach(({ turn, rate, at }, i) => assert.ok(i === 0 || turn !== booms[i - 1].turn || Math.abs(rate - booms[i - 1].rate) > 0.01, `${at}`));
+  assert.ok(booms.every(({ rate }) => Math.abs(rate - 1) <= 0.0601));
+});
+
+test("la sala contesta con la misma fuerza que el golpe, así se puede decir cuánta va", () => {
+  for (const name of ["small", "big"]) {
+    for (const side of makeRoom(name)) isNear(side.reduce((sum, value) => sum + value * value, 0), 1, 0.02, name);
+  }
+  assert.ok(makeRoom("big")[0].length > makeRoom("small")[0].length * 3);
+});
+
+// ---------- El reproductor, en un contexto de mentira ----------
+
+/** Un nudo de la mesa: anota sus parámetros, y no suena. */
+class Param {
+  constructor(value) { this.value = value; this.moves = []; }
+  move(kind, value, at) { this.moves.push({ kind, value, at }); return this; }
+  setValueAtTime(value, at) { return this.move("set", value, at); }
+  linearRampToValueAtTime(value, at) { this.value = value; return this.move("ramp", value, at); }
+  setTargetAtTime(value, at) { return this.move("target", value, at); }
+  cancelScheduledValues(at) { this.moves = this.moves.filter((move) => move.at < at); return this; }
+}
+class Knot {
+  constructor(ctx, options = {}) { this.ctx = ctx; this.options = options; this.gain = new Param(options.gain ?? 1); }
+  connect(other) { return other; }
+}
+class Source extends Knot {
+  start(when = 0, offset = 0) { this.when = when; this.offset = offset; if (!this.options.loop) this.ctx.played.push(this); }
+  stop(when) { this.stopped = when; }
+}
+class FakeContext {
+  sampleRate = RATE;
+  currentTime = 100;
+  outputLatency = 0.05;
+  state = "running";
+  destination = {};
+  played = [];
+  resumed = 0;
+  createGain() { return new Knot(this); }
+  createBuffer(channels, length) { const sides = Array.from({ length: channels }, () => new Float32Array(length)); return { numberOfChannels: channels, duration: length / RATE, getChannelData: (i) => sides[i], copyToChannel: (side, i) => sides[i].set(side) }; }
+  async resume() { this.resumed++; this.state = "running"; }
+}
+const KNOTS = ["GainNode", "BiquadFilterNode", "DynamicsCompressorNode", "WaveShaperNode", "ConvolverNode", "StereoPannerNode"];
+
+beforeEach(() => {
+  for (const name of KNOTS) globalThis[name] = Knot;
+  globalThis.AudioBufferSourceNode = Source;
+  mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+});
+afterEach(() => {
+  for (const name of [...KNOTS, "AudioBufferSourceNode"]) delete globalThis[name];
+  mock.timers.reset();
+});
+
+/** Una pared que va por ese segundo. `pass` deja pasar el tiempo, de a medio segundo. */
+function wall(since, sounds = SCORE) {
+  const ctx = new FakeContext();
+  const hour = { since, isRunning: true };
+  const player = new WallPlayer(ctx, false);
+  player.follow([{ sounds, now: () => hour.since }]);
+  player.run(true);
+  const pass = (seconds) => {
+    for (let left = seconds; left > 1e-9; left -= 0.5) {
+      ctx.currentTime += 0.5;
+      if (hour.isRunning) hour.since += 0.5;
+      mock.timers.tick(500);
+    }
+  };
+  /** Lo que quedó por sonar, o sonando, sin que nadie lo haya cortado. */
+  const alive = () => ctx.played.filter(({ stopped, when, options }) => stopped === undefined && when + options.buffer.duration > ctx.currentTime);
+  return { ctx, hour, player, pass, alive };
+}
+
+test("el trueno de las doce sale medio segundo después de las doce, contando lo que tarda el parlante", () => {
+  const { ctx, pass } = wall(-4.3);
+  pass(5);
+  // Las doce caen cuando el reloj del sonido marca 104,3; y lo que se agenda para ya, se oye 50 milésimas después.
+  const twelve = 104.3 - ctx.outputLatency;
+  assert.ok(ctx.played.some(({ when }) => Math.abs(when - twelve - 0.5) < 0.002), "el trueno");
+  assert.deepEqual(ctx.played.filter(({ when }) => when > twelve - 0.499 && when < twelve + 0.498).length, 0, "y en el silencio, nada");
+});
+
+test("si la página se traba un segundo, lo que venía ya estaba agendado", () => {
+  const { ctx, hour, pass } = wall(-3.6);
+  const before = ctx.played.length;
+  assert.ok(ctx.played.filter(({ when }) => when > ctx.currentTime + 1).length >= 4, "los próximos dos segundos");
+  ctx.currentTime += 1.2;
+  hour.since += 1.2;
+  mock.timers.tick(500);
+  pass(0.5);
+  const starts = ctx.played.map(({ when }) => when);
+  assert.ok(ctx.played.length > before);
+  assert.equal(new Set(starts.map((when) => when.toFixed(3))).size, starts.length, "y ninguno sale dos veces");
+});
+
+test("al pausar no queda nada sonando ni por sonar, y al seguir retoma donde iba", () => {
+  const { ctx, hour, player, pass, alive } = wall(-4);
+  pass(1);
+  hour.isRunning = false;
+  player.run(false);
+  assert.deepEqual(alive(), []);
+  assert.ok(ctx.played.every(({ stopped }) => stopped === undefined || stopped <= ctx.currentTime + 0.05), "corta en milésimas");
+  const paused = ctx.played.length;
+  pass(4);
+  assert.equal(ctx.played.length, paused, "en pausa no suena nada");
+  hour.isRunning = true;
+  player.run(true);
+  pass(1);
+  assert.ok(ctx.played.length > paused);
+});
+
+test("si el segundo salta o vuelve atrás, lo viejo se corta y lo nuevo sale en su lugar", () => {
+  for (const [from, to] of [[1, -5], [-4, 3], [13, 40]]) {
+    const { ctx, hour, player, pass } = wall(from);
+    pass(0.5);
+    const old = [...ctx.played];
+    hour.since = to;
+    player.look();
+    assert.ok(old.every(({ stopped, when, options }) => stopped !== undefined || when + options.buffer.duration <= ctx.currentTime), `de ${from} a ${to}`);
+    const fresh = ctx.played.slice(old.length);
+    const zero = ctx.currentTime - ctx.outputLatency - to;
+    const expected = SCORE.filter(({ at }) => at > to + 0.06 && at <= to + 2).length;
+    assert.equal(fresh.filter(({ when, offset }) => offset === 0 && when > zero + to + 0.06).length, expected, `de ${from} a ${to}`);
+  }
+});
+
+test("quien llega tarde oye lo largo por donde va, y ningún golpe viejo", () => {
+  const { ctx } = wall(-20);
+  const late = ctx.played.filter(({ offset }) => offset > 0);
+  assert.equal(late.length, 1, "el aire de la noche, que empezó hace diez segundos");
+  isNear(late[0].offset, 10, 0.1, "por la mitad");
+});
+
+test("si el equipo durmió, vuelve a sonar solo", () => {
+  const { ctx, pass } = wall(-30);
+  ctx.state = "suspended";
+  pass(0.5);
+  assert.equal(ctx.resumed, 1);
+});
+
+test("se calla en menos de 150 milésimas", () => {
+  const { player, ctx } = wall(-5);
+  player.mute(true);
+  const { volume } = player.desk;
+  const last = volume.gain.moves.at(-1);
+  assert.deepEqual([last.kind, last.value], ["ramp", 0]);
+  assert.ok(last.at - ctx.currentTime < 0.15);
+  player.mute(false);
+  assert.equal(volume.gain.moves.at(-1).value, 1);
+});
