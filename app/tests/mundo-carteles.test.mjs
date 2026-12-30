@@ -3,6 +3,7 @@
 // carteles con el número de cada lugar, que se leen enteros en cualquier pantalla.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const { signLines } = await import("../src/world/engine/kit/board.ts");
 const { Labels } = await import("../src/world/engine/view/labels.ts");

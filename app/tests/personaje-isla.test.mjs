@@ -7,6 +7,7 @@ import { Rim } from "../src/world/engine/crowd/rim.ts";
 import { Spots } from "../src/world/engine/crowd/spots.ts";
 import { Day } from "../src/world/engine/day/day.ts";
 import { Timeline } from "../src/world/engine/kit/timeline.ts";
+import "./lib/azar.mjs";
 
 entornoDePrueba();
 const { getRepo } = await import("../src/server/repo.ts");

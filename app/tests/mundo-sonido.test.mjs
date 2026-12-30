@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import "./lib/azar.mjs";
 
 const show = await import("../src/world/midnight-show.ts");
 const { AIR, farAt, FROM_ABOVE, HAS_SKY_SHOT, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");

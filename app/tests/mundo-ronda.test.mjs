@@ -2,6 +2,7 @@
 // café, nadie cruza por delante del número, y quien llega sobre la hora está en la foto. En la fiesta y en "El día otra vez".
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const { Day } = await import("../src/world/engine/day/day.ts");
 const { roundCall } = await import("../src/world/engine/day/round.ts");
@@ -155,7 +156,8 @@ test("cuando vuelve la noche la vida sigue: entra quien esperaba en la puerta, y
   const { crowd, day, run, state } = party(15);
   day.gather(true);
   day.receive(state({ entered: 16 }));
-  run(12);
+  // Cruzar el puente le lleva entre 7 y 13 segundos, según a qué paso camine
+  run(14);
   assert.equal(away(crowd).length, 1);
   day.scatter();
   day.scatter();

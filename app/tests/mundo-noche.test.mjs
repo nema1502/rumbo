@@ -2,6 +2,7 @@
 // puestos, el año y el saludo se corran cuando toca, y que al terminar la isla quede igual que en cualquier otra noche.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import "./lib/azar.mjs";
 
 /** Un lienzo de mentira: acepta todo lo que se le pide, y no dibuja nada. Si le preguntan un número, es uno. */
 const ANSWERS = { measureText: () => ({ width: 10 }), [Symbol.toPrimitive]: () => 1 };
