@@ -49,7 +49,7 @@ const TAKES: readonly Take[] = [
       { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, base: 0.7, fill: 0.8, edge: 0.2 },
       { at: -13.4, eye: [0, 2.75, 17.2], look: [0, 2.9, 0], lens: 46, base: 0.58, fill: 0.5, edge: 0.4 },
       { at: -11.4, eye: [0, 1.75, 11], look: [0, 3.4, -2], lens: 52, base: 0.48, fill: 0.28, edge: 0.6 },
-      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, fill: 0.16, edge: 0.6 },
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, fill: 0.12, edge: 0.6 },
     ],
   },
   {
@@ -57,9 +57,9 @@ const TAKES: readonly Take[] = [
     hasBeats: true,
     isRush: true,
     keys: [
-      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.16, edge: 0.5 },
-      { at: -3, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.16, edge: 0.5 },
-      { at: -0.5, eye: [0.2, 1, 7.7], look: TO_THE_NUMBER, lens: 50, base: 0, fill: 0.16, edge: 0.3 },
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.12, edge: 0.6 },
+      { at: -3, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.12, edge: 0.6 },
+      { at: -0.5, eye: [0.2, 1, 7.7], look: TO_THE_NUMBER, lens: 50, base: 0, fill: 0.12, edge: 0.4 },
     ],
   },
   {
@@ -74,8 +74,8 @@ const TAKES: readonly Take[] = [
   {
     // La foto de grupo, y la cámara despega de entre la gente: recién ahí se ve el mundo entero
     keys: [
-      { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.2, edge: 0.9 },
-      { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.2, edge: 0.9 },
+      { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.14, edge: 1.5 },
+      { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.14, edge: 1.5 },
       { at: 14.2, eye: [1.6, 4.5, 8.7], look: [0, 4.4, 0], lens: 58, base: 0.2, fill: 0.4, edge: 0.7 },
       { at: 15.2, eye: [5, 13.5, 20], look: [0, 5, 0], lens: 44, base: 0.3, fill: 0.8, edge: 0.4 },
       { at: 16.8, eye: [14, 20, 40], look: [0, 5, 0], lens: 32, weight: 0, base: 0.38, fill: 1, edge: 0.25 },

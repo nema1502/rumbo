@@ -28,7 +28,7 @@ if (uEdge > 0.0) {
   vec3 toLight = normalize((viewMatrix * vec4(uEdgeFrom, 0.0)).xyz);
   float grazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   // Una raya bien marcada contra el borde, y un poco de luz que se mete para adentro.
-  float outline = smoothstep(0.5, 0.92, grazing) + 0.08 * grazing * grazing;
+  float outline = smoothstep(0.42, 0.86, grazing) + 0.06 * grazing * grazing;
   // Una cara plana mirada de costado sería toda borde: el filo va solo donde la forma se da vuelta.
   outline *= smoothstep(0.0015, 0.008, length(fwidth(normal)));
   totalEmissiveRadiance += uEdgeColor * outline * smoothstep(-0.6, 0.4, dot(normal, toLight)) * uEdge;

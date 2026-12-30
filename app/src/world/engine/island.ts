@@ -63,7 +63,7 @@ export class Island implements SiteEvents {
   readonly garland: Garland;
   private readonly flag: EventFlag;
   private readonly figures: Figures;
-  /** Lo que brilla solo en los lugares, con su color: la pantalla del escenario, el letrero de la puerta, un reflejo. */
+  /** Lo que brilla solo, con su color: las luces del aro, la pantalla del escenario, el letrero de la puerta, un reflejo. */
   private readonly shining: { material: MeshBasicMaterial; color: Color }[];
   private readonly onLanded: (id: PlaceId) => void;
 
@@ -97,7 +97,7 @@ export class Island implements SiteEvents {
     };
     this.sites = PLACE_IDS.map((id) => new Site(id, this.places[id], setting));
     this.markers = new Markers((id) => theme.createMarker(id, this.materials));
-    this.shining = shiningIn(this.sites, this.materials);
+    this.shining = shiningIn([this.compass.object, ...this.sites.map(({ object }) => object)], this.materials);
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
@@ -143,6 +143,8 @@ export class Island implements SiteEvents {
   /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y el piso va perdiendo su color. */
   shade(share: number): void {
     for (const { material, color } of this.shining) material.color.copy(color).multiplyScalar(share);
+    this.materials.windowShare = share;
+    this.surroundings.shade(share);
     this.flag.spotlight = share;
     this.terrain.gilt.value = 1 - share;
   }
@@ -302,9 +304,9 @@ export class Island implements SiteEvents {
 }
 
 /** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
-function shiningIn(sites: readonly Site[], { window }: Materials): { material: MeshBasicMaterial; color: Color }[] {
+function shiningIn(objects: readonly Object3D[], { window }: Materials): { material: MeshBasicMaterial; color: Color }[] {
   const found = new Set<MeshBasicMaterial>();
-  for (const { object } of sites) {
+  for (const object of objects) {
     object.traverse((part) => {
       const material: unknown = part instanceof Mesh ? part.material : null;
       if (material instanceof MeshBasicMaterial && material !== window && material.blending === NormalBlending) found.add(material);

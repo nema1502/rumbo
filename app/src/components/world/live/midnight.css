@@ -66,6 +66,13 @@
 }
 /* Con el motor el número va atrás de la isla, que lo tapa en parte: es lo único que alumbra, y a la gente la recorta. */
 .live-stage:has(.world[data-engine="on"]) .mid-count:not([data-alone]) { z-index: -1; }
+/* Mientras la cámara baja, del treinta al dieciséis, cada número es un poco más chico y va un poco más abajo: queda arriba de la puerta y
+   adentro de las bandas. */
+@media (min-aspect-ratio: 1) {
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastMinute"]:not([data-alone]) {
+    --down: clamp(0, 30 - var(--left), 14); --size: min(44vh - 1vh * var(--down), 40vw); padding-top: calc(5vh + 0.72vh * var(--down));
+  }
+}
 /* Los últimos diez, de borde a borde. Uno solo puede ser más grande que dos juntos. */
 .mid-count[data-phase="lastTen"] { --size: min(132vh, 142vw); place-items: center; padding: 0; }
 .mid-count[data-phase="lastTen"][data-digits="2"] { --size: min(132vh, 80vw); }

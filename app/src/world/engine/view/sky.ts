@@ -2,6 +2,7 @@
 // del evento y sus nubes, y tiene dos luces: día y noche. Lo que hay entre las dos lo pinta esto encima, y de paso tapa el
 // momento en que una cambia por la otra.
 import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
+import { GRAIN_GLSL } from "../kit/shader.ts";
 import type { ThemeLight } from "../themes/theme.ts";
 import { colorAt, numberAt } from "./daylight.ts";
 import type { Festive } from "./lighting.ts";
@@ -34,13 +35,15 @@ uniform float uFollow;
 uniform vec3 uCenter;
 uniform vec3 uEdge;
 uniform float uAmount;
+${GRAIN_GLSL}
 void main() {
   float away = length((vScreen - vHeart) / vec2(1.5, 1.2));
   float usual = clamp((away - 0.4) / 0.6, 0.0, 1.0);
   // El de un fuego es redondo, y se va de a poco.
-  float round = 1.0 - clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / 2.1, 0.0, 1.0);
+  float round = 1.0 - clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / 1.7, 0.0, 1.0);
   gl_FragColor = vec4(mix(uCenter, uEdge, mix(usual, 1.0 - round * round, uFollow)), uAmount);
   #include <colorspace_fragment>
+  gl_FragColor.rgb += (grain() - 0.5) / 255.0 * uFollow;
 }
 `;
 

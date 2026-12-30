@@ -143,7 +143,7 @@ vec4 shineAt(float age, float back) {
 const colors = { uHot: { value: HOT }, uGold: { value: GOLD }, uEmber: { value: EMBER } };
 
 /** La luz que da un fuego sobre la isla: nace casi blanca y se enfría como sus chispas. Cada color, y a los cuántos segundos llega. */
-const COOLING = { born: new Color("#FFE3A6"), gold: new Color("#FFB347"), ember: new Color("#E8762A"), goldAt: 0.4, emberAt: 1.2 };
+const COOLING = { born: new Color("#FFE3A6"), gold: new Color("#FFB347"), ember: new Color("#E88F36"), goldAt: 0.4, emberAt: 1.2 };
 
 const cooled = new Color();
 

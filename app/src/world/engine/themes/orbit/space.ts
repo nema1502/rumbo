@@ -52,4 +52,8 @@ export class Space implements Surroundings {
     this.waves.gild(isGolden);
     this.backdrop.gild(isGolden);
   }
+
+  shade(share: number): void {
+    this.backdrop.shade(share);
+  }
 }

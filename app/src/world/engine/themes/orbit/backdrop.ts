@@ -42,6 +42,10 @@ export class Backdrop {
     this.nebulas.visible = !isGolden;
   }
 
+  shade(share: number): void {
+    this.stars.share.value = share;
+  }
+
   step(tick: Tick, view: Viewpoint): void {
     this.stars.step(tick, view);
     this.far.rotation.y = view.turn - DRIFT * Math.sin(view.turn);

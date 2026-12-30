@@ -50,9 +50,6 @@ export class Garland {
   private readonly posts: Object3D;
   private readonly bulbs: Copies;
   private readonly bulbAt: Vector3[];
-  private readonly colors = COLORS.map((color) => new Color(color));
-  private readonly tinted = new Color();
-  private isDimmed = false;
 
   constructor(materials: Materials) {
     this.posts = standing(posts(), materials.toy);
@@ -61,7 +58,7 @@ export class Garland {
       cablePoint(Math.floor(i / BULBS_PER_SPAN), ((i % BULBS_PER_SPAN) + 0.5) / BULBS_PER_SPAN),
     );
     this.bulbs = new Copies(new SphereGeometry(0.09, 8, 6), new MeshBasicMaterial(), this.bulbAt.length);
-    this.dim(null);
+    this.bulbAt.forEach((_, i) => this.bulbs.tint(i, new Color(COLORS[i % COLORS.length])));
     this.object.add(this.posts, this.bulbs.mesh);
   }
 
@@ -70,11 +67,9 @@ export class Garland {
     return this.bulbAt.map(({ x, y, z }) => ({ x, y: GROUND_HEIGHT + y - 0.1, z }));
   }
 
-  /** Apaga focos: `lit` dice cuánto queda de cada uno, de 0 a 1. Con null están todos prendidos, como cualquier otra noche. */
-  dim(lit: ((index: number) => number) | null): void {
-    if (!lit && !this.isDimmed && this.bulbs.mesh.instanceColor) return;
-    this.isDimmed = lit !== null;
-    this.bulbAt.forEach((_, i) => this.bulbs.tint(i, this.tinted.copy(this.colors[i % this.colors.length]!).multiplyScalar(lit?.(i) ?? 1)));
+  /** Saca los focos: la medianoche de fin de año cuelga los suyos, que tienen resplandor y se apagan de a uno. */
+  set bare(isBare: boolean) {
+    this.bulbs.mesh.visible = !isBare;
   }
 
   step({ time, night }: Tick): void {

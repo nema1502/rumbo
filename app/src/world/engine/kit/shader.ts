@@ -13,6 +13,12 @@ export interface ShaderPatch {
   fragment?: ShaderAdditions;
 }
 
+/**
+ * `float grain()`: un grano parejo de 0 a 1, distinto en cada punto. En lo muy oscuro la pantalla tiene pocos tonos, y un resplandor que se
+ * va de a poco se ve en escalones: sumándole menos de un tono, no.
+ */
+export const GRAIN_GLSL = "float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }";
+
 export function patchShader(material: Material, { name, uniforms, vertex = {}, fragment = {} }: ShaderPatch): void {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);

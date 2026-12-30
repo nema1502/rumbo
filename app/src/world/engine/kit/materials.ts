@@ -41,6 +41,8 @@ export class Materials {
   readonly golden = { value: 0 };
   /** El contorno de luz de lo que está a contraluz. Fuera de la medianoche de fin de año está apagado. */
   readonly edge = new Edge();
+  /** Cuánto queda de la luz de las ventanas aunque sea de noche, de 0 a 1. */
+  windowShare = 1;
   private readonly windowDark = new Color(SLATE);
 
   constructor() {
@@ -61,6 +63,6 @@ export class Materials {
 
   /** `night` va de 0, de día, a 1. */
   setNight(night: number): void {
-    this.window.color.copy(this.windowDark).lerp(WINDOW_LIT, night);
+    this.window.color.copy(this.windowDark).lerp(WINDOW_LIT, night).multiplyScalar(this.windowShare);
   }
 }
