@@ -43,13 +43,15 @@ const times = <T>(count: number, make: (i: number) => T): T[] => Array.from({ le
 
 // ---------- Los silencios ----------
 
+/** Cuándo se abre el último fuego, el que estalla cuando parecía que ya había terminado. */
+const LAST_BURST = 37;
 /**
  * Los dos silencios de la noche: antes de cada fuego grande no se oye nada, tampoco la cola de lo que venía sonando. El primero es de
  * la gente, que ahí grita. Termina con el trueno: la luz llega antes.
  */
 export const SILENCES: readonly { from: number; until: number }[] = [
   { from: -0.5, until: THUNDER },
-  { from: 37, until: 37 + THUNDER },
+  { from: LAST_BURST, until: LAST_BURST + THUNDER },
 ];
 
 /** Cuándo se apaga la última chispa: desde ahí la pared se calla toda la noche. */
@@ -122,13 +124,12 @@ const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
 };
 const FIRST_BOOM = { turn: 0, gain: 4 };
 const LAST_BOOM = { turn: 10, gain: 4 };
-const LAST_WILLOW = 37;
 
 const booms = SHOW.map((burst, i): Sound => {
   const { at, kind, x, size } = burst;
   const heard = thunderOf(burst);
   if (at === 0) return sound(heard, "boom", FIRST_BOOM.gain, { turn: FIRST_BOOM.turn });
-  if (at === LAST_WILLOW) return sound(heard, "boom", LAST_BOOM.gain, { turn: LAST_BOOM.turn });
+  if (at === LAST_BURST) return sound(heard, "boom", LAST_BOOM.gain, { turn: LAST_BOOM.turn });
   const { turns, gain } = BOOMS[kind];
   const nth = SHOW.slice(0, i).filter((other) => other.kind === kind).length;
   const far = farAt(at);
@@ -141,7 +142,7 @@ const booms = SHOW.map((burst, i): Sound => {
 /** Las chispas de un sauce tardan en caer hasta donde se las oye. */
 const CRACKLE_LATE = 1.4;
 const crackles = SHOW.filter(({ kind, at }) => kind === "willow" && !isFromAbove(at)).map(({ at, x, size }, i) =>
-  sound(at + CRACKLE_LATE, "crackle", -22 - 6 * (1 - size) - 14 * farAt(at), { pan: sideOf(x), turn: i % 3, rate: 0.96 + 0.08 * luck(i + 20), clear: farAt(at) > 0 ? 6500 : Infinity }),
+  sound(at + CRACKLE_LATE, "crackle", -20 - 6 * (1 - size) - 14 * farAt(at), { pan: sideOf(x), turn: i % 3, rate: 0.96 + 0.08 * luck(i + 20), clear: farAt(at) > 0 ? 6500 : Infinity }),
 );
 
 // ---------- El año y la aguja ----------
@@ -174,14 +175,14 @@ const lock = sound(NEEDLE_LOCKS, "lock", -7, { room: -11, size: 0.9 });
 export const TOLLS_AT: readonly number[] = times(12, (i) => THUNDER + 3 * i);
 const bells = TOLLS_AT.map((at, i) => {
   const above = isFromAbove(at);
-  return sound(at, "bell", above ? -30 : i === 11 ? -13 : -17, { turn: i % 2, clear: above ? FROM_ABOVE.clear : Infinity, room: -14, size: 1 });
+  return sound(at, "bell", (above ? -30 : i === 11 ? -13 : -17.5) + luck(i + 40), { turn: i % 3, clear: above ? FROM_ABOVE.clear : Infinity, room: -14, size: 1 });
 });
 
 // ---------- La cascada y el último cohete ----------
 
 const cascade = sound(21.5, "hiss", -34);
 /** El último sube solo, en lo negro: un golpe hueco y un silbido que se pierde. */
-const lastRise = SHOW.filter(({ at }) => at === LAST_WILLOW).flatMap(({ at, rise }) => [
+const lastRise = SHOW.filter(({ at }) => at === LAST_BURST).flatMap(({ at, rise }) => [
   sound(at - rise, "mortar", -14, { room: -15, size: 0.8 }),
   sound(at - rise + 0.06, "whistle", -22, { room: -13, size: 0.9 }),
 ]);

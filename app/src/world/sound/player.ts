@@ -383,10 +383,10 @@ export class WallPlayer {
     this.sleep ??= setTimeout(() => void this.ctx.suspend().catch(() => undefined), SLEEPS_MS);
   }
 
-  /** Va haciendo los sonidos que faltan, de a pedazos y sin trabar la pantalla: a las doce solo se tocan. Primero lo que viene primero. */
-  prepare(from = -Infinity, until = Infinity): void {
+  /** Va haciendo lo que suena desde ese segundo, de a pedazos y sin trabar la pantalla: a las doce solo se toca. Primero lo que viene primero. */
+  prepare(from: number): void {
     clearTimeout(this.making);
-    const left = soundsOf(this.hours.isStill()).filter(({ at }) => at >= from && at < until);
+    const left = soundsOf(this.hours.isStill()).filter(({ at }) => at >= from);
     const next = (): void => {
       while (left.length > 0 && this.desk.prepare(left[0]!, MAKES_MS)) left.shift();
       if (left.length > 0) this.making = setTimeout(next, RESTS_MS);

@@ -7,7 +7,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { browserStore } from "@/lib/browser-store.ts";
 import { newYearOf, type EventTimes } from "@/lib/medianoche.ts";
-import { ACT_ONE_SECONDS } from "@/world/midnight-show.ts";
 import type { Hours, WallPlayer } from "@/world/sound/player.ts";
 import { useStill } from "@/world/useWorldEngine.ts";
 import type { Scene } from "./scene.ts";
@@ -16,6 +15,8 @@ import { isMoment } from "./useMidnight.ts";
 /** `none`: acá no suena nada. `waiting`: falta que alguien toque la pantalla. */
 export type SoundState = "none" | "waiting" | "on" | "muted";
 
+/** En el día repetido la cuenta aparece a los cinco segundos de las doce. */
+const DAY_COUNTS_FROM = -6;
 const CHOICE = "rumbo.sonido";
 /** De acá para abajo es un celular, y arranca callado. */
 const WALL_WIDTH = 700;
@@ -44,7 +45,8 @@ export class SoundSwitch {
   private player: WallPlayer | null = null;
   private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false };
   private isRunning = false;
-  private isWholeNight = true;
+  /** Qué hay que tener listo: lo del día repetido, o lo que falta de la noche. Null: todavía nada. */
+  private isDay: boolean | null = null;
   /** Si ahora un toque contesta con la copa: en plena cuenta, no. */
   private answers = true;
   private owesAnswer = false;
@@ -80,7 +82,7 @@ export class SoundSwitch {
       window.removeEventListener("keydown", this.onKey);
       this.player?.close();
       if (!this.player) void this.ctx?.close().catch(() => undefined);
-      [this.ctx, this.player, this.isLoading] = [null, null, false];
+      [this.ctx, this.player, this.isLoading, this.isDay] = [null, null, false, null];
       this.set("none");
     };
   }
@@ -165,14 +167,13 @@ export class SoundSwitch {
     this.player?.run(isRunning);
   }
 
-  /** Los sonidos se hacen antes de que hagan falta. En el día repetido solo hacen falta los del primer acto. */
-  plan(isWholeNight: boolean): void {
-    this.isWholeNight = isWholeNight;
+  /** Los sonidos se hacen antes de que hagan falta: al entrar al día repetido, o cuando empieza la cuenta. */
+  plan(isDay: boolean): void {
+    this.isDay = isDay;
     this.prepare();
   }
   private prepare(): void {
-    if (this.isWholeNight) this.player?.prepare(this.hours.since());
-    else this.player?.prepare(-6, ACT_ONE_SECONDS);
+    if (this.isDay !== null) this.player?.prepare(this.isDay ? DAY_COUNTS_FROM : this.hours.since());
   }
 
   /** Alguien movió la línea del día. */
@@ -215,7 +216,7 @@ export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind,
   // En el día repetido se los hace al entrar: la cuenta llega recién en el medio.
   const isSoon = isDay || midnight !== null;
   useEffect(() => {
-    if (isHere && isSoon) sound.plan(!isDay);
+    if (isHere && isSoon) sound.plan(isDay);
   }, [isHere, isSoon, isDay]);
   useEffect(() => sound.run(isHere && isRunning, !isBusy), [isHere, isRunning, isBusy]);
   useEffect(() => sound.moved(), [day?.second, midnight?.phase]);

@@ -300,10 +300,13 @@ test("El día otra vez empieza con dos golpes en la puerta, y con movimiento red
 
 test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos", () => {
   const { player } = wall(-Infinity);
-  player.prepare(-12, -9);
-  for (let i = 0; i < 40; i++) mock.timers.tick(10);
-  assert.ok(player.desk.made.has("switch 0") && player.desk.made.has("heart 1"));
-  assert.ok(!player.desk.made.has("boom 0"), "lo de después, no");
+  player.prepare(-1);
+  mock.timers.tick(0);
+  assert.ok(player.desk.made.has("switch 9"), "primero lo que viene primero");
+  assert.ok(!player.desk.made.has("boom 10"), "y no todo de una vez");
+  for (let i = 0; i < 1000; i++) mock.timers.tick(10);
+  for (const { kind, turn } of SCORE.filter(({ at }) => at >= -1)) assert.ok(player.desk.made.has(`${kind} ${turn}`), `${kind} ${turn}`);
+  assert.ok(!player.desk.made.has("air 0"), "lo que ya pasó no se hace");
 });
 
 test("se calla en menos de 150 milésimas", () => {
