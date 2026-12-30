@@ -11,7 +11,7 @@ import { DIGITS_AT, WRITE_SECONDS } from "@/world/midnight-show.ts";
 import { AIR, BEYOND, EDGE, FLOOR, GAP, LEAF, POSTER, VEILS, type Layer, type PosterLayers } from "../glow/poster.ts";
 import { canSend, send } from "../glow/send.ts";
 import "./twelve.css";
-import { BREATH, BUZZES, EMBERS, OPENS, breathFrames, veilFrames } from "./when.ts";
+import { BREATH, BUZZES, EMBERS, OPENS, breathFrames, veilFrames, type Frame } from "./when.ts";
 
 /** Una medida del afiche, en la pantalla. */
 const px = (size: number) => `calc(${size} * var(--p))`;
@@ -50,6 +50,9 @@ function farScale(isSeated: boolean): number {
   const unit = Math.min(innerWidth / POSTER.width, innerHeight / POSTER.height);
   return Math.min(0.9, (FAR * innerHeight) / ((isSeated ? SEATED : TALL) * unit));
 }
+
+/** Cuánto se le da a la pantalla para que termine de aparecer, y desde cuánta diferencia vale la pena corregirla, en milisegundos. */
+const [SETTLES, NOTICEABLE] = [600, 10];
 
 /** Una capa, en su lugar del afiche. */
 function Painted({ layer: { canvas, x, y, width, height }, className, style }: { layer: Layer; className: string; style?: CSSProperties }) {
@@ -104,13 +107,31 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
   // Los números laten, y después la luz respira con los fuegos de la pared
   useLayoutEffect(() => {
     if (isLate || isQuiet) return;
-    const play = (element: HTMLElement | null, frames: Keyframe[], from: number, until: number) => {
-      const now = clock();
-      return now < until && typeof element?.animate === "function" ? [element.animate(frames, { duration: (until - from) * 1000, delay: (from - now) * 1000 })] : [];
-    };
-    const played = [...play(veil.current, veilFrames() as unknown as Keyframe[], OPENS, 0), ...play(light.current, breathFrames() as unknown as Keyframe[], BREATH.from, BREATH.until)];
+    const play = (element: HTMLElement | null, frames: Frame[], from: number, until: number) =>
+      since < until && typeof element?.animate === "function" ? [element.animate(frames.map((frame) => ({ ...frame })), { duration: (until - from) * 1000, delay: (from - since) * 1000 })] : [];
+    const played = [...play(veil.current, veilFrames(), OPENS, 0), ...play(light.current, breathFrames(), BREATH.from, BREATH.until)];
     return () => played.forEach((one) => one.cancel());
-  }, [clock, isLate, isQuiet]);
+  }, [since, isLate, isQuiet]);
+
+  // Todo se cuenta desde que apareció la pantalla, y un celular justo tarda en dibujarla; o se durmió un rato. Se lo pone en hora: tiene que latir
+  // con la pared y con los demás
+  useEffect(() => {
+    if (isLate || isQuiet) return;
+    const align = () => {
+      if (document.hidden) return;
+      const passed = (clock() - since) * 1000;
+      for (const one of dialog.current?.getAnimations?.({ subtree: true }) ?? []) {
+        const isShare = (one.effect as KeyframeEffect | null)?.target?.classList.contains("twelve-share");
+        if (!isShare && Math.abs(Number(one.currentTime) - passed) > NOTICEABLE) one.currentTime = passed;
+      }
+    };
+    const timer = setTimeout(align, SETTLES);
+    document.addEventListener("visibilitychange", align);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", align);
+    };
+  }, [clock, since, isLate, isQuiet]);
 
   const { digits, cloth, body, sparks, title, feet, hangs } = layers;
   const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs, POSTER.height) } as CSSProperties;
