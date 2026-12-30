@@ -2,10 +2,10 @@
 
 # Rumbo
 
-### Armá tu evento jugando. Rumbo maneja el día.
+### Quien auspicia paga solo por la gente que fue. Armá tu evento jugando.
 
 Una sola lectura en la puerta abre el almuerzo, la polera y un voto secreto.<br>
-Quien auspicia paga por cada persona que fue, en USDC de prueba sobre Stellar, y solo la cuentan los celulares que eligió.
+Por cada persona firman dos celulares, uno elegido por quien auspicia, y el pago va en USDC de prueba sobre Stellar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clon limpio en Linux, macOS y Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)

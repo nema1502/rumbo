@@ -113,8 +113,11 @@ test("la primera pantalla dice de qué se trata, qué hace Stellar y que todo es
   for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
   const textOf = (html) => [...html.matchAll(/(?:^|>)([^<>]*)/g)].map(([, text]) => text).join("");
   const says = (lang) => textOf(new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1]);
-  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por quien vino/);
-  assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
+  assert.match(says("es"), /escaneo.*almuerzo.*pago/);
+  assert.match(says("en"), /scan.*lunch.*payment/);
+  // El título dice lo que nadie más hace: quién paga, y por quién
+  const [, title] = /<h1>([\s\S]*?)<\/h1>/.exec(first);
+  assert.match(title.replaceAll("&nbsp;", " "), /El auspicio paga por quien vino\.[\s\S]*Sponsors pay for who came\./);
   // Stellar cuenta y también paga, y hoy es la red de prueba. El sello abre la hoja que lo explica
   assert.match(first, /class="sello-stellar" popovertarget="stellar"[\s\S]*?Contado y pagado en[\s\S]*?Counted &amp; paid on[\s\S]*?alt="Stellar"[\s\S]*?de prueba[\s\S]*?testnet/);
   // La gente de la isla es inventada, y se lee al lado de la cuenta

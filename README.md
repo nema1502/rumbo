@@ -2,10 +2,10 @@
 
 # Rumbo
 
-### Build your event like a game. Rumbo runs the day.
+### Sponsors pay only for the people who came. Build your event like a game.
 
 One scan at the door unlocks lunch, the T-shirt and a secret vote.<br>
-The sponsor pays for each person who came, in test USDC on Stellar, counted only by phones that the sponsor chose.
+Two phones sign for each person, one of them chosen by the sponsor, and the payment moves in test USDC on Stellar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
