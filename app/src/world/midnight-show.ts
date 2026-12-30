@@ -101,6 +101,9 @@ export const THUNDER = 0.5;
 /** Los tres golpes de la noche: el trueno de las doce, la aguja que se clava y el último trueno. Tiembla la isla entera. */
 export const THUMPS: readonly number[] = [THUNDER, 7.9, 37 + THUNDER];
 
+/** Parece que terminó: nadie salta ni se mueve hasta que llega el último trueno. */
+export const HUSH = { from: 34.6, until: 37 + THUNDER };
+
 /** Cuándo se apaga la última chispa. Ya es la noche dorada: caen mientras vuelve todo lo demás. */
 export const LAST_SPARK = 42.5;
 
@@ -205,7 +208,7 @@ export const PEOPLE = { from: 9.1, until: 13.4 };
  * terminó se queda quieta, hasta el último trueno.
  */
 export function joyAt(since: number): number {
-  if (since < THUNDER || since > FIREWORKS_SECONDS + 2 || (since >= 34.6 && since < 37 + THUNDER)) return 0;
+  if (since < THUNDER || since > FIREWORKS_SECONDS + 2 || (since >= HUSH.from && since < HUSH.until)) return 0;
   const isBig = since < 3 || (since > PEOPLE.from - 0.6 && since < PEOPLE.until + 0.4) || since > 30;
   return isBig ? 1 : 0.6;
 }

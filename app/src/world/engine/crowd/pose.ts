@@ -93,11 +93,11 @@ function armOf(person: Person, side: 1 | -1, walking: number, standing: number, 
   if (person.raised < 0.002 && hug === 0) return loose(person, side, walking, standing, time);
   // De donde estaba va hacia arriba, o al hombro de quien tiene al lado: el abrazo gana.
   const up = { swing: CHEERING + Math.sin(time * 9 + person.lane * 20) * 0.16, spread: side * (0.4 + Math.sin(time * 11 + side) * 0.12) };
-  const free = between(loose(person, side, walking, standing, time), up, person.raised);
-  return between(free, { swing: HUGGING.swing, spread: side * HUGGING.spread }, hug);
+  const free = blend(loose(person, side, walking, standing, time), up, person.raised);
+  return blend(free, { swing: HUGGING.swing, spread: side * HUGGING.spread }, hug);
 }
 
-const between = (from: Limb, to: Limb, share: number): Limb => ({ swing: lerp(from.swing, to.swing, share), spread: lerp(from.spread, to.spread, share) });
+const blend = (from: Limb, to: Limb, share: number): Limb => ({ swing: lerp(from.swing, to.swing, share), spread: lerp(from.spread, to.spread, share) });
 
 /** El brazo de quien no está festejando: se hamaca al andar, o saluda. */
 function loose(person: Person, side: 1 | -1, walking: number, standing: number, time: number): Limb {

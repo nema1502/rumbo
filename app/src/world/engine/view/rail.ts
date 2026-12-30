@@ -4,7 +4,7 @@
 //
 // La isla entera se mira desde arriba, y de eso se ocupa el director (director.ts), que sigue andando abajo sin enterarse. El riel le
 // gana según su peso, de 0 a 1: así, una grúa es un peso que sube o que baja (camera.ts).
-import { THUNDER } from "../../midnight-show.ts";
+import { HUSH, THUNDER } from "../../midnight-show.ts";
 import { clamp, lerp, smoothstep, type Point3 } from "../kit/math.ts";
 
 type Spot = readonly [x: number, y: number, z: number];
@@ -191,7 +191,7 @@ const CLEARED: readonly Change[] = [[-10, 5.4], [9.1, 13.4], [30.3, 38.6]];
 export const isClearedAt = (since: number): boolean => CLEARED.some(([from, until]) => since >= from && since < until);
 
 /** Cuándo se contiene la respiración: a oscuras, y cuando parece que terminó. Nadie se mueve hasta que llega el trueno. */
-const HELD: readonly Change[] = [[-0.5, THUNDER], [34.6, 37 + THUNDER]];
+const HELD: readonly Change[] = [[-0.5, THUNDER], [HUSH.from, HUSH.until]];
 export const isHeldAt = (since: number): boolean => HELD.some(([from, until]) => since >= from && since < until);
 
 // ---------- De un punto a otro ----------
