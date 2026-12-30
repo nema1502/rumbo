@@ -48,13 +48,11 @@ export const APART = 0.34;
 const burst = (at: number, kind: BurstKind, x: number, y: number, size: number, rise = 1.15): Burst => ({ at, kind, x, y, size, rise });
 
 export const SHOW: readonly Burst[] = [
-  // Las doce
+  // Las doce: uno solo, enorme. Los de los costados le contestan cuando ya llegó el trueno
   burst(0, "willow", 0, 0.72, 1, 0),
-  burst(0.36, "ball", -0.66, 0.58, 0.7, 0),
-  burst(0.74, "ball", 0.66, 0.64, 0.7, 0),
-  burst(1.12, "palm", -0.86, 0.9, 0.6, 0.75),
-  burst(1.5, "palm", 0.86, 0.94, 0.6, 0.75),
-  burst(1.9, "ring", 0, 1.02, 0.55, 0.9),
+  burst(1.3, "ball", -0.66, 0.58, 0.7, 0.75),
+  burst(1.66, "ball", 0.66, 0.64, 0.7, 0.75),
+  burst(2.02, "ring", 0, 1.02, 0.55, 0.9),
   // Mientras se escribe el año, los costados
   burst(5.3, "ball", -0.8, 0.7, 0.62),
   burst(5.7, "ball", 0.8, 0.76, 0.62),
@@ -81,29 +79,30 @@ export const SHOW: readonly Burst[] = [
   burst(26.8, "ball", -0.82, 0.72, 0.6),
   burst(27.4, "ball", 0.82, 0.76, 0.6),
   burst(28.6, "willow", 0, 1.02, 0.8),
-  // El final
+  // El final: diez que se apuran, a un lado y al otro
   burst(30.4, "ball", -0.86, 0.62, 0.62),
-  burst(30.8, "ball", 0.86, 0.66, 0.62),
-  burst(31.2, "palm", -0.6, 1, 0.6),
-  burst(31.6, "palm", 0.6, 1.02, 0.6),
-  burst(32.1, "ring", -0.86, 0.88, 0.62),
-  burst(32.5, "ring", 0.86, 0.9, 0.62),
-  burst(33, "ball", -0.36, 1.06, 0.5),
-  burst(33.4, "ball", 0.36, 1.06, 0.5),
-  burst(33.9, "willow", -0.82, 0.74, 0.78),
-  burst(34.3, "willow", 0.82, 0.78, 0.78),
-  burst(34.8, "palm", -0.7, 1.04, 0.66),
-  burst(35.2, "palm", 0.7, 1.04, 0.66),
-  burst(35.6, "ball", -0.88, 0.94, 0.66),
-  burst(36, "ball", 0.88, 0.96, 0.66),
-  // El último: tres sauces que llenan el cielo y caen despacio
-  burst(36.6, "willow", -0.66, 0.78, 0.94),
-  burst(37, "willow", 0.66, 0.82, 0.94),
-  burst(37.4, "willow", 0, 0.94, 1),
+  burst(30.95, "ball", 0.86, 0.66, 0.62),
+  burst(31.45, "palm", -0.6, 1, 0.6),
+  burst(31.91, "palm", 0.6, 1.02, 0.6),
+  burst(32.33, "ring", -0.86, 0.88, 0.62),
+  burst(32.72, "ring", 0.86, 0.9, 0.62),
+  burst(33.08, "ball", -0.36, 1.06, 0.5),
+  burst(33.42, "ball", 0.36, 1.06, 0.5),
+  burst(33.76, "palm", -0.7, 1.04, 0.66),
+  burst(34.1, "palm", 0.7, 1.04, 0.66),
+  // Se apaga todo (dimAt) y parece que terminó. Sube una sola línea de luz, y es el último: tres sauces que llenan el cielo
+  burst(37, "willow", 0, 0.94, 1, 1.5),
+  burst(37.5, "willow", -0.66, 0.78, 0.94, 0),
+  burst(37.86, "willow", 0.66, 0.82, 0.94, 0),
 ];
 
+/** Cuánto tarda en llegar el trueno: a las doce y en el último fuego, la luz se ve antes de que nadie salte. */
+export const THUNDER = 0.5;
+/** Los tres golpes de la noche: el trueno de las doce, la aguja que se clava y el último trueno. Tiembla la isla entera. */
+export const THUMPS: readonly number[] = [THUNDER, 7.9, 37 + THUNDER];
+
 /** Cuándo se apaga la última chispa. Ya es la noche dorada: caen mientras vuelve todo lo demás. */
-export const LAST_SPARK = 42.1;
+export const LAST_SPARK = 42.5;
 
 /**
  * Hasta dónde llega el primer acto: el año quedó escrito, la aguja encontró el norte y en el cielo no queda nada. "El día otra
@@ -142,7 +141,7 @@ export function luck(seed: number): number {
 // ---------- La luz ----------
 
 /** Cuánto tarda en apagarse la luz que un fuego deja sobre la isla. */
-const FADES = 0.62;
+const FADES = 0.9;
 
 /** Cuánta luz de los fuegos le llega a la isla, de 0 a 1. Sube de golpe y se va de a poco. */
 export function glowAt(since: number): number {
@@ -151,6 +150,11 @@ export function glowAt(since: number): number {
     return age <= 0 ? sum : sum + size * (1 - Math.exp(-age / 0.05)) * Math.exp(-age / FADES);
   }, 0);
   return 1 - Math.exp(-light * 1.3);
+}
+
+/** El falso final: cuánto se apaga la isla, de 0 a 1, entre los diez que se apuran y el último fuego, que la prende de golpe. */
+export function dimAt(since: number): number {
+  return since >= 37 ? 0 : clamp01((since - 34.3) / 1.2);
 }
 
 /** Cuántas luces de la isla quedan prendidas antes de las doce: en los últimos diez segundos se va una tanda por segundo. */
@@ -188,9 +192,9 @@ export function cascadeAt(since: number): number {
 /** Cuándo se mira de cerca a quienes llegaron juntos, y se dice cuántos son. Es el respiro entre los dos actos. */
 export const PEOPLE = { from: 9.1, until: 13.4 };
 
-/** Cuánto festeja la gente que entró, de 0 a 1: salta toda a las doce, cuando se la mira de cerca y al final. */
+/** Cuánto festeja la gente que entró, de 0 a 1: salta toda con el trueno de las doce, cuando se la mira de cerca y al final. */
 export function joyAt(since: number): number {
-  if (since < 0 || since > FIREWORKS_SECONDS + 2) return 0;
+  if (since < THUNDER || since > FIREWORKS_SECONDS + 2) return 0;
   const isBig = since < 3 || (since > PEOPLE.from - 0.6 && since < PEOPLE.until + 0.4) || since > 30;
   return isBig ? 1 : 0.6;
 }
@@ -205,7 +209,7 @@ export type ShowView = "sky" | "plaza" | "people" | "cascade" | "night";
 export function viewAt(since: number, hasPeople: boolean): ShowView | null {
   if (since < -60) return null;
   if (since < -10) return "sky";
-  if (since < -0.45) return "plaza";
+  if (since < -0.5) return "plaza";
   if (since >= FIREWORKS_SECONDS) return "night";
   if (hasPeople && since >= PEOPLE.from && since < PEOPLE.until) return "people";
   return cascadeAt(since) > 0 ? "cascade" : "sky";

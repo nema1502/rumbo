@@ -3,7 +3,7 @@
 // gira hasta el norte y salta la gente que entró. Después queda la noche dorada.
 import { Color, Group } from "three";
 import type { Lettering } from "../../midnight-letters.ts";
-import { cascadeAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, NEEDLE_LOCKS, needleTurns, type Burst } from "../../midnight-show.ts";
+import { cascadeAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, type Burst } from "../../midnight-show.ts";
 import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
 import type { Island } from "../island.ts";
 import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
@@ -46,7 +46,7 @@ export class NewYear {
   private last = -Infinity;
   private readonly onThump: () => void;
 
-  /** `onThump` avisa de los dos golpes: ahí tiembla la cámara. */
+  /** `onThump` avisa de cada golpe: ahí tiembla la cámara. */
   constructor(island: Island, lettering: Lettering, onThump: () => void) {
     this.island = island;
     this.onThump = onThump;
@@ -118,9 +118,9 @@ export class NewYear {
     this.island.joy = joyAt(since);
   }
 
-  /** A las doce, y cuando la aguja encuentra el norte, una onda se abre desde la plaza. */
+  /** Con cada golpe, el trueno o la aguja que se clava, una onda se abre desde la plaza. */
   private thump(since: number): void {
-    for (const at of [0, NEEDLE_LOCKS]) {
+    for (const at of THUMPS) {
       if (this.last < at && since >= at && since < at + 1) {
         this.island.surroundings.ripple({ x: 0, z: 0 }, SEA_RADIUS);
         this.onThump();
