@@ -45,7 +45,7 @@ export class SoundSwitch {
   private readonly listeners = new Set<() => void>();
   private ctx: AudioContext | null = null;
   private player: WallPlayer | null = null;
-  private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false };
+  private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => false };
   private isRunning = false;
   /** Qué hay que tener listo: lo del día repetido, o lo que falta de la noche. Null: todavía nada. */
   private isDay: boolean | null = null;
@@ -202,22 +202,25 @@ export function useSound(): { state: SoundState; toggle(): void } {
 }
 
 /** Lleva el sonido de la pared. Se llama una sola vez, desde la pantalla (LiveIsland.tsx), y ella avisa cuando entra alguien. */
-export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, midnight, day }: Scene): { person(total: number): void } {
+export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, now, midnight, day }: Scene): { person(total: number): void } {
   const crosses = useMemo(() => newYearOf({ startsAt, endsAt, timezone }) !== null, [startsAt, endsAt, timezone]);
   const isHere = crosses || midnight?.isRehearsal === true;
   const isStill = useStill();
-  const latest = useRef({ midnight, day, isStill });
+  const hasPeople = now.world.entered > 0;
+  const latest = useRef({ midnight, day, isStill, hasPeople });
   useEffect(() => {
-    latest.current = { midnight, day, isStill };
+    latest.current = { midnight, day, isStill, hasPeople };
   });
 
   useEffect(() => {
     if (!isHere) return;
-    return sound.arrive({
+    const hours: Hours = {
       since: () => latest.current.midnight?.since() ?? -Infinity,
       second: () => latest.current.day?.now() ?? -Infinity,
       isStill: () => latest.current.isStill,
-    });
+      hasPeople: () => latest.current.hasPeople,
+    };
+    return sound.arrive(hours);
   }, [isHere]);
 
   const isDay = kind === "day";

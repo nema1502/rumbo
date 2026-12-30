@@ -100,17 +100,6 @@ export function farAt(since: number): number {
   return clamp01((since - 14.4) / 7.6) * clamp01((30.3 - since) / 2.3);
 }
 
-/**
- * Si la noche tiene el plano en que la cámara mira la aguja desde el cielo. Hoy no: se queda entre la gente, así que los fuegos se oyen
- * encima. El día que lo tenga, mientras dura todo lo demás se oye ahogado, y la aguja suena como una ruleta que frena.
- */
-export const HAS_SKY_SHOT = false;
-/** Cuándo es ese plano, y hasta qué altura se oye lo demás, en hercios. */
-const FROM_ABOVE = { from: 5.4, until: 9.1, clear: 900 };
-const isFromAbove = (since: number): boolean => since >= FROM_ABOVE.from && since < FROM_ABOVE.until;
-/** Cuánto menos, en decibeles: cada vez más, hasta que la aguja se clava. Ese segundo tiene que quedar casi vacío. */
-const underAt = (since: number): number => (since < NEEDLE_LOCKS ? lerp(14, 24, clamp01((since - FROM_ABOVE.from) / 1.8)) : 14);
-
 /** Cuánto después de su luz llega el trueno de un fuego: el grande, medio segundo; el que está lejos, un rato más. */
 export const thunderOf = ({ at, size }: Burst): number => at + (THUNDER - 0.24) + 0.24 * size + 0.35 * farAt(at);
 
@@ -119,7 +108,7 @@ const sideOf = (x: number): number => 0.55 * x;
 
 /**
  * Cuáles de los truenos son de cada fuego, y con qué fuerza. Los dos grandes, el de las doce y el último, son solo de ellos, y pasan de
- * cero a propósito: la mesa los aplasta contra su techo, y por eso llenan la sala.
+ * cero a propósito: la mesa los aplasta contra su techo, y por eso llenan la sala. Los demás vuelven varias veces, y cada vez a otra velocidad.
  */
 const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
   willow: { turns: [1, 2], gain: -1.5 },
@@ -130,17 +119,21 @@ const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
 const FIRST_BOOM = { turn: 0, gain: 2.5 };
 const LAST_BOOM = { turn: 10, gain: 2.5 };
 
-const boomsOf = (hasSkyShot: boolean) => SHOW.map((burst, i): Sound => {
+/** Reparte cualquier cantidad de veces lo más separadas que se puede: es la proporción áurea. */
+const APART = 0.618;
+
+const booms = SHOW.map((burst, i): Sound => {
   const { at, kind, x, size } = burst;
   const heard = thunderOf(burst);
   if (at === 0) return sound(heard, "boom", FIRST_BOOM.gain, { turn: FIRST_BOOM.turn });
   if (at === LAST_BURST) return sound(heard, "boom", LAST_BOOM.gain, { turn: LAST_BOOM.turn });
   const { turns, gain } = BOOMS[kind];
   const nth = SHOW.slice(0, i).filter((other) => other.kind === kind).length;
+  const turn = turns[nth % turns.length]!;
+  const again = Math.floor(nth / turns.length);
   const far = farAt(at);
-  const above = hasSkyShot && isFromAbove(heard);
-  return sound(heard, "boom", gain - 12 * (1 - size) - 14 * far - (above ? underAt(heard) : 0), {
-    pan: sideOf(x), turn: turns[nth % turns.length]!, rate: 0.94 + 0.12 * luck(i), clear: above ? FROM_ABOVE.clear : far > 0 ? 14_000 * (900 / 14_000) ** far : Infinity,
+  return sound(heard, "boom", gain - 12 * (1 - size) - 14 * far, {
+    pan: sideOf(x), turn, rate: 0.94 + 0.12 * ((0.37 * turn + APART * again) % 1), clear: far > 0 ? 14_000 * (900 / 14_000) ** far : Infinity,
   });
 });
 
@@ -155,6 +148,26 @@ const crackles = SHOW.filter(({ kind, at }) => kind === "willow" && !isPeople(at
 
 /** Una mecha por cifra, de donde está escrita. */
 const fuses = DIGITS_AT.map((at, i) => sound(at, "fuse", -20, { turn: i, pan: -0.45 + 0.3 * i, room: -18, size: 0.5 }));
+
+/**
+ * Cuándo la cámara mira la aguja desde el cielo (el plano está en engine/view/rail.ts). Mientras dura, los fuegos y la campana quedan abajo,
+ * ahogados, y se oye la aguja. Sin nadie adentro la cámara no sube, y se oye todo de cerca.
+ */
+export const FROM_ABOVE = { from: 5.4, until: 9.1 } as const;
+/** Si la noche tiene ese plano. Con la cámara siempre entre la gente va en falso: unos fuegos ahogados parecerían una falla. */
+export const HAS_SKY_SHOT = true;
+const isFromAbove = (since: number): boolean => since >= FROM_ABOVE.from && since < FROM_ABOVE.until;
+/** Hasta qué altura se oye lo de abajo, en hercios. */
+const MUFFLED = 900;
+/** Y cuánto menos, en decibeles. Los fuegos, cada vez menos hasta que la aguja se clava: ese segundo tiene que quedar casi vacío. */
+const UNDER: Partial<Record<SoundKind, (since: number) => number>> = {
+  boom: (since) => (since < NEEDLE_LOCKS ? lerp(14, 24, clamp01((since - FROM_ABOVE.from) / 1.8)) : 14),
+  bell: () => 12.5,
+};
+function fromAbove(one: Sound): Sound {
+  const under = isFromAbove(one.at) && UNDER[one.kind];
+  return under ? { ...one, gain: one.gain - under(one.at), clear: MUFFLED } : one;
+}
 
 /** La aguja suena como una ruleta: un diente cada tanto de vuelta. Se la oye desde que se la mira. */
 const TEETH = 24;
@@ -177,12 +190,9 @@ const lock = sound(NEEDLE_LOCKS, "lock", -7, { room: -11, size: 0.9 });
 
 // ---------- Las campanadas ----------
 
-/** Doce, una cada tres segundos, para quien tenga uvas. La última queda sola en el falso final. */
+/** Doce, una cada tres segundos, para quien tenga uvas. La última queda sola en el falso final. Es la misma campana, y el badajo nunca le pega igual. */
 export const TOLLS_AT: readonly number[] = times(12, (i) => THUNDER + 3 * i);
-const bellsOf = (hasSkyShot: boolean) => TOLLS_AT.map((at, i) => {
-  const above = hasSkyShot && isFromAbove(at);
-  return sound(at, "bell", (above ? -30 : i === 11 ? -13 : -17.5) + luck(i + 40), { turn: i % 3, clear: above ? FROM_ABOVE.clear : Infinity, room: -14, size: 1 });
-});
+const bells = TOLLS_AT.map((at, i) => sound(at, "bell", (i === 11 ? -13 : -17.5) + luck(i + 40), { turn: i, room: -14, size: 1 }));
 
 // ---------- La cascada y el último cohete ----------
 
@@ -195,18 +205,17 @@ const lastRise = SHOW.filter(({ at }) => at === LAST_BURST).flatMap(({ at, rise 
 
 // ---------- Todo junto ----------
 
-/** La partitura entera, en orden, con el plano desde el cielo o sin él. */
-export const compose = (hasSkyShot: boolean): readonly Sound[] => [
-  ...toasts, ...lamps, sound(AIR.from, "air", -24), ...switches, ...hearts, ...boomsOf(hasSkyShot), ...crackles, ...fuses, ...(hasSkyShot ? ratchet : []), lock,
-  ...bellsOf(hasSkyShot), cascade, ...lastRise,
-].sort((a, b) => a.at - b.at);
-const SCORE = compose(HAS_SKY_SHOT);
+const inOrder = (sounds: Sound[]): readonly Sound[] => sounds.sort((a, b) => a.at - b.at);
+/** La partitura entera, oída siempre desde el mismo lugar que la gente. */
+const CLOSE = inOrder([...toasts, ...lamps, sound(AIR.from, "air", -24), ...switches, ...hearts, ...booms, ...crackles, ...fuses, lock, ...bells, cascade, ...lastRise]);
+/** Y con el plano desde el cielo. Lo demás son los mismos sonidos: si alguien entra a último momento, no suena nada dos veces. */
+const WITH_SKY = inOrder([...CLOSE.map(fromAbove), ...ratchet]);
 
-/** Lo que suena en la pantalla de quien pidió menos movimiento: ahí no estalla nada, así que no hay truenos. */
-const QUIET: ReadonlySet<SoundKind> = new Set(["glass", "bell"]);
+/** Lo que suena en la pantalla de quien pidió menos movimiento: ahí no estalla nada ni se mueve la cámara, así que no hay truenos. */
+const QUIET = CLOSE.filter(({ kind }) => kind === "glass" || kind === "bell");
 
-/** Todo lo que suena, en orden. */
-export const soundsOf = (isStill = false): readonly Sound[] => (isStill ? SCORE.filter(({ kind }) => QUIET.has(kind)) : SCORE);
+/** Todo lo que suena, en orden. `hasPeople`: hay alguien adentro, y la cámara va con ellos. */
+export const soundsOf = (isStill = false, hasPeople = true): readonly Sound[] => (isStill ? QUIET : HAS_SKY_SHOT && hasPeople ? WITH_SKY : CLOSE);
 
 /** Lo que suena mientras "El día otra vez" se abre, en segundos desde que empieza: alguien golpea la puerta. */
 export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -13, { turn: 0, room: -20, size: 0.45 }), sound(0.52, "knuckle", -14, { turn: 1, room: -20, size: 0.45 })];

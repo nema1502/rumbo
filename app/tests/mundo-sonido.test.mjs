@@ -2,10 +2,11 @@
 // silencios, que ningún golpe suene dos veces igual, que nada quede colgado si se pausa o se salta el día, y que quien pidió menos
 // movimiento no oiga ninguna explosión. Se prueba sin navegador: los sonidos son cuentas, y la mesa toca en un contexto de mentira.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 const show = await import("../src/world/midnight-show.ts");
-const { AIR, compose, farAt, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");
+const { AIR, farAt, FROM_ABOVE, HAS_SKY_SHOT, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");
 const { finishNow, makeRoom, RATE, startSound } = await import("../src/world/sound/kit.ts");
 const { WallPlayer } = await import("../src/world/sound/player.ts");
 
@@ -65,8 +66,8 @@ test("el último minuto: tres copas, y un tic por foco que da la vuelta con él"
   assert.equal(SEEN_FROM, LIVE_TURN, "se oyen desde donde se los mira");
 });
 
-test("si la cámara mira la aguja desde el cielo, suena como una ruleta que frena y todo lo demás se ahoga; si no, los fuegos se oyen encima", () => {
-  const [close, above] = [false, true].map((hasSkyShot) => compose(hasSkyShot).filter(({ at }) => at > 5.4 && at < 9));
+test("mientras la cámara mira la aguja desde el cielo suena como una ruleta que frena y todo lo demás se ahoga; sin nadie adentro no sube, y los fuegos se oyen encima", () => {
+  const [close, above] = [false, true].map((hasPeople) => soundsOf(false, hasPeople).filter(({ at }) => at > 5.4 && at < 9));
   assert.ok(close.every(({ kind }) => kind !== "ratchet"));
   const booms = (list) => list.filter(({ kind }) => kind === "boom");
   assert.equal(booms(close).length, booms(above).length);
@@ -78,6 +79,22 @@ test("si la cámara mira la aguja desde el cielo, suena como una ruleta que fren
     if (i > 1) assert.ok(at - teeth[i - 1] > teeth[i - 1] - teeth[i - 2]);
   });
   assert.ok(show.NEEDLE_LOCKS - teeth.at(-1) > 1);
+  // Lo demás son los mismos sonidos, no copias: si alguien entra a último momento, lo que ya estaba agendado no suena dos veces
+  const [alone, together] = [soundsOf(false, false), soundsOf(false, true)];
+  assert.ok(alone.filter(({ at }) => at < FROM_ABOVE.from || at >= FROM_ABOVE.until).every((sound) => together.includes(sound)));
+});
+
+const RAIL = new URL("../src/world/engine/view/rail.ts", import.meta.url);
+test("se oye desde donde se mira: el sonido se ahoga en los mismos segundos en que la cámara está en el cielo, y el aire se corta al cruzar la puerta", { skip: !existsSync(RAIL) && "falta el riel de la cámara" }, async () => {
+  const { railAt } = await import(RAIL);
+  const { GATE } = await import("../src/world/engine/places/site.ts");
+  const viewAt = (since, hasPeople = true) => railAt(since, { aspect: 16 / 9, hasPeople, still: false });
+  for (let since = 0; since < 43; since += 0.05) {
+    const isAbove = viewAt(since)?.isAbove === true;
+    assert.equal(isAbove, HAS_SKY_SHOT && since >= FROM_ABOVE.from && since < FROM_ABOVE.until, `a los ${since.toFixed(2)}`);
+  }
+  assert.equal(viewAt(6, false), null, "sin nadie adentro no sube");
+  assert.ok(viewAt(AIR.until - 0.7).eye.z > GATE.z && viewAt(AIR.until + 0.7).eye.z < GATE.z, "la puerta");
 });
 
 test("son doce campanadas, una cada tres segundos, y la última queda en el falso final", () => {
@@ -129,7 +146,7 @@ test("con movimiento reducido suenan las copas y las campanadas, y ningún truen
 
 test("cada sonido es un sonido: con su pico justo, sin saltos en las puntas, y siempre el mismo", () => {
   const known = new Map();
-  for (const { kind, turn } of [...compose(true), ...OPENING_SOUNDS, TOUCH, personSound(1), personSound(7)]) known.set(`${kind} ${turn}`, [kind, turn]);
+  for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH, personSound(1), personSound(7)]) known.set(`${kind} ${turn}`, [kind, turn]);
   for (const [name, [kind, turn]] of known) {
     const sides = finishNow(startSound(kind, turn));
     const peak = Math.max(...sides.map((side) => side.reduce((most, value) => Math.max(most, Math.abs(value)), 0)));
@@ -143,12 +160,17 @@ test("cada sonido es un sonido: con su pico justo, sin saltos en las puntas, y s
   }
 });
 
-test("ningún golpe suena dos veces igual: diez llaves de luz distintas, y dos truenos seguidos nunca son el mismo", () => {
+test("ningún golpe suena dos veces igual: diez llaves de luz, doce campanadas, y un trueno que vuelve va siempre a otra velocidad", () => {
   assert.equal(new Set(of("switch").map(({ turn }) => turn)).size, 10);
   const [one, other] = [0, 1].map((turn) => finishNow(startSound("switch", turn))[0]);
   assert.notDeepEqual(one, other);
+  assert.equal(new Set(of("bell").map(({ turn }) => turn)).size, 12);
+  assert.ok(of("bell").every(({ rate }) => rate === 1), "la campana es una sola: no cambia de nota");
   const booms = of("boom");
-  booms.forEach(({ turn, rate, at }, i) => assert.ok(i === 0 || turn !== booms[i - 1].turn || Math.abs(rate - booms[i - 1].rate) > 0.01, `${at}`));
+  booms.forEach(({ turn, rate, at }, i) => {
+    for (const other of booms.slice(0, i)) assert.ok(turn !== other.turn || Math.abs(rate - other.rate) > 0.015, `el de los ${at} es el de los ${other.at}`);
+    assert.notEqual(turn, booms[i - 1]?.turn, `y dos seguidos nunca son la misma toma: ${at}`);
+  });
   assert.ok(booms.every(({ rate }) => Math.abs(rate - 1) <= 0.0601));
 });
 
@@ -213,10 +235,10 @@ for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH]) {
 }
 
 /** Una pared que va por ese segundo. `pass` deja pasar el tiempo, de a medio segundo. */
-function wall(since, { second = -Infinity, isStill = false, kit = KIT } = {}) {
+function wall(since, { second = -Infinity, isStill = false, hasPeople = true, kit = KIT } = {}) {
   const ctx = new FakeContext();
   const hour = { since, second, isRunning: true };
-  const player = new WallPlayer(ctx, { since: () => hour.since, second: () => hour.second, isStill: () => isStill });
+  const player = new WallPlayer(ctx, { since: () => hour.since, second: () => hour.second, isStill: () => isStill, hasPeople: () => hasPeople });
   for (const [name, buffer] of kit) player.desk.made.set(name, buffer);
   player.run(true);
   const pass = (seconds) => {
@@ -240,6 +262,15 @@ test("el trueno de las doce sale medio segundo después de las doce, contando lo
   assert.deepEqual(ctx.played.filter(({ when }) => when > twelve - 0.499 && when < twelve + 0.498).length, 0, "y en el silencio, nada");
 });
 
+test("la pared de un evento sin nadie adentro no ahoga los fuegos: ahí la cámara no sube al cielo", () => {
+  const starts = (hasPeople) => {
+    const { ctx, pass } = wall(5, { hasPeople });
+    pass(2.5);
+    return ctx.played.length;
+  };
+  assert.equal(starts(true) - starts(false), SCORE.filter(({ kind }) => kind === "ratchet").length);
+});
+
 test("si la página se traba un segundo, lo que venía ya estaba agendado", () => {
   const { ctx, hour, pass } = wall(-3.6);
   const before = ctx.played.length;
@@ -251,6 +282,47 @@ test("si la página se traba un segundo, lo que venía ya estaba agendado", () =
   const starts = ctx.played.map(({ when }) => when);
   assert.ok(ctx.played.length > before);
   assert.equal(new Set(starts.map((when) => when.toFixed(3))).size, starts.length, "y ninguno sale dos veces");
+});
+
+/** Cuánto deja pasar la compuerta en ese instante del reloj del sonido: 1 es todo, 0 es silencio. */
+function gateAt(player, time) {
+  let [level, since] = [1, -Infinity];
+  for (const { kind, value, at } of player.desk.gate.gain.moves) {
+    if (at > time) return kind === "ramp" && Number.isFinite(since) ? level + ((value - level) * (time - since)) / (at - since) : level;
+    [level, since] = [value, at];
+  }
+  return level;
+}
+
+test("si la página se traba justo antes de las doce la pared no queda muda: los silencios terminan igual, y a horario", () => {
+  for (let from = -4; from < 1; from += 0.25) {
+    for (const lasts of [0.6, 1.2, 1.6, 2.35, 3, 4.5]) {
+      const { ctx, hour, player, pass } = wall(from - 2);
+      pass(2);
+      ctx.currentTime += lasts;
+      hour.since += lasts;
+      mock.timers.tick(500);
+      const back = hour.since;
+      pass(8);
+      const zero = ctx.currentTime - ctx.outputLatency - hour.since;
+      for (let since = back + 0.1; since < 3; since += 0.05) {
+        // En las puntas del silencio está a medio cerrar
+        if (Math.abs(Math.abs(since) - 0.5) < 0.05) continue;
+        assert.equal(gateAt(player, zero + since), Math.abs(since) < 0.5 ? 0 : 1, `se trabó ${lasts} s desde el ${from}: a los ${since.toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test("quien lleva el día al principio cuando están por ser las doce oye los golpes en la puerta y a la gente que entra", () => {
+  for (const since of [-2.3, -1.4, -0.7, -0.2, 0.3, 1, 36.4]) {
+    const { ctx, hour, player, pass } = wall(since - 0.5, { second: 36 });
+    pass(0.5);
+    Object.assign(hour, { since: -Infinity, second: 0 });
+    player.look();
+    const now = ctx.currentTime;
+    for (let later = 0.05; later < 12; later += 0.05) assert.equal(gateAt(player, now + later), 1, `estaba en el ${since}: a los ${later.toFixed(2)}`);
+  }
 });
 
 test("al pausar no queda nada sonando ni por sonar, y al seguir retoma donde iba", () => {
@@ -308,7 +380,7 @@ test("lo que todavía no está hecho no traba la pantalla: espera a estarlo, y r
 test("en un parlante que va a otra velocidad las salas van a la suya: el navegador no acepta otra cosa", () => {
   const ctx = new FakeContext();
   ctx.sampleRate = 44_100;
-  const player = new WallPlayer(ctx, { since: () => -Infinity, second: () => -Infinity, isStill: () => false });
+  const player = new WallPlayer(ctx, { since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => true });
   for (const room of Object.values(player.desk.rooms)) assert.equal(room.options.buffer.rate, 44_100);
 });
 

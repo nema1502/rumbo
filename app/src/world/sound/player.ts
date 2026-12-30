@@ -201,8 +201,6 @@ const LONG: ReadonlySet<SoundKind> = new Set(["air", "bell", "boom", "crackle", 
 const CUTS = 0.03;
 const FADES = 0.7;
 
-const isHushed = (since: number): boolean => SILENCES.some(({ from, until }) => since >= from && since < until);
-
 /** Una partitura y su reloj: en qué segundo va en este instante, o -Infinity si todavía no empezó. */
 interface Track {
   sounds(): readonly Sound[];
@@ -219,7 +217,7 @@ class Follower {
   /** Desde qué segundo se la sigue, y lo que ya se agendó, o ya no llegó. */
   private from = 0;
   private readonly done = new Set<Sound>();
-  /** Hasta qué segundo están puestos los silencios. */
+  /** Hasta qué segundo se agendó. */
   private until = -Infinity;
   private seen = -Infinity;
   private voices: (Voice & { ends: number })[] = [];
@@ -232,7 +230,12 @@ class Follower {
   /** `heard` es el instante del reloj del sonido que está saliendo ahora por el parlante. */
   look(heard: number, isRunning: boolean): void {
     const since = this.track.now();
-    if (!isRunning || !Number.isFinite(since)) return this.stop(CUTS);
+    if (!isRunning) return this.stop(CUTS);
+    if (!Number.isFinite(since)) {
+      // Alguien llevó el día al principio: el silencio que ya estaba agendado era el de las doce, y ahora caería sobre quien golpea la puerta
+      if (this.zero !== null && this.track.hasSilences) this.desk.setGate(true, CUTS);
+      return this.stop(CUTS);
+    }
     const zero = heard - since;
     if (this.zero !== null && Math.abs(zero - this.zero) > JUMP) this.stop(since > this.seen ? FADES : CUTS);
     if (this.zero === null) this.start(since, zero);
@@ -247,7 +250,7 @@ class Follower {
     this.from = since;
     this.done.clear();
     this.until = -Infinity;
-    if (this.track.hasSilences) this.desk.setGate(!isHushed(since), CUTS);
+    if (this.track.hasSilences) this.desk.setGate(true, CUTS);
   }
 
   /** Corta lo que suena, y lo que estaba por sonar. */
@@ -283,14 +286,21 @@ class Follower {
       if (late > (isOld ? lasts - 0.1 : TOO_LATE)) continue;
       this.voices.push({ ...this.desk.play(sound, Math.max(now, when), late > TOO_LATE ? late : 0), ends: when + lasts });
     }
-    if (this.track.hasSilences) {
-      const isNext = (at: number): boolean => at > this.until && at <= until && zero + at > this.desk.soonest;
-      for (const { from, until: ends } of SILENCES) {
-        if (isNext(from)) this.desk.shut(zero + from);
-        if (isNext(ends)) this.desk.open(zero + ends);
-      }
-    }
+    if (this.track.hasSilences) this.hush(until);
     this.until = until;
+  }
+
+  /** Un silencio se agenda entero, con su final: si la página se traba justo ahí, la compuerta se abre igual. Si no, la pared quedaba muda media noche. */
+  private hush(until: number): void {
+    const zero = this.zero!;
+    for (const { from, until: ends } of SILENCES) {
+      const isNew = from > this.until && from <= until;
+      // Si ya pasó, o le queda tan poco que no se llega a cerrar, se queda abierta
+      if (!isNew || zero + ends < this.desk.soonest + 2 * CUTS) continue;
+      if (zero + from > this.desk.soonest) this.desk.shut(zero + from);
+      else this.desk.setGate(false, CUTS);
+      this.desk.open(zero + ends);
+    }
   }
 }
 
@@ -329,6 +339,8 @@ export interface Hours {
   second(): number;
   /** La persona pidió menos movimiento. */
   isStill(): boolean;
+  /** Ya entró alguien: la cámara va con la gente, y se oye desde donde se mira. */
+  hasPeople(): boolean;
 }
 
 export class WallPlayer {
@@ -348,7 +360,7 @@ export class WallPlayer {
     this.ctx = ctx;
     this.hours = hours;
     this.desk = new Desk(ctx);
-    const midnight: Track = { sounds: () => soundsOf(hours.isStill()), now: hours.since, hasSilences: true };
+    const midnight: Track = { sounds: () => soundsOf(hours.isStill(), hours.hasPeople()), now: hours.since, hasSilences: true };
     const opening: Track = { sounds: () => (hours.isStill() ? [] : OPENING_SOUNDS), now: hours.second };
     this.followers = [midnight, opening].map((track) => new Follower(this.desk, track));
     this.rest();

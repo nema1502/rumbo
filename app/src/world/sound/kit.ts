@@ -299,7 +299,7 @@ function* bell(turn: number): Making {
     [4.16, 0.28, 1.3], [5.43, 0.2, 0.8], [6.79, 0.14, 0.5], [8.21, 0.09, 0.3],
   ];
   for (const mode of modes) {
-    strike(sound, { freq: 392, modes: [mode], attack: 0.0016, random, split: 0.0022, uneven: 0.2 });
+    strike(sound, { freq: 392, modes: [mode], attack: 0.0016, random, split: 0.0022, uneven: 0.35 });
     yield;
   }
   // El badajo
