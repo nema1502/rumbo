@@ -17,15 +17,19 @@
 .day-title > i:nth-child(2)::before { left: 0; }
 
 .day-title p {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9vw; padding: 0 5vw; text-align: center;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: max(0.9vw, 9px); padding: 0 5vw; text-align: center;
   animation: day-name-out 0.3s calc(1.3s + var(--late)) ease-in both var(--plays);
 }
+/* Un nombre largo va en varios renglones, y el oro brilla igual en cada uno */
 .day-title strong {
-  max-width: 100%; padding: 0 0.06em; background: var(--mid-gold) 50% / 100% 100% no-repeat; background-clip: text; color: transparent;
+  max-width: 100%; padding: 0 0.06em; background: var(--mid-gold) 50% 0 / 100% 1em repeat-y; background-clip: text; color: transparent;
   font: 800 min(9vw, 24vh)/1 var(--display); letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; animation: day-name-in 0.35s 0.15s ease-out both;
 }
 /* Escribirse no espera al día: mientras se arma la isla, el nombre ya está */
-.day-title span { color: #fff7ec; font: 500 max(2.1vw, 1rem)/1.3 var(--texto); animation: day-name-in 0.35s 0.25s ease-out both; }
+.day-title span { color: #fff7ec; font: 500 max(2.1vw, 1rem)/1.3 var(--texto); text-wrap: balance; animation: day-name-in 0.35s 0.25s ease-out both; }
+@media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
+  .day-title strong { font-size: min(17vw, 24vh); }
+}
 
 @keyframes day-leaf { from { translate: 0; } to { translate: var(--away); } }
 @keyframes day-light {
