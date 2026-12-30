@@ -10,18 +10,21 @@ import { hourIn } from "@/world/clock.ts";
 import { mealName } from "@/world/tables.ts";
 import type { PlaceId, Rect, WorldNews } from "@/world/types.ts";
 import { World, skyLight } from "@/world/World.tsx";
+import { DayTitle } from "./DayTitle.tsx";
 import { Ending } from "./Ending.tsx";
 import { EnteredCount } from "./EnteredCount.tsx";
 import { HandedOut } from "./HandedOut.tsx";
 import { withPlacesInUse } from "./places.ts";
 import { MidnightLayer, RehearsalTag, SmallClock } from "./Midnight.tsx";
 import type { Scene } from "./scene.ts";
+import { SoundInCorner, SoundInvite } from "./SoundButton.tsx";
 import { SponsorCard } from "./SponsorCard.tsx";
 import { lineFor } from "./tape.ts";
 import { useForAWhile } from "./useForAWhile.ts";
 import { useFreeSpace } from "./useFreeSpace.ts";
 import { isMoment } from "./useMidnight.ts";
 import { useTape } from "./useTape.ts";
+import { useWallSound } from "./useWallSound.ts";
 import { VoteCard } from "./VoteCard.tsx";
 import { WinnerMoment } from "./WinnerMoment.tsx";
 import "./live.css";
@@ -47,7 +50,7 @@ interface LiveIslandProps {
 export function LiveIsland({ event, capacity, island, scene, isWall, invite, onSettled }: LiveIslandProps) {
   const t = useT();
   const lang = useLang();
-  const { kind, isFinished, now, clock, time, intro, idle, status, controls, midnight } = scene;
+  const { kind, isFinished, now, clock, time, intro, idle, status, controls, midnight, day } = scene;
   const { world, served } = now;
   /** Lo que la isla ya mostró: los números de al lado esperan a la persona que los hace subir. */
   const [shown, setShown] = useState(world);
@@ -60,6 +63,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
 
   // Las doce son las doce aunque se haya caído la señal: ya no hace falta, y el aviso espera a que terminen los fuegos.
   const isMidnight = midnight !== null && isMoment(midnight.phase);
+  useWallSound(event, scene);
   const notice = isMidnight ? null : scene.notice;
   const isStill = Boolean(notice);
   const isOver = isFinished && !isStill && !isMidnight;
@@ -116,7 +120,8 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
             panels={isMidnight ? NO_PANELS : panels}
             selected={selected}
             still={isStill}
-            party={isOver}
+            // La noche que cruzó el año ya es de negro y oro: ahí los papelitos de colores sobran.
+            party={isOver && !midnight}
             midnight={forIsland}
             label={t("mundo.vivo.isla", { evento: event.name })}
             onPlace={isWall ? undefined : (id) => setSelected((before) => (before === id ? null : id))}
@@ -130,6 +135,8 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
         {winnerNow !== null && <WinnerMoment pass={winnerNow} />}
         {isMidnight && <MidnightLayer midnight={midnight} entered={world.entered} />}
         {midnight?.isRehearsal && <RehearsalTag />}
+        {isMidnight && kind === "live" && <SoundInCorner isEarly={midnight.phase === "lastMinute"} />}
+        {day && <DayTitle event={event} player={day} />}
 
         {isOver ? (
           <Ending name={event.name} world={world} />
@@ -139,7 +146,16 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
             entered={shown.entered}
             registered={shown.registered}
             time={time}
-            status={midnight?.phase === "soon" ? <SmallClock count={midnight.count} /> : status}
+            status={
+              midnight?.phase === "soon" ? (
+                <>
+                  <SmallClock count={midnight.count} />
+                  <SoundInvite />
+                </>
+              ) : (
+                status
+              )
+            }
           />
         )}
         {!isOver && (

@@ -4,7 +4,7 @@
 //
 // La mesa (Desk) sirve igual para tocar en vivo que para sacar el sonido entero a un archivo: no sabe en cuál de las dos está.
 import { decibels, finishNow, makeRoom, RATE, startSound, type Making, type Take } from "./kit.ts";
-import { SILENCES, TOUCH, type Sound, type SoundKind } from "./score.ts";
+import { OPENING_SOUNDS, SILENCES, soundsOf, TOUCH, type Sound, type SoundKind } from "./score.ts";
 
 // ---------- La mesa ----------
 
@@ -110,7 +110,9 @@ export class Desk {
     this.making.set(key, making);
     for (const from = performance.now(); performance.now() - from < lasts; ) {
       const { done, value } = making.next();
-      if (done) return this.keep(key, this.bufferOf(value)), true;
+      if (!done) continue;
+      this.keep(key, this.bufferOf(value));
+      return true;
     }
     return false;
   }
@@ -176,8 +178,7 @@ export class Desk {
 
 // ---------- Una partitura, contra un reloj ----------
 
-/** Cada cuánto se mira, y con cuánta anticipación se agenda: si la página se traba un segundo, no se nota. */
-const LOOK_MS = 500;
+/** Con cuánta anticipación se agenda: si la página se traba un segundo, no se nota. */
 const AHEAD = 2;
 /** El reloj de la partitura se puede correr esto sin que sea un salto: se lo sigue de a poco. */
 const JUMP = 0.12;
@@ -190,20 +191,19 @@ const LONG: ReadonlySet<SoundKind> = new Set(["air", "bell", "boom", "crackle", 
 const CUTS = 0.03;
 const FADES = 0.7;
 
-export interface Track {
-  sounds: readonly Sound[];
-  /** En qué segundo de la partitura va, en este instante. */
-  now(): number;
-}
-
 const isHushed = (since: number): boolean => SILENCES.some(({ from, until }) => since >= from && since < until);
 
-/** Sigue una partitura con el reloj que le den. */
+/** Una partitura y su reloj: en qué segundo va en este instante, o -Infinity si todavía no empezó. */
+interface Track {
+  sounds(): readonly Sound[];
+  now(): number;
+  /** Lleva los dos silencios de la medianoche. */
+  hasSilences?: boolean;
+}
+
 class Follower {
   private readonly desk: Desk;
   private readonly track: Track;
-  /** Si lleva los dos silencios de la medianoche. */
-  private readonly hasSilences: boolean;
   /** En qué instante del reloj del sonido cae el segundo cero. Null: está quieta. */
   private zero: number | null = null;
   /** Hasta qué segundo ya está agendado. */
@@ -211,25 +211,19 @@ class Follower {
   private seen = -Infinity;
   private voices: (Voice & { ends: number })[] = [];
 
-  constructor(desk: Desk, track: Track, hasSilences: boolean) {
+  constructor(desk: Desk, track: Track) {
     this.desk = desk;
     this.track = track;
-    this.hasSilences = hasSilences;
   }
 
   /** `heard` es el instante del reloj del sonido que está saliendo ahora por el parlante, y `ready`, desde cuándo se puede agendar. */
   look(heard: number, ready: number, isRunning: boolean): void {
     const since = this.track.now();
-    if (!isRunning || !Number.isFinite(since)) {
-      if (this.zero !== null) this.stop(ready, CUTS);
-      return;
-    }
+    if (!isRunning || !Number.isFinite(since)) return this.stop(ready, CUTS);
     const zero = heard - since;
+    if (this.zero !== null && Math.abs(zero - this.zero) > JUMP) this.stop(ready, since > this.seen ? FADES : CUTS);
     if (this.zero === null) this.start(since, zero);
-    else if (Math.abs(zero - this.zero) > JUMP) {
-      this.stop(ready, since > this.seen ? FADES : CUTS);
-      this.start(since, zero);
-    } else this.zero += (zero - this.zero) * FOLLOWS;
+    else this.zero += (zero - this.zero) * FOLLOWS;
     this.seen = since;
     this.schedule(since + AHEAD, ready);
     this.voices = this.voices.filter(({ ends }) => ends > ready);
@@ -238,11 +232,12 @@ class Follower {
   private start(since: number, zero: number): void {
     this.zero = zero;
     this.until = -Infinity;
-    if (this.hasSilences) this.desk.setGate(!isHushed(since), CUTS);
+    if (this.track.hasSilences) this.desk.setGate(!isHushed(since), CUTS);
   }
 
   /** Corta lo que suena, y lo que estaba por sonar. */
-  stop(ready: number, lasts: number): void {
+  private stop(ready: number, lasts: number): void {
+    if (this.zero === null) return;
     for (const { source, level } of this.voices) {
       level.gain.cancelScheduledValues(ready);
       level.gain.setTargetAtTime(0, ready, lasts / 4);
@@ -255,21 +250,22 @@ class Follower {
   private schedule(until: number, ready: number): void {
     const zero = this.zero!;
     const isFresh = this.until === -Infinity;
-    for (const sound of this.track.sounds) {
+    for (const sound of this.track.sounds()) {
       if (sound.at > until) break;
       if (sound.at <= this.until) continue;
       const when = zero + sound.at;
-      const late = ready - when;
-      if (late > TOO_LATE && !isFresh) continue;
+      const isLate = ready - when > TOO_LATE;
+      if (isLate && !(isFresh && LONG.has(sound.kind))) continue;
       const lasts = this.desk.lasts(sound);
-      if (late > TOO_LATE && (late > lasts - 0.1 || !LONG.has(sound.kind))) continue;
-      const from = late > TOO_LATE ? late : 0;
+      const from = isLate ? ready - when : 0;
+      if (from > lasts - 0.1) continue;
       this.voices.push({ ...this.desk.play(sound, Math.max(ready, when), from), ends: when + lasts });
     }
-    if (this.hasSilences) {
-      for (const silence of SILENCES) {
-        if (silence.from > this.until && silence.from <= until && zero + silence.from > ready) this.desk.shut(zero + silence.from);
-        if (silence.until > this.until && silence.until <= until && zero + silence.until > ready) this.desk.open(zero + silence.until);
+    if (this.track.hasSilences) {
+      const isNext = (at: number): boolean => at > this.until && at <= until && zero + at > ready;
+      for (const { from, until: ends } of SILENCES) {
+        if (isNext(from)) this.desk.shut(zero + from);
+        if (isNext(ends)) this.desk.open(zero + ends);
       }
     }
     this.until = until;
@@ -278,11 +274,17 @@ class Follower {
 
 // ---------- En vivo ----------
 
+/** Cada cuánto se mira qué viene. */
+const LOOK_MS = 500;
 /** Cuánto tarda en callarse cuando alguien lo pide. */
 const MUTES = 0.12;
 /** Cuánto trabaja seguido haciendo los sonidos, y cuánto le deja a la pantalla entre una vez y la otra. */
 const MAKES_MS = 5;
 const RESTS_MS = 10;
+/** Cuánto después de callarse se suelta el parlante: así la música de la fiesta puede volver a salir por él. */
+const SLEEPS_MS = 4000;
+/** Cuándo termina todo, un rato después de la última chispa. */
+const ENDS = 50;
 
 /** El instante del reloj del sonido que está saliendo ahora por el parlante: lo que se agenda para ya sale un rato después. */
 function heardNow(ctx: AudioContext): number {
@@ -294,61 +296,89 @@ function heardNow(ctx: AudioContext): number {
   return Math.abs(exact - guess) < 0.3 ? exact : guess;
 }
 
+/** Lo que la pared le cuenta a quien toca. */
+export interface Hours {
+  /** Cuántos segundos pasaron desde las doce, o -Infinity si todavía no hay nada que contar. */
+  since(): number;
+  /** En qué segundo va "El día otra vez", o -Infinity en el vivo. */
+  second(): number;
+  /** La persona pidió menos movimiento. */
+  isStill(): boolean;
+}
+
 export class WallPlayer {
   private readonly ctx: AudioContext;
   private readonly desk: Desk;
-  private followers: Follower[] = [];
+  private readonly hours: Hours;
+  private readonly followers: readonly Follower[];
   private isRunning = false;
+  private isWaking = false;
   private timer: ReturnType<typeof setInterval> | undefined;
   private making: ReturnType<typeof setTimeout> | undefined;
+  private sleep: ReturnType<typeof setTimeout> | undefined;
 
   /** El contexto lo crea quien recibió el toque: el navegador no deja sonar a una página que nadie tocó. */
-  constructor(ctx: AudioContext, isMuted: boolean) {
+  constructor(ctx: AudioContext, hours: Hours) {
     this.ctx = ctx;
+    this.hours = hours;
     this.desk = new Desk(ctx);
-    if (isMuted) this.desk.setVolume(0, 0);
+    const midnight: Track = { sounds: () => soundsOf(hours.isStill()), now: hours.since, hasSilences: true };
+    const opening: Track = { sounds: () => (hours.isStill() ? [] : OPENING_SOUNDS), now: hours.second };
+    this.followers = [midnight, opening].map((track) => new Follower(this.desk, track));
+    this.rest();
   }
 
   /** La copa que contesta un toque. Es la prueba de volumen: si se oyó, está todo listo. */
   touch(): void {
-    this.desk.play(TOUCH, this.ctx.currentTime + 0.01);
-  }
-
-  /** Qué partituras tocar. La primera lleva los silencios. Ninguna es quedarse callado. */
-  follow(tracks: readonly Track[]): void {
-    for (const follower of this.followers) follower.stop(this.ctx.currentTime, CUTS);
-    this.followers = tracks.map((track, i) => new Follower(this.desk, track, i === 0));
-    clearInterval(this.timer);
-    clearTimeout(this.making);
-    if (tracks.length === 0) return;
-    this.desk.setGate(true, CUTS);
-    this.timer = setInterval(() => this.look(), LOOK_MS);
-    this.make(tracks);
-    this.look();
+    this.wake(() => this.desk.play(TOUCH, this.ctx.currentTime + 0.01));
+    if (!this.isRunning) this.rest();
   }
 
   /** Corre, o está en pausa. En una pausa se calla también la sala. */
   run(isRunning: boolean): void {
-    if (isRunning !== this.isRunning) this.desk.setGate(isRunning, CUTS);
+    if (isRunning === this.isRunning) return;
     this.isRunning = isRunning;
+    this.desk.setGate(isRunning, CUTS);
+    clearInterval(this.timer);
+    if (isRunning) this.timer = setInterval(() => this.look(), LOOK_MS);
     this.look();
   }
 
   /** Mira la hora y agenda lo que viene. Corre solo cada medio segundo; también conviene llamarlo cuando alguien movió la línea del día. */
   look(): void {
-    if (this.followers.length === 0) return;
-    // El equipo durmió, o le cambiaron el parlante
-    if (this.ctx.state !== "running") void this.ctx.resume().catch(() => undefined);
+    const isOn = this.isRunning && this.hours.since() < ENDS;
+    if (!isOn) this.rest();
+    // El equipo durmió, o recién se vuelve de una pausa: se agenda cuando el reloj del sonido ya corre
+    else if (this.ctx.state !== "running") return this.wake(() => this.look());
+    else this.stayAwake();
     const [heard, ready] = [heardNow(this.ctx), this.ctx.currentTime + 0.005];
-    for (const follower of this.followers) follower.look(heard, ready, this.isRunning);
+    for (const follower of this.followers) follower.look(heard, ready, isOn);
   }
 
-  /** Los va haciendo de a pedazos, sin trabar la pantalla: a las doce solo se tocan. Primero lo que viene primero. */
-  private make(tracks: readonly Track[]): void {
-    const left = tracks.flatMap(({ sounds, now }) => {
-      const since = now();
-      return [...sounds].sort((a, b) => Number(a.at < since) - Number(b.at < since));
-    });
+  private wake(then: () => void): void {
+    this.stayAwake();
+    if (this.ctx.state === "running") return then();
+    // Hasta que alguien toca la pantalla, el navegador lo deja esperando: con pedirlo una vez alcanza
+    if (this.isWaking) return;
+    this.isWaking = true;
+    const done = (): void => void (this.isWaking = false);
+    void this.ctx.resume().then(done, done).then(() => this.ctx.state === "running" && then());
+  }
+
+  private stayAwake(): void {
+    clearTimeout(this.sleep);
+    this.sleep = undefined;
+  }
+
+  /** En un rato, si nadie pide nada, suelta el parlante. */
+  private rest(): void {
+    this.sleep ??= setTimeout(() => void this.ctx.suspend().catch(() => undefined), SLEEPS_MS);
+  }
+
+  /** Va haciendo los sonidos que faltan, de a pedazos y sin trabar la pantalla: a las doce solo se tocan. Primero lo que viene primero. */
+  prepare(from = -Infinity, until = Infinity): void {
+    clearTimeout(this.making);
+    const left = soundsOf(this.hours.isStill()).filter(({ at }) => at >= from && at < until);
     const next = (): void => {
       while (left.length > 0 && this.desk.prepare(left[0]!, MAKES_MS)) left.shift();
       if (left.length > 0) this.making = setTimeout(next, RESTS_MS);
@@ -358,5 +388,12 @@ export class WallPlayer {
 
   mute(isMuted: boolean): void {
     this.desk.setVolume(isMuted ? 0 : 1, MUTES);
+  }
+
+  close(): void {
+    clearInterval(this.timer);
+    clearTimeout(this.making);
+    clearTimeout(this.sleep);
+    void this.ctx.close().catch(() => undefined);
   }
 }

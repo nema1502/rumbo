@@ -1,0 +1,24 @@
+/* El parlante de la pared (SoundButton.tsx). Prefijo sound-. */
+
+/* .live-main no recibe toques: el botón sí. */
+.sound-invite {
+  padding-inline: 0.7em 0.95em; border: 0; background: #ffd27a; color: #1b1206; font: 700 0.95em/1.2 var(--texto); cursor: pointer; pointer-events: auto;
+}
+.sound-invite svg { width: 1.35em; height: 1.35em; margin-block: -0.15em; }
+
+/* Durante la medianoche la barra no está: queda este, y se va con el ratón. */
+.sound-corner {
+  position: absolute; z-index: 4; right: var(--side); bottom: var(--edge); display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-width: 52px; height: 52px; padding: 0; border: 0; border-radius: 999px; background: rgb(27 18 6 / 0.86); color: #ffd27a;
+  box-shadow: inset 0 0 0 1.5px #8a5a12; font: 700 1rem/1 var(--texto); cursor: pointer; transition: opacity 0.4s;
+}
+.sound-corner:has(span) { padding: 0 20px 0 15px; }
+.sound-corner svg { width: 24px; height: 24px; }
+.sound-corner[data-hidden]:not(:focus-visible) { opacity: 0; }
+@media (hover: hover) {
+  .sound-invite:hover { background: #ffe3a0; }
+  .sound-corner:hover { background: #33240a; }
+}
+@media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
+  .sound-corner { bottom: max(14px, env(safe-area-inset-bottom)); }
+}

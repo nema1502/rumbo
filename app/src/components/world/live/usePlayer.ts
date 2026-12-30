@@ -23,6 +23,8 @@ export interface Player {
   /** El segundo de este instante, con decimales: `second` avanza de a saltos. */
   now(): number;
   isPlaying: boolean;
+  /** Corre de verdad: ya se ve la isla, no está en pausa y no terminó. */
+  isRunning: boolean;
   /** Llegó al final. */
   isOver: boolean;
   /** Arranca, se pausa o, si había terminado, vuelve a empezar. */
@@ -77,6 +79,7 @@ export function usePlayer({ seconds, isOn, isReady, isStill }: PlayerOptions): P
     second,
     now,
     isPlaying,
+    isRunning,
     isOver,
     seek,
     toggle: () => {

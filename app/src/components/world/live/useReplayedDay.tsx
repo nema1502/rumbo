@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatDate, sameDay } from "@/i18n/index.ts";
+import { newYearOf } from "@/lib/medianoche.ts";
 import type { LiveState } from "@/server/vivo.ts";
 import type { Replay } from "@/world/replay.ts";
 import type { ThemeId } from "@/world/types.ts";
@@ -39,8 +40,9 @@ export function useReplayedDay({ replay, isOn, isReady, event, theme, isRunning,
   const now = useMemo(() => replay?.at(step) ?? null, [replay, step]);
   const since = useCallback(() => replay?.sinceMidnight(player.now()) ?? null, [replay, player.now]);
   const midnight = useReplayedMidnight({ event, since, second: player.second });
+  const { startsAt, endsAt, timezone } = event;
+  const crossesYear = useMemo(() => newYearOf({ startsAt, endsAt, timezone }) !== null, [startsAt, endsAt, timezone]);
   if (!replay || !now) return null;
-  const { timezone } = event;
 
   const clock = replay.clockAt(player.second);
   // En una hackatón de dos días, la hora sola no dice de cuál es.
@@ -57,6 +59,7 @@ export function useReplayedDay({ replay, isOn, isReady, event, theme, isRunning,
     status: null,
     notice: null,
     midnight,
-    controls: <DayPlayer replay={replay} player={player} theme={theme} time={time} isRunning={isRunning} onLeave={onLeave} />,
+    day: player,
+    controls: <DayPlayer replay={replay} player={player} theme={theme} time={time} isRunning={isRunning} hides={crossesYear} onLeave={onLeave} />,
   };
 }

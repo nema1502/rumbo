@@ -175,6 +175,8 @@ class FakeContext {
   createGain() { return new Knot(this); }
   createBuffer(channels, length) { const sides = Array.from({ length: channels }, () => new Float32Array(length)); return { numberOfChannels: channels, duration: length / RATE, getChannelData: (i) => sides[i], copyToChannel: (side, i) => sides[i].set(side) }; }
   async resume() { this.resumed++; this.state = "running"; }
+  async suspend() { this.state = "suspended"; }
+  async close() { this.state = "closed"; }
 }
 const KNOTS = ["GainNode", "BiquadFilterNode", "DynamicsCompressorNode", "WaveShaperNode", "ConvolverNode", "StereoPannerNode"];
 
@@ -189,16 +191,15 @@ afterEach(() => {
 });
 
 /** Una pared que va por ese segundo. `pass` deja pasar el tiempo, de a medio segundo. */
-function wall(since, sounds = SCORE) {
+function wall(since, { second = -Infinity, isStill = false } = {}) {
   const ctx = new FakeContext();
-  const hour = { since, isRunning: true };
-  const player = new WallPlayer(ctx, false);
-  player.follow([{ sounds, now: () => hour.since }]);
+  const hour = { since, second, isRunning: true };
+  const player = new WallPlayer(ctx, { since: () => hour.since, second: () => hour.second, isStill: () => isStill });
   player.run(true);
   const pass = (seconds) => {
     for (let left = seconds; left > 1e-9; left -= 0.5) {
       ctx.currentTime += 0.5;
-      if (hour.isRunning) hour.since += 0.5;
+      if (hour.isRunning) [hour.since, hour.second] = [hour.since + 0.5, hour.second + 0.5];
       mock.timers.tick(500);
     }
   };
@@ -267,11 +268,43 @@ test("quien llega tarde oye lo largo por donde va, y ningún golpe viejo", () =>
   isNear(late[0].offset, 10, 0.1, "por la mitad");
 });
 
-test("si el equipo durmió, vuelve a sonar solo", () => {
-  const { ctx, pass } = wall(-30);
+test("si el equipo durmió, vuelve a sonar solo", async () => {
+  const { ctx, pass } = wall(-6);
+  const before = ctx.played.length;
   ctx.state = "suspended";
-  pass(0.5);
-  assert.equal(ctx.resumed, 1);
+  pass(2.5);
+  assert.equal(ctx.resumed, 1, "lo pide una sola vez");
+  await new Promise((done) => setImmediate(done));
+  assert.ok(ctx.played.length > before);
+});
+
+test("cuando no hay nada para tocar suelta el parlante, y lo vuelve a tomar para lo que sigue", async () => {
+  const { ctx, hour, player, pass } = wall(44);
+  pass(4);
+  assert.equal(ctx.state, "running", "todavía caen las últimas chispas");
+  pass(8);
+  assert.equal(ctx.state, "suspended", "a los cincuenta segundos, la música de la fiesta es de la fiesta");
+  player.touch();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(ctx.state, "running", "un toque contesta igual");
+  hour.since = 2;
+  player.look();
+  pass(6);
+  assert.equal(ctx.state, "running");
+});
+
+test("El día otra vez empieza con dos golpes en la puerta, y con movimiento reducido no golpea nadie", () => {
+  const starts = (options) => wall(-Infinity, { second: 0, ...options }).ctx.played.map(({ when }) => Math.round((when - 100 + 0.05) * 100) / 100);
+  assert.deepEqual(starts(), [0.25, 0.52]);
+  assert.deepEqual(starts({ isStill: true }), []);
+});
+
+test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos", () => {
+  const { player } = wall(-Infinity);
+  player.prepare(-12, -9);
+  for (let i = 0; i < 40; i++) mock.timers.tick(10);
+  assert.ok(player.desk.made.has("switch 0") && player.desk.made.has("heart 1"));
+  assert.ok(!player.desk.made.has("boom 0"), "lo de después, no");
 });
 
 test("se calla en menos de 150 milésimas", () => {

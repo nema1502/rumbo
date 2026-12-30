@@ -8,7 +8,9 @@ import { placeIcon } from "@/world/places.ts";
 import type { MomentId, Replay } from "@/world/replay.ts";
 import type { ThemeId } from "@/world/types.ts";
 import { layMoments } from "./moments.ts";
+import { SoundInBar } from "./SoundButton.tsx";
 import type { Player } from "./usePlayer.ts";
+import { useIdle } from "./useQuietScreen.ts";
 
 interface DayPlayerProps {
   replay: Replay;
@@ -18,6 +20,8 @@ interface DayPlayerProps {
   time: string;
   /** El evento sigue: al salir se vuelve a lo que está pasando. */
   isRunning: boolean;
+  /** Se va sola cuando nadie mueve el ratón, para que se vea la noche entera. En pausa y al terminar, se queda. */
+  hides: boolean;
   onLeave(): void;
 }
 
@@ -29,8 +33,9 @@ function momentIcon(id: MomentId, theme: ThemeId): IconName {
 /** Un momento es el de ahora desde un poco antes: se salta ahí para verlo pasar. */
 const ALMOST_SECONDS = 1.5;
 
-export function DayPlayer({ replay: { seconds, moments }, player, theme, time, isRunning, onLeave }: DayPlayerProps) {
+export function DayPlayer({ replay: { seconds, moments }, player, theme, time, isRunning, hides, onLeave }: DayPlayerProps) {
   const t = useT();
+  const isIdle = useIdle();
   const { second, isPlaying, isOver, toggle, seek, jump } = player;
   const [track, width] = useWidth();
   const current = moments.filter((moment) => moment.second - ALMOST_SECONDS <= second).at(-1)?.id;
@@ -39,7 +44,7 @@ export function DayPlayer({ replay: { seconds, moments }, player, theme, time, i
   const share = (at: number) => `${(at / seconds) * 100}%`;
   const names = layMoments(moments.map((moment) => (moment.second / seconds) * width));
   return (
-    <section className="live-player" aria-label={t("mundo.vivo.dia")}>
+    <section className="live-player" aria-label={t("mundo.vivo.dia")} data-hidden={(hides && isIdle && isPlaying && !isOver) || undefined}>
       <button type="button" className="live-play" onClick={toggle} aria-label={action} title={action} data-arrive>
         <Icon name={isOver ? "replay" : isPlaying ? "pause" : "play"} />
       </button>
@@ -71,6 +76,7 @@ export function DayPlayer({ replay: { seconds, moments }, player, theme, time, i
           ))}
         </ul>
       </div>
+      <SoundInBar />
       <button type="button" className="live-leave" onClick={onLeave} aria-label={leave} title={leave}>
         <Icon name="close" />
       </button>
