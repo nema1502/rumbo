@@ -8,6 +8,8 @@
   position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff7ec;
   cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: contain;
 }
+/* Al abrirse, el foco cae en ella: con el anillo de siempre se le redondeaban las puntas, y asomaba lo de atrás */
+.twelve:focus-visible { outline: none; border-radius: 0; }
 .twelve i { display: block; }
 .twelve :is(.twelve-camera, .twelve-door, .twelve-ember, .twelve-beyond, .twelve-flood, .twelve-shade, .twelve-low, .twelve-halo, .twelve-air, .twelve-veil, .twelve-digit, .twelve-person, .twelve-cloth) { position: absolute; inset: 0; }
 .twelve-stage { position: absolute; left: calc(50% - 540 * var(--p)); top: calc(50% - 960 * var(--p)); width: calc(1080 * var(--p)); height: calc(1920 * var(--p)); }
