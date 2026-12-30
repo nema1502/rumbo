@@ -14,8 +14,12 @@ export interface NewYearNow {
   since(): number;
 }
 
-/** `asked`: lo que pide la dirección (?ensayo=20), o null. */
-export function useNewYear({ startsAt, endsAt, timezone }: EventTimes, asked: string | null): NewYearNow {
+interface NewYearOptions extends EventTimes {
+  /** Lo que pide la dirección (?ensayo=20), o null. */
+  asked: string | null;
+}
+
+export function useNewYear({ startsAt, endsAt, timezone, asked }: NewYearOptions): NewYearNow {
   const [clock] = useState(() => new ServerClock());
   const real = useMemo(() => newYearOf({ startsAt, endsAt, timezone }), [startsAt, endsAt, timezone]);
   const [rehearsal, setRehearsal] = useState<NewYear | null>(null);

@@ -61,7 +61,7 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
   const t = useT();
   const lang = useLang();
   const { startsAt, endsAt, place, rehearsal } = night;
-  const { newYear, stage, since } = useNewYear({ startsAt, endsAt, timezone: event.timezone }, rehearsal);
+  const { newYear, stage, since } = useNewYear({ startsAt, endsAt, timezone: event.timezone, asked: rehearsal });
   const { year, isRehearsal } = newYear ?? { year: 0, isRehearsal: false };
   const memory = useMemo(() => twelveMemory(isRehearsal ? null : browserStore(), passId, year), [isRehearsal, passId, year]);
   const figure = useRef<HTMLDivElement>(null);
@@ -150,7 +150,7 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
     if (!isDue || !layers || !isTime || shown) return;
     const open = () => {
       // Con el ropero abierto, o por mandar su historia, no se la interrumpe
-      if (document.hidden || document.querySelector("dialog[open]")) return;
+      if (document.hidden || document.querySelector("dialog[open]") || !memory.isDue()) return;
       memory.opened();
       setShown({ since: since(), isLate: stage === "late" });
     };

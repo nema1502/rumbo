@@ -10,6 +10,7 @@ const { BREATH, BUZZES, OPENS, RESTS, breathFrames, stageAt, veilFrames } = awai
 const { twelveMemory } = await import("../src/components/pass/midnight/memory.ts");
 const { SHOW } = await import("../src/world/midnight-show.ts");
 const { dictionaries } = await import("../src/i18n/index.ts");
+const medianoche = await import("../src/lib/medianoche.ts");
 
 const AT = Date.parse("2027-01-01T04:00:00Z");
 const NIGHT = { at: AT, year: 2027, until: AT + 5 * 3600_000, isRehearsal: false };
@@ -71,6 +72,64 @@ test("la luz respira con los fuegos de la pared, sin un golpe por fuego", () => 
   assert.ok(near(second + 0.5) > near(second - 1) + 0.3);
 });
 
+/** El reloj de la credencial (useNewYear.ts), con la hora en la mano y un servidor que anota cuántas veces le preguntan. */
+function clockOf(now, { times = { startsAt: "2027-01-01T01:00:00Z", endsAt: "2027-01-01T09:00:00Z", timezone: "America/La_Paz" }, asked = null } = {}) {
+  const world = { now, measures: 0, first: null };
+  const hook = componente("components/pass/midnight/useNewYear.ts", {
+    "@/lib/medianoche.ts": { ...medianoche, ServerClock: class { now = () => world.now; start = (first) => (world.measures++, (world.first = first), () => {}); } },
+  });
+  const listeners = globalThis.document;
+  globalThis.document = new EventTarget();
+  const draw = () => [1, 2, 3].map(() => hook.render("useNewYear", { ...times, asked })).at(-1);
+  return {
+    world, draw,
+    /** Pasa el tiempo hasta que el reloj quería volver a mirar. */
+    wait() {
+      const timer = hook.timers.filter(({ active }) => active).at(-1);
+      timer.active = false;
+      world.now += timer.ms;
+      timer.fn();
+      return timer.ms;
+    },
+    done: () => (globalThis.document = listeners),
+  };
+}
+
+test("a la red no le pregunta la hora hasta que falta poco, y en un evento común no mira nada", (t) => {
+  const days = clockOf(AT - 50 * 3600_000);
+  t.after(days.done);
+  assert.equal(days.draw().stage, "far");
+  assert.equal(days.wait(), 3600_000, "de hora en hora");
+  days.draw();
+  assert.equal(days.world.measures, 0);
+  while (days.world.now < AT - 2 * 3600_000) (days.wait(), days.draw());
+  assert.equal(days.world.now, AT - 2 * 3600_000);
+  assert.equal(days.world.measures, 1, "dos horas antes empieza a medir");
+  while (days.draw().stage === "far") days.wait();
+  assert.equal(days.world.now, AT - 600_000);
+  assert.equal(days.draw().since(), -600);
+
+  const common = clockOf(AT - 60_000, { times: { startsAt: "2026-12-05T20:00:00Z", endsAt: "2026-12-06T09:00:00Z", timezone: "America/La_Paz" } });
+  common.draw();
+  common.wait();
+  assert.deepEqual([common.draw().newYear, common.draw().stage, common.world.measures], [null, "far", 0]);
+});
+
+test("un ensayo arranca recién con la hora medida, y termina solo", (t) => {
+  const start = Date.parse("2026-12-30T15:00:00Z");
+  const show = clockOf(start, { asked: "20" });
+  t.after(show.done);
+  assert.equal(show.draw().stage, "far");
+  assert.equal(show.world.measures, 1, "la mide enseguida");
+  show.world.now += 800;
+  show.world.first();
+  const { newYear, stage } = show.draw();
+  assert.deepEqual([newYear.isRehearsal, newYear.at, stage], [true, start + 20_800, "ready"]);
+  const stages = [];
+  while (stages.at(-1) !== "far") (show.wait(), stages.push(show.draw().stage));
+  assert.deepEqual([...new Set(stages)], ["live", "late", "far"]);
+});
+
 // ---------- Lo que recuerda ----------
 
 test("no salta dos veces; si la página se recarga en el medio entra una vez más, y si se cayó al pintar no lo vuelve a intentar", () => {
@@ -87,6 +146,10 @@ test("no salta dos veces; si la página se recarga en el medio entra una vez má
   other.done();
   assert.equal(twelveMemory(kept, "HGFEDCBA", 2027).isDue(), false, "la vio, o la cerró");
   assert.equal(twelveMemory(kept, "HGFEDCBA", 2028).isDue(), true, "el año que viene es otra noche");
+  // Dos pestañas de la misma credencial: lo que se vio en una no salta en la otra
+  const [here1, here2] = [twelveMemory(kept, "AAAAAAAA", 2027), twelveMemory(kept, "AAAAAAAA", 2027)];
+  here1.done();
+  assert.equal(here2.isDue(), false);
   // Se cayó con el lápiz en la mano
   const weak = store();
   twelveMemory(weak, "ABCDEFGH", 2027).painting(true);

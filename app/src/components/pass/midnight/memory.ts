@@ -15,7 +15,7 @@ interface Kept {
 const MOST = 2;
 
 export interface TwelveMemory {
-  /** Si todavía le toca. */
+  /** Si todavía le toca. Se lee de nuevo cada vez: las pudo haber visto en otra pestaña. */
   isDue(): boolean;
   painting(isOn: boolean): void;
   opened(): void;
@@ -26,15 +26,18 @@ export interface TwelveMemory {
 export function twelveMemory(store: Store | null, passId: string, year: number): TwelveMemory {
   const key = `rumbo.doce.${year}.${passId}`;
   let kept: Kept = { opened: 0 };
-  try {
-    const text = store?.getItem(key);
-    if (text) kept = JSON.parse(text) as Kept;
-  } catch {
-    /* no deja leer, o no se entiende: vale para esta vez */
-  }
-  const wasCut = kept.isPainting === true;
+  const read = (): Kept => {
+    try {
+      const text = store?.getItem(key);
+      if (text) kept = JSON.parse(text) as Kept;
+    } catch {
+      /* no deja leer, o no se entiende: vale lo que pasó en esta página */
+    }
+    return kept;
+  };
+  const wasCut = read().isPainting === true;
   const write = (change: Partial<Kept>) => {
-    kept = { ...kept, ...change };
+    kept = { ...read(), ...change };
     try {
       store?.setItem(key, JSON.stringify(kept));
     } catch {
@@ -42,9 +45,12 @@ export function twelveMemory(store: Store | null, passId: string, year: number):
     }
   };
   return {
-    isDue: () => !wasCut && !kept.isDone && kept.opened < MOST,
+    isDue() {
+      const { isDone, opened } = read();
+      return !wasCut && !isDone && opened < MOST;
+    },
     painting: (isPainting) => write({ isPainting }),
-    opened: () => write({ opened: kept.opened + 1 }),
+    opened: () => write({ opened: read().opened + 1 }),
     done: () => write({ isDone: true }),
   };
 }
