@@ -3,8 +3,8 @@
 // pantalla se pone negra y cuenta con la pared; a las doce se abre una puerta de luz atrás de ella, y queda el afiche, listo para mandar.
 //
 // El QR manda siempre: entra solo si la persona ya cruzó la puerta y no tiene otra ventana abierta, con un toque vuelve su credencial, y no
-// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche. Y quien la tocó sin querer mientras se contaba, también:
-// cuando vuelva a mirar su celular.
+// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche. Y quien la tocó sin querer antes de leerlo, contando o
+// en pleno abrazo, también: cuando vuelva a mirar su celular.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -17,6 +17,7 @@ import { twelveMemory } from "./memory.ts";
 import { PosterFigure, figureIn } from "./PosterFigure.tsx";
 import { Twelve } from "./Twelve.tsx";
 import { useNewYear } from "./useNewYear.ts";
+import { RESTS } from "./when.ts";
 
 /** Lo que dice el afiche si se lo comparte ahora. Null si todavía no son las doce, o si no entró. */
 export type PosterSource = RefObject<(() => PosterWords | null) | null>;
@@ -181,8 +182,8 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
   }, [isRead, memory]);
 
   const leave = useCallback(() => {
-    // Antes de las doce no vio nada todavía: su afiche la espera
-    if (since() >= 0) memory.done();
+    // Si su afiche todavía no terminó de escribirse no lo vio: la espera
+    if (since() >= RESTS) memory.done();
     setOver(true);
     setShown(null);
     setFile(null);

@@ -313,9 +313,9 @@ test("quien ya entró la ve quince segundos antes, y un toque devuelve el QR", a
   assert.ok(pass.log.includes("pinta") && pass.log.includes("prendida"));
   const shown = twelveIn(await pass.to(-15, "live"));
   assert.deepEqual([shown.props.since, shown.props.isLate, shown.props.year], [-15, false, 2027]);
-  await pass.to(6, "live");
+  await pass.to(RESTS + 1, "late");
   shown.props.onLeave();
-  assert.equal(twelveIn(await pass.to(7, "live")), undefined);
+  assert.equal(twelveIn(await pass.to(RESTS + 2, "late")), undefined);
   assert.equal(pass.log.filter((what) => what === "vuelve el QR").length, 1);
   // Ya la vio: no sale al volver a mirar el celular, ni al abrir su credencial de nuevo
   await pass.to(60, "late");
@@ -324,11 +324,11 @@ test("quien ya entró la ve quince segundos antes, y un toque devuelve el QR", a
   assert.equal(twelveIn(await openPass().to(120, "late")), undefined);
 });
 
-test("quien la toca sin querer mientras se cuenta tiene su QR, y encuentra su afiche al volver a mirar el celular", async () => {
-  const count = async () => {
-    const pass = openPass();
+test("quien la toca sin querer mientras se cuenta, o en pleno abrazo, tiene su QR, y encuentra su afiche al volver a mirar el celular", async () => {
+  const count = async (touches = -6, props) => {
+    const pass = openPass(props);
     await pass.to(-100, "ready");
-    twelveIn(await pass.to(-6, "live")).props.onLeave();
+    twelveIn(await pass.to(touches, "live")).props.onLeave();
     return pass;
   };
   const pass = await count();
@@ -349,10 +349,11 @@ test("quien la toca sin querer mientras se cuenta tiene su QR, y encuentra su af
   look();
   assert.equal(twelveIn(await pass.to(500, "late")), undefined, "y una sola vez");
 
-  // Lo mismo si cerró la página y abrió de nuevo su enlace
-  storage = globalThis.localStorage = store();
-  await count();
-  assert.equal(twelveIn(await openPass().to(120, "late")).props.isLate, true);
+  // Lo mismo si cerró la página y abrió de nuevo su enlace, también si la tocó con el título a medio escribir
+  for (const [touches, passId] of [[-6, "AAAAAAAA"], [1, "BBBBBBBB"], [RESTS - 0.5, "CCCCCCCC"]]) {
+    await count(touches, { passId });
+    assert.equal(twelveIn(await openPass({ passId }).to(120, "late"))?.props.isLate, true, `la tocó a los ${touches}`);
+  }
 });
 
 test("quien no entró sigue con su QR: no se le pinta nada, y no ve nada", async () => {
