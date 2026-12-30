@@ -43,6 +43,11 @@ The sponsor pays for each person who came, in test USDC on Stellar, counted only
 
 **[See midnight on the wall](https://rumbo-eventos.vercel.app/vivo/whole-day?ensayo=20&lang=en).** Tap once for the sound. An event that crosses into 2027 ends like a film: the camera goes in through the gate and stops one step behind the people who came. At twelve the light comes first, and the thunder half a second later. This is a twenty-second rehearsal, and it touches nothing.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/midnight-en-still.webp">
+  <img src="docs/img/midnight-en.webp" alt="The wall of a sample party and one phone, at the same time, in a rehearsal with made-up people. People in black capes, seen from behind, look at a number that burns like a sun: five, four, three. Everything goes dark. A gold firework opens without a sound, and half a second later everybody jumps. The wall writes Happy 2027 in lights and says 15 of us made it. On the phone, the silhouette of a person with a wide hat and a cape stands in a door of light, and becomes a film poster: Zoe Cóndor in Sample party." width="100%">
+</picture>
+
 In the sample event any phone can open the gate, and our server keeps the sponsor's test account: it shows how the day works. Where you are the sponsor, or you invite one to your event, the key is on their phone. Without a phone that this key authorized, neither the organizer nor our server can add a person. [What you still have to trust](docs/presence.md#at-the-door-of-the-app).
 
 ## Why
