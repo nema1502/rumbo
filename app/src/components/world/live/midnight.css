@@ -32,10 +32,11 @@
 /* La cámara tarda tres segundos en llegar a la noche dorada, y los paneles vuelven cuando ya está ahí. */
 .live[data-midnight="golden"] .live-main { transition: opacity 1.2s 3s; }
 
-/* Las bandas. Todo pasa en cien segundos, del último minuto al último fuego: cada segundo es un uno por ciento, y el sesenta son las doce. */
+/* Las bandas, sobre la isla dibujada: con el motor las dibuja él, en el mismo cuadro en que corta la cámara (engine/midnight/bands.ts). Todo pasa en cien segundos, del último minuto al último fuego: cada segundo es un uno por ciento, y el sesenta son las doce. */
 .mid-bands i { position: absolute; z-index: 2; inset: 0 0 auto; height: var(--mid-band); background: #000; pointer-events: none; translate: 0 -101%; }
 .mid-bands i:last-child { --away: 1; inset: auto 0 0; translate: 0 101%; }
 @media (max-aspect-ratio: 1) { .mid-bands { display: none; } }
+.live-stage:has(.world[data-engine="on"]) .mid-bands { display: none; }
 
 /* Las luces que quedan: un círculo alrededor de la plaza, más chico con cada número. Con la cámara entre la gente no va: ahí la única
    luz es la del número, que está atrás de todos. */

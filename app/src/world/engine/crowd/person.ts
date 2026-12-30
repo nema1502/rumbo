@@ -78,14 +78,20 @@ export interface Person extends Point3 {
   readonly bouncy: boolean;
   /** Cuánto le queda del saludo, y con qué mano. */
   waving: number;
-  /** Cuánto le queda de tener los dos brazos arriba. */
+  /** Cuánto le queda de tener los dos brazos arriba, y cuánto los tiene arriba ahora, de 0 a 1: ni suben ni bajan de golpe. */
   cheering: number;
+  raised: number;
+  /** A quién tiene al lado en la ronda de fin de año, y si le pasa el brazo por los hombros. */
+  mate: Person | null;
+  hugging: boolean;
   readonly waveSide: 1 | -1;
 }
 
 const HOP_GRAVITY = 17;
 /** Lo que tarda en sacarse lo de afuera, en segundos. */
 const GEAR_SECONDS = 1.5;
+/** Qué tan rápido suben y bajan los brazos. */
+const ARMS_PACE = 15;
 /** A esta distancia del centro termina el puente: ahí se lo empieza a sacar, delante de la puerta, donde se ve. */
 const LANDFALL = 12.4;
 /** A menos de esto de un punto del camino, pasa al siguiente. En el último llega más justo. */
@@ -132,6 +138,9 @@ export function createPerson(role: Role, look: Look, at: Entrance, random: Rando
     bouncy: random() < 0.16,
     waving: 0,
     cheering: 0,
+    raised: 0,
+    mate: null,
+    hugging: false,
     waveSide: random() < 0.5 ? 1 : -1,
   };
 }
@@ -177,6 +186,7 @@ export function movePerson(person: Person, dt: number): void {
   person.motion = Math.min(1, person.speed / WALKING_SPEED);
   person.gait += dt * person.pace * (person.motion > 0.05 ? 8.2 * (0.6 + person.motion * 0.45) : 1.9);
   person.waving = Math.max(0, person.waving - dt * 0.55);
+  person.raised += (Number(person.cheering > 0) - person.raised) * approach(ARMS_PACE, dt);
   person.cheering = Math.max(0, person.cheering - dt * 0.7);
   if (person.gear > 0 && hasLanded(person)) person.gear = Math.max(0, person.gear - dt / GEAR_SECONDS);
   if (person.role !== "waiting") person.hover -= person.hover * approach(5, dt);

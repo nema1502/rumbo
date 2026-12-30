@@ -210,6 +210,8 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 /* Del último minuto a los fuegos, la isla se mira y no se lee. */
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"], [data-midnight="fireworks"]) :is(.world-signs, .world-columns) { opacity: 0; }
 .world[data-midnight] .world-signs { transition: opacity 0.5s; }
+/* Vuelven con los paneles, cuando la cámara ya llegó y se apagó la última chispa. */
+.world[data-midnight="golden"] .world-signs { transition: opacity 1.2s 3s; }
 /* El saludo se apoya sobre el año. Se despega de lo que se abre atrás con un borde fino: una sombra ancha lo dejaría gris. */
 .world-greeting {
   position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap;

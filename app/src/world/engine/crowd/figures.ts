@@ -15,10 +15,19 @@ const SIDES = [-1, 1] as const;
 
 type PartName = BodyPart | HairStyle | GearPart;
 
+/** Desde dónde se mira. */
+interface Sighting {
+  /** La cámara, si está entre la gente. */
+  eye?: Point3 | null;
+  /** Si se ve a quienes atienden: cuando se corren los puestos, no. */
+  withCrew?: boolean;
+}
+
 export class Figures {
   readonly objects: Object3D[];
   private readonly parts = new Map<PartName, Repeated>();
   private readonly gear: readonly GearPart[];
+  private hadCrew = true;
 
   // Se reusan en cada persona: con trescientas, crearlas de nuevo en cada cuadro le daría trabajo de más al navegador.
   private readonly body = new Matrix4();
@@ -35,10 +44,13 @@ export class Figures {
     this.objects = [...this.parts.values()].map((part) => part.mesh);
   }
 
-  /** `eye` es la cámara cuando está entre la gente. */
-  draw(crowd: Crowd, time: number, still: boolean, eye: Point3 | null = null): void {
+  draw(crowd: Crowd, time: number, still: boolean, { eye = null, withCrew = true }: Sighting = {}): void {
+    // Los colores van por orden de aparición: si cambia quiénes se dibujan, hay que mandarlos de nuevo.
+    if (withCrew !== this.hadCrew) crowd.repaint = true;
+    this.hadCrew = withCrew;
     for (const part of this.parts.values()) part.begin(crowd.repaint);
     for (const person of crowd.people) {
+      if (!withCrew && person.role === "crew") continue;
       const pose = poseOf(person, time, still);
       this.drawPerson(person, eye ? steppingIn(person, pose, eye) : pose);
     }

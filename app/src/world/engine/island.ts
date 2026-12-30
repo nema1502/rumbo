@@ -55,8 +55,10 @@ export class Island implements SiteEvents {
   /** El color del evento. */
   accent = ORANGE;
   still = false;
-  /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/). */
+  /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/), y si es el momento de la foto de grupo. */
   joy = 0;
+  posing = false;
+  private isCleared = false;
 
   private readonly theme: WorldTheme;
   private readonly materials = new Materials();
@@ -133,21 +135,28 @@ export class Island implements SiteEvents {
     for (const person of this.crowd.only("crew")) this.crowd.dress(person, { look: { ...person.look, hairColor: dress.accent } });
   }
 
-  /** La noche dorada de fin de año: el aro, el puente y lo que rodea a la isla se ponen de negro y oro. */
-  gild(isGolden: boolean): void {
-    this.materials.golden.value = isGolden ? 1 : 0;
+  /** La noche dorada de fin de año: el aro y lo que rodea a la isla se ponen de negro y oro. El puente puede ir de a poco: `bridge`. */
+  gild(isGolden: boolean, bridge = isGolden ? 1 : 0): void {
+    this.materials.golden.value = bridge;
     this.compass.gild(isGolden);
     this.surroundings.gild(isGolden);
   }
 
-  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y a todo lo demás le va sacando el color. */
-  shade(share: number): void {
+  /** Despeja la plaza de esa noche: se corren los puestos, y quienes atienden. Quedan la gente, la puerta y la fuente. */
+  clear(isCleared: boolean): void {
+    if (isCleared === this.isCleared) return;
+    this.isCleared = isCleared;
+    for (const site of this.sites) if (site.id !== "gate" && site.id !== "fountain") site.hidden = isCleared;
+  }
+
+  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y a todo lo demás le saca el color, de 0 a 1. */
+  shade(share: number, gilt = 1 - share): void {
     for (const { material, color, opacity } of this.shining) {
       if (material.transparent) material.opacity = opacity * share;
       else material.color.copy(color).multiplyScalar(share);
     }
     this.materials.windowShare = share;
-    this.materials.gilt.value = 1 - share;
+    this.materials.gilt.value = gilt;
     this.surroundings.shade(share);
     this.flag.spotlight = share;
   }
@@ -243,7 +252,7 @@ export class Island implements SiteEvents {
   /** Deja listo lo que cambió para que la placa lo dibuje. `eye` es la cámara, si está entre la gente. */
   upload(time: number, withTerrain: boolean, eye: Point3 | null): void {
     if (withTerrain) this.terrain.upload();
-    this.figures.draw(this.crowd, time, this.still, eye);
+    this.figures.draw(this.crowd, time, this.still, { eye, withCrew: !this.isCleared });
   }
 
   dispose(): void {

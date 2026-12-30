@@ -25,7 +25,7 @@ export class Space implements Surroundings {
   private readonly dust: Dust;
 
   constructor(uniforms: WorldUniforms, materials: Materials) {
-    this.backdrop = new Backdrop(materials.accent);
+    this.backdrop = new Backdrop(materials);
     this.debris = new Debris(materials);
     this.object.add(this.backdrop.object, createBelly(uniforms), this.debris.mesh, this.waves.mesh);
     this.dust = createDust(uniforms, this.ripples);

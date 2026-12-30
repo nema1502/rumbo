@@ -4,8 +4,9 @@ import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../typ
 import { wayAcross } from "../crowd/paths.ts";
 import { cheer, createPerson, finishRoute, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
 import { chosenLook, randomLook } from "../crowd/wardrobe.ts";
-import { angleOf, distance, polar, radians, TAU, type Point } from "../kit/math.ts";
+import { angleOf, distance, TAU, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
+import { ROUND_LIMIT, roundOf } from "./round.ts";
 import type { DayStage } from "./stage.ts";
 
 export { MAX_FIGURES };
@@ -24,11 +25,8 @@ const CARRYING = {
   food: { item: "plate", min: 16, max: 30 },
   coffee: { item: "cup", min: 12, max: 24 },
 } as const;
-/**
- * La ronda alrededor de la brújula: a cuánto del centro va cada fila, cuánta gente entra en una, y desde qué ángulo se reparten. Ahí
- * está el poste de la guirnalda que queda adelante: así cae entre dos personas, y no tapa a ninguna.
- */
-const ROUND = { rows: [4.15, 3.5, 2.8], perRow: 34, from: radians(22.5) };
+/** Cuántas personas esperan el año adelante de todas: las primeras que llegaron. */
+const IN_FRONT = 2;
 /** Cuántas personas se ven comiendo al abrir la pantalla: las demás ya terminaron. */
 const STILL_EATING = 14;
 
@@ -146,26 +144,35 @@ export class Cast {
   gather(atOnce: boolean): void {
     const { crowd, spots, still } = this.stage;
     if (atOnce) for (const person of crowd.only("arriving")) finishRoute(person);
-    const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND.rows.length * ROUND.perRow);
-    const rows = Math.ceil(free.length / ROUND.perRow);
-    const around = (person: Person): number => (angleOf(person) - ROUND.from + TAU) % TAU;
-    // Cada quien va hacia su lado: así nadie cruza la plaza.
-    free.sort((a, b) => around(a) - around(b)).forEach((person, i) => {
-      const seat = polar(ROUND.from + ((i + 0.5) / free.length) * TAU, ROUND.rows[i % rows]!);
-      const spot = spots.takeNear(person, seat);
-      const lookAtTheNeedle = () => (person.watching = { x: 0, z: 0 });
-      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), lookAtTheNeedle);
+    const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND_LIMIT);
+    const byEntry = [...free].sort((a, b) => (a.entry ?? 0) - (b.entry ?? 0));
+    const early = byEntry.slice(0, IN_FRONT).sort((a, b) => a.x - b.x);
+    const around = (person: Person): number => (angleOf(person) + TAU) % TAU;
+    // Los demás van cada quien hacia su lado: así nadie cruza la plaza.
+    const others = free.filter((person) => !early.includes(person)).sort((a, b) => around(a) - around(b));
+    const everyone = [...early, ...others];
+    roundOf(everyone.length).forEach(({ x, z, beside, isExact }, i) => {
+      const person = everyone[i]!;
+      const nearest = spots.takeNear(person, { x, z });
+      const spot = isExact ? { x, z } : nearest;
+      person.mate = beside === null ? null : everyone[beside]!;
+      const wait = (): void => {
+        person.watching = { x: 0, z: 0 };
+        person.hugging = true;
+      };
+      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), wait);
       Object.assign(person, spot, { route: [], onArrive: null });
-      lookAtTheNeedle();
+      wait();
     });
   }
 
-  /** Cambió el año: salta toda la gente que entró, y nadie más, de cara a quien mira. Con todo quieto se la ve con los brazos arriba. */
+  /** Cambió el año: salta toda la gente que entró, y nadie más. En la foto de grupo se posa: los pies en el piso y los brazos arriba. */
   private rejoice(dt: number, joy: number): void {
-    const { crowd, viewer, still } = this.stage;
+    const { crowd, viewer, still, posing } = this.stage;
     for (const person of crowd.only("inside")) {
       person.watching = { x: viewer.x + person.lane * 30, z: viewer.z - person.lane * 30 };
-      if (still) person.cheering = 1;
+      person.hugging = posing;
+      if (still || posing) person.cheering = 1;
       else if (person.lift === 0 && Math.random() < dt * 5 * joy) cheer(person, between(3, 5));
     }
   }

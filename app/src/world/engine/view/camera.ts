@@ -31,6 +31,12 @@ interface View {
 const HAND_KEYS = ["turn", "tilt", "distance"] as const;
 const SHOT_KEYS = ["x", "y", "z", "shiftX", "shiftY"] as const;
 
+/**
+ * Un golpe entre la gente es uno solo: la imagen cae de una, vuelve, se pasa apenas y se queda quieta en medio segundo. Cuánto gira, en
+ * radianes, a qué ritmo y qué tan rápido se apaga. De lejos, en cambio, la isla tiembla.
+ */
+const BLOW = { reach: 0.041, pace: 11, fades: 0.2 };
+
 /** Desde dónde empieza a dibujar: de lejos no hay nada más cerca, y entre la gente hay cabezas al lado de la cámara. */
 const NEAREST = { far: 5, inside: 0.3 };
 
@@ -45,6 +51,8 @@ export class CameraRig {
   private now = 0;
   private touchedAt = -Infinity;
   private shaking = 0;
+  /** El último golpe: cuándo fue, y de qué fuerza. */
+  private struck = { at: -Infinity, amount: 0 };
   private started = false;
   /** Por dónde la lleva el riel, si va en uno. */
   private rail: RailView | null = null;
@@ -125,6 +133,7 @@ export class CameraRig {
   /** Un golpe: algo pesado cayó. */
   shake(amount: number): void {
     this.shaking = Math.max(this.shaking, amount);
+    this.struck = { at: this.now, amount };
   }
 
   step(dt: number, still: boolean): void {
@@ -133,7 +142,13 @@ export class CameraRig {
     const handPace = this.secondsAlone < HAND_SECONDS ? HAND_PACE : this.pace;
     for (const key of HAND_KEYS) this.follow(key, still ? 1 : approach(handPace, dt));
     for (const key of SHOT_KEYS) this.follow(key, still ? 1 : approach(this.pace, dt));
-    this.aim(still ? 0 : Math.sin(this.now * 60) * this.shaking * 0.12);
+    const inside = this.rail?.weight ?? 0;
+    this.aim(still ? 0 : Math.sin(this.now * 60) * this.shaking * 0.12 * (1 - inside), still ? 0 : this.blow() * inside);
+  }
+
+  private blow(): number {
+    const age = this.now - this.struck.at;
+    return age > 2 ? 0 : BLOW.reach * this.struck.amount * Math.exp(-age / BLOW.fades) * Math.sin(age * BLOW.pace);
   }
 
   /** Dónde cae en la pantalla un punto de la isla, en píxeles. */
@@ -162,12 +177,14 @@ export class CameraRig {
     this.eye.add(this.target.lerp(look, weight));
   }
 
-  private aim(jolt: number): void {
+  /** `jolt` sacude el punto que mira, y `blow` cabecea la cámara. */
+  private aim(jolt: number, blow: number): void {
     this.place();
     const { camera, eye, target } = this;
     const { lens, weight } = this.rail ?? { lens: FIELD_OF_VIEW, weight: 0 };
     camera.position.copy(eye);
     camera.lookAt(target.x, target.y + jolt, target.z);
+    camera.rotateX(blow);
     camera.fov = lerp(FIELD_OF_VIEW, lens, weight);
     camera.near = weight > 0 ? NEAREST.inside : NEAREST.far;
     const { width, height } = this.size;

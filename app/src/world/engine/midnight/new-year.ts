@@ -3,14 +3,15 @@
 // gira hasta el norte y salta la gente que entró. Después queda la noche dorada.
 import { Color, Group, Vector3 } from "three";
 import type { Lettering } from "../../midnight-letters.ts";
-import { cascadeAt, DIGITS_AT, dimAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, type Burst } from "../../midnight-show.ts";
+import { cascadeAt, DIGITS_AT, dimAt, flashAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, PEOPLE, THUMPS, type Burst } from "../../midnight-show.ts";
 import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
 import type { Island } from "../island.ts";
 import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
 import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts";
-import type { RailView } from "../view/rail.ts";
+import { bandsAt, isClearedAt, type RailView } from "../view/rail.ts";
 import { LIVE_TURN } from "../view/shots.ts";
+import { Bands } from "./bands.ts";
 import { Fireworks, type SkyRoom } from "./fireworks.ts";
 import { Haze } from "./haze.ts";
 import { Lamps, type Lamp } from "./lamps.ts";
@@ -30,7 +31,7 @@ const TALL_SKY: SkyRoom = { half: 9.6, low: 17, high: 31, scale: 0.92 };
 const WIDE_YEAR = { y: 12, away: 7, height: 7.6, widest: 27 };
 const TALL_YEAR = { y: 14, away: 7, height: 7, widest: 22.5 };
 /** Mirado desde atrás de la gente va más bajo y más chico, para que queden todas las cabezas abajo. Con la fuente en la plaza, sube. */
-const INSIDE_YEAR = { y: 7.4, overFountain: 8.6, away: 8, height: 5.2, share: 0.7 };
+const INSIDE_YEAR = { y: 8.3, overFountain: 9, away: 8, height: 5.2, share: 0.7 };
 /** Después de los fuegos queda prendido sobre el aro, atrás de la isla. */
 const NIGHT_YEAR = { y: 6.6, away: RIM_RADIUS, height: 3.7 };
 /** Lo que tarda en ir hasta ahí. */
@@ -38,16 +39,23 @@ const SETTLES = { from: FIREWORKS_SECONDS, to: FIREWORKS_SECONDS + 3.5 };
 
 /** Mientras se cuenta la luz sale del número, que está atrás de todo y casi al ras: de ahí las sombras largas. */
 const NUMBER_AT: Point3 = { x: 0, y: 10.3, z: -28.2 };
-/** Con cuánta luz se miran los fuegos desde afuera, con cuánta queda la isla cuando parece que terminó, y desde cuándo vuelve. */
-const OUTSIDE = { base: 0.38, edge: 0.1, dimmed: { base: 0.05, edge: 0.5 }, returns: { from: 38.6, to: 43 } };
-/** Cuánto suma cada fuego al contorno: de lejos, poco, o el aro entero se vería de oro macizo. */
-const FIRE_EDGE = { outside: 0.3, inside: 1.6 };
+/**
+ * Con cuánta luz se miran los fuegos desde afuera, con cuánta queda la isla cuando parece que terminó, y desde cuándo vuelve la de siempre.
+ * Hasta ahí es una maqueta de oro sobre negro: `gilt` es cuánto se le va el color.
+ */
+const OUTSIDE = { base: 0.26, edge: 0.4, gilt: 0.9, dimmed: { base: 0.05, edge: 0.5 }, returns: { from: 38.6, to: 43 } };
+/** Cuánto suma cada fuego al contorno: de lejos, menos, o el aro entero se vería de oro macizo. */
+const FIRE_EDGE = { outside: 0.5, inside: 1.6 };
+/** Mientras la cámara baja, la isla va perdiendo el color, y el puente pasa de su luz al oro: es el camino a la puerta. */
+const DESCENT = { fades: { from: -28, to: -13, gilt: 0.92 }, bridge: { from: -26, to: -18 } };
 /** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
 const YEAR_SHARE = 0.12;
 /** El color de la luz del número, y del año. */
 const GOLD = new Color("#FFA234");
-/** Cuánta luz junta la bruma que hay entre la gente: sin nada, con cada número y con cada fuego. */
-const HAZE = { still: 0.06, hit: 0.12, fire: 0.52 };
+/** Cuánta luz junta la bruma que hay entre la gente: sin nada, con cada número, con cada fuego y en el fogonazo. */
+const HAZE = { still: 0.06, hit: 0.12, fire: 0.52, flash: 0.2 };
+/** Para la foto de grupo se deja de saltar un rato antes: en el corte ya están todos con los pies en el piso. */
+const SETTLING = 0.5;
 /** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve mientras se escribe el año, al revés. */
 const GARLAND = { hangs: -24, from: -10, until: -0.6, back: DIGITS_AT[0]!, takes: 2 };
 
@@ -60,6 +68,7 @@ export class NewYear {
   private readonly cascade: Streaks;
   private readonly jets = createJets();
   private readonly haze = new Haze();
+  private readonly bands = new Bands();
   private readonly garland: Lamps;
   private readonly flow = { value: 0 };
   private showYear = { y: 0, away: 0, height: 1 };
@@ -79,7 +88,7 @@ export class NewYear {
     this.rim = new Lamps(rimLamps(), 1.15);
     this.cascade = createCascade(this.flow);
     this.garland = new Lamps(garlandLamps(island.garland.hanging), 0.56);
-    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.garland.points, this.cascade, this.jets, this.haze.object);
+    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.garland.points, this.cascade, this.jets, this.haze.object, this.bands.mesh);
     island.compass.prepareGolden();
     this.fit(16 / 9);
   }
@@ -136,7 +145,9 @@ export class NewYear {
     const inside = rail ? { base: rail.base + 0.18 * hit, edge: rail.edge + 1.7 * hit } : outside;
     const glow = glowAt(since);
     // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
-    const own = 1 - Math.max(weight * 0.985 * smoothstep(-11, -10, since), dim * 0.8);
+    const own = 1 - Math.max(weight * 0.985 * smoothstep(-11, -10, since), dim * 0.8, isLit ? OUTSIDE.gilt * (1 - back) : 0);
+    const { fades } = DESCENT;
+    const flash = flashAt(since);
     this.island.lighting.festive({
       gold: isLit ? 1 : 0,
       left: lerp(outside.base, inside.base, weight),
@@ -149,15 +160,17 @@ export class NewYear {
       edge: lerp(outside.edge, inside.edge, weight) + lerp(FIRE_EDGE.outside, FIRE_EDGE.inside, weight) * glow,
       lamp: 1 - weight,
       own,
+      flash,
     });
-    this.island.shade(own);
+    this.island.shade(own, Math.max(1 - own, isLit ? 0 : fades.gilt * smoothstep(fades.from, fades.to, since)));
     // Mientras se cuenta se va apagando con lo demás: en el uno casi no queda.
     const thinner = isLit ? 1 : inside.base / 0.4;
-    const veil = (HAZE.still + HAZE.hit * hit) * thinner + HAZE.fire * glow;
+    const veil = (HAZE.still + HAZE.hit * hit) * thinner + HAZE.fire * glow + HAZE.flash * flash;
     this.haze.step(veil * weight * smoothstep(-13, -10, since), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
     this.island.places.gate.lampSize = 1 - weight;
-    // Y nadie cruza por delante de la cuenta ni de los fuegos.
+    // Y nada se mete entre la gente y la luz.
     this.island.vessel.object.visible = weight < 1 || since < -10;
+    this.island.clear(weight === 1 && isClearedAt(since));
   }
 
   /** El borde de arriba del cartel del año, en el medio: ahí se apoya el saludo. */
@@ -174,8 +187,8 @@ export class NewYear {
     setShare(this.jets.geometry, share);
   }
 
-  /** `viewTurn` es desde qué lado se mira, y `rail`, el riel si la cámara va en él. */
-  step(since: number, viewTurn: number, rail: RailView | null = null): void {
+  /** `viewTurn` es desde qué lado se mira, y `rail`, el riel si la cámara va en él. Sin nadie adentro no hay a quién mirar, ni bandas. */
+  step(since: number, viewTurn: number, { rail = null, hasPeople = false }: { rail?: RailView | null; hasPeople?: boolean } = {}): void {
     const { compass } = this.island;
     this.placeYear(since, viewTurn, rail);
     this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail?.weight ?? 0);
@@ -194,9 +207,11 @@ export class NewYear {
     this.light(since, rail);
     this.thump(since);
     if (rail && since >= -10 && !isLit) this.turnToTheNumber();
-    this.island.gild(isLit);
+    this.island.gild(isLit, isLit ? 1 : smoothstep(DESCENT.bridge.from, DESCENT.bridge.to, since));
+    this.bands.step(hasPeople ? bandsAt(since) : 0, this.aspect);
     compass.hold(isLit ? needleTurns(since) * TAU : null);
     this.island.joy = joyAt(since);
+    this.island.posing = hasPeople && since >= PEOPLE.from - SETTLING && since < PEOPLE.until;
   }
 
   /** Se enciende el diez y toda la ronda se da vuelta a mirarlo: quedan de espaldas a nosotros, también quienes estaban del otro lado. */
@@ -222,7 +237,7 @@ export class NewYear {
     this.step(-FIREWORKS_SECONDS * 100, 0);
     this.fireworks.showAll();
     this.year.object.visible = true;
-    for (const object of [this.cascade, this.jets, this.haze.object]) object.visible = true;
+    for (const object of [this.cascade, this.jets, this.haze.object, this.bands.mesh]) object.visible = true;
     this.island.gild(true);
   }
 
@@ -234,9 +249,11 @@ export class NewYear {
     this.island.garland.bare = false;
     this.island.places.gate.lampSize = 1;
     this.island.vessel.object.visible = true;
+    this.island.clear(false);
     this.island.gild(false);
     compass.hold(null);
     this.island.joy = 0;
+    this.island.posing = false;
   }
 }
 

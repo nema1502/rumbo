@@ -4,13 +4,14 @@ import { ShaderMaterial, type IUniform, type Side } from "three";
 import { GLOW } from "../../kit/materials.ts";
 
 export const SUNLIT_GLSL = /* glsl */ `
+uniform float uGolden;
 const vec3 SUN = vec3(-0.6, 0.62, 0.5);
-const vec3 NIGHT_SIDE = vec3(0.13, 0.11, 0.3);
 
-// El color con su lado de día y su lado de noche.
+// El color con su lado de día y su lado de noche, que es violeta. En la noche dorada de fin de año el violeta se apaga.
 vec3 sunlit(vec3 color, vec3 facing) {
+  vec3 dark = mix(vec3(0.13, 0.11, 0.3), vec3(0.1, 0.06, 0.03), uGolden);
   float day = smoothstep(-0.25, 0.7, dot(facing, SUN));
-  return mix(color * NIGHT_SIDE + NIGHT_SIDE * 0.18, color, day);
+  return mix(color * dark + dark * 0.18, color, day);
 }
 `;
 
@@ -26,10 +27,11 @@ void main() {
 
 /**
  * El material de una bola. `paint` es el cuerpo de una función que devuelve su color con transparencia; tiene a mano el
- * punto de la bola (`vOnBall`), hacia dónde mira (`vFacing`) y `sunlit`.
+ * punto de la bola (`vOnBall`), hacia dónde mira (`vFacing`) y `sunlit`. `colors` son los suyos, y `golden`, el de los materiales.
  */
-export function ballMaterial(paint: string, uniforms: Record<string, IUniform>, glow?: { side: Side }): ShaderMaterial {
-  const declared = Object.keys(uniforms).map((name) => `uniform vec3 ${name};`);
+export function ballMaterial(paint: string, colors: Record<string, IUniform>, golden: IUniform<number>, glow?: { side: Side }): ShaderMaterial {
+  const declared = Object.keys(colors).map((name) => `uniform vec3 ${name};`);
+  const uniforms = { ...colors, uGolden: golden };
   const fragmentShader = /* glsl */ `
 ${declared.join("\n")}
 varying vec3 vOnBall;

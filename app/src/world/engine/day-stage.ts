@@ -69,6 +69,10 @@ export class IslandStage implements DayStage {
     return this.island.joy;
   }
 
+  get posing(): boolean {
+    return this.island.posing;
+  }
+
   /** El lado del cielo: a las doce la gente mira los fuegos, y nosotros la vemos de espaldas, como quien está atrás en la plaza. */
   get viewer(): Point {
     return polar(this.listener.viewTurn() + Math.PI, FAR_AWAY);

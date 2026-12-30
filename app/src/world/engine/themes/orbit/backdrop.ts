@@ -1,6 +1,7 @@
 // Lo que se ve lejísimos: las estrellas, las nubes de color, el planeta del evento, que asoma por atrás de la brújula, y
 // una luna abajo a la derecha. Están en el mismo sitio que en el dibujo (../../../flat/Surroundings.tsx).
-import { Group, type Color, type IUniform } from "three";
+import { Group } from "three";
+import type { Materials } from "../../kit/materials.ts";
 import { lerp, smoothstep } from "../../kit/math.ts";
 import type { Tick } from "../../kit/tick.ts";
 import type { Viewpoint } from "../../view/framing.ts";
@@ -27,11 +28,11 @@ export class Backdrop {
   private readonly nebulas = createNebulas();
   private readonly planet: Group;
 
-  constructor(accent: IUniform<Color>) {
-    this.planet = createPlanet(accent);
+  constructor(materials: Materials) {
+    this.planet = createPlanet(materials);
     this.planet.position.set(PLANET.x, PLANET.y, PLANET.z);
     this.planet.scale.setScalar(PLANET.radius);
-    const moon = createMoon(MOON.radius);
+    const moon = createMoon(MOON.radius, materials.golden);
     moon.position.set(MOON.x, MOON.y, MOON.z);
     this.far.add(this.nebulas, this.planet, moon);
     this.object.add(this.stars.points, this.far);

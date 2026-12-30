@@ -19,6 +19,8 @@ export interface DayStage {
   readonly accent: string;
   /** Cuánto se festeja que cambió el año, de 0 a 1. */
   readonly joy: number;
+  /** Es el momento de la foto de grupo: nadie salta. */
+  readonly posing: boolean;
   /** Un punto lejano, para donde miran todos cuando cambia el año: el lado del cielo donde se abren los fuegos. */
   readonly viewer: Point;
 

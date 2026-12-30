@@ -329,7 +329,7 @@ export class Engine implements WorldEngine {
     const isCutIn = rail !== null && rail.weight === 1 && this.showView === null;
     // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
     this.rig.ride(rail);
-    this.newYear.step(since, this.rig.turn, rail);
+    this.newYear.step(since, this.rig.turn, { rail, hasPeople });
     const view = viewAt(since, hasPeople);
     this.gather(this.showView, view, isCutIn);
     this.showView = view;

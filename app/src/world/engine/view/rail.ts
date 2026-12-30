@@ -4,7 +4,7 @@
 //
 // La isla entera se mira desde arriba, y de eso se ocupa el director (director.ts), que sigue andando abajo sin enterarse. El riel le
 // gana según su peso, de 0 a 1: así, una grúa es un peso que sube o que baja (camera.ts).
-import { clamp, lerp, type Point3 } from "../kit/math.ts";
+import { clamp, lerp, smoothstep, type Point3 } from "../kit/math.ts";
 
 type Spot = readonly [x: number, y: number, z: number];
 
@@ -134,6 +134,27 @@ function onPhone(view: RailView): RailView {
   const { look, lens } = view;
   return { ...view, look: { ...look, y: look.y + PHONE.higher * inside }, lens: lerp(lens, Math.max(lens, PHONE.lens), inside) };
 }
+
+// ---------- Lo que se corre del cuadro ----------
+
+/** Un cambio: desde cuándo y hasta cuándo. Con los dos iguales, es de golpe. */
+type Change = readonly [from: number, until: number];
+
+/** Las bandas del cine: se cierran cuando se mira a la gente y se abren con el cielo. En un corte cambian en el mismo cuadro que la cámara. */
+const BANDS: readonly { closes: Change; opens: Change }[] = [
+  { closes: [-17, -13.4], opens: [-0.5, -0.5] },
+  { closes: [9.1, 9.1], opens: [12.4, 13.1] },
+  { closes: [34.5, 36.2], opens: [37, 37.12] },
+];
+
+const passed = ([from, until]: Change, since: number): number => (from === until ? Number(since >= from) : smoothstep(from, until, since));
+
+/** Cuánto están cerradas, de 0 a 1. */
+export const bandsAt = (since: number): number => Math.max(...BANDS.map(({ closes, opens }) => passed(closes, since) - passed(opens, since)));
+
+/** Cuándo se despeja la plaza: los puestos quedarían entre la gente y la luz, y en la foto de grupo se llevarían la mirada. */
+const CLEARED: readonly Change[] = [[-10, 5.4], [9.1, 13.4]];
+export const isClearedAt = (since: number): boolean => CLEARED.some(([from, until]) => since >= from && since < until);
 
 // ---------- De un punto a otro ----------
 

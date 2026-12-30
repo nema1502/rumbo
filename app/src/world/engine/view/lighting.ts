@@ -32,6 +32,8 @@ export interface Festive {
   lamp: number;
   /** Cuánto queda de las luces de la isla y de lo que brilla solo, de 0 a 1. */
   own: number;
+  /** El fogonazo que enciende el cielo entero, de 0 a 1. */
+  flash: number;
 }
 
 /** Poca, y toda de oro: así se ve cuando la prenden los fuegos. En la plaza, donde está la gente, hay más. */
