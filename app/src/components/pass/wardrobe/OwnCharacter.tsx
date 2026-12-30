@@ -118,10 +118,10 @@ export function OwnCharacter({ name, saved, pass, look, children }: OwnCharacter
     isMoving.current = false;
   }, []);
 
-  const save = async (picked: string | null, finish: FinishId) => {
+  const save = async (picked: string | null, finish: FinishId, seen?: Promise<void>) => {
     // Si solo cambió el acabado alcanza con que lo recuerde este celular. En la cuenta no: su perfil lo muestra, y viaja con la persona
     const next = picked ?? (passId || finish === FINISHES[0] ? null : encodeCharacter(characterOf(name, FINISHES.indexOf(finish))));
-    await saveCharacter({ name, next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined });
+    await Promise.all([saveCharacter({ name, next, saved: code, finish, pass: passId && accessKey ? { passId, accessKey } : undefined }), seen]);
     const now = await put(next, finish);
     // Vuelve adonde está la persona, que es lo que cambió, aunque el ropero se haya abierto desde un botón de más abajo
     const person = from.current && personIn(from.current);

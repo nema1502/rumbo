@@ -28,8 +28,8 @@ export interface WardrobeProps {
   /** La hora de la luz, de 0 a 24. */
   hour: number;
   finish: FinishId;
-  /** Guarda, y vuelve a la escena. Si no se pudo, lanza un error y acá no se pierde nada. Null: el de su nombre. */
-  onSave(code: string | null, finish: FinishId): Promise<void>;
+  /** Guarda y, cuando ya se la miró (`seen`), vuelve a la escena. Si no se pudo, lanza un error y acá no se pierde nada. Null: el de su nombre. */
+  onSave(code: string | null, finish: FinishId, seen: Promise<void>): Promise<void>;
   onLeave(): void;
 }
 
@@ -59,6 +59,19 @@ function move(element: Element | null, frames: Keyframe[], duration: number, cur
 }
 
 const roll = (count: number): number => Math.floor(Math.random() * count);
+
+/** Lo que se la mira sola después de elegir tanto rato, en milisegundos. Mientras tanto se guarda: no suma espera, y un toque lo saltea. */
+const ALONE_MS = 900;
+function lookedAt(room: HTMLElement | null): Promise<void> {
+  if (!room || isStill()) return Promise.resolve();
+  // Al medio de la pantalla, que quedó libre
+  const { top, height } = room.querySelector(".hero-stage")!.getBoundingClientRect();
+  room.style.setProperty("--to-middle", `${Math.round((innerHeight - height) / 2 - top)}px`);
+  return new Promise((done) => {
+    setTimeout(done, ALONE_MS);
+    room.addEventListener("pointerdown", () => done(), { once: true });
+  });
+}
 
 export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeave }: WardrobeProps) {
   const t = useT();
@@ -120,7 +133,7 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
     if (isSaving) return;
     setStep("saving");
     try {
-      await onSave(draft && shown, finish);
+      await onSave(draft && shown, finish, lookedAt(dialog.current));
     } catch {
       setStep("failed");
     }
@@ -148,7 +161,7 @@ export function Wardrobe({ name, code, look, hour, finish: start, onSave, onLeav
   const isWrapped = HEADS[now.head]![0] === "headscarf";
   const paint = paintOf(now);
   return (
-    <dialog ref={dialog} className="wardrobe hero-light" data-finish={finish} style={heroLight(look, hour, finish)} aria-label={t("personaje.abrir")} onCancel={leave} onClose={() => onLeave()}>
+    <dialog ref={dialog} className="wardrobe hero-light" data-finish={finish} data-alone={isSaving || undefined} style={heroLight(look, hour, finish)} aria-label={t("personaje.abrir")} onCancel={leave} onClose={() => onLeave()}>
       <BrowserTint day="#050409" night="#050409" />
       <div className="wardrobe-all">
         <HeroStage name={name} code={shown} finish={finish} figure={figure} pulse={pulse}>

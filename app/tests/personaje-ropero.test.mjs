@@ -218,6 +218,34 @@ test("si no se pudo guardar se dice, y lo que armó sigue ahí para probar de nu
   assert.equal(decodeCharacter(room.saved[0][0]).figure, 1);
 });
 
+test("al guardar, la persona queda sola un momento en el medio: mientras tanto se guarda, y con un toque no hay que esperar", async () => {
+  const t = makeT("es");
+  const given = [];
+  const view = componente("components/pass/wardrobe/Wardrobe.tsx", {
+    "@/i18n/client.tsx": { useT: () => t },
+    "@/components/scene/BrowserTint.tsx": { BrowserTint: "BrowserTint" },
+    "@/components/scene/camera.ts": { isStill: () => false, tick() {} },
+  });
+  const draw = () => nodes(view.render("Wardrobe", { ...PROPS, onSave: (code, finish, seen) => (given.push(seen), new Promise(() => {})) }));
+  // La escena ocupa de 0 a 480 en una pantalla de 844: baja 182 y queda en el medio
+  const room = Object.assign(new EventTarget(), { hasAttribute: () => true, querySelector: () => ({ focus() {}, getBoundingClientRect: () => ({ top: 0, height: 480 }) }), style: { setProperty: (name, value) => (room[name] = value) } });
+  globalThis.innerHeight = 844;
+  const dialog = () => draw().find(({ type }) => type === "dialog");
+  dialog().props.ref.current = room;
+  assert.equal(dialog().props["data-alone"], undefined);
+  void draw().find(({ type, props }) => type === "button" && props.children === "Guardar").props.onClick();
+  assert.equal(dialog().props["data-alone"], true);
+  assert.equal(room["--to-middle"], "182px");
+  let isSeen = false;
+  void given[0].then(() => (isSeen = true));
+  await new Promise((done) => setImmediate(done));
+  assert.equal(isSeen, false);
+  assert.ok(view.timers.some(({ ms }) => ms > 500 && ms <= 1000));
+  room.dispatchEvent(new Event("pointerdown"));
+  await new Promise((done) => setImmediate(done));
+  assert.equal(isSeen, true);
+  delete globalThis.innerHeight;
+});
 test("mientras se guarda no se cierra ni se manda dos veces", async () => {
   let finish;
   const calls = [];
