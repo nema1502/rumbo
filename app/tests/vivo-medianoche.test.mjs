@@ -23,13 +23,13 @@ const MEETUP = { startsAt: "2026-12-31T22:00:00Z", endsAt: "2027-01-01T03:50:00Z
 
 // ---------- La sala: un servidor, un aparato con su reloj, y una red que se puede caer ----------
 
-const room = { now: 0, off: 0, isOnline: true, asked: 0 };
+const room = { now: 0, off: 0, slept: 0, isOnline: true, asked: 0 };
 const real = { now: Date.now, steady: performance.now, fetch: globalThis.fetch };
 
 beforeEach(() => {
-  Object.assign(room, { now: MIDNIGHT - HOUR, off: 0, isOnline: true, asked: 0 });
+  Object.assign(room, { now: MIDNIGHT - HOUR, off: 0, slept: 0, isOnline: true, asked: 0 });
   Date.now = () => room.now + room.off;
-  performance.now = () => room.now - MIDNIGHT + 24 * HOUR;
+  performance.now = () => room.now - MIDNIGHT + 24 * HOUR - room.slept;
   globalThis.fetch = async (url) => {
     assert.equal(url, "/api/hora");
     room.asked++;
@@ -138,6 +138,41 @@ test("una pestaña escondida, donde los temporizadores se atrasan, al volver mue
   wall.close();
 });
 
+test("si a la laptop le corrigen la hora y después alguien tapa la pantalla un rato, la cuenta y las doce salen igual", async () => {
+  for (const jump of [-HOUR, 50 * SECOND]) {
+    for (const isOnline of [true, false]) {
+      Object.assign(room, { off: 0, isOnline: true });
+      const wall = await openWall({ opensAt: MIDNIGHT - 60 * SECOND });
+      await wall.at(MIDNIGHT - 20 * SECOND);
+      Object.assign(room, { off: jump, isOnline });
+      await wall.at(MIDNIGHT - 12 * SECOND);
+      const turn = (hidden) => {
+        document.hidden = hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      turn(true);
+      room.now = MIDNIGHT - 9 * SECOND + 200;
+      turn(false);
+      assert.deepEqual(says(wall.look()), ["lastTen", 9], `${jump}, con señal: ${isOnline}`);
+      await wall.settle();
+      assert.deepEqual(says(await wall.at(MIDNIGHT - 4500)), ["lastTen", 5]);
+      assert.equal((await wall.at(MIDNIGHT)).phase, "fireworks");
+      wall.close();
+    }
+  }
+});
+
+test("si la laptop durmió con la tapa cerrada y nadie avisó, la pared vuelve a mirar apenas se mide la hora", async () => {
+  const wall = await openWall({ opensAt: MIDNIGHT - 2 * HOUR });
+  // Duerme casi dos horas: su temporizador, que iba por el tiempo despierta, saltaría a la una y pico.
+  room.slept = 2 * HOUR - 7 * SECOND;
+  room.now += room.slept;
+  assert.equal(wall.look(), null, "todavía no lo sabe");
+  window.dispatchEvent(new Event("online"));
+  assert.deepEqual(says(await wall.settle()), ["lastTen", 7]);
+  wall.close();
+});
+
 test("el ensayo arranca cuando la isla ya se ve, dice que es un ensayo, y después la pared vuelve a lo suyo", async () => {
   const wall = await openWall({ event: MEETUP, asked: "20", isReady: false, opensAt: MIDNIGHT - 5 * HOUR });
   assert.equal(wall.now, null);
@@ -213,8 +248,73 @@ test("mientras se cuenta va el número solo, y en los diez minutos de antes un r
   assert.equal(midnightText(draw("es", during("dark", -0.2))), "");
   const soon = draw("es", during("soon", -545));
   assert.match(soon, /role="timer"[^>]*>9:05</);
-  assert.doesNotMatch(soon, /data-moment|mid-count|mid-dusk/, "no molesta: la pared sigue como estaba");
+  assert.doesNotMatch(soon, /data-moment|mid-count|mid-dusk|mid-bands/, "no molesta: la pared sigue como estaba");
   assert.ok(aLaVista(soon).includes("adentro"));
+});
+
+test("la pared pide dos cosas y se calla: abrir la credencial en los diez minutos de antes, y apagar la luz cuando empieza la cuenta", () => {
+  for (const [lang, pass, lights] of [["es", "Abrí tu credencial", "Apaguen la luz"], ["en", "Open your pass", "Lights off"]]) {
+    assert.ok(aLaVista(draw(lang, during("soon", -545))).includes(pass));
+    assert.equal(midnightText(draw(lang, during("lastMinute", -59.5))), `60 ${lights}`);
+    assert.equal(midnightText(draw(lang, during("lastMinute", -50.5))), `51 ${lights}`);
+    // A los diez segundos quien lo leyó ya la apagó: queda el número.
+    assert.equal(midnightText(draw(lang, during("lastMinute", -49.5))), "50");
+    for (const [phase, since] of [["lastTen", -5], ["dark", -0.2], ["fireworks", 12], ["golden", 60]]) {
+      const seen = aLaVista(draw(lang, during(phase, since)));
+      assert.ok(!seen.includes(pass) && !seen.includes(lights), phase);
+    }
+  }
+});
+
+test("las cifras más pesadas ya están dibujadas cuando llega el diez, y mientras tanto ni se ven ni se leen", () => {
+  const ahead = (html) => [...html.matchAll(/<p class="mid-count mid-ahead"[^>]*>/g)].map(([tag]) => tag);
+  assert.deepEqual([-59.5, -57.5, -20].map((since) => ahead(draw("es", during("lastMinute", since))).length), [0, 1, 2], "de a una, con la cámara quieta");
+  const drawn = ahead(draw("es", during("lastMinute", -20)));
+  for (const tag of drawn) assert.match(tag, /data-phase="lastTen".*aria-hidden="true".*animation:none;opacity:0\.004/);
+  for (const [phase, since] of [["lastTen", -9.5], ["dark", -0.2], ["fireworks", 3]]) assert.equal(ahead(draw("es", during(phase, since))).length, 0, phase);
+});
+
+test("con gente adentro el número va atrás de ellos y hay bandas de cine; sin nadie, la cuenta queda adelante de la isla", () => {
+  const styleOf = (html, name) => new RegExp(`class="${name}"[^>]*style="([^"]*)"`).exec(html)[1];
+  for (const [phase, since] of [["lastMinute", -20.5], ["lastTen", -4.5]]) {
+    const together = draw("es", during(phase, since));
+    assert.doesNotMatch(together, /data-alone/);
+    assert.match(styleOf(together, "mid-bands"), new RegExp(`--since:${since}s`), "las bandas saben por qué segundo van");
+    assert.match(together, new RegExp(`class="mid-count"[^>]*--left:${Math.ceil(-since)}`));
+    const alone = draw("es", during(phase, since), { entered: 0 });
+    assert.match(alone, /class="mid-count"[^>]*data-alone/);
+    assert.doesNotMatch(alone, /mid-bands/);
+  }
+  // Quien abre la pantalla a los doce segundos encuentra las bandas donde van.
+  assert.match(styleOf(draw("es", during("fireworks", 12)), "mid-bands"), /--since:12s/);
+});
+
+test("al pausar el día repetido, las bandas y lo que se lee se quedan en ese segundo; al seguir o volver atrás, van con la isla", () => {
+  const island = { second: 9.5 };
+  const wall = componente("components/world/live/useInStep.ts");
+  const since = () => island.second;
+  const { element, start } = wall.render("useInStep", since);
+  assert.equal(start, 9.5);
+  const band = { currentTime: 0, playState: "running", pause: () => (band.playState = "paused"), play: () => (band.playState = "running") };
+  element.current = { getAnimations: ({ subtree }) => (subtree ? [band] : []) };
+  /** Pasa un rato: `real` milisegundos para la animación, y la isla en ese segundo. */
+  const pass = (real, second) => {
+    if (band.playState === "running") band.currentTime += real;
+    island.second = second;
+    wall.intervals[0].fn();
+  };
+  pass(200, 9.7);
+  pass(210, 9.9);
+  assert.deepEqual([band.currentTime, band.playState], [410, "running"], "en vivo no se toca");
+  pass(200, 9.9);
+  for (let i = 0; i < 30; i++) pass(200, 9.9);
+  assert.deepEqual([Math.round(band.currentTime), band.playState], [400, "paused"]);
+  pass(200, 10.1);
+  assert.equal(band.playState, "running");
+  pass(200, 4);
+  assert.equal(Math.round(band.currentTime), -5500, "volvió a antes de que apareciera");
+  wall.dispose();
+  assert.equal(wall.intervals[0].active, false);
 });
 
 test("un ensayo lo dice, en todos los momentos", () => {

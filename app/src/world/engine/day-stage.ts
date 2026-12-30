@@ -29,7 +29,7 @@ const COINS_BACK = 14;
 const SAFE_SHORE = 0.95;
 /** Cuánto se queda el resultado a la vista, en segundos. */
 const RESULTS_SECONDS = 17;
-/** A cuánto del centro está quien mira la pantalla, para las personas de la isla: tan lejos que todas miran para el mismo lado. */
+/** A cuánto del centro se abren los fuegos, para las personas de la isla: tan lejos que todas miran para el mismo lado. */
 const FAR_AWAY = 60;
 /** Los papelitos del festejo: tres tandas sobre la plaza. */
 const PARTY = { bursts: 3, every: 0.7, papers: 90 };
@@ -69,8 +69,17 @@ export class IslandStage implements DayStage {
     return this.island.joy;
   }
 
+  get posing(): boolean {
+    return this.island.posing;
+  }
+
+  get held(): boolean {
+    return this.island.held;
+  }
+
+  /** El lado del cielo: a las doce la gente mira los fuegos, y nosotros la vemos de espaldas, como quien está atrás en la plaza. */
   get viewer(): Point {
-    return polar(this.listener.viewTurn(), FAR_AWAY);
+    return polar(this.listener.viewTurn() + Math.PI, FAR_AWAY);
   }
 
   /** Busca dónde se puede parar la gente. Hay que volver a mirar cada vez que cambian los lugares. */

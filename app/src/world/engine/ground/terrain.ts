@@ -1,10 +1,12 @@
 // El piso de la isla: una tela plana que la placa dobla según la grilla (field.ts) y pinta con el suelo de cada mundo.
 // Encima van los senderos, la plaza y el dial de la brújula, que son los mismos en todos.
 import { Color, DataTexture, HalfFloatType, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, RGBAFormat } from "three";
+import { GILT_GLSL } from "../kit/materials.ts";
 import { patchShader } from "../kit/shader.ts";
 import { FIELD_CELLS, IslandField } from "./field.ts";
 import { colorDeclarations, FIELD_GLSL, type WorldUniforms } from "./glsl.ts";
 import { glslNumber, heightOf, reliefGlsl, type Relief } from "./relief.ts";
+import { Wet, WET_GLSL } from "./wet.ts";
 
 /** Los colores que usa el piso de cualquier mundo: el sendero y sus partes gastadas, la plaza, el dial y la luz de noche. */
 type CommonColors = Record<"uPath" | "uPathWorn" | "uPlaza" | "uDial" | "uLamp", string>;
@@ -55,6 +57,7 @@ float angle = atan(vPlace.x, vPlace.y);
 vec3 slab = uPlaza * mix(0.95, 1.02, step(0.5, fract(angle * 48.0 / 6.28318)));
 soil = mix(soil, slab, 1.0 - smoothstep(4.72, 4.78, radius));
 diffuseColor.rgb = mix(soil, uDial, dialInk(angle, radius) * 0.82);
+${GILT_GLSL.color}
 `;
 
 /** La tela no sabe para dónde mira cada punto después de doblarla: se saca de la grilla, mirando a los costados. */
@@ -70,24 +73,29 @@ export class Terrain {
   readonly field = new IslandField();
   readonly mesh: Mesh;
   readonly uniforms: WorldUniforms;
+  readonly wet = new Wet();
   private readonly relief: Relief;
 
-  constructor({ relief, edge, colors, soil }: GroundLook) {
+  /** `gilt` es el de los materiales de la isla: a las doce el piso y lo que está encima se van juntos al negro y oro. */
+  constructor({ relief, edge, colors, soil }: GroundLook, gilt: { value: number } = { value: 0 }) {
     this.relief = relief;
     this.uniforms = { uField: { value: fieldTexture(this.field) }, uTime: { value: 0 }, uNight: { value: 0 } };
     const material = new MeshStandardMaterial({ roughness: 0.92 });
     const shared = [FIELD_GLSL, reliefGlsl(relief), "varying vec2 vPlace;"].join("\n");
     patchShader(material, {
       name: "rumbo-ground",
-      uniforms: { ...this.uniforms, ...colorUniforms(colors) },
+      uniforms: { ...this.uniforms, ...colorUniforms(colors), uGilt: gilt, ...this.wet.uniforms },
       vertex: {
         common: shared,
         begin_vertex: "vPlace = position.xz;\ntransformed.y = reliefHeight(fieldAt(vPlace).r);",
       },
       fragment: {
+        ...WET_GLSL,
         common: [
           `#define GROUND_EDGE ${glslNumber(edge)}`,
           shared,
+          GILT_GLSL.common,
+          WET_GLSL.common!,
           colorDeclarations(Object.keys(colors)),
           DIAL_GLSL,
           soil,

@@ -1,6 +1,6 @@
 // La isla entera: junta sus partes en una escena, las hace andar en cada cuadro y las pone de acuerdo. Cuando un lugar
 // cae, lo que la rodea se abre en una onda, el piso tiembla, la gente del aro hace la ola y aparece quien atiende.
-import { Scene, type Object3D } from "three";
+import { Color, Mesh, MeshBasicMaterial, NormalBlending, Scene, type Object3D } from "three";
 import { PLACE_IDS, type PlaceId, type PlaceOptions } from "../types.ts";
 import { Bridge, bridgeHeight, isOnBridge } from "./compass/bridge.ts";
 import { Compass } from "./compass/compass.ts";
@@ -8,7 +8,7 @@ import { EventFlag } from "./compass/event-flag.ts";
 import { Garland } from "./compass/garland.ts";
 import { Horizon } from "./compass/horizon.ts";
 import { Crowd } from "./crowd/crowd.ts";
-import { Figures } from "./crowd/figures.ts";
+import { Figures, type Wrap } from "./crowd/figures.ts";
 import { createPerson, hop, type Person } from "./crowd/person.ts";
 import { Rim } from "./crowd/rim.ts";
 import { crewLook } from "./crowd/wardrobe.ts";
@@ -55,14 +55,20 @@ export class Island implements SiteEvents {
   /** El color del evento. */
   accent = ORANGE;
   still = false;
-  /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/). */
+  /** Cuánto se festeja que cambió el año, de 0 a 1 (midnight/), y si es el momento de la foto de grupo. */
   joy = 0;
+  posing = false;
+  /** Nadie se mueve: se espera el trueno. */
+  held = false;
+  private isCleared = false;
 
   private readonly theme: WorldTheme;
-  private readonly materials = new Materials();
-  private readonly garland: Garland;
+  readonly materials = new Materials();
+  readonly garland: Garland;
   private readonly flag: EventFlag;
   private readonly figures: Figures;
+  /** Lo que brilla solo, con su color: las luces del aro, la pantalla del escenario, el letrero de la puerta, un reflejo. */
+  private readonly shining: readonly Shining[];
   private readonly onLanded: (id: PlaceId) => void;
 
   /** `onLanded` avisa cuando un lugar pega contra el piso. */
@@ -71,7 +77,7 @@ export class Island implements SiteEvents {
     this.onLanded = onLanded;
     const { outside } = theme;
     this.rim = new Rim(this.crowd, this.timeline, { geared: outside !== null, hover: outside?.hover ?? 0 });
-    this.terrain = new Terrain(theme.ground);
+    this.terrain = new Terrain(theme.ground, this.materials.gilt);
     this.surroundings = theme.createSurroundings(this.terrain.uniforms, this.materials);
     this.vessel = theme.createVessel(this.materials);
     this.visitor = theme.createVisitor(this.materials, (at) => this.splash(at, 3));
@@ -95,11 +101,18 @@ export class Island implements SiteEvents {
     };
     this.sites = PLACE_IDS.map((id) => new Site(id, this.places[id], setting));
     this.markers = new Markers((id) => theme.createMarker(id, this.materials));
+    const isGate = ({ id }: Site): boolean => id === "gate";
+    const objects = (sites: readonly Site[]): Object3D[] => sites.map(({ object }) => object);
+    this.shining = [
+      ...shiningIn([this.compass.object, ...objects(this.sites.filter(isGate))], this.materials, true),
+      ...shiningIn(objects(this.sites.filter((site) => !isGate(site))), this.materials, false),
+    ];
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
-      const { gold, glow, black } = this.lighting;
-      sky.light(now, gold, glow, black);
+      const { mood } = this.lighting;
+      sky.light(now, mood);
+      this.materials.edge.set(mood?.edge ?? 0, mood?.from ?? { x: 0, y: 1, z: 0 });
       this.surroundings.light(now);
       this.materials.setNight(this.lighting.night);
       this.lanterns.light(this.lighting.night);
@@ -129,11 +142,36 @@ export class Island implements SiteEvents {
     for (const person of this.crowd.only("crew")) this.crowd.dress(person, { look: { ...person.look, hairColor: dress.accent } });
   }
 
-  /** La noche dorada de fin de año: el aro, el puente y lo que rodea a la isla se ponen de negro y oro. */
-  gild(isGolden: boolean): void {
-    this.materials.golden.value = isGolden ? 1 : 0;
+  /** Lo que la gente que entró lleva encima esa noche, o null. */
+  wrap(wrap: Wrap | null): void {
+    this.figures.wrap = wrap;
+  }
+
+  /** La noche dorada de fin de año: el aro y lo que rodea a la isla se ponen de negro y oro. El puente puede ir de a poco: `bridge`. */
+  gild(isGolden: boolean, bridge = isGolden ? 1 : 0): void {
+    this.materials.golden.value = bridge;
     this.compass.gild(isGolden);
     this.surroundings.gild(isGolden);
+  }
+
+  /** Despeja la plaza de esa noche: se corren los puestos, y quienes atienden. Quedan la gente, la puerta y la fuente. */
+  clear(isCleared: boolean): void {
+    if (isCleared === this.isCleared) return;
+    this.isCleared = isCleared;
+    for (const site of this.sites) if (site.id !== "gate" && site.id !== "fountain") site.hidden = isCleared;
+  }
+
+  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y a todo lo demás le saca el color, de 0 a 1. */
+  shade(share: number, gilt = 1 - share): void {
+    for (const { material, color, opacity, isSign } of this.shining) {
+      const left = isSign ? share : share * (1 - 0.8 * gilt);
+      if (material.transparent) material.opacity = opacity * left;
+      else material.color.copy(color).multiplyScalar(left);
+    }
+    this.materials.windowShare = share;
+    this.materials.gilt.value = gilt;
+    this.surroundings.shade(share);
+    this.flag.spotlight = share;
   }
 
   // ---------- Los lugares, al ponerse y al sacarse (SiteEvents) ----------
@@ -224,10 +262,10 @@ export class Island implements SiteEvents {
     this.lighting.step(dt);
   }
 
-  /** Deja listo lo que cambió para que la placa lo dibuje. */
-  upload(time: number, withTerrain: boolean): void {
+  /** Deja listo lo que cambió para que la placa lo dibuje. `eye` es la cámara, si está entre la gente. */
+  upload(time: number, withTerrain: boolean, eye: Point3 | null): void {
     if (withTerrain) this.terrain.upload();
-    this.figures.draw(this.crowd, time, this.still);
+    this.figures.draw(this.crowd, time, this.still, { eye, withCrew: !this.isCleared });
   }
 
   dispose(): void {
@@ -288,4 +326,25 @@ export class Island implements SiteEvents {
     if (isOnBridge(person)) return bridgeHeight(person.z) + 0.06;
     return Math.max(0, this.terrain.heightAt(person.x, person.z));
   }
+}
+
+/** Algo que brilla solo, como estaba. */
+interface Shining {
+  material: MeshBasicMaterial;
+  color: Color;
+  opacity: number;
+  /** El aro y el letrero de la puerta, que ya son de oro. Lo demás se va apagando con los colores: una pantalla azul no es de esa noche. */
+  isSign: boolean;
+}
+
+/** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
+function shiningIn(objects: readonly Object3D[], { window }: Materials, isSign: boolean): Shining[] {
+  const found = new Set<MeshBasicMaterial>();
+  for (const object of objects) {
+    object.traverse((part) => {
+      const material: unknown = part instanceof Mesh ? part.material : null;
+      if (material instanceof MeshBasicMaterial && material !== window && material.blending === NormalBlending) found.add(material);
+    });
+  }
+  return [...found].map((material) => ({ material, color: material.color.clone(), opacity: material.opacity, isSign }));
 }

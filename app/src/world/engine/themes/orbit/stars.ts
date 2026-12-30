@@ -39,6 +39,7 @@ void main() {
 `;
 
 const FRAGMENT = /* glsl */ `
+uniform float uShare;
 varying float vGlow;
 varying float vBig;
 void main() {
@@ -46,7 +47,7 @@ void main() {
   float disc = 1.0 - smoothstep(0.5, 1.0, length(away));
   // Las grandes tienen cuatro puntas.
   float flare = clamp(1.0 - 9.0 * away.x * away.y - max(away.x, away.y), 0.0, 1.0);
-  gl_FragColor = vec4(vec3(0.93, 0.96, 1.0), mix(disc * 0.8, flare, vBig) * vGlow);
+  gl_FragColor = vec4(vec3(0.93, 0.96, 1.0), mix(disc * 0.8, flare, vBig) * vGlow * uShare);
   #include <colorspace_fragment>
 }
 `;
@@ -55,13 +56,15 @@ export class Stars {
   readonly points: Points;
   private readonly turned = { value: new Vector2() };
   private readonly time = { value: 0 };
+  /** Cuánto se ven, de 0 a 1. */
+  readonly share = { value: 1 };
 
   constructor() {
     const sharpness = { value: 1 };
     const material = new ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      uniforms: { uTurned: this.turned, uTime: this.time, uSharpness: sharpness },
+      uniforms: { uTurned: this.turned, uTime: this.time, uSharpness: sharpness, uShare: this.share },
       ...GLOW,
     });
     this.points = new Points(starField(), material);

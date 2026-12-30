@@ -72,8 +72,8 @@ test("todo entra en los cuarenta segundos, y lo último que cae se apaga cuando 
 
 test("la luz llega antes que el trueno: nadie salta ni tiembla nada hasta medio segundo después", () => {
   assert.deepEqual(show.THUMPS, [0.5, show.NEEDLE_LOCKS, 37.5]);
-  for (const at of [0, 0.25, 0.49]) assert.equal(show.joyAt(at), 0, `${at}`);
-  assert.equal(show.joyAt(show.THUNDER), 1);
+  for (const at of [0, 0.25, 0.49, 35, 36.9, 37, 37.49]) assert.equal(show.joyAt(at), 0, `${at}`);
+  for (const at of [show.THUNDER, 34, 37 + show.THUNDER]) assert.equal(show.joyAt(at), 1, `${at}`);
   // El de las doce y el último se abren solos: durante ese medio segundo no hay otro fuego.
   for (const first of [0, 37]) assert.deepEqual(SHOW.filter(({ at }) => at >= first && at < first + show.THUNDER).map(({ size }) => size), [1]);
 });
@@ -84,6 +84,9 @@ test("antes del último fuego se apaga todo y parece que terminó", () => {
   assert.equal(show.dimAt(37), 0, "y ahí vuelve de golpe");
   assert.ok(seconds(0, 34).every((at) => show.dimAt(at) === 0));
   assert.ok(SHOW.every(({ at }) => at <= 34.3 || at >= 37), "sin ningún fuego nuevo en el medio");
+  // Ya está todo a oscuras, y la última línea todavía no sale: ese rato es el que engaña.
+  const last = SHOW.find(({ at }) => at === show.LAST_BURST);
+  assert.ok(last.at - last.rise >= 35.99 && last.rise > 0.8, `sale a los ${last.at - last.rise}`);
 });
 
 test("las luces bajan una tanda por segundo en los últimos diez, y a las doce no queda ninguna", () => {
@@ -230,7 +233,7 @@ test("a oscuras termina de entrar quien venía por el puente: a las doce están 
   assert.equal(crowd.only("inside").length, 14, "y nadie entra dos veces");
 });
 
-test("a oscuras se van los tildes verdes de quienes recién entraron: en los fuegos no hay más que oro", (t) => {
+test("en la cuenta y en los fuegos no sale ningún globo sobre la gente: ni el tilde verde de quien entra ni el vaso de quien brinda", (t) => {
   const context = new Proxy({}, { get: () => () => undefined, set: () => true });
   Object.assign(globalThis, { Path2D: class {}, document: { createElement: () => ({ getContext: () => context }) } });
   t.after(() => ["Path2D", "document"].forEach((name) => delete globalThis[name]));
@@ -240,10 +243,15 @@ test("a oscuras se van los tildes verdes de quienes recién entraron: en los fue
   for (const person of crowd.people) bubbles.show(person, { icon: "check", background: "#3ddbb0", ink: "#0f1c2e", seconds: 2 });
   bubbles.step(0.1);
   assert.equal(seen(), 5);
-  bubbles.clear();
-  assert.equal(seen(), 0);
+  bubbles.hidden = true;
   bubbles.step(0.1);
-  assert.equal(seen(), 0, "y no vuelven");
+  bubbles.show(crowd.people[0], { icon: "coffee", background: "#ffffff", ink: "#ac390b", seconds: 9 });
+  bubbles.step(0.1);
+  assert.equal(seen(), 0);
+  bubbles.step(2);
+  bubbles.hidden = false;
+  bubbles.step(0.1);
+  assert.equal(seen(), 1, "después salen como siempre, y los viejos no vuelven");
 });
 
 test("a las doce salta toda la gente que entró, y nadie más: en el aro se espera", () => {

@@ -28,7 +28,7 @@ const SLOW_FRAME = 0.0205;
 const CHOPPY_FRAME = 0.045;
 const STUCK_FRAME = 0.12;
 /** Un cuadro tan largo no es lentitud: la pestaña estuvo dormida. */
-const ASLEEP = 1.5;
+export const ASLEEP = 1.5;
 /** Mientras se arma todo, los primeros cuadros son lentos en cualquier máquina. */
 const WARM_UP = 4;
 /** Cuántos segundos a los saltos se aguantan antes de rendirse. */

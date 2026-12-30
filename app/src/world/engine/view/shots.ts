@@ -85,7 +85,7 @@ export const midnightShot = (room: Room): Shot => ({
   turn: LIVE_TURN,
 });
 
-/** Quienes llegaron juntos, saltando en la plaza. Abajo queda lugar para decir cuántos son. */
+/** Quienes llegaron juntos, saltando en la plaza. Con gente adentro la foto la saca el riel (rail.ts), y esto queda abajo. */
 export const peopleShot = (room: Room): Shot => ({
   discs: [{ ...CENTER, radius: isPhone(room) ? 5.4 : 5.6 }, { ...CENTER, y: -2.6, radius: 1 }],
   target: { ...CENTER, y: 1 },

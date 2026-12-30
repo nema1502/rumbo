@@ -71,11 +71,13 @@ export function useMidnight({ event, generatedAt, asked, isReady }: MidnightOpti
   const { startsAt, endsAt, timezone } = event;
   const real = useMemo(() => newYearOf({ startsAt, endsAt, timezone }), [startsAt, endsAt, timezone]);
   const [clock] = useState(() => new ServerClock(Date.parse(generatedAt)));
-  const [isMeasured, setMeasured] = useState(false);
+  /** Cuántas veces se midió la hora. */
+  const [measures, setMeasures] = useState(0);
+  const isMeasured = measures > 0;
   const [rehearsal, setRehearsal] = useState<NewYear | null>(null);
   const isOn = real !== null || asked !== null;
 
-  useEffect(() => (isOn ? clock.start(() => setMeasured(true)) : undefined), [clock, isOn]);
+  useEffect(() => (isOn ? clock.start(() => setMeasures((times) => times + 1)) : undefined), [clock, isOn]);
   useEffect(() => {
     if (asked !== null && isMeasured && isReady) setRehearsal(rehearsalOf(asked, { startsAt, endsAt, timezone }, clock.now()));
   }, [asked, isMeasured, isReady, startsAt, endsAt, timezone, clock]);
@@ -85,8 +87,8 @@ export function useMidnight({ event, generatedAt, asked, isReady }: MidnightOpti
     const newYear = currentNewYear(real, rehearsal, now);
     return { newYear, moment: midnightAt(newYear, now) };
   }, [real, rehearsal, clock]);
-  // Con la hora recién medida se vuelve a mirar: el temporizador estaba puesto con la de antes.
-  const now = useLook(look, isOn, Number(isMeasured));
+  // Cada vez que se mide la hora se vuelve a mirar: el temporizador estaba puesto con la de antes.
+  const now = useLook(look, isOn, measures);
 
   // En una fiesta nadie toca la computadora del proyector por horas: sin esto, su pantalla se apaga sola antes de las doce.
   const isAwaited = now.newYear !== null && (now.moment.since < 0 || now.moment.phase !== "far");

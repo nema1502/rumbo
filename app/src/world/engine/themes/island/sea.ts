@@ -135,6 +135,9 @@ export class Sea implements Surroundings {
     }
   }
 
+  /** Acá las estrellas son las de la página, y se van solas con el cielo. */
+  shade(): void {}
+
   gild(isGolden: boolean): void {
     if (isGolden === this.isGolden) return;
     this.isGolden = isGolden;

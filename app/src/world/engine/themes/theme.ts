@@ -51,6 +51,8 @@ export interface Surroundings {
   light(moment: number): void;
   /** La noche dorada de fin de año: lo que rodea a la isla se pinta de negro y oro, o vuelve a lo suyo. */
   gild(isGolden: boolean): void;
+  /** Cuánto queda de lo que brilla solo en el cielo, de 0 a 1: con la cámara entre la gente es negro, y es del número y de los fuegos. */
+  shade(share: number): void;
 }
 
 /** Lo que anda por el aro: trae la plata de quien auspicia y se lleva lo que sobra. En la isla, el barco. */

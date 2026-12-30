@@ -65,6 +65,23 @@ test("un cartel que se cortaba contra el borde de la pantalla entra entero", () 
   assert.deepEqual([enElMedio.izquierda, enElMedio.abajo, enElMedio.seVe], [350, 400, true], "los demás no se mueven");
 });
 
+test("el saludo de fin de año puede verse a medias, y atrás de un panel no se ve", () => {
+  const labels = new Labels();
+  labels.resize(1366, 650);
+  const style = { removeProperty() {} };
+  const anchor = { x: 600, y: 200, visible: true, shine: 0.42 };
+  labels.pin("year", { offsetWidth: 100, offsetHeight: 24, style }, () => anchor, "alone");
+  const seen = () => {
+    labels.step(false);
+    return Number(style.opacity);
+  };
+  assert.equal(seen(), 0.42);
+  delete anchor.shine;
+  assert.equal(seen(), 1);
+  labels.setPanels([{ x: 500, y: 100, width: 300, height: 300 }]);
+  assert.equal(seen(), 0);
+});
+
 test("el de un lugar que quedó afuera de la pantalla no se amontona en el borde, y uno que taparía a otro se apaga", () => {
   const [lejos, bajo] = carteles([{ x: 700, y: -200 }, { x: -80, y: 300 }]);
   assert.deepEqual([lejos.seVe, bajo.seVe], [false, false]);

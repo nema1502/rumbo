@@ -519,10 +519,10 @@ function* mortar(): Making {
   return yield* finish([sound], 0.2);
 }
 
-/** El silbido del cohete que sube: baja de a poco, tiembla, y se pierde. */
+/** El silbido del cohete que sube: baja de a poco, tiembla, y se pierde. Dura lo que tarda en subir: justo después no suena nada. */
 function* whistle(): Making {
   const random = dice(1501);
-  const seconds = 1.42;
+  const seconds = 0.94;
   const sound = silence(seconds);
   const [slow, quick, air] = [new Filter(7), new Filter(19), new Filter(3000, 5)];
   let phase = 0;

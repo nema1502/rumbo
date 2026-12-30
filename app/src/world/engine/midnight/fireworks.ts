@@ -1,11 +1,12 @@
 // Los fuegos: los cohetes que suben de la isla y lo que abren arriba. La partitura es ../../midnight-show.ts; acá está cómo se
 // ve cada uno. Son todos dorados: del blanco del estallido al oro, y del oro a la brasa.
-import { Color, Euler, Group, Matrix3, Matrix4, Sprite, SpriteMaterial, Vector3, type InstancedBufferGeometry, type Texture } from "three";
-import { FLIGHTS, isInTheAir, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
+import { Color, Euler, Group, Matrix3, Matrix4, Sprite, SpriteMaterial, Vector3, type InstancedBufferGeometry, type IUniform, type Texture } from "three";
+import { dimAt, FLIGHTS, isInTheAir, LAST_BURST, lightOf, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
 import { Board } from "../kit/board.ts";
 import { GLOW } from "../kit/materials.ts";
-import { lerp, TAU, type Point3 } from "../kit/math.ts";
+import { clamp, lerp, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
+import { Smoke } from "./smoke.ts";
 import { createStreaks, setShare, streakShape, type Aim, type Streaks, type StreakLook } from "./streaks.ts";
 
 /** El cielo que queda arriba de la isla, en unidades de la isla y mirado de frente. */
@@ -87,6 +88,7 @@ vec3 placeAt(float age) {
 const SHINE_GLSL = /* glsl */ `
 uniform float uLasts;
 uniform float uGlitter;
+uniform float uLeft;
 uniform vec3 uHot;
 uniform vec3 uGold;
 uniform vec3 uEmber;
@@ -98,7 +100,7 @@ vec4 shineAt(float age, float back) {
   // Titila de a pedacitos y muy rápido: no es un destello, es polvo de oro.
   float spark = luckOf(piece + floor(uAge * 22.0) * 0.37);
   light *= mix(1.0, step(0.42, spark) * 1.5, uGlitter * smoothstep(0.12, 0.4, life));
-  return vec4(color, light);
+  return vec4(color, light * uLeft);
 }
 `;
 
@@ -110,13 +112,18 @@ const ROCKET: readonly Aim[] = [
   ...Array.from({ length: 26 }, (_, i) => [luck(i) - 0.5, luck(i + 50) - 0.7, luck(i + 90) - 0.5, 0.04 + 0.94 * fraction(i * 0.61803)] as const),
 ];
 const ROCKET_LOOK = { pieces: 12, pieceSeconds: 0.035, width: 0.17 };
+/** El último sube solo y despacio, cuando todos creen que ya terminó: más gordo, con la estela más larga, y hace una curva. */
+const LONE_ROCKET = { pieceSeconds: 0.06, width: 0.32 };
+export const isLone = ({ at }: Burst): boolean => at === LAST_BURST;
 
 const ROCKET_PLACE_GLSL = /* glsl */ `
 uniform vec3 uFrom;
 uniform vec3 uTo;
+uniform float uCurve;
 vec3 climbAt(float age) {
   float share = clamp(age / uRise, 0.0, 1.0);
   vec3 at = mix(uFrom, uTo, 1.0 - (1.0 - share) * (1.0 - share));
+  at.x = mix(at.x, mix(uFrom.x, uTo.x, share * share), uCurve);
   at.x += sin(share * 9.0 + uFrom.x) * 0.12 * share;
   return at;
 }
@@ -142,18 +149,32 @@ vec4 shineAt(float age, float back) {
 
 const colors = { uHot: { value: HOT }, uGold: { value: GOLD }, uEmber: { value: EMBER } };
 
+/** La luz que da un fuego sobre la isla: nace casi blanca y se enfría como sus chispas. Cada color, y a los cuántos segundos llega. */
+const COOLING = { born: new Color("#FFE3A6"), gold: new Color("#FFB347"), ember: new Color("#E88F36"), goldAt: 0.4, emberAt: 1.2 };
+
+const cooled = new Color();
+
+/** De dónde sale la luz de los fuegos: el promedio de los que están ardiendo, cada uno según lo que alumbra. */
+export interface FireLight {
+  /** Cuánta hay en total. Con cero, no arde ninguno. */
+  share: number;
+  center: Vector3;
+  color: Color;
+}
+
 /** Un fuego de la partitura: su cohete, su fogonazo y sus chispas. */
 class Firework {
   readonly objects: (Streaks | Sprite)[];
-  private readonly burst: Burst;
+  readonly burst: Burst;
   private readonly sparks: Streaks;
   private readonly rocket: Streaks | null;
   private readonly flash: Sprite;
-  private readonly center = new Vector3();
+  readonly center = new Vector3();
+  readonly reach = { value: 1 };
   private readonly from = new Vector3();
-  private readonly reach = { value: 1 };
 
-  constructor(burst: Burst, index: number, shapes: Record<BurstKind, InstancedBufferGeometry>, rocket: InstancedBufferGeometry, glow: Texture) {
+  /** `left`: cuánto queda de sus chispas. En el falso final se apagan todas a la vez. */
+  constructor(burst: Burst, index: number, shapes: Record<BurstKind, InstancedBufferGeometry>, rocket: InstancedBufferGeometry, glow: Texture, left: IUniform<number>) {
     this.burst = burst;
     const kind = KINDS[burst.kind];
     const flight = FLIGHTS[burst.kind];
@@ -172,6 +193,7 @@ class Firework {
         uFall: { value: flight.fall },
         uLasts: { value: flight.lasts },
         uGlitter: { value: kind.glitter },
+        uLeft: left,
       },
     };
     this.sparks = createStreaks(shapes[burst.kind], look);
@@ -189,6 +211,20 @@ class Firework {
     const [small, big] = FLIGHTS[kind].reach;
     this.reach.value = lerp(small, big, size) * scale;
     this.flash.position.copy(this.center);
+  }
+
+  /** Suma lo suyo a la luz de todos: cuánta da, desde dónde y de qué color. */
+  addLight(since: number, sum: FireLight): void {
+    const age = since - this.burst.at;
+    const share = lightOf(this.burst, since);
+    if (share < 0.001) return;
+    sum.share += share;
+    sum.center.addScaledVector(this.center, share);
+    cooled.copy(COOLING.born).lerp(COOLING.gold, clamp(age / COOLING.goldAt, 0, 1));
+    cooled.lerp(COOLING.ember, smoothstep(COOLING.goldAt, COOLING.emberAt, age));
+    sum.color.r += cooled.r * share;
+    sum.color.g += cooled.g * share;
+    sum.color.b += cooled.b * share;
   }
 
   step(since: number): void {
@@ -209,28 +245,35 @@ class Firework {
 
   private rocketLook(): StreakLook {
     const { rise } = this.burst;
+    const isAlone = isLone(this.burst);
     return {
       ...ROCKET_LOOK,
+      ...(isAlone && LONE_ROCKET),
       age: ROCKET_AGE_GLSL,
       place: ROCKET_PLACE_GLSL,
       shine: ROCKET_SHINE_GLSL,
-      uniforms: { uFrom: { value: this.from }, uTo: { value: this.center }, uRise: { value: rise }, ...colors },
+      uniforms: { uFrom: { value: this.from }, uTo: { value: this.center }, uRise: { value: rise }, uCurve: { value: Number(isAlone) }, ...colors },
     };
   }
 }
 
+const UP = new Vector3(0, 1, 0);
+
 export class Fireworks {
   readonly object = new Group();
+  readonly light: FireLight = { share: 0, center: new Vector3(), color: new Color() };
   private readonly shapes: Record<BurstKind, InstancedBufferGeometry>;
   private readonly rocket = streakShape(ROCKET, ROCKET_LOOK.pieces);
   private readonly works: Firework[];
+  private readonly smoke = new Smoke();
+  private readonly left = { value: 1 };
 
   constructor() {
     const shapeOf = (kind: BurstKind) => streakShape(KINDS[kind].sparks, KINDS[kind].pieces);
     this.shapes = { willow: shapeOf("willow"), palm: shapeOf("palm"), ball: shapeOf("ball"), ring: shapeOf("ring") };
     const glow = glowTexture();
-    this.works = SHOW.map((burst, i) => new Firework(burst, i, this.shapes, this.rocket, glow));
-    this.object.add(...this.works.flatMap(({ objects }) => objects));
+    this.works = SHOW.map((burst, i) => new Firework(burst, i, this.shapes, this.rocket, glow, this.left));
+    this.object.add(this.smoke.object, ...this.works.flatMap(({ objects }) => objects));
   }
 
   /** Dónde se abren, según lo que entra en la pantalla. `launchFrom` dice de qué punto de la isla sale cada uno. */
@@ -241,15 +284,27 @@ export class Fireworks {
   /** Cuántas chispas se dibujan, de 0 a 1: en una máquina lenta, menos. */
   setShare(share: number): void {
     for (const shape of [...Object.values(this.shapes), this.rocket]) setShare(shape, share);
+    this.smoke.setShare(share);
   }
 
   step(since: number): void {
+    this.left.value = 1 - dimAt(since);
     for (const work of this.works) work.step(since);
+    const { light } = this;
+    light.share = 0;
+    light.center.set(0, 0, 0);
+    light.color.setRGB(0, 0, 0);
+    for (const work of this.works) work.addLight(since, light);
+    this.smoke.step(since, this.works, light.share > 0 ? cooled.copy(light.color).multiplyScalar(1 / light.share) : COOLING.ember);
+    if (light.share === 0) return;
+    light.center.divideScalar(light.share).applyAxisAngle(UP, this.object.rotation.y);
+    light.color.multiplyScalar(1 / light.share);
   }
 
   /** Todos a la vez, apagados: es para que la placa los prepare. */
   showAll(): void {
     for (const { objects } of this.works) for (const object of objects) object.visible = true;
+    this.smoke.showAll();
   }
 }
 

@@ -1,5 +1,6 @@
 // El planeta del color del evento: sus franjas, el resplandor de su aire y un anillo que recibe su sombra.
-import { BackSide, DoubleSide, Group, Mesh, RingGeometry, ShaderMaterial, SphereGeometry, type Color, type IUniform } from "three";
+import { BackSide, DoubleSide, Group, Mesh, RingGeometry, ShaderMaterial, SphereGeometry, type IUniform } from "three";
+import type { Materials } from "../../kit/materials.ts";
 import { ballMaterial, SUNLIT_GLSL } from "./sunlit.ts";
 
 /** El planeta mide 1 de radio: lo demás se dice en esa medida, y se lo agranda todo junto. */
@@ -54,7 +55,7 @@ void main() {
   vec3 sun = normalize(SUN);
   float toSun = dot(vFromCenter, sun);
   float shade = step(toSun, 0.0) * (1.0 - smoothstep(0.94, 1.02, length(vFromCenter - sun * toSun)));
-  vec3 color = mix(vec3(0.95, 0.9, 0.82), uAccent, 0.15) * (1.0 - shade * 0.8);
+  vec3 color = mix(vec3(0.95, 0.9, 0.82), uAccent, 0.15) * (1.0 - shade * 0.8) * mix(vec3(1.0), vec3(0.8, 0.44, 0.13), uGolden);
   gl_FragColor = vec4(color, body * lanes * 0.9);
   #include <colorspace_fragment>
 }
@@ -66,13 +67,13 @@ function rings(uniforms: Record<string, IUniform>): Mesh {
   return new Mesh(new RingGeometry(RINGS.inner, RINGS.outer, 96, 1).rotateX(-Math.PI / 2), material);
 }
 
-export function createPlanet(accent: IUniform<Color>): Group {
-  const uniforms = { uAccent: accent };
+export function createPlanet({ accent, golden }: Pick<Materials, "accent" | "golden">): Group {
+  const colors = { uAccent: accent };
   const planet = new Group();
   planet.add(
-    new Mesh(new SphereGeometry(1, 48, 32), ballMaterial(BANDS_GLSL, uniforms)),
-    new Mesh(new SphereGeometry(HALO_RADIUS, 40, 28), ballMaterial(HALO_GLSL, uniforms, { side: BackSide })),
-    rings(uniforms),
+    new Mesh(new SphereGeometry(1, 48, 32), ballMaterial(BANDS_GLSL, colors, golden)),
+    new Mesh(new SphereGeometry(HALO_RADIUS, 40, 28), ballMaterial(HALO_GLSL, colors, golden, { side: BackSide })),
+    rings({ ...colors, uGolden: golden }),
   );
   // Se lo mira desde arriba: sin recostarlo hacia atrás, el anillo se vería casi redondo.
   planet.rotation.set(-0.28, 0, 0.36, "ZXY");

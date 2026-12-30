@@ -210,6 +210,8 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 /* Del último minuto a los fuegos, la isla se mira y no se lee. */
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"], [data-midnight="fireworks"]) :is(.world-signs, .world-columns) { opacity: 0; }
 .world[data-midnight] .world-signs { transition: opacity 0.5s; }
+/* Vuelven con los paneles, cuando la cámara ya llegó y se apagó la última chispa. */
+.world[data-midnight="golden"] .world-signs { transition: opacity 1.2s 3s; }
 /* El saludo se apoya sobre el año. Se despega de lo que se abre atrás con un borde fino: una sombra ancha lo dejaría gris. */
 .world-greeting {
   position: absolute; left: 0; top: 0; z-index: 2; margin: 0; color: #fff7ec; pointer-events: none; white-space: nowrap;
@@ -226,6 +228,11 @@ button.world-place { pointer-events: auto; cursor: pointer; touch-action: manipu
 .world[data-midnight] .flat-sky { transition: opacity 1.5s; }
 .world:is([data-midnight="lastMinute"], [data-midnight="lastTen"], [data-midnight="dark"]) .flat-sky { opacity: 0.22; }
 .world:is([data-midnight="fireworks"], [data-midnight="golden"]) .flat-sky { opacity: 0; transition: none; }
+/* Con el motor, mientras se cuenta, atrás de la isla no hay nada: por ahí se ve el número, que lo pone la pantalla del evento. */
+.world[data-engine="on"]:is([data-midnight="lastMinute"], [data-midnight="lastTen"]) { background: none; }
+.world[data-engine="on"]:is([data-midnight="lastMinute"], [data-midnight="lastTen"]) .flat-sky { opacity: 0; }
+/* Quien entra directo a los últimos diez no lo ve irse. */
+.world[data-midnight="lastTen"] .flat-sky { transition: none; }
 /* Mientras se cuenta y durante los fuegos la isla baja, para hacerle lugar al cielo. */
 .world:is([data-midnight="lastMinute"], [data-midnight="fireworks"]):not([data-engine="on"]) .world-paper { transform: translateY(24%) scale(0.74); }
 .world[data-midnight="lastTen"]:not([data-engine="on"]) .world-paper { transform: scale(1.12); }

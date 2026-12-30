@@ -3,7 +3,7 @@
 //
 // Como ella, sale toda de cuántos segundos pasaron desde las doce: sin azar ni memoria. Es la misma en la pared y en "El día otra
 // vez", y se prueba sin navegador. Cómo suena cada cosa está en kit.ts, y quién la toca, en player.ts.
-import { DIGITS_AT, luck, needleTurns, NEEDLE_LOCKS, PEOPLE, SHOW, THUNDER, type Burst, type BurstKind } from "../midnight-show.ts";
+import { DIGITS_AT, LAST_BURST, luck, needleTurns, NEEDLE_LOCKS, PEOPLE, SHOW, THUNDER, type Burst, type BurstKind } from "../midnight-show.ts";
 
 /**
  * La copa que se golpea antes de un brindis; el foco que se apaga; el aire de afuera; la llave de luz de cada número y el corazón; el
@@ -43,8 +43,6 @@ const times = <T>(count: number, make: (i: number) => T): T[] => Array.from({ le
 
 // ---------- Los silencios ----------
 
-/** Cuándo se abre el último fuego, el que estalla cuando parecía que ya había terminado. */
-const LAST_BURST = 37;
 /**
  * Los dos silencios de la noche: antes de cada fuego grande no se oye nada, tampoco la cola de lo que venía sonando. El primero es de
  * la gente, que ahí grita. Termina con el trueno: la luz llega antes.
@@ -197,10 +195,10 @@ const bells = TOLLS_AT.map((at, i) => sound(at, "bell", (i === 11 ? -13 : -17.5)
 // ---------- La cascada y el último cohete ----------
 
 const cascade = sound(21.5, "hiss", -34);
-/** El último sube solo, en lo negro: un golpe hueco y un silbido que se pierde. */
+/** El último sube solo, en lo negro: un golpe hueco y un silbido que se pierde. Sale de la izquierda, como se lo ve, y va para el medio. */
 const lastRise = SHOW.filter(({ at }) => at === LAST_BURST).flatMap(({ at, rise }) => [
-  sound(at - rise, "mortar", -14, { room: -15, size: 0.8 }),
-  sound(at - rise + 0.06, "whistle", -22, { room: -13, size: 0.9 }),
+  sound(at - rise, "mortar", -14, { pan: -0.35, room: -15, size: 0.8 }),
+  sound(at - rise + 0.06, "whistle", -22, { pan: -0.18, room: -13, size: 0.9 }),
 ]);
 
 // ---------- Todo junto ----------

@@ -125,6 +125,8 @@ test("lo que dura, dura lo mismo que lo que se ve: el aire hasta la puerta, la m
   assert.deepEqual(of("fuse").map(({ at }) => at), show.DIGITS_AT);
   const [cascade] = of("hiss");
   assert.ok(show.cascadeAt(cascade.at) === 0 && show.cascadeAt(cascade.at + 0.1) > 0);
+  const [whistle] = of("whistle");
+  isNear(whistle.at + secondsOf("whistle"), SILENCES[1].from, 0.05, "el silbido del último cohete se pierde solo, y no lo corta el silencio");
   const ends = cascade.at + secondsOf("hiss");
   assert.ok(show.cascadeAt(ends) === 0 && show.cascadeAt(ends - 0.1) > 0);
 });

@@ -1,5 +1,5 @@
 // La luna, con sus cráteres siempre en el mismo sitio.
-import { Color, Mesh, SphereGeometry } from "three";
+import { Color, Mesh, SphereGeometry, type IUniform } from "three";
 import { ballMaterial } from "./sunlit.ts";
 
 const ROCK = "#A79CC6";
@@ -20,5 +20,5 @@ const CRATERS_GLSL = /* glsl */ `
   return vec4(sunlit(color, vFacing), 1.0);
 `;
 
-export const createMoon = (radius: number): Mesh =>
-  new Mesh(new SphereGeometry(radius, 32, 24), ballMaterial(CRATERS_GLSL, { uRock: { value: new Color(ROCK) } }));
+export const createMoon = (radius: number, golden: IUniform<number>): Mesh =>
+  new Mesh(new SphereGeometry(radius, 32, 24), ballMaterial(CRATERS_GLSL, { uRock: { value: new Color(ROCK) } }, golden));

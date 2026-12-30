@@ -2,8 +2,9 @@
 // hace caso enseguida, y por un rato nadie más la toca.
 import { PerspectiveCamera, Vector3 } from "three";
 import type { Rect } from "../../types.ts";
-import { approach, clamp, turnBetween, type Point3 } from "../kit/math.ts";
+import { approach, clamp, lerp, turnBetween, type Point3 } from "../kit/math.ts";
 import { DISTANCE, FIELD_OF_VIEW, frameDiscs, type Viewpoint } from "./framing.ts";
+import type { RailView } from "./rail.ts";
 import { FLAT_MAP_VIEW, type Shot } from "./shots.ts";
 
 const TILT = { min: 0.26, max: 1.42 };
@@ -30,8 +31,20 @@ interface View {
 const HAND_KEYS = ["turn", "tilt", "distance"] as const;
 const SHOT_KEYS = ["x", "y", "z", "shiftX", "shiftY"] as const;
 
+/**
+ * Un golpe entre la gente es uno solo: la imagen cae de una, vuelve, se pasa apenas y se queda quieta en medio segundo. Cuánto gira, en
+ * radianes, a qué ritmo y qué tan rápido se apaga. De lejos, en cambio, la isla tiembla.
+ */
+const BLOW = { reach: 0.041, pace: 11, fades: 0.2 };
+
+/**
+ * Desde dónde empieza a dibujar: de lejos no hay nada más cerca, y entre la gente hay cabezas al lado de la cámara. Al despegar pasa pegada al
+ * travesaño de la puerta: si lo dibujara, en un celular parado sería una barra negra que barre la pantalla.
+ */
+const NEAREST = { far: 5, onTheWay: 2.6, inside: 0.3 };
+
 export class CameraRig {
-  readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 5, 400);
+  readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, NEAREST.far, 400);
   private readonly view: View = { ...FLAT_MAP_VIEW, distance: 90, x: 0, y: 0, z: 0, shiftX: 0, shiftY: 0 };
   private readonly goal: View = { ...this.view };
   private shot: Shot | null = null;
@@ -41,18 +54,34 @@ export class CameraRig {
   private now = 0;
   private touchedAt = -Infinity;
   private shaking = 0;
+  /** El último golpe: cuándo fue, y de qué fuerza. */
+  private struck = { at: -Infinity, amount: 0 };
   private started = false;
+  /** Por dónde la lleva el riel, si va en uno. */
+  private rail: RailView | null = null;
+  private readonly eye = new Vector3();
+  private readonly target = new Vector3();
+  private readonly offset = new Vector3();
   private readonly projected = new Vector3();
 
   /** Desde dónde se mira ahora, y en qué pantalla. */
   get viewpoint(): Viewpoint {
+    const { aspect } = this.camera;
     const { turn, tilt } = this.view;
-    return { turn, tilt, aspect: this.camera.aspect };
+    if (!this.rail || this.rail.weight === 0) return { turn, tilt, aspect };
+    this.place();
+    const { x, y, z } = this.eye.sub(this.target);
+    return { turn: turn + turnBetween(turn, Math.atan2(x, z)), tilt: Math.atan2(y, Math.hypot(x, z)), aspect };
   }
 
   /** De qué lado. */
   get turn(): number {
-    return this.view.turn;
+    return this.viewpoint.turn;
+  }
+
+  /** Dónde está, si bajó a la isla y anda entre la gente. */
+  get inside(): Point3 | null {
+    return this.rail && this.rail.weight > 0.5 ? this.camera.position : null;
   }
 
   /** Hace cuánto que nadie la mueve. */
@@ -94,6 +123,11 @@ export class CameraRig {
     Object.assign(this.view, this.goal);
   }
 
+  /** La sube al riel (rail.ts), o la baja con null. Lo que hacía sigue andando por debajo, y vuelve a verse cuando el riel afloja. */
+  ride(rail: RailView | null): void {
+    this.rail = rail;
+  }
+
   /** Da la vuelta de a poco, sola. */
   drift(turn: number): void {
     this.goal.turn += turn;
@@ -102,6 +136,7 @@ export class CameraRig {
   /** Un golpe: algo pesado cayó. */
   shake(amount: number): void {
     this.shaking = Math.max(this.shaking, amount);
+    this.struck = { at: this.now, amount };
   }
 
   step(dt: number, still: boolean): void {
@@ -110,7 +145,13 @@ export class CameraRig {
     const handPace = this.secondsAlone < HAND_SECONDS ? HAND_PACE : this.pace;
     for (const key of HAND_KEYS) this.follow(key, still ? 1 : approach(handPace, dt));
     for (const key of SHOT_KEYS) this.follow(key, still ? 1 : approach(this.pace, dt));
-    this.aim(still ? 0 : Math.sin(this.now * 60) * this.shaking * 0.12);
+    const inside = this.rail?.weight ?? 0;
+    this.aim(still ? 0 : Math.sin(this.now * 60) * this.shaking * 0.12 * (1 - inside), still ? 0 : this.blow() * inside);
+  }
+
+  private blow(): number {
+    const age = this.now - this.struck.at;
+    return age > 2 ? 0 : BLOW.reach * this.struck.amount * Math.exp(-age / BLOW.fades) * Math.sin(age * BLOW.pace);
   }
 
   /** Dónde cae en la pantalla un punto de la isla, en píxeles. */
@@ -123,14 +164,36 @@ export class CameraRig {
     this.view[key] += (this.goal[key] - this.view[key]) * amount;
   }
 
-  private aim(jolt: number): void {
-    const { turn, tilt, distance, x, y, z, shiftX, shiftY } = this.view;
+  /** Dónde está y qué mira: lo de la toma, y encima lo del riel según su peso. */
+  private place(): void {
+    const { turn, tilt, distance, x, y, z } = this.view;
     const out = Math.cos(tilt) * distance;
-    this.camera.position.set(x + Math.sin(turn) * out, y + Math.sin(tilt) * distance, z + Math.cos(turn) * out);
-    this.camera.lookAt(x, y + jolt, z);
+    this.eye.set(x + Math.sin(turn) * out, y + Math.sin(tilt) * distance, z + Math.cos(turn) * out);
+    this.target.set(x, y, z);
+    if (!this.rail || this.rail.weight === 0) return;
+    const { eye, look, weight } = this.rail;
+    // Se mezclan el lado y la distancia, y no el punto en el aire: de lejos avanza mucho y de cerca poco, y así se siente pareja.
+    const from = this.eye.sub(this.target);
+    const to = this.offset.subVectors(eye, look);
+    const away = from.length() ** (1 - weight) * to.length() ** weight;
+    this.eye.copy(from.normalize().lerp(to.normalize(), weight).setLength(away));
+    this.eye.add(this.target.lerp(look, weight));
+  }
+
+  /** `jolt` sacude el punto que mira, y `blow` cabecea la cámara. */
+  private aim(jolt: number, blow: number): void {
+    this.place();
+    const { camera, eye, target } = this;
+    const { lens, weight } = this.rail ?? { lens: FIELD_OF_VIEW, weight: 0 };
+    camera.position.copy(eye);
+    camera.lookAt(target.x, target.y + jolt, target.z);
+    camera.rotateX(blow);
+    camera.fov = lerp(FIELD_OF_VIEW, lens, weight);
+    camera.near = weight === 1 ? NEAREST.inside : weight > 0 ? NEAREST.onTheWay : NEAREST.far;
     const { width, height } = this.size;
-    this.camera.setViewOffset(width, height, shiftX, shiftY, width, height);
-    this.camera.updateMatrixWorld();
+    // En el riel la pantalla es toda suya: no hay paneles que esquivar.
+    camera.setViewOffset(width, height, this.view.shiftX * (1 - weight), this.view.shiftY * (1 - weight), width, height);
+    camera.updateMatrixWorld();
   }
 
   private reframe(): void {

@@ -4,6 +4,23 @@
 
 What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
+## 0.5.0, 30 December 2026
+
+Made for Stellar Hacks: Full Orbit. Everything after [v0.4.0](https://github.com/nema1502/rumbo/releases/tag/v0.4.0). Nothing to migrate.
+
+### Added
+
+- **Midnight on the wall is a film now.** In the last half minute the camera comes down, goes in through the gate and stops one step behind the people who came. They wait in black capes, each one lined with the color of its owner's clothes, and the two who arrived first stand in front, arm in arm. The number burns behind them like a sun. At twelve the light comes first, and the thunder half a second later. Then the needle of the compass, seen from the sky, a group photo that says how many made it, and an ending that pretends to be over ([#344](https://github.com/nema1502/rumbo/pull/344)).
+- **The wall has sound that night.** Three glasses, a light switch and a heartbeat for each number, silence, and a thunder for every firework, later the farther it is. The code makes all of it: there is no audio file in the repository. The first tap turns it on, and a button or the letter M turns it off ([#343](https://github.com/nema1502/rumbo/pull/343)).
+- **At twelve, a door opens on every phone.** The pass of each person who is inside counts down with the wall, and opens on their own figure, with 20 on one side and 27 on the other. One tap brings the QR back ([#342](https://github.com/nema1502/rumbo/pull/342)).
+- **A film poster with your name on it.** From midnight on, that is what you share: your name, "in", the title of the event, how many of you made it, and "Based on a true night". It says the city and never the address ([#342](https://github.com/nema1502/rumbo/pull/342)).
+- **You can see it any day.** Add `?ensayo=20` to the address of a wall or of a pass. It says "Rehearsal", lasts a minute and touches nothing.
+
+### Changed
+
+- If a sign-up fails, the log of the server says what happened and leaves out the person's data ([#341](https://github.com/nema1502/rumbo/pull/341)).
+- The wall no longer receives the address of the event, which it never showed ([#343](https://github.com/nema1502/rumbo/pull/343)).
+
 ## 0.4.0, 29 December 2026
 
 Made for Stellar Hacks: Full Orbit, after its deadline moved to 1 January. Everything after [v0.3.0](https://github.com/nema1502/rumbo/releases/tag/v0.3.0).
@@ -131,6 +148,23 @@ The starting point, up to commit `ac94e1d`.
 # Cambios
 
 Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
+
+## 0.5.0, 30 de diciembre de 2026
+
+Hecha para Stellar Hacks: Full Orbit. Todo lo que vino después de [v0.4.0](https://github.com/nema1502/rumbo/releases/tag/v0.4.0). No hay nada que migrar.
+
+### Nuevo
+
+- **Las doce en la pared ahora son una película.** En el último medio minuto la cámara baja, entra por la puerta y se para un paso atrás de quienes vinieron. Esperan con capas negras, cada una con el forro del color de su ropa, y las dos personas que llegaron primero están adelante, abrazadas. El número arde atrás de ellas como un sol. A las doce llega primero la luz, y medio segundo después el trueno. Después, la aguja de la brújula vista desde el cielo, una foto de grupo que dice cuántos llegaron, y un final que hace creer que terminó ([#344](https://github.com/nema1502/rumbo/pull/344)).
+- **Esa noche la pared suena.** Tres copas, una llave de luz y un latido por cada número, silencio, y un trueno por cada fuego, más tarde cuanto más lejos está. Todo lo hace el código: no hay ningún archivo de audio en el repositorio. El primer toque la prende, y un botón o la letra M la callan ([#343](https://github.com/nema1502/rumbo/pull/343)).
+- **A las doce se abre una puerta en cada celular.** La credencial de quien está adentro cuenta junto con la pared, y se abre con su propia figura en el medio, el 20 de un lado y el 27 del otro. Un toque devuelve el QR ([#342](https://github.com/nema1502/rumbo/pull/342)).
+- **Un afiche de película con tu nombre.** Desde las doce, eso es lo que se comparte: tu nombre, «en», el título del evento, cuántos llegaron y «Basada en una noche real». Dice la ciudad y nunca la dirección ([#342](https://github.com/nema1502/rumbo/pull/342)).
+- **Se puede ver cualquier día.** Sumale `?ensayo=20` a la dirección de una pared o de una credencial. Dice «Ensayo», dura un minuto y no toca nada.
+
+### Cambiado
+
+- Si una inscripción falla, el registro del servidor dice qué pasó y deja afuera los datos de la persona ([#341](https://github.com/nema1502/rumbo/pull/341)).
+- La pared ya no recibe la dirección del evento, que no mostraba en ningún lado ([#343](https://github.com/nema1502/rumbo/pull/343)).
 
 ## 0.4.0, 29 de diciembre de 2026
 

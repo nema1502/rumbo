@@ -28,6 +28,8 @@ export class Bubbles {
   readonly objects: Object3D[];
   /** Cuánto más grandes que lo normal. */
   scale = 1;
+  /** No se ve ninguna: es la cuenta de fin de año, o los fuegos (midnight/). */
+  hidden = false;
   private readonly bubbles: Bubble[];
   private readonly drawings = new Map<string, Texture>();
 
@@ -51,21 +53,13 @@ export class Bubbles {
     Object.assign(bubble, { person, seconds: look.seconds, life: 0 });
   }
 
-  /** Se van todas de golpe. */
-  clear(): void {
-    for (const bubble of this.bubbles) {
-      bubble.person = null;
-      bubble.sprite.visible = false;
-    }
-  }
-
   step(dt: number): void {
     for (const bubble of this.bubbles) {
       if (!bubble.person) continue;
       bubble.life += dt / bubble.seconds;
       if (bubble.life >= 1) bubble.person = null;
       else this.place(bubble, bubble.person);
-      bubble.sprite.visible = bubble.person !== null;
+      bubble.sprite.visible = bubble.person !== null && !this.hidden;
     }
   }
 

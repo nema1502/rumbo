@@ -96,7 +96,7 @@ export class Compass {
   prepareGolden(): void {
     if (this.goldenRim) return;
     this.goldenRim = new Group();
-    this.goldenRim.add(floating(bezel(GOLDEN.color, GOLDEN.ink), this.materials.toy), lights(GOLDEN.lights));
+    this.goldenRim.add(floating(bezel(GOLDEN.color, GOLDEN.ink), this.materials.obsidian), lights(GOLDEN.lights));
     this.goldenRim.visible = false;
     this.object.add(this.goldenRim);
   }

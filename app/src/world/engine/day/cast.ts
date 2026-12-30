@@ -4,8 +4,9 @@ import { MAX_FIGURES, TABLE_IDS, type TableId, type WorldState } from "../../typ
 import { wayAcross } from "../crowd/paths.ts";
 import { cheer, createPerson, finishRoute, hop, sendAlong, wave, type Person } from "../crowd/person.ts";
 import { chosenLook, randomLook } from "../crowd/wardrobe.ts";
-import { angleOf, distance, polar, radians, TAU, type Point } from "../kit/math.ts";
+import { angleOf, distance, TAU, type Point } from "../kit/math.ts";
 import { between, pick } from "../kit/random.ts";
+import { ROUND_LIMIT, roundOf } from "./round.ts";
 import type { DayStage } from "./stage.ts";
 
 export { MAX_FIGURES };
@@ -24,11 +25,10 @@ const CARRYING = {
   food: { item: "plate", min: 16, max: 30 },
   coffee: { item: "cup", min: 12, max: 24 },
 } as const;
-/**
- * La ronda alrededor de la brújula: a cuánto del centro va cada fila, cuánta gente entra en una, y desde qué ángulo se reparten. Ahí
- * está el poste de la guirnalda que queda adelante: así cae entre dos personas, y no tapa a ninguna.
- */
-const ROUND = { rows: [4.15, 3.5, 2.8], perRow: 34, from: radians(22.5) };
+/** Cuántas personas esperan el año adelante de todas: las primeras que llegaron. */
+const IN_FRONT = 2;
+/** Dónde espera quien llega con la ronda hecha: adentro, a un lado y otro de la puerta. La cámara le queda adelante, y nadie le tapa el número. */
+const BY_THE_DOOR = { x: 1.9, z: 8.8, apart: 0.55, perSide: 3 };
 /** Cuántas personas se ven comiendo al abrir la pantalla: las demás ya terminaron. */
 const STILL_EATING = 14;
 
@@ -39,6 +39,10 @@ export class Cast {
   private characters: WorldState["characters"];
   /** La entrada de quien ganó el sorteo. */
   private champion: number | null = null;
+  /** Está hecha la ronda de fin de año: nadie se va de ahí. */
+  isGathered = false;
+  /** Quienes llegaron después, y esperan al lado de la puerta. */
+  private latecomers: Person[] = [];
 
   constructor(stage: DayStage) {
     this.stage = stage;
@@ -49,6 +53,7 @@ export class Cast {
     this.stage.crowd.remove((person) => person.role !== "crew");
     this.bringUpTo(state);
     this.stage.rim.settle();
+    if (this.isGathered) this.gather(true);
   }
 
   /** Suma a quienes faltan, ya en su lugar y sin caminar: al abrir la pantalla, al saltar de hora o con todo quieto. */
@@ -110,12 +115,25 @@ export class Cast {
     if (someone) this.stage.crowd.dismiss(someone);
   }
 
-  /** Le busca un lugar y la manda para allá. */
+  /** Le busca un lugar y la manda para allá. En la ronda de fin de año no: se queda donde está. */
   sendToRest(person: Person): void {
+    if (this.isGathered) return;
     const spot = this.stage.spots.take(person);
     sendAlong(person, wayAcross(person, spot, person.lane), () => {
       person.hurry = 1;
       person.watching = this.somethingToWatch(person);
+    });
+  }
+
+  /** Recién cruzó la puerta. Si ya está hecha la ronda, se corre a un costado: se suma en el próximo corte, cuando nadie lo ve. */
+  comeIn(person: Person): void {
+    if (!this.isGathered) return this.sendToRest(person);
+    const { x, z, apart, perSide } = BY_THE_DOOR;
+    const order = this.latecomers.push(person) - 1;
+    const side = order % 2 ? -1 : 1;
+    const row = Math.floor(order / 2) % perSide;
+    sendAlong(person, [{ x: person.x, z }, { x: side * (x + row * apart), z }], () => {
+      person.watching = { x: 0, z: 0 };
     });
   }
 
@@ -139,33 +157,58 @@ export class Cast {
     for (const person of this.stage.crowd.people) person.served.delete(table);
   }
 
+  /** Quien venía por el puente ya llegó: nadie lo está mirando. */
+  finishArrivals(): void {
+    for (const person of this.stage.crowd.only("arriving")) finishRoute(person);
+  }
+
   /**
-   * Falta un minuto para el año nuevo: quien no está haciendo nada va a la plaza, y hacen una ronda alrededor de la brújula. Con
-   * `atOnce` ya están ahí, también quien venía por el puente: es a oscuras, o la pantalla recién se abre.
+   * Falta un minuto para el año nuevo: cada quien deja lo que estaba haciendo y va a la plaza, y hacen una ronda alrededor de la brújula. Con
+   * `atOnce` ya están ahí: es a oscuras, en un corte, o la pantalla recién se abre.
    */
   gather(atOnce: boolean): void {
-    const { crowd, spots, still } = this.stage;
-    if (atOnce) for (const person of crowd.only("arriving")) finishRoute(person);
-    const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND.rows.length * ROUND.perRow);
-    const rows = Math.ceil(free.length / ROUND.perRow);
-    const around = (person: Person): number => (angleOf(person) - ROUND.from + TAU) % TAU;
-    // Cada quien va hacia su lado: así nadie cruza la plaza.
-    free.sort((a, b) => around(a) - around(b)).forEach((person, i) => {
-      const seat = polar(ROUND.from + ((i + 0.5) / free.length) * TAU, ROUND.rows[i % rows]!);
-      const spot = spots.takeNear(person, seat);
-      const lookAtTheNeedle = () => (person.watching = { x: 0, z: 0 });
-      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), lookAtTheNeedle);
-      Object.assign(person, spot, { route: [], onArrive: null });
-      lookAtTheNeedle();
+    const { crowd, spots, still, viewer } = this.stage;
+    this.isGathered = true;
+    this.latecomers = [];
+    const inside = crowd.only("inside");
+    for (const person of inside) person.busy = false;
+    const guests = inside.slice(0, ROUND_LIMIT);
+    const byEntry = [...guests].sort((a, b) => (a.entry ?? 0) - (b.entry ?? 0));
+    const early = byEntry.slice(0, IN_FRONT).sort((a, b) => a.x - b.x);
+    const around = (person: Person): number => (angleOf(person) + TAU) % TAU;
+    // Los demás van cada quien hacia su lado: así nadie cruza la plaza.
+    const others = guests.filter((person) => !early.includes(person)).sort((a, b) => around(a) - around(b));
+    const everyone = [...early, ...others];
+    roundOf(everyone.length).forEach(({ x, z, beside, isExact }, i) => {
+      const person = everyone[i]!;
+      const nearest = spots.takeNear(person, { x, z });
+      const spot = isExact ? { x, z } : nearest;
+      person.mate = beside === null ? null : everyone[beside]!;
+      // El plato y el vaso quedan en la mesa: hacen falta los dos brazos.
+      if (person.carrying) crowd.dress(person, { carrying: null });
+      const wait = (watching: Point): void => void Object.assign(person, { watching, hugging: true });
+      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), () => wait({ x: 0, z: 0 }));
+      // Con los pies en el piso y ya mirando para donde pasa todo: que nadie se dé vuelta delante de la cámara.
+      const heading = Math.atan2(viewer.x - spot.x, viewer.z - spot.z);
+      Object.assign(person, spot, { route: [], onArrive: null, speed: 0, lift: 0, liftSpeed: 0, heading });
+      wait(viewer);
     });
   }
 
-  /** Cambió el año: salta toda la gente que entró, y nadie más, de cara a quien mira. Con todo quieto se la ve con los brazos arriba. */
+  /** Volvió la noche de siempre: la vida sigue, y termina de entrar quien esperaba en la puerta. */
+  scatter(): void {
+    if (!this.isGathered) return;
+    this.isGathered = false;
+    for (const person of this.latecomers.splice(0)) this.sendToRest(person);
+  }
+
+  /** Cambió el año: salta toda la gente que entró, y nadie más. En la foto de grupo se posa: los pies en el piso y los brazos arriba. */
   private rejoice(dt: number, joy: number): void {
-    const { crowd, viewer, still } = this.stage;
+    const { crowd, viewer, still, posing } = this.stage;
     for (const person of crowd.only("inside")) {
       person.watching = { x: viewer.x + person.lane * 30, z: viewer.z - person.lane * 30 };
-      if (still) person.cheering = 1;
+      person.hugging = posing;
+      if (still || posing) person.cheering = 1;
       else if (person.lift === 0 && Math.random() < dt * 5 * joy) cheer(person, between(3, 5));
     }
   }
@@ -174,14 +217,21 @@ export class Cast {
   mingle(dt: number, celebrating: boolean): void {
     if (this.stage.joy > 0) return this.rejoice(dt, this.stage.joy);
     if (this.stage.still) return;
+    if (this.stage.held) return this.hush();
     for (const person of this.stage.crowd.only("inside")) {
       if (person.route.length > 0) continue;
       if (Math.random() < dt * (celebrating ? 0.55 : 0.022)) {
         if (Math.random() < 0.45) wave(person);
         else hop(person, between(1.6, celebrating ? 3.6 : 2.4));
       }
-      if (!person.busy && Math.random() < dt * 0.05) person.watching = this.neighborOf(person);
+      // En la ronda de fin de año no se distraen: se los tiene que ver de espaldas, abrazados, al cruzar la puerta.
+      if (!person.busy && !person.hugging && Math.random() < dt * 0.05) person.watching = this.neighborOf(person);
     }
+  }
+
+  /** Se queda todo quieto. Quien tenía los brazos arriba los baja, cada quien a su tiempo. */
+  private hush(): void {
+    for (const person of this.stage.crowd.only("inside")) person.cheering = Math.min(person.cheering, 0.24 + 0.44 * person.lane);
   }
 
   private addInside(): void {

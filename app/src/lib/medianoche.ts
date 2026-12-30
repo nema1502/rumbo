@@ -246,31 +246,39 @@ export class ServerClock {
     }
   }
 
+  /** La pantalla se esconde. Mientras se la veía no durmió: si el reloj de pared saltó, es que lo pusieron en hora. */
+  rest(): void {
+    if (this.best) this.best = { ...this.best, toWall: this.now() - this.device.wall() };
+  }
+
   /** La pantalla volvió de estar escondida. Si el celular durmió, hasta volver a medir vale lo que avanzó el reloj de pared. */
   wake(): void {
     if (!this.best) return;
     const now = this.device.wall() + this.best.toWall;
-    if (Math.abs(now - this.now()) > SLEPT) this.best = this.reading(now, HINT_ERROR);
+    // El que nunca salta solo puede quedarse atrás. Si el atrasado es el de pared, no durmió: lo corrigieron.
+    if (now - this.now() > SLEPT) this.best = this.reading(now, HINT_ERROR);
   }
 
   /**
-   * Mide al abrir, cada minuto, al volver a la pantalla y al volver la señal. `onFirst` avisa que terminó la primera medida,
-   * haya podido o no: un ensayo arranca ahí, para que su cuenta no salte. Devuelve cómo soltarlo.
+   * Mide al abrir, cada minuto, al volver a la pantalla y al volver la señal. `onMeasured` avisa cada vez que termina, haya podido o no: quien
+   * tenía puesto un temporizador con la hora de antes vuelve a mirar. Un ensayo arranca con la primera, para que su cuenta no salte. Devuelve
+   * cómo soltarlo.
    */
-  start(onFirst?: () => void): () => void {
-    const again = () => void this.measure();
-    const seen = () => {
-      if (document.hidden) return;
+  start(onMeasured?: () => void): () => void {
+    const measure = (times?: number) => void this.measure(times).then(onMeasured);
+    const again = () => measure();
+    const turn = () => {
+      if (document.hidden) return this.rest();
       this.wake();
       again();
     };
-    void this.measure().then(onFirst);
-    const timer = setInterval(() => void this.measure(2), MEASURE_EVERY);
-    document.addEventListener("visibilitychange", seen);
+    again();
+    const timer = setInterval(() => measure(2), MEASURE_EVERY);
+    document.addEventListener("visibilitychange", turn);
     window.addEventListener("online", again);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", seen);
+      document.removeEventListener("visibilitychange", turn);
       window.removeEventListener("online", again);
     };
   }

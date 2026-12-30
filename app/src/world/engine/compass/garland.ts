@@ -2,7 +2,7 @@
 import { Color, Group, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry, type Object3D } from "three";
 import { Copies } from "../kit/copies.ts";
 import type { Materials } from "../kit/materials.ts";
-import { polar, TAU } from "../kit/math.ts";
+import { polar, TAU, type Point3 } from "../kit/math.ts";
 import { ACCENT, SLATE } from "../kit/palette.ts";
 import { cylinder, rod, sphere, standing } from "../kit/shapes.ts";
 import type { Tick } from "../kit/tick.ts";
@@ -60,6 +60,16 @@ export class Garland {
     this.bulbs = new Copies(new SphereGeometry(0.09, 8, 6), new MeshBasicMaterial(), this.bulbAt.length);
     this.bulbAt.forEach((_, i) => this.bulbs.tint(i, new Color(COLORS[i % COLORS.length])));
     this.object.add(this.posts, this.bulbs.mesh);
+  }
+
+  /** Dónde cuelga cada foco, sin contar el vaivén. */
+  get hanging(): readonly Point3[] {
+    return this.bulbAt.map(({ x, y, z }) => ({ x, y: GROUND_HEIGHT + y - 0.1, z }));
+  }
+
+  /** Saca los focos: la medianoche de fin de año cuelga los suyos, que tienen resplandor y se apagan de a uno. */
+  set bare(isBare: boolean) {
+    this.bulbs.mesh.visible = !isBare;
   }
 
   step({ time, night }: Tick): void {

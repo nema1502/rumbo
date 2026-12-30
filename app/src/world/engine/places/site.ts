@@ -62,6 +62,7 @@ export class Site {
 
   private wanted = false;
   private phase: Phase = "absent";
+  private isHidden = false;
   private height = 0;
   private speed = 0;
   private bounces = 0;
@@ -88,6 +89,12 @@ export class Site {
     this.object.rotation.y = this.facing;
     this.object.visible = false;
     this.touchShape = touchShape(id, this.point);
+  }
+
+  /** No se ve, y sigue en su lugar: la medianoche de fin de año despeja la plaza. */
+  set hidden(isHidden: boolean) {
+    this.isHidden = isHidden;
+    this.show();
   }
 
   /** Está puesto, o en camino. */
@@ -162,6 +169,10 @@ export class Site {
     this.garden.step(tick);
   }
 
+  private show(): void {
+    this.object.visible = this.phase !== "absent" && !this.isHidden;
+  }
+
   private drop(): void {
     this.phase = "falling";
     this.height = DROP_HEIGHT;
@@ -170,7 +181,7 @@ export class Site {
     // Cae un poco estirado, y se aplasta al pegar.
     this.squash.value = 0.22;
     this.squash.velocity = 0;
-    this.object.visible = true;
+    this.show();
   }
 
   private fall(dt: number): void {
@@ -196,8 +207,8 @@ export class Site {
     if (this.height > SINK_DEPTH) return;
     this.squash.jump(0);
     this.height = 0;
-    this.object.visible = false;
     this.phase = "absent";
+    this.show();
   }
 }
 

@@ -8,17 +8,19 @@ import { Builder } from "./builder.ts";
 import { IslandStage } from "./day-stage.ts";
 import { MAX_FIGURES } from "./day/cast.ts";
 import { Day } from "./day/day.ts";
+import { isUsual, roundCall } from "./day/round.ts";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
 import { Island } from "./island.ts";
 import { dressFor, Logos } from "./kit/dress.ts";
-import { angleOf } from "./kit/math.ts";
+import { angleOf, smoothstep } from "./kit/math.ts";
 import { NewYear } from "./midnight/new-year.ts";
 import type { WorldTheme } from "./themes/theme.ts";
 import { CameraRig } from "./view/camera.ts";
 import { momentAt, roughMomentAt } from "./view/daylight.ts";
 import { Director } from "./view/director.ts";
 import { Labels } from "./view/labels.ts";
-import { QualityWatch } from "./view/quality.ts";
+import { ASLEEP, QualityWatch } from "./view/quality.ts";
+import { railAt, type RailView } from "./view/rail.ts";
 import { Screen } from "./view/screen.ts";
 import { Touch } from "./view/touch.ts";
 
@@ -26,6 +28,8 @@ import { Touch } from "./view/touch.ts";
 const MAX_STEP = 0.05;
 /** Lo que se adelanta el reloj para que todo quede en su lugar: cinco segundos, más de lo que tarda cualquier caída. */
 const SETTLE_STEPS = 100;
+/** Lo que tarda la cámara en alcanzar al riel si lo encuentra ya andando, en segundos. */
+const CATCH_UP = 3;
 
 export class Engine implements WorldEngine {
   private readonly emit: (event: WorldEvent) => void;
@@ -46,6 +50,8 @@ export class Engine implements WorldEngine {
   private newYear: NewYear | null = null;
   /** Lo que se está mirando de la medianoche. */
   private showView: ShowView | null = null;
+  /** En qué segundo subió la cámara al riel, o null si no va en él. */
+  private boarded: number | null = null;
   private opened = false;
   private closed = false;
   /** El reloj de los vaivenes. */
@@ -189,6 +195,8 @@ export class Engine implements WorldEngine {
     if (this.newYear) this.newYear.object.visible = notice !== null;
     if (!notice) {
       this.showView = null;
+      this.day?.scatter();
+      this.rig.ride(null);
       this.director.watchMidnight(null);
     }
     this.refresh();
@@ -199,7 +207,7 @@ export class Engine implements WorldEngine {
     if (typeof target === "number") {
       labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), "below");
     } else if (target === "year") {
-      labels.pin(target, element, () => ({ ...rig.project(this.newYear?.yearTop ?? { x: 0, y: 0, z: 0 }), visible: this.newYear !== null }), "alone");
+      labels.pin(target, element, () => ({ ...rig.project(this.newYear?.yearTop ?? { x: 0, y: 0, z: 0 }), visible: (this.newYear?.greeting ?? 0) > 0, shine: this.newYear?.greeting }), "alone");
     } else {
       labels.pin(target, element, () => ({ ...rig.project(island.topOf(target)), visible: island.isShown(target) }));
     }
@@ -236,17 +244,18 @@ export class Engine implements WorldEngine {
   // ---------- El reloj ----------
 
   private frame(elapsed: number): void {
+    const verdict = this.watch.sample(elapsed);
+    // Antes de dibujar: al cambiar de nitidez el lienzo queda vacío, y ese cuadro se vería negro.
+    if (verdict === "lower") this.applyQuality();
     this.advance(Math.min(MAX_STEP, elapsed), elapsed);
     this.draw();
-    const verdict = this.watch.sample(elapsed);
-    if (verdict === "lower") this.applyQuality();
     if (verdict === "giveUp") this.giveUp(true);
   }
 
   private advance(dt: number, elapsed: number): void {
     const { still, lighting } = this.island;
     if (!still) this.time += dt;
-    this.stepMidnight();
+    this.stepMidnight(elapsed > ASLEEP);
     this.day?.step(dt, elapsed);
     this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.viewpoint);
     this.director.step(dt, still, (id) => this.island.site(id).placed);
@@ -255,7 +264,7 @@ export class Engine implements WorldEngine {
 
   private draw(): void {
     this.frames++;
-    this.island.upload(this.time, this.island.still || this.frames % this.watch.quality.terrainEvery === 0);
+    this.island.upload(this.time, this.island.still || this.frames % this.watch.quality.terrainEvery === 0, this.rig.inside);
     this.labels.step(this.island.still);
     this.screen.render(this.island.scene, this.rig.camera);
   }
@@ -311,25 +320,40 @@ export class Engine implements WorldEngine {
     this.stepMidnight();
   }
 
-  private stepMidnight(): void {
+  /** `wasAsleep`: entre este cuadro y el anterior la pestaña estuvo escondida. */
+  private stepMidnight(wasAsleep = false): void {
     if (!this.midnight || !this.newYear) return;
     const now = this.midnight.since();
-    const since = this.island.still ? stillSecond(now) : now;
-    this.newYear.step(since, this.rig.turn);
-    const hasPeople = this.island.crowd.only("inside").length > 0;
+    const { still } = this.island;
+    const since = still ? stillSecond(now) : now;
+    const hasPeople = this.island.crowd.people.some(({ role }) => role === "inside" || role === "arriving");
+    const { width, height } = this.screen.size;
+    const rail = this.board(railAt(since, { aspect: width / height, hasPeople, still }), since);
+    // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
+    this.rig.ride(rail);
+    this.newYear.step(since, this.rig.turn, { rail, hasPeople });
     const view = viewAt(since, hasPeople);
-    this.gather(this.showView, view);
+    // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".
+    const isCutIn = rail?.weight === 1 && isUsual(this.showView);
+    this.gather(view, this.frames === 0 || isCutIn || wasAsleep);
     this.showView = view;
     this.director.watchMidnight(view, since > -1 && since < 1);
   }
 
-  /** La ronda se arma cuando empieza la cuenta. A oscuras, donde nadie lo ve, se acomoda quien llegó después. */
-  private gather(before: ShowView | null, view: ShowView | null): void {
-    if (!view || view === "night") return;
-    const isUnseen = this.frames === 0 || (before === "plaza" && view === "sky");
-    if (isUnseen || before === null) this.day?.gather(isUnseen);
-    // Los tildes de quienes recién llegan son verdes: en los fuegos no hay más que oro.
-    if (isUnseen) this.island.bubbles.clear();
+  /**
+   * Un ensayo de veinte segundos encuentra la bajada por la mitad. La cámara no salta hasta ahí: la hace entera, y más rápido. Quien abre
+   * la pantalla en ese momento sí la encuentra donde va, y adentro de la isla se entra con un corte.
+   */
+  private board(rail: RailView | null, since: number): RailView | null {
+    if (!rail) this.boarded = null;
+    else this.boarded ??= this.frames > 0 && !this.island.still && rail.weight > 0.02 && rail.weight < 1 ? since : -Infinity;
+    return rail && this.boarded !== null ? { ...rail, weight: rail.weight * smoothstep(0, CATCH_UP, since - this.boarded) } : rail;
+  }
+
+  private gather(view: ShowView | null, isUnseen: boolean): void {
+    const call = roundCall(this.showView, view, isUnseen);
+    if (call === "scatter") this.day?.scatter();
+    else if (call) this.day?.gather(call === "atOnce");
   }
 
   // ---------- Por dentro ----------

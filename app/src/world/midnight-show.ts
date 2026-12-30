@@ -90,16 +90,22 @@ export const SHOW: readonly Burst[] = [
   burst(33.42, "ball", 0.36, 1.06, 0.5),
   burst(33.76, "palm", -0.7, 1.04, 0.66),
   burst(34.1, "palm", 0.7, 1.04, 0.66),
-  // Se apaga todo (dimAt) y parece que terminó. Sube una sola línea de luz, y es el último: tres sauces que llenan el cielo
-  burst(37, "willow", 0, 0.94, 1, 1.5),
+  // Se apaga todo (dimAt), medio segundo no se mueve nada, y parece que terminó. Sube una sola línea de luz, y es el último: tres sauces que
+  // llenan el cielo
+  burst(37, "willow", 0, 0.94, 1, 1),
   burst(37.5, "willow", -0.66, 0.78, 0.94, 0),
   burst(37.86, "willow", 0.66, 0.82, 0.94, 0),
 ];
 
+/** Cuándo se abre el último, el que estalla cuando parecía que ya había terminado. */
+export const LAST_BURST = 37;
 /** Cuánto tarda en llegar el trueno: a las doce y en el último fuego, la luz se ve antes de que nadie salte. */
 export const THUNDER = 0.5;
 /** Los tres golpes de la noche: el trueno de las doce, la aguja que se clava y el último trueno. Tiembla la isla entera. */
-export const THUMPS: readonly number[] = [THUNDER, 7.9, 37 + THUNDER];
+export const THUMPS: readonly number[] = [THUNDER, 7.9, LAST_BURST + THUNDER];
+
+/** Parece que terminó: nadie salta ni se mueve hasta que llega el último trueno. */
+export const HUSH = { from: 34.6, until: LAST_BURST + THUNDER };
 
 /** Cuándo se apaga la última chispa. Ya es la noche dorada: caen mientras vuelve todo lo demás. */
 export const LAST_SPARK = 42.5;
@@ -143,18 +149,26 @@ export function luck(seed: number): number {
 /** Cuánto tarda en apagarse la luz que un fuego deja sobre la isla. */
 const FADES = 0.9;
 
-/** Cuánta luz de los fuegos le llega a la isla, de 0 a 1. Sube de golpe y se va de a poco. */
+/** Cuánto alumbra un fuego en ese segundo. Sube de golpe y se va de a poco. */
+export function lightOf({ at, size }: Burst, since: number): number {
+  const age = since - at;
+  return age <= 0 ? 0 : size * (1 - Math.exp(-age / 0.05)) * Math.exp(-age / FADES);
+}
+
+/** Cuánta luz de los fuegos le llega a la isla, de 0 a 1. */
 export function glowAt(since: number): number {
-  const light = SHOW.reduce((sum, { at, size }) => {
-    const age = since - at;
-    return age <= 0 ? sum : sum + size * (1 - Math.exp(-age / 0.05)) * Math.exp(-age / FADES);
-  }, 0);
-  return 1 - Math.exp(-light * 1.3);
+  return 1 - Math.exp(-SHOW.reduce((sum, burst) => sum + lightOf(burst, since), 0) * 1.3);
+}
+
+/** El fogonazo: por un instante el cielo entero es de oro, de 0 a 1. Hay dos en toda la noche, el de las doce y el del último fuego. */
+export function flashAt(since: number): number {
+  const at = since >= LAST_BURST ? LAST_BURST : 0;
+  return since < 0 ? 0 : clamp01((since - at) / 0.03) * Math.exp(-(since - at) / 0.48);
 }
 
 /** El falso final: cuánto se apaga la isla, de 0 a 1, entre los diez que se apuran y el último fuego, que la prende de golpe. */
 export function dimAt(since: number): number {
-  return since >= 37 ? 0 : clamp01((since - 34.3) / 1.2);
+  return since >= LAST_BURST ? 0 : clamp01((since - 34.3) / 1.2);
 }
 
 /** Cuántas luces de la isla quedan prendidas antes de las doce: en los últimos diez segundos se va una tanda por segundo. */
@@ -192,9 +206,12 @@ export function cascadeAt(since: number): number {
 /** Cuándo se mira de cerca a quienes llegaron juntos, y se dice cuántos son. Es el respiro entre los dos actos. */
 export const PEOPLE = { from: 9.1, until: 13.4 };
 
-/** Cuánto festeja la gente que entró, de 0 a 1: salta toda con el trueno de las doce, cuando se la mira de cerca y al final. */
+/**
+ * Cuánto festeja la gente que entró, de 0 a 1: salta toda con el trueno de las doce, cuando se la mira de cerca y al final. Cuando parece que
+ * terminó se queda quieta, hasta el último trueno.
+ */
 export function joyAt(since: number): number {
-  if (since < THUNDER || since > FIREWORKS_SECONDS + 2) return 0;
+  if (since < THUNDER || since > FIREWORKS_SECONDS + 2 || (since >= HUSH.from && since < HUSH.until)) return 0;
   const isBig = since < 3 || (since > PEOPLE.from - 0.6 && since < PEOPLE.until + 0.4) || since > 30;
   return isBig ? 1 : 0.6;
 }
