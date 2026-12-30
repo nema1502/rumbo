@@ -3,8 +3,8 @@
 // pantalla se pone negra y cuenta con la pared; a las doce se abre una puerta de luz atrás de ella, y queda el afiche, listo para mandar.
 //
 // El QR manda siempre: entra solo si la persona ya cruzó la puerta y no tiene otra ventana abierta, con un toque vuelve su credencial, y no
-// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche. Si algo de esto falla, la credencial queda como siempre.
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche.
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount, formatDate } from "@/i18n/index.ts";
@@ -20,7 +20,7 @@ import { useNewYear } from "./useNewYear.ts";
 /** Lo que dice el afiche si se lo comparte ahora. Null si todavía no son las doce, o si no entró. */
 export type PosterSource = RefObject<(() => PosterWords | null) | null>;
 
-interface PassMidnightProps {
+export interface PassMidnightProps {
   passId: string;
   name: string;
   /** El personaje que armó, si armó uno. */
@@ -57,7 +57,7 @@ function whenIdle(done: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-function Midnight({ passId, name, character, event, newYear: night, isSample, isInside, entered, poster, onLeave }: PassMidnightProps) {
+export function PassMidnight({ passId, name, character, event, newYear: night, isSample, isInside, entered, poster, onLeave }: PassMidnightProps) {
   const t = useT();
   const lang = useLang();
   const { startsAt, endsAt, place, rehearsal } = night;
@@ -184,20 +184,3 @@ function Midnight({ passId, name, character, event, newYear: night, isSample, is
     </>
   );
 }
-
-/** Pase lo que pase acá adentro, la credencial y su QR siguen ahí. */
-class Apart extends Component<{ children: ReactNode }, { hasFailed: boolean }> {
-  state = { hasFailed: false };
-  static getDerivedStateFromError() {
-    return { hasFailed: true };
-  }
-  render() {
-    return this.state.hasFailed ? null : this.props.children;
-  }
-}
-
-export const PassMidnight = (props: PassMidnightProps) => (
-  <Apart>
-    <Midnight {...props} />
-  </Apart>
-);

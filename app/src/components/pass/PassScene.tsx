@@ -47,8 +47,8 @@ import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
 import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
 import { OwnPerson } from "./wardrobe/OwnPerson.tsx";
 
-/** Las doce de fin de año. Solo las baja quien está en un evento que cruza el año; y si no llegan a bajar, la credencial queda como siempre. */
-const PassMidnight = dynamic(() => import("./midnight/PassMidnight.tsx").then((m) => m.PassMidnight).catch(() => () => null), { ssr: false });
+/** Las doce de fin de año: solo las baja quien está en un evento que cruza el año. Si no llegan a bajar no hay nada, y la credencial sigue igual. */
+const Midnight = dynamic(() => import("./midnight/Apart.tsx").then((m) => m.MidnightApart, () => () => null), { ssr: false });
 
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
@@ -217,7 +217,7 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
         <PassNews hasArrived={isNews} place={place} isPaid={hasLanded && !openedWithVisit.current} />
       </Scene>
       {event.newYear && (
-        <PassMidnight passId={passId} name={name} character={own ? own.code : (view.person.character ?? null)} event={event} newYear={event.newYear} isSample={tour !== null} isInside={phase === "inside"} entered={inside} poster={poster} onLeave={showQr} />
+        <Midnight passId={passId} name={name} character={own ? own.code : (view.person.character ?? null)} event={event} newYear={event.newYear} isSample={tour !== null} isInside={phase === "inside"} entered={inside} poster={poster} onLeave={showQr} />
       )}
     </div>
   );
