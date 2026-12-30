@@ -133,6 +133,8 @@ export class NewYear {
     const hit = rail?.hit ?? 0;
     const inside = rail ? { base: rail.base + 0.18 * hit, edge: rail.edge + 1.7 * hit } : outside;
     const glow = glowAt(since);
+    // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
+    const own = 1 - Math.max(weight * 0.985 * smoothstep(-11, -10, since), dim * 0.8);
     this.island.lighting.festive({
       gold: isLit ? 1 : 0,
       left: lerp(outside.base, inside.base, weight),
@@ -144,10 +146,11 @@ export class NewYear {
       fill: lerp(1, rail?.fill ?? 1, weight),
       edge: lerp(outside.edge, inside.edge, weight) + lerp(FIRE_EDGE.outside, FIRE_EDGE.inside, weight) * glow,
       lamp: 1 - weight,
+      own,
     });
-    // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
-    this.island.shade(1 - Math.max(weight * 0.94 * smoothstep(-11, -10, since), dim * 0.8));
+    this.island.shade(own);
     this.haze.step(weight * smoothstep(-13, -10, since) * (0.06 + 0.12 * hit + 0.42 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
+    this.island.places.gate.lampSize = 1 - weight;
     // Y nadie cruza por delante de la cuenta ni de los fuegos.
     this.island.vessel.object.visible = weight < 1 || since < -10;
   }
@@ -224,6 +227,7 @@ export class NewYear {
     lighting.festive(null);
     this.island.shade(1);
     this.island.garland.bare = false;
+    this.island.places.gate.lampSize = 1;
     this.island.vessel.object.visible = true;
     this.island.gild(false);
     compass.hold(null);

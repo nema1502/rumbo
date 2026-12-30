@@ -203,7 +203,7 @@ test("entre un golpe y otro queda cada vez menos, y a las doce la isla está a o
   for (const at of seconds(-10, 13.4, 0.2)) assert.ok(railAt(at, FULL).fill < 0.2, `${at}`);
 });
 
-const mood = (extra) => ({ gold: 1, left: 0.14, glow: 0, black: 1, from: { x: 0, y: 15, z: -11 }, aimed: 1, warm: new Color("#FFE3A6"), fill: 0.14, edge: 0.4, lamp: 0, ...extra });
+const mood = (extra) => ({ gold: 1, left: 0.14, glow: 0, black: 1, from: { x: 0, y: 15, z: -11 }, aimed: 1, warm: new Color("#FFE3A6"), fill: 0.14, edge: 0.4, lamp: 0, own: 0.02, ...extra });
 
 test("la luz sale de donde explota, y no de todos lados; al terminar vuelve a ser la de cualquier noche", () => {
   for (const theme of [orbit, island]) {

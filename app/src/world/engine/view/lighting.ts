@@ -30,6 +30,8 @@ export interface Festive {
   edge: number;
   /** Cuánto queda del farol de la plaza, de 0 a 1: alumbra a la gente desde el medio, y le borraría la silueta. */
   lamp: number;
+  /** Cuánto queda de las luces de la isla y de lo que brilla solo, de 0 a 1. */
+  own: number;
 }
 
 /** Poca, y toda de oro: así se ve cuando la prenden los fuegos. En la plaza, donde está la gente, hay más. */
@@ -117,9 +119,9 @@ export class Lighting {
     this.onChange(moment);
   }
 
-  private celebrate({ gold, left, glow, from, aimed, warm, fill, lamp }: Festive): void {
+  private celebrate({ gold, left, glow, from, aimed, warm, fill, lamp, own }: Festive): void {
     const { sun, ambient } = this;
-    this.night *= left;
+    this.night *= left * own;
     this.plaza.intensity *= left * lamp * lerp(1, GOLDEN.plaza, gold);
     ambient.color.lerp(GOLDEN.sky, gold);
     ambient.groundColor.lerp(GOLDEN.ground, gold);

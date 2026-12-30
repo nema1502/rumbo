@@ -88,14 +88,16 @@
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) {
   /* Una brasa: del oro casi blanco del diez al naranja hondo del uno. Si solo se apagara, quedaría color barro. */
   --hot: calc(var(--left) * 10%); --lit: calc(0.78 + 0.022 * var(--left));
-  --size: min(73vh, 60vw); bottom: 0; place-items: start center; padding: max(16vh, var(--mid-band) + 2vh) 0 0; opacity: var(--lit);
+  /* La cifra empieza justo abajo de la banda. La letra trae un aire arriba, que se descuenta. */
+  --size: min(84vh, 62vw); --top: max(16vh, var(--mid-band) + 2vh);
+  bottom: 0; place-items: start center; padding: calc(var(--top) - 0.099 * var(--size)) 0 0; opacity: var(--lit);
   background:
     radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.3), transparent),
     radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 154 46 / 0.2), transparent);
 }
 /* En un celular parado sobra alto y falta ancho: una cifra sola lo llena casi todo. */
 @media (max-aspect-ratio: 1) {
-  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) { --size: min(60vh, 122vw); padding-top: 12vh; }
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) { --size: min(60vh, 122vw); --top: 17vh; }
   .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"][data-digits="2"]:not([data-alone]) { --size: min(60vh, 76vw); }
 }
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
@@ -112,7 +114,7 @@
 }
 .mid-together strong { color: var(--mid-light); font-size: 1.6em; font-variant-numeric: tabular-nums; }
 /* En las pantallas con bandas va adentro de la de abajo, y no tapa a nadie. */
-@media (min-aspect-ratio: 1) and (max-aspect-ratio: 2.1) {
+@media (min-aspect-ratio: 1) and (max-aspect-ratio: 1.9) {
   .live:not([data-kind="day"]) .mid-together {
     bottom: 0; display: flex; align-items: center; justify-content: center; gap: 0.28em; height: var(--mid-band); font-size: 5.2vh; line-height: 1;
   }
