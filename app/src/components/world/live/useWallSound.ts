@@ -2,8 +2,8 @@
 // cruzó: en los demás no se baja nada, no hay botón y no se escucha ninguna tecla.
 //
 // El navegador no deja sonar a una página que nadie tocó, así que el primer toque en cualquier parte lo prende. Quien arma la pared ya
-// toca «Pantalla completa», y le contesta una copa. Lo que se elige queda en este aparato. En un celular arranca callado: ahí suena la
-// pared, y el celular vibra.
+// toca «Pantalla completa», y le contesta una copa. Lo que se elige queda en este aparato, menos en un ensayo: se lo calla de noche, para no
+// despertar a nadie, y el día de la fiesta la pared arrancaría muda. En un celular arranca callado: ahí suena la pared, y el celular vibra.
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { browserStore } from "@/lib/browser-store.ts";
 import { newYearOf, type EventTimes } from "@/lib/medianoche.ts";
@@ -45,6 +45,8 @@ export class SoundSwitch {
   private readonly listeners = new Set<() => void>();
   private ctx: AudioContext | null = null;
   private player: WallPlayer | null = null;
+  /** Lo que se elija ahora se recuerda para la próxima vez. */
+  private remembers = true;
   private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => false };
   private isRunning = false;
   /** Qué hay que tener listo: lo del día repetido, o lo que falta de la noche. Null: todavía nada. */
@@ -67,9 +69,10 @@ export class SoundSwitch {
   }
 
   /** Esta pared puede sonar. Devuelve cómo irse. */
-  arrive(hours: Hours): () => void {
+  arrive(hours: Hours, isRehearsal = false): () => void {
     if (!("AudioContext" in window)) return () => {};
     this.hours = hours;
+    this.remembers = !isRehearsal;
     if (startsMuted()) this.set("muted");
     else {
       // A veces ya se puede: quien viene de tocar algo en este sitio, ya tocó.
@@ -154,7 +157,7 @@ export class SoundSwitch {
     if (this.state === "none") return;
     const isOn = this.state === "on";
     try {
-      browserStore()?.setItem(CHOICE, isOn ? "off" : "on");
+      if (this.remembers) browserStore()?.setItem(CHOICE, isOn ? "off" : "on");
     } catch {
       /* vale para esta vez */
     }
@@ -201,8 +204,11 @@ export function useSound(): { state: SoundState; toggle(): void } {
   return { state, toggle: sound.toggle };
 }
 
-/** Lleva el sonido de la pared. Se llama una sola vez, desde la pantalla (LiveIsland.tsx), y ella avisa cuando entra alguien. */
-export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, now, midnight, day }: Scene): { person(total: number): void } {
+/**
+ * Lleva el sonido de la pared. Se llama una sola vez, desde la pantalla (LiveIsland.tsx), y ella avisa cuando entra alguien. `isRehearsal`: la
+ * página se abrió para ensayar.
+ */
+export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, now, midnight, day }: Scene, isRehearsal: boolean): { person(total: number): void } {
   const crosses = useMemo(() => newYearOf({ startsAt, endsAt, timezone }) !== null, [startsAt, endsAt, timezone]);
   const isHere = crosses || midnight?.isRehearsal === true;
   const isStill = useStill();
@@ -220,8 +226,8 @@ export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind,
       isStill: () => latest.current.isStill,
       hasPeople: () => latest.current.hasPeople,
     };
-    return sound.arrive(hours);
-  }, [isHere]);
+    return sound.arrive(hours, isRehearsal);
+  }, [isHere, isRehearsal]);
 
   const isDay = kind === "day";
   const isRunning = isDay ? day?.isRunning === true : midnight !== null;

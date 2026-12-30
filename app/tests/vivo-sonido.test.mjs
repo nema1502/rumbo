@@ -52,10 +52,10 @@ afterEach(() => {
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((done) => setImmediate(done)); };
 const press = (key, target = window, more = {}) => window.dispatchEvent(Object.assign(new Event("keydown"), { key, ...more }, target === window ? {} : { target }));
 /** Una pared recién abierta. */
-async function open({ width = 1280 } = {}) {
+async function open({ width = 1280, isRehearsal = false } = {}) {
   window.innerWidth = width;
   const sound = new SoundSwitch();
-  const leave = sound.arrive({ since: () => -Infinity, second: () => -Infinity, isStill: () => false });
+  const leave = sound.arrive({ since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => true }, isRehearsal);
   await settle();
   return { sound, leave, now: () => sound.look() };
 }
@@ -103,6 +103,36 @@ test("la tecla M lo calla y lo prende, y al recargar el aparato se acuerda", asy
   await settle();
   assert.deepEqual([again.now(), page.kept.get("rumbo.sonido")], ["on", "on"]);
   again.leave();
+});
+
+test("lo que se elige en un ensayo no queda: quien la calla de noche no deja muda la pared el día de la fiesta", async () => {
+  const rehearsal = await open({ isRehearsal: true });
+  for (const [presses, state] of [["m", "on"], ["m", "muted"]]) {
+    press(presses);
+    await settle();
+    assert.equal(rehearsal.now(), state);
+  }
+  assert.equal(page.kept.size, 0);
+  rehearsal.leave();
+  const night = await open();
+  assert.equal(night.now(), "waiting", "el primer toque la prende, como siempre");
+  night.leave();
+  // Lo que ya se había elegido fuera de un ensayo vale también en uno
+  page.kept.set("rumbo.sonido", "off");
+  const again = await open({ isRehearsal: true });
+  assert.equal(again.now(), "muted");
+  again.leave();
+});
+
+test("tocar M dos veces repite la copa de prueba", async () => {
+  const wall = await open();
+  window.dispatchEvent(new Event("click"));
+  await settle();
+  press("m");
+  press("m");
+  await settle();
+  assert.deepEqual([wall.now(), page.played], ["on", 2]);
+  wall.leave();
 });
 
 test("no confunde una tecla con un toque: ni Tab, ni Escape, ni un atajo del navegador", async () => {
@@ -228,10 +258,11 @@ test("a quien abre el día repetido con un enlace se le ofrece el sonido, hasta 
   assert.equal(offers(null, null), false, "en el vivo va al lado del reloj");
 });
 
-test("mientras nadie tocó la pantalla, el sonido se ofrece al lado del reloj; en la esquina, solo hasta los últimos diez", () => {
+test("mientras no va a sonar nada, el sonido se ofrece al lado del reloj, también si alguien la calló otro día; en la esquina, solo hasta los últimos diez", () => {
   const draw = (state, name, props = {}) => nodes(componente("components/world/live/SoundButton.tsx", { ...STUBS, ...soundIs(state) }).render(name, props));
   assert.ok(draw("waiting", "SoundInvite").some(({ type }) => type === "button"));
   for (const state of ["none", "on", "muted"]) assert.deepEqual(draw(state, "SoundInvite"), [], state);
+  for (const [state, isOffered] of [["none", false], ["on", false], ["waiting", true], ["muted", true]]) assert.equal(draw(state, "SoundInvite", { evenMuted: true }).length > 0, isOffered, `${state}, al lado del reloj`);
   const corner = (state, isEarly) => draw(state, "SoundInCorner", { isEarly })[0]?.props["data-hidden"];
   assert.equal(corner("waiting", true), undefined, "espera a la vista");
   for (const [state, isEarly] of [["waiting", false], ["on", true], ["muted", true]]) assert.equal(corner(state, isEarly), true, `${state}: sale con el ratón`);

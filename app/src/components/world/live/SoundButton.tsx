@@ -1,7 +1,7 @@
 "use client";
-// El parlante de la pared: prende el sonido, o lo calla. Está en la barra de abajo; mientras nadie tocó la pantalla, también al lado del
-// reloj chico y en una esquina del día repetido; y durante la medianoche, solo en una esquina cuando alguien mueve el ratón. La tecla M
-// hace lo mismo.
+// El parlante de la pared: prende el sonido, o lo calla. Está en la barra de abajo; mientras no va a sonar nada, también al lado del reloj
+// chico; en una esquina del día repetido, si nadie tocó la pantalla; y durante la medianoche, solo en una esquina cuando alguien mueve el
+// ratón. La tecla M hace lo mismo.
 import { useT } from "@/i18n/client.tsx";
 import { Icon, type IconName } from "@/world/icons.tsx";
 import { useIdle } from "./useQuietScreen.ts";
@@ -12,11 +12,14 @@ import "./sound.css";
 export const soundFace = (state: SoundState): { icon: IconName; label: string } =>
   state === "on" ? { icon: "sound", label: "mundo.vivo.callar" } : { icon: "muted", label: "mundo.vivo.sonido" };
 
-/** Nadie tocó la pantalla todavía: va escrito, porque sin un toque no va a sonar nada. */
-export function SoundInvite() {
+/**
+ * Nadie tocó la pantalla todavía: va escrito, porque sin un toque no va a sonar nada. `evenMuted`: también si alguien la calló. Al lado del
+ * reloj sí, porque pudo ser otro día, y esa noche nadie se enteraría de que la pared está muda.
+ */
+export function SoundInvite({ evenMuted = false }: { evenMuted?: boolean }) {
   const t = useT();
   const { state, toggle } = useSound();
-  if (state !== "waiting") return null;
+  if (state !== "waiting" && !(evenMuted && state === "muted")) return null;
   return (
     <button type="button" className="live-chip sound-invite" onClick={toggle}>
       <Icon name="sound" />

@@ -41,13 +41,15 @@ interface LiveIslandProps {
   scene: Scene;
   /** La pared se mira y no se toca: sin esto, los lugares son botones que acercan la cámara. */
   isWall: boolean;
+  /** La página se abrió para ensayar la medianoche (?ensayo=20). */
+  isRehearsal?: boolean;
   /** Lo que va en la esquina de una pared abierta a cualquiera: cómo entrar. */
   invite: ReactNode;
   /** La isla ya se ve como se va a ver: recién ahí empieza el día. */
   onSettled(): void;
 }
 
-export function LiveIsland({ event, capacity, island, scene, isWall, invite, onSettled }: LiveIslandProps) {
+export function LiveIsland({ event, capacity, island, scene, isWall, isRehearsal = false, invite, onSettled }: LiveIslandProps) {
   const t = useT();
   const lang = useLang();
   const { kind, isFinished, now, clock, time, intro, idle, status, controls, midnight, day } = scene;
@@ -63,7 +65,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
 
   // Las doce son las doce aunque se haya caído la señal: ya no hace falta, y el aviso espera a que terminen los fuegos.
   const isMidnight = midnight !== null && isMoment(midnight.phase);
-  const sound = useWallSound(event, scene);
+  const sound = useWallSound(event, scene, isRehearsal);
   const notice = isMidnight ? null : scene.notice;
   const isStill = Boolean(notice);
   const isOver = isFinished && !isStill && !isMidnight;
@@ -157,7 +159,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
               midnight?.phase === "soon" ? (
                 <>
                   <SmallClock count={midnight.count} />
-                  <SoundInvite />
+                  <SoundInvite evenMuted />
                 </>
               ) : (
                 status

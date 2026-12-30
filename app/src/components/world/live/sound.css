@@ -5,6 +5,8 @@
   padding-inline: 0.7em 0.95em; border: 0; background: #ffd27a; color: #1b1206; font: 700 0.95em/1.2 var(--texto); cursor: pointer; pointer-events: auto;
 }
 .sound-invite svg { width: 1.35em; height: 1.35em; margin-block: -0.15em; }
+/* Un celular arranca callado a propósito: al lado del reloj no se le ofrece nada. El ancho es el de WALL_WIDTH (useWallSound.ts). */
+@media (max-width: 699px) { .live-main .sound-invite { display: none; } }
 
 .sound-offer { position: absolute; z-index: 4; top: var(--edge); right: var(--side); font-size: 1.1em; }
 
