@@ -1,5 +1,5 @@
 // Un haz de luz que se apaga con la distancia: el del faro y los de los reflectores. Solo se ve cuando hay noche.
-import { BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, type BufferGeometry } from "three";
+import { BufferAttribute, DoubleSide, Mesh, MeshBasicMaterial, type BufferGeometry, type Object3D } from "three";
 import { GLOW } from "../kit/materials.ts";
 import { clamp } from "../kit/math.ts";
 
@@ -13,5 +13,9 @@ export function beam(shape: BufferGeometry, length: number, color: string): Mesh
     glow.fill(strength, i * 3, i * 3 + 3);
   }
   shape.setAttribute("color", new BufferAttribute(glow, 3));
-  return new Mesh(shape, new MeshBasicMaterial({ color, vertexColors: true, side: DoubleSide, opacity: 0, ...GLOW }));
+  const ray = new Mesh(shape, new MeshBasicMaterial({ color, vertexColors: true, side: DoubleSide, opacity: 0, ...GLOW }));
+  ray.userData.isRay = true;
+  return ray;
 }
+
+export const isRay = (part: Object3D): part is Mesh<BufferGeometry, MeshBasicMaterial> => part.userData.isRay === true;
