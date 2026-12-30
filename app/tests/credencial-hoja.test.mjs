@@ -44,6 +44,11 @@ test("en Comprobalo vos están la inscripción, la entrada y lo que retiró: cad
   assert.deepEqual(records({ checkedIn: true, arrival: {}, benefits: [given] }), outside, "ya pasó, pero la red todavía no lo dijo");
   const inside = records({ checkedIn: true, arrival: { txUrl: entry }, benefits: [{ ...given, txUrl: shirt }, thing({ id: "otra", name: "Almuerzo" })] });
   assert.deepEqual(inside.map(([name, url]) => [name, url]), [["comprobar.inscripcion", registration], ["comprobar.entrada", entry], [given.name, shirt]]);
+  // Si alguien paga por persona, también dónde se la contó y la página que lee ese pago. Sin la transacción, queda la página.
+  const [counted, pool] = ["https://example.com/tx/record_many", "/pozo/C/1"];
+  const paidRows = (visit) => records({ checkedIn: true, arrival: { txUrl: entry }, benefits: [], visit }).slice(2).map(([name, url]) => [name, url]);
+  assert.deepEqual(paidRows({ path: pool, txUrl: counted }), [["comprobar.contada", counted], ["comprobar.pago", pool]]);
+  assert.deepEqual(paidRows({ path: pool }), [["comprobar.pago", pool]]);
   // En la isla de cada cosa sigue el sello solo.
   const stamped = sheetWith({ ...given, txUrl: shirt });
   assert.ok(isStamped(stamped));

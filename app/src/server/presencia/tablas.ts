@@ -394,6 +394,12 @@ export async function hasCounted(eventId: string, passId: string): Promise<boole
   return (await getDb().one("SELECT 1 AS yes FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted'", [eventId, passId])) !== null;
 }
 
+/** La transacción donde esa credencial contó. Null si no contó, o si la red dijo que ya estaba contada y no se sabe en cuál. */
+export async function countedTx(eventId: string, passId: string): Promise<string | null> {
+  const row = await getDb().one("SELECT tx_hash FROM presences WHERE event_id = ? AND pass_id = ? AND status = 'counted' AND tx_hash IS NOT NULL ORDER BY created_at", [eventId, passId]);
+  return row ? String(row.tx_hash) : null;
+}
+
 /** Qué número de persona contada es la de esa credencial, por orden de lectura. Null si no contó. */
 export async function countedPlace(eventId: string, passId: string): Promise<number | null> {
   const row = await getDb().one(

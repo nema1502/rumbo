@@ -25,6 +25,7 @@ import type { GuideStepId } from "@/lib/guia-muestra.ts";
 import { lightCookie } from "@/lib/luz-credencial.ts";
 import type { LiveGrant } from "@/lib/qr-live.ts";
 import { FlatMap } from "@/world/FlatMap.tsx";
+import { Icon } from "@/world/icons.tsx";
 import { defaultLook } from "@/world/templates.ts";
 import type { OptionalPlaceId } from "@/world/types.ts";
 import { besideName } from "./beside.ts";
@@ -155,6 +156,13 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
   /** Quienes ya estaban, sin contarla. */
   const others = place === null ? inside : place - 1;
   const lead = t(place === 1 ? "pase.primera" : "pase.somos");
+  /** Su entrada, apenas la red la confirma. */
+  const proof = arrival?.txUrl && (
+    <a className="pass-proof" href={arrival.txUrl} target="_blank" rel="noopener noreferrer" aria-label={t("pase.enStellar.aria")}>
+      <Icon name="check" />
+      {t("pase.enStellar")}
+    </a>
+  );
   const role = isStaffKind(view.kind) ? t(kindLabelKey(view.kind)) : undefined;
   const isAtDoor = tour === null && isNight && !day.isOver;
   /** El auspicio está contando su visita: mientras tanto, la fuente late. */
@@ -204,7 +212,7 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
         </div>
         <PassPlate isUp={isUp} />
         {role && <p className="pass-role">{role}</p>}
-        {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} />}
+        {place !== null && !isUp && <Big className="pass-count" value={hasLanded ? place : others} lead={<span className="over-isle">{hasLanded ? lead : t("pase.yaHay")}</span>} foot={hasLanded && proof} />}
         <div className="pass-me">
           <i className="pass-burst" />
           <OwnPerson figure={figure} glow={glowOf(lights)} hasArrived={isNews} isBusy={phase === "dawn" || phase === "crossing"} />

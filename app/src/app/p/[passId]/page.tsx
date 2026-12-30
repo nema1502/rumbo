@@ -144,6 +144,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
         {pass.txHash && (
           <Fold icon="check" title={t("pase.hoja.comprobar")} titleId="comprobar">
             <p>{t("comprobar.credencial")}</p>
+            {guide && <p>{t("comprobar.muestra")}</p>}
             <Records registration={explorerUrl(reportNetwork(), "tx", pass.txHash)} />
           </Fold>
         )}

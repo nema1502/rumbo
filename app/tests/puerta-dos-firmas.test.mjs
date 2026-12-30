@@ -548,7 +548,10 @@ test("quien ya contó lo ve en su credencial, y con el tope alcanzado el escáne
   await leer(d, ana, escaner);
   assert.equal(await suya(ana), undefined);
   await countPeople(d.event.id);
-  assert.deepEqual(await suya(ana), { perPerson: 5, maxPeople: 2, path: `/pozo/${(await T.getEventGate(d.event.id)).poolContract}/7` });
+  const { txUrl, ...visita } = await suya(ana);
+  assert.deepEqual(visita, { perPerson: 5, maxPeople: 2, path: `/pozo/${(await T.getEventGate(d.event.id)).poolContract}/7` });
+  const { tx_hash: hash } = await getDb().one("SELECT tx_hash FROM presences WHERE event_id = ? AND pass_id = ?", [d.event.id, ana.pass.id]);
+  assert.ok(hash && txUrl.endsWith(`/tx/${hash}`), `abre la transacción donde contó: ${txUrl}`);
   assert.equal("full" in (await foto(d.event, "gate")).gate, false);
   await leer(d, beto, escaner);
   await countPeople(d.event.id);
