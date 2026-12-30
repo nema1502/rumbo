@@ -56,7 +56,7 @@
 .twelve-count {
   /* Todos apoyan en la misma línea: una cifra sola es más alta que dos juntas */
   --size: min(50 * var(--dvh), 128vw);
-  position: absolute; left: 0; right: 0; top: calc(49 * var(--dvh) - 0.806 * var(--size)); margin: 0; color: #ffb52b; text-align: center; white-space: nowrap; font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em;
+  position: absolute; left: 0; right: 0; top: calc(49 * var(--dvh) - 0.806 * var(--size)); margin: 0; color: #ffb52b; text-align: center; white-space: nowrap; font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em; text-indent: -0.05em;
   font-variant-numeric: tabular-nums; background: var(--ember) 50% / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; opacity: 0;
 }
 .twelve-count[data-digits="2"] { --size: min(50 * var(--dvh), 76vw); }
@@ -64,8 +64,8 @@
 .twelve-halo {
   opacity: 0; background: radial-gradient(ellipse 78vw calc(34 * var(--dvh)) at 50% calc(31 * var(--dvh)), rgb(255 154 46 / 0.32), transparent), radial-gradient(ellipse 90vw calc(13 * var(--dvh)) at 50% calc(83 * var(--dvh)), rgb(255 154 46 / 0.2), transparent);
 }
+/* Lo negro de adelante, que apaga y prende la escena entera: lo mueve Twelve.tsx */
 .twelve-veil { background: #000; opacity: 0; }
-.twelve-veil[data-count="waits"] { opacity: 0.62; }
 .twelve-up { position: absolute; left: 0; right: 0; top: calc(24 * var(--dvh)); margin: 0; text-align: center; font: 800 min(15vw, 9 * var(--dvh))/1 var(--display); letter-spacing: -0.03em; opacity: 0; }
 
 /* ---------- Lo que se toca ---------- */
@@ -86,12 +86,7 @@
 
   /* Falta un cuarto de minuto: hay que levantar el celular */
   .twelve-up { animation: twelve-says 4.6s calc(var(--at) - 14.9s) linear both; }
-  .twelve-count { animation: twelve-stays 1s var(--late) both; }
-  .twelve-halo { animation: twelve-stays 9.5s calc(var(--at) - 10s); }
-  .twelve-count[data-last] { animation-duration: 0.5s; animation-fill-mode: backwards; }
-  .twelve-veil { animation: twelve-beats 1s var(--late) linear both; }
-  .twelve-veil[data-count="waits"] { animation: none; }
-  .twelve-veil[data-count="last"] { animation: twelve-goes-dark 1s var(--late) linear backwards; }
+  .twelve :is(.twelve-count, .twelve-halo) { animation: twelve-stays 9.75s calc(var(--at) - 10s); }
 
   /* A oscuras la persona se acerca. A las doce nace una raya atrás de ella, y con el trueno se abre la puerta */
   .twelve:not([data-late]) .twelve-person { animation: twelve-stands 0.25s calc(var(--at) - 0.5s) backwards, twelve-wakes 1s calc(var(--at) - 0.25s) linear; }
@@ -131,18 +126,6 @@
 
 @keyframes twelve-says { 0%, 100% { opacity: 0; } 9%, 90% { opacity: 1; } }
 @keyframes twelve-stays { from, to { opacity: 1; } }
-/* Pega, se sostiene y se apaga. Con cada número queda un poco menos */
-@keyframes twelve-beats {
-  0%, 92%, 100% { opacity: calc(1 - var(--rest)); }
-  9% { opacity: calc(1 - var(--lit)); }
-  56% { opacity: calc(1 - 0.86 * var(--lit)); }
-}
-@keyframes twelve-goes-dark {
-  0% { opacity: 1; }
-  9% { opacity: calc(1 - var(--lit)); }
-  36% { opacity: calc(1 - 0.86 * var(--lit)); }
-  50%, 100% { opacity: 1; }
-}
 @keyframes twelve-stands { from, to { transform: var(--far); } }
 @keyframes twelve-wakes { 0%, 75% { filter: brightness(0.45); } 100% { filter: brightness(1); } }
 @keyframes twelve-slits {
@@ -180,6 +163,6 @@
 
 .twelve[data-quiet="count"] :is(.twelve-door, .twelve-sparks, .twelve-digit, .twelve-lit, .twelve-air, .twelve-floor, .twelve-title, .twelve-facts, .twelve-veil) { opacity: 0; }
 .twelve[data-quiet="count"] .twelve-person { transform: var(--far); }
-.twelve[data-quiet="count"] :is(.twelve-count, .twelve-up), .twelve[data-quiet="count"]:has(.twelve-count) .twelve-halo { opacity: 1; }
-.twelve[data-quiet="count"]:has(.twelve-count) .twelve-up { opacity: 0; }
+.twelve[data-quiet="count"] :is(.twelve-count, .twelve-halo, .twelve-up) { opacity: 1; }
+.twelve[data-quiet="count"] :is(.twelve-count[data-waits], .twelve-up[data-gone]) { opacity: 0; }
 .twelve[data-quiet="poster"] :is(.twelve-camera, .twelve-stage) { animation: twelve-shows 0.3s linear backwards; }

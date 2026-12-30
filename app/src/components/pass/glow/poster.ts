@@ -113,10 +113,10 @@ export interface PosterLayers {
   sparks: Layer;
   /** Las cifras del año, de izquierda a derecha: de oro, y al blanco, como arden al prenderse. */
   digits: readonly { gold: Layer; hot: Layer }[];
-  /** La ropa que mueve el viento, que va atrás, y de dónde cuelga. */
+  /** La ropa que mueve el viento, que va atrás, y a qué altura cuelga. */
   cloth: Side;
-  hangs: { x: number; y: number };
-  /** El resto de la persona, y dónde pisa. */
+  hangs: number;
+  /** El resto de la persona, y a qué altura pisa. */
   body: Side;
   feet: number;
   isSeated: boolean;
@@ -216,26 +216,22 @@ async function sideOf(picture: CanvasImageSource, box: DOMRect, isBehind: boolea
   return { dark, lit };
 }
 
-/** La ropa que mueve el viento va aparte del resto: a las doce, vuela. */
-async function personOf(figure: SVGSVGElement, isSeated: boolean): Promise<Pick<PosterLayers, "cloth" | "hangs" | "body" | "feet">> {
-  const twin = figure.cloneNode(true) as SVGSVGElement;
-  for (const glow of twin.querySelectorAll(".hero-band, .hero-dusk, .hero-shadow")) glow.remove();
+/** Una mitad de su figura, sola: la ropa que mueve el viento, que a las doce vuela, o todo lo demás. */
+async function halfOf(figure: SVGSVGElement, isCloth: boolean, isSeated: boolean): Promise<Side> {
+  const half = figure.cloneNode(true) as SVGSVGElement;
+  for (const glow of half.querySelectorAll(".hero-band, .hero-dusk, .hero-shadow")) glow.remove();
+  const wind = half.querySelector(".hero-wind")!;
+  // Lo que sobra se saca, y no se esconde: con menos movimiento, un cambio de estilo tarda en contarse
+  for (const part of [...wind.parentElement!.children]) if ((part === wind) !== isCloth) part.remove();
+  const { scale, top } = isSeated ? SEATED : STANDING;
+  const { x, y, width, height } = ROOM[isCloth ? "cloth" : "body"];
   // En el mismo lugar, que no se ve: ahí toma los mismos colores
-  figure.after(twin);
+  figure.after(half);
   try {
-    const { scale, top } = isSeated ? SEATED : STANDING;
-    const wind = twin.querySelector<SVGGElement>(".hero-wind")!;
-    const rest = [...wind.parentElement!.children].filter((part) => part !== wind) as SVGGElement[];
-    const only = async (isCloth: boolean): Promise<Side> => {
-      const { x, y, width, height } = ROOM[isCloth ? "cloth" : "body"];
-      wind.style.visibility = isCloth ? "visible" : "hidden";
-      for (const part of rest) part.style.visibility = isCloth ? "hidden" : "visible";
-      const picture = await pictureOf(twin, width * scale, new DOMRect(x, y, width, height));
-      return sideOf(picture, new DOMRect(MIDDLE + (x - PAPER.middle) * scale, top + y * scale, width * scale, height * scale), isCloth);
-    };
-    return { cloth: await only(true), body: await only(false), hangs: { x: MIDDLE, y: top + PAPER.hangs * scale }, feet: top + PAPER.feet * scale };
+    const picture = await pictureOf(half, width * scale, new DOMRect(x, y, width, height));
+    return await sideOf(picture, new DOMRect(MIDDLE + (x - PAPER.middle) * scale, top + y * scale, width * scale, height * scale), isCloth);
   } finally {
-    twin.remove();
+    half.remove();
   }
 }
 
@@ -405,11 +401,12 @@ export interface PosterOptions {
 
 export async function paintPoster({ figure, isSeated, words }: PosterOptions): Promise<PosterLayers> {
   await Promise.all([document.fonts.load(`800 60px ${DISPLAY}`), document.fonts.load(`600 30px ${TEXT}`)]);
-  const person = await personOf(figure, isSeated);
-  await breathe();
+  const cloth = await halfOf(figure, true, isSeated);
+  const body = await halfOf(figure, false, isSeated);
+  const { scale, top } = isSeated ? SEATED : STANDING;
   const digits = digitsOf(words.year);
   await breathe();
-  return { ...person, isSeated, digits, sparks: sparksLayer(), title: titleLayer(words), facts: factsLayer(words) };
+  return { cloth, body, hangs: top + PAPER.hangs * scale, feet: top + PAPER.feet * scale, isSeated, digits, sparks: sparksLayer(), title: titleLayer(words), facts: factsLayer(words) };
 }
 
 /** Las capas, una arriba de la otra. */

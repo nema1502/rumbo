@@ -30,8 +30,27 @@ export function stageAt(newYear: NewYear | null, now: number): { stage: Stage; n
 // ---------- La cuenta ----------
 
 /** Cuánta luz da cada número, de 0 a 1, y cuánta queda antes del que sigue: cada uno nace más apagado, y en los últimos tres casi no queda nada. */
-export const litOf = (count: number): number => 1 - (10 - count) / 18;
-export const restOf = (count: number): number => (count > 3 ? 0.28 : [0, 0, 0.04, 0.1][count]!) * litOf(count);
+const litOf = (count: number): number => 1 - (10 - count) / 24;
+const restOf = (count: number): number => (count > 3 ? 0.28 : [0, 0, 0.04, 0.1][count]!) * litOf(count);
+/** La que hay mientras se levanta el celular. */
+const WAITING = 0.36;
+
+/** Un momento de una animación: qué parte va, y cuánto se ve. */
+export interface Frame {
+  offset: number;
+  opacity: number;
+}
+
+/**
+ * Lo negro que tapa todo, desde que se abre la pantalla hasta las doce. Es la luz de la escena: cada número pega, se sostiene y se apaga, y el
+ * último medio segundo no queda nada. Va en una sola animación, que mueve la placa: así los celulares laten a la vez, y con la pared.
+ */
+export function veilFrames(): Frame[] {
+  const frames: [since: number, light: number][] = [[OPENS, WAITING], [-10, WAITING]];
+  for (let count = 10; count > 1; count--) frames.push([0.09 - count, litOf(count)], [0.56 - count, 0.86 * litOf(count)], [0.92 - count, restOf(count)], [1 - count, restOf(count)]);
+  frames.push([-0.91, litOf(1)], [-0.64, 0.86 * litOf(1)], [-0.5, 0], [0, 0]);
+  return frames.map(([since, light]) => ({ offset: Number((1 - since / OPENS).toFixed(5)), opacity: Number((1 - light).toFixed(3)) }));
+}
 
 /** Una brasa: del oro casi blanco del diez al naranja hondo del uno. Son los colores del número de la pared, de arriba hacia abajo. */
 export const EMBERS: readonly (readonly [at: string, ten: string, zero: string])[] = [["14%", "#ffe0a0", "#ff8c1f"], ["58%", "#ffc04d", "#ee6a10"], ["92%", "#ffa826", "#c24a0a"]];
@@ -57,7 +76,7 @@ export function breathAt(since: number): number {
   return 0.25 + 0.75 * glow;
 }
 /** Lo mismo, como lo pide el navegador: lo mueve la placa y no hay que hacer nada en cada cuadro. Empieza y termina con toda la luz. */
-export function breathFrames(): { offset: number; opacity: number }[] {
+export function breathFrames(): Frame[] {
   const { from, until, step } = BREATH;
   const count = Math.round((until - from) / step);
   return Array.from({ length: count + 1 }, (_, i) => ({ offset: i / count, opacity: i === 0 || i === count ? 1 : Number(breathAt(from + i * step).toFixed(3)) }));

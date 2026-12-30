@@ -147,7 +147,7 @@ function Midnight({ passId, name, character, event, newYear: night, isSample, is
 
   const isTime = stage === "live" || stage === "late";
   useEffect(() => {
-    if (!layers || !isTime || shown) return;
+    if (!isDue || !layers || !isTime || shown) return;
     const open = () => {
       // Con el ropero abierto, o por mandar su historia, no se la interrumpe
       if (document.hidden || document.querySelector("dialog[open]")) return;
@@ -157,7 +157,7 @@ function Midnight({ passId, name, character, event, newYear: night, isSample, is
     open();
     const timer = setInterval(open, LOOKS_EVERY);
     return () => clearInterval(timer);
-  }, [layers, isTime, shown, stage, since, memory]);
+  }, [isDue, layers, isTime, shown, stage, since, memory]);
 
   // El archivo se arma cuando ya se sabe cuántos son: compartir contesta en el acto
   useEffect(() => {

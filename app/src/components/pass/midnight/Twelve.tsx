@@ -11,7 +11,7 @@ import { DIGITS_AT, WRITE_SECONDS } from "@/world/midnight-show.ts";
 import { AIR, BEYOND, EDGE, FLOOR, GAP, LEAF, POSTER, VEILS, type Layer, type PosterLayers } from "../glow/poster.ts";
 import { canSend, send } from "../glow/send.ts";
 import "./twelve.css";
-import { BREATH, BUZZES, EMBERS, breathFrames, litOf, restOf } from "./when.ts";
+import { BREATH, BUZZES, EMBERS, OPENS, breathFrames, veilFrames } from "./when.ts";
 
 /** Una medida del afiche, en la pantalla. */
 const px = (size: number) => `calc(${size} * var(--p))`;
@@ -77,9 +77,11 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const light = useRef<HTMLElement>(null);
+  const veil = useRef<HTMLElement>(null);
   const [isQuiet] = useState(isStill);
   const [small] = useState(() => farScale(layers.isSeated));
-  const second = useSeconds(clock, !isLate && since < 0);
+  const isCounting = !isLate && since < 0;
+  const count = useCount(clock, isCounting);
   useLayoutEffect(() => openDialog(dialog.current), []);
   // Con menos movimiento no hay nada que la hoja de estilos cuente sola: a las doce se cambia
   const [hasStruck, setStruck] = useState(isLate || since >= 0);
@@ -99,16 +101,19 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
     return () => timers.forEach(clearTimeout);
   }, [clock, isLate, isQuiet]);
 
-  // La luz respira con los fuegos de la pared
-  useEffect(() => {
-    const left = BREATH.until - clock();
-    if (isLate || isQuiet || left <= 0 || typeof light.current?.animate !== "function") return;
-    const breath = light.current.animate(breathFrames(), { duration: (BREATH.until - BREATH.from) * 1000, delay: (BREATH.from - clock()) * 1000 });
-    return () => breath.cancel();
+  // Los números laten, y después la luz respira con los fuegos de la pared
+  useLayoutEffect(() => {
+    if (isLate || isQuiet) return;
+    const play = (element: HTMLElement | null, frames: Keyframe[], from: number, until: number) => {
+      const now = clock();
+      return now < until && typeof element?.animate === "function" ? [element.animate(frames, { duration: (until - from) * 1000, delay: (from - now) * 1000 })] : [];
+    };
+    const played = [...play(veil.current, veilFrames() as unknown as Keyframe[], OPENS, 0), ...play(light.current, breathFrames() as unknown as Keyframe[], BREATH.from, BREATH.until)];
+    return () => played.forEach((one) => one.cancel());
   }, [clock, isLate, isQuiet]);
 
   const { digits, cloth, body, sparks, title, feet, hangs } = layers;
-  const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs.y, POSTER.height) } as CSSProperties;
+  const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs, POSTER.height) } as CSSProperties;
   return (
     <dialog ref={dialog} className="twelve" data-late={isLate || undefined} data-quiet={isQuiet ? (hasStruck ? "poster" : "count") : undefined} style={style} aria-label={t("mundo.anio.dicho", { anio: year })} onClose={onLeave}>
       <BrowserTint day="#000000" night="#000000" />
@@ -125,10 +130,9 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
           <i className="twelve-shade" />
         </div>
         <i className="twelve-halo" />
-        {/* Cada segundo es otro elemento: así su golpe de luz empieza de nuevo. Va atrás de la persona, y lo que lo apaga, adelante de todo */}
-        {second && second.count <= 10 && !(isQuiet && hasStruck) && (
-          <p key={second.count} className="twelve-count" data-digits={second.count > 9 ? 2 : 1} data-last={second.count === 1 || undefined} style={burning(second)}>
-            {second.count}
+        {isCounting && (
+          <p className="twelve-count" data-digits={count > 9 ? 2 : 1} data-waits={count > 10 || undefined} style={burning(count)}>
+            {Math.min(10, count)}
           </p>
         )}
         <div className="twelve-stage">
@@ -150,13 +154,17 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
         </div>
         <i className="twelve-air" />
         <i className="twelve-floor" />
-        {second && <i key={`veil-${second.count}`} className="twelve-veil" data-count={second.count > 10 ? "waits" : second.count === 1 ? "last" : undefined} style={second.count > 10 ? undefined : burning(second)} />}
+        {isCounting && <i ref={veil} className="twelve-veil" />}
       </div>
       <div className="twelve-stage" role="img" aria-label={t("pase.anio.afiche")}>
         <Painted layer={title} className="twelve-title" />
         <Painted layer={facts} className="twelve-facts" />
       </div>
-      {!isLate && since < 0 && <p className="twelve-up">{t("pase.anio.arriba")}</p>}
+      {isCounting && (
+        <p className="twelve-up" data-gone={count <= 10 || undefined}>
+          {t("pase.anio.arriba")}
+        </p>
+      )}
       {/* La pantalla entera es el botón que devuelve el QR */}
       <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={() => dialog.current?.close()} />
       {file && <Share file={file} clock={clock} isLate={isLate} />}
@@ -175,36 +183,30 @@ function Share({ file, clock, isLate }: Pick<TwelveProps, "clock" | "isLate"> & 
   );
 }
 
-interface Second {
-  /** El número que toca. Falta más de diez: todavía ninguno. */
-  count: number;
-  /** Cuánto pasó de ese segundo cuando apareció. */
-  late: number;
-}
+/** Se cambia un momento antes, cuando el de antes ya se apagó: el golpe de luz, que lo mueve la placa, encuentra el nuevo en su lugar. */
+const EARLY = 0.06;
 
-/** Los segundos que faltan, uno por uno. El uno queda puesto, a oscuras: a las doce la página no toca nada. */
-function useSeconds(clock: () => number, isCounting: boolean): Second | null {
-  const [now, setNow] = useState<Second | null>(null);
-  useLayoutEffect(() => {
+/** El número que toca. Después del uno no se mira más: a las doce la página no hace nada. */
+function useCount(clock: () => number, isCounting: boolean): number {
+  const countNow = () => Math.max(1, Math.ceil(-clock() - EARLY));
+  const [count, setCount] = useState(countNow);
+  useEffect(() => {
     if (!isCounting) return;
     let timer: ReturnType<typeof setTimeout>;
     const look = () => {
-      const since = clock();
-      const count = Math.max(1, Math.ceil(-since));
-      setNow((before) => (before?.count === count ? before : { count, late: Math.max(0, since + count) }));
-      if (count > 1) timer = setTimeout(look, Math.max(1, (1 - count - since) * 1000));
+      const now = countNow();
+      setCount(now);
+      if (now > 1) timer = setTimeout(look, Math.max(1, (1 - now - EARLY - clock()) * 1000));
     };
     look();
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock, isCounting]);
-  return now;
+  return count;
 }
 
-/** Cómo se ve ese número: de qué color arde, cuánto alumbra y cuánta luz queda después. */
-function burning({ count, late }: Second): CSSProperties {
-  const cooling = 1 - count / 10;
-  return {
-    "--late": `${-late}s`, "--lit": litOf(count), "--rest": restOf(count),
-    "--ember": `linear-gradient(${EMBERS.map(([at, ten, zero]) => `${blend(ten, zero, cooling)} ${at}`).join(", ")})`,
-  } as CSSProperties;
+/** De qué color arde: del oro casi blanco del diez al naranja hondo del uno. */
+function burning(count: number): CSSProperties {
+  const cooling = 1 - Math.min(10, count) / 10;
+  return { "--ember": `linear-gradient(${EMBERS.map(([at, ten, zero]) => `${blend(ten, zero, cooling)} ${at}`).join(", ")})` } as CSSProperties;
 }
