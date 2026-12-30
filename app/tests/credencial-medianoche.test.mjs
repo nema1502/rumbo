@@ -14,6 +14,7 @@ const medianoche = await import("../src/lib/medianoche.ts");
 
 const AT = Date.parse("2027-01-01T04:00:00Z");
 const NIGHT = { at: AT, year: 2027, until: AT + 5 * 3600_000, isRehearsal: false };
+const PARTY = { startsAt: "2027-01-01T01:00:00Z", endsAt: "2027-01-01T09:00:00Z", timezone: "America/La_Paz" };
 
 /** Un navegador que recuerda lo que se le anota. */
 function store(kept = {}) {
@@ -73,14 +74,14 @@ test("la luz respira con los fuegos de la pared, sin un golpe por fuego", () => 
 });
 
 /** El reloj de la credencial (useNewYear.ts), con la hora en la mano y un servidor que anota cuántas veces le preguntan. */
-function clockOf(now, { times = { startsAt: "2027-01-01T01:00:00Z", endsAt: "2027-01-01T09:00:00Z", timezone: "America/La_Paz" }, asked = null } = {}) {
+function clockOf(now, { times = PARTY, asked = null } = {}) {
   const world = { now, measures: 0, first: null };
   const hook = componente("components/pass/midnight/useNewYear.ts", {
-    "@/lib/medianoche.ts": { ...medianoche, ServerClock: class { now = () => world.now; start = (first) => (world.measures++, (world.first = first), () => {}); } },
+    "@/lib/medianoche.ts": { ...medianoche, ServerClock: class { now = () => world.now; wake() {} start = (first) => (world.measures++, (world.first = first), () => {}); } },
   });
   const listeners = globalThis.document;
   globalThis.document = new EventTarget();
-  const draw = () => [1, 2, 3].map(() => hook.render("useNewYear", { ...times, asked })).at(-1);
+  const draw = () => [1, 2, 3].map(() => hook.render("useNewYear", { ...times, asked, now })).at(-1);
   return {
     world, draw,
     /** Pasa el tiempo hasta que el reloj quería volver a mirar. */
@@ -105,6 +106,7 @@ test("a la red no le pregunta la hora hasta que falta poco, y en un evento comú
   while (days.world.now < AT - 2 * 3600_000) (days.wait(), days.draw());
   assert.equal(days.world.now, AT - 2 * 3600_000);
   assert.equal(days.world.measures, 1, "dos horas antes empieza a medir");
+  days.world.first();
   while (days.draw().stage === "far") days.wait();
   assert.equal(days.world.now, AT - 600_000);
   assert.equal(days.draw().since(), -600);
@@ -113,6 +115,71 @@ test("a la red no le pregunta la hora hasta que falta poco, y en un evento comú
   common.draw();
   common.wait();
   assert.deepEqual([common.draw().newYear, common.draw().stage, common.world.measures], [null, "far", 0]);
+});
+
+/** Un celular que adelanta esos segundos, o que atrasa. Lleva el reloj de verdad (ServerClock), y la hora buena la sabe el servidor, que contesta cuando la prueba quiere. */
+async function onPhone(ahead, since, check) {
+  const world = { truth: AT + since * 1000, slept: 0, asked: [] };
+  const device = {
+    wall: () => world.truth + ahead * 1000,
+    // Este no se corre, pero mientras el celular duerme se queda quieto
+    steady: () => world.truth - AT + 1e8 - world.slept,
+    ask: () => new Promise((resolve, reject) => world.asked.push({ resolve, reject })),
+  };
+  const hook = componente("components/pass/midnight/useNewYear.ts", {
+    "@/lib/medianoche.ts": { ...medianoche, ServerClock: class extends medianoche.ServerClock { constructor(hint) { super(hint, device); } } },
+  });
+  const props = { ...PARTY, asked: null, now: world.truth };
+  const draw = () => [1, 2, 3].map(() => hook.render("useNewYear", props)).at(-1);
+  /** El servidor contesta lo que le preguntaron, o no hay señal. Dice en qué momento cree que está, y a cuántos segundos de las doce. */
+  const answer = async (isOnline = true) => {
+    for (let i = 0; i < 6; i++) {
+      for (const { resolve, reject } of world.asked.splice(0)) isOnline ? resolve(world.truth) : reject(new Error("sin señal"));
+      await settle();
+    }
+    const { stage, since: now } = draw();
+    return [stage, Math.round(now())];
+  };
+  try {
+    await check({ world, draw, answer });
+  } finally {
+    hook.dispose();
+  }
+}
+
+test("un celular con la hora corrida no se adelanta a las doce ni se las pierde: sin medirla no pasa nada, y con la hora medida va con los demás", async () => {
+  for (const ahead of [300, 90, 20, 2, 0, -2, -150, -3 * 3600, 26 * 3600]) {
+    for (const [since, stage] of [[-180, "ready"], [-9, "live"], [40, "late"]]) {
+      await onPhone(ahead, since, async ({ draw, answer }) => {
+        assert.equal(draw().stage, "far", `adelanta ${ahead} s, faltan ${-since}: todavía no se sabe qué hora es`);
+        assert.deepEqual(await answer(), [stage, since], `adelanta ${ahead} s, faltan ${-since}`);
+      });
+    }
+  }
+  // Con dos horas y diez de adelanto, una hora y media antes ya creía que era año nuevo
+  await onPhone(7800, -5400, async ({ draw, answer }) => {
+    draw();
+    assert.equal((await answer())[0], "far");
+  });
+});
+
+test("sin señal sale igual, y en su hora: alcanza con la que vino en la página", async () => {
+  for (const ahead of [300, -3 * 3600, 0]) {
+    await onPhone(ahead, -9, async ({ draw, answer }) => {
+      draw();
+      assert.deepEqual(await answer(false), ["live", -9], `adelanta ${ahead} s`);
+    });
+  }
+});
+
+test("un celular corrido que durmió tres horas con la credencial abierta se despierta a tiempo", async () => {
+  await onPhone(300, -3 * 3600, async ({ world, draw, answer }) => {
+    assert.deepEqual([draw().stage, world.asked.length], ["far", 0], "falta mucho: no se le pregunta nada a la red");
+    Object.assign(world, { truth: AT - 60_000, slept: 3 * 3600_000 - 60_000 });
+    document.dispatchEvent(new Event("visibilitychange"));
+    draw();
+    assert.deepEqual(await answer(), ["ready", -60]);
+  });
 });
 
 test("un ensayo arranca recién con la hora medida, y termina solo", (t) => {
@@ -207,7 +274,7 @@ function openPass({ lang = "es", fails = false, ...props } = {}) {
   const now = {
     passId: "ABCDEFGH", name: "Beto Mejía", character: null, isSample: false, isInside: true, entered: 15, poster,
     event: { id: "e", name: "La puerta del 2027", timezone: "America/La_Paz" },
-    newYear: { startsAt: "2027-01-01T01:00:00Z", endsAt: "2027-01-01T09:00:00Z", place: "Santa Cruz de la Sierra", rehearsal: null },
+    newYear: { startsAt: PARTY.startsAt, endsAt: PARTY.endsAt, place: "Santa Cruz de la Sierra", rehearsal: null, now: AT - 100_000 },
     onLeave: () => log.push("vuelve el QR"),
     ...props,
   };
@@ -238,18 +305,52 @@ function openPass({ lang = "es", fails = false, ...props } = {}) {
 }
 const twelveIn = (drawn) => drawn.find(({ type }) => type === "Twelve");
 
-test("quien ya entró la ve quince segundos antes, y un toque devuelve el QR para siempre", async () => {
+test("quien ya entró la ve quince segundos antes, y un toque devuelve el QR", async () => {
   const pass = openPass();
   assert.equal(twelveIn(await pass.to(-100, "ready")), undefined, "primero se pinta, sin que se vea nada");
   assert.ok(pass.log.includes("pinta") && pass.log.includes("prendida"));
   const shown = twelveIn(await pass.to(-15, "live"));
   assert.deepEqual([shown.props.since, shown.props.isLate, shown.props.year], [-15, false, 2027]);
+  await pass.to(6, "live");
   shown.props.onLeave();
-  assert.equal(twelveIn(await pass.to(-14, "live")), undefined);
+  assert.equal(twelveIn(await pass.to(7, "live")), undefined);
   assert.equal(pass.log.filter((what) => what === "vuelve el QR").length, 1);
-  assert.equal(twelveIn(await pass.to(60, "late")), undefined);
-  // Ni al abrir su credencial de nuevo
+  // Ya la vio: no sale al volver a mirar el celular, ni al abrir su credencial de nuevo
+  await pass.to(60, "late");
+  page.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(twelveIn(await pass.to(61, "late")), undefined);
   assert.equal(twelveIn(await openPass().to(120, "late")), undefined);
+});
+
+test("quien la toca sin querer mientras se cuenta tiene su QR, y encuentra su afiche al volver a mirar el celular", async () => {
+  const count = async () => {
+    const pass = openPass();
+    await pass.to(-100, "ready");
+    twelveIn(await pass.to(-6, "live")).props.onLeave();
+    return pass;
+  };
+  const pass = await count();
+  const look = () => page.dispatchEvent(new Event("visibilitychange"));
+  for (const [since, stage] of [[-5, "live"], [-3, "live"], [3, "live"]]) {
+    look();
+    assert.equal(twelveIn(await pass.to(since, stage)), undefined, `a los ${since} no vuelve a saltar: para eso la tocó`);
+  }
+  assert.equal(twelveIn(await pass.to(60, "late")), undefined, "ni cuando ya pasó, si tiene su credencial a la vista");
+  page.hidden = true;
+  look();
+  assert.equal(twelveIn(await pass.to(400, "late")), undefined);
+  page.hidden = false;
+  look();
+  const late = twelveIn(await pass.tick(500));
+  assert.deepEqual([late.props.isLate, late.props.file.name], [true, "rumbo.jpg"]);
+  late.props.onLeave();
+  look();
+  assert.equal(twelveIn(await pass.to(500, "late")), undefined, "y una sola vez");
+
+  // Lo mismo si cerró la página y abrió de nuevo su enlace
+  storage = globalThis.localStorage = store();
+  await count();
+  assert.equal(twelveIn(await openPass().to(120, "late")).props.isLate, true);
 });
 
 test("quien no entró sigue con su QR: no se le pinta nada, y no ve nada", async () => {
@@ -297,6 +398,16 @@ test("quien ensayó un rato antes ve igual la de verdad, aunque haya dejado el e
     assert.equal(twelveIn(await pass.to(-600, "ready")), undefined, "vuelve la credencial");
     assert.equal(twelveIn(await pass.to(-15, "live")).props.since, -15);
   }
+});
+
+test("un ensayo se ve aunque todavía no haya entrado nadie: se ensaya antes de la fiesta", async () => {
+  const pass = openPass({ isInside: false, entered: 0 });
+  pass.night.newYear = { ...NIGHT, isRehearsal: true };
+  await pass.to(-100, "ready");
+  const shown = twelveIn(await pass.to(-15, "live"));
+  assert.equal(shown.props.since, -15);
+  shown.props.onLeave();
+  assert.equal(twelveIn(await pass.to(3, "live")), undefined);
 });
 
 test("si este celular no puede, la credencial queda como siempre", async () => {
@@ -353,5 +464,5 @@ test("en ninguna parte de esto está el QR, el enlace de la credencial ni la dir
   const folder = "../src/components/pass/midnight/";
   for (const name of readdirSync(new URL(folder, import.meta.url)).filter((name) => /\.tsx?$/.test(name))) assert.doesNotMatch(code(folder + name), /QrCode|useQr\(|accessKey|venue|location\.(?:href|search|pathname)/, name);
   const [, sent] = /const newYear = ([^;]+);/.exec(code("../src/app/p/[passId]/page.tsx"));
-  assert.match(sent, /newYearOf\(event\) \|\| rehearsal !== null \? \{ startsAt, endsAt, place, rehearsal \} : undefined/, "en un evento que no cruza el año no viaja nada");
+  assert.match(sent, /newYearOf\(event\) \|\| rehearsal !== null \? \{ startsAt, endsAt, place, rehearsal, now: Date\.now\(\) \} : undefined/, "en un evento que no cruza el año no viaja nada");
 });

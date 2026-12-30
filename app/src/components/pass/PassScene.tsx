@@ -66,6 +66,8 @@ export interface PassEvent {
     /** La ciudad, y nunca el lugar: en una casa es el domicilio de alguien. */
     place: string;
     rehearsal: string | null;
+    /** La hora del servidor cuando armó la página, en milisegundos: la del celular puede estar corrida. */
+    now: number;
   };
 }
 

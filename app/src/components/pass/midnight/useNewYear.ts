@@ -17,10 +17,12 @@ export interface NewYearNow {
 interface NewYearOptions extends EventTimes {
   /** Lo que pide la dirección (?ensayo=20), o null. */
   asked: string | null;
+  /** La hora del servidor cuando armó la página: con ella se nota un celular con la hora muy corrida, sin preguntarle nada a la red. */
+  now: number;
 }
 
-export function useNewYear({ startsAt, endsAt, timezone, asked }: NewYearOptions): NewYearNow {
-  const [clock] = useState(() => new ServerClock());
+export function useNewYear({ startsAt, endsAt, timezone, asked, now: hint }: NewYearOptions): NewYearNow {
+  const [clock] = useState(() => new ServerClock(hint));
   const real = useMemo(() => newYearOf({ startsAt, endsAt, timezone }), [startsAt, endsAt, timezone]);
   const [rehearsal, setRehearsal] = useState<NewYear | null>(null);
   const [now, setNow] = useState<{ newYear: NewYear | null; stage: Stage }>({ newYear: null, stage: "far" });
@@ -39,18 +41,23 @@ export function useNewYear({ startsAt, endsAt, timezone, asked }: NewYearOptions
       clearTimeout(timer);
       const at = clock.now();
       const newYear = currentNewYear(real, rehearsal, at);
-      const { stage, next } = stageAt(newYear, at);
+      // Hasta medir la hora no pasa nada: hay quien lleva el celular cinco minutos adelantado, y ahí ya serían las doce
+      const { stage, next } = stageAt(isMeasured ? newYear : null, at);
       setNow((before) => (before.newYear === newYear && before.stage === stage ? before : { newYear, stage }));
       const left = real ? real.at - NEAR - at : Infinity;
       if (left <= 0 && real && at < real.until) setNear(true);
       timer = setTimeout(look, left > 0 ? Math.min(next, left) : next);
     };
     look();
-    // Escondida, los temporizadores se atrasan: al volver se mira en el acto
-    document.addEventListener("visibilitychange", look);
+    // Escondida, los temporizadores se atrasan, y si el celular durmió también su reloj: al volver se lo despierta y se mira en el acto
+    const back = () => {
+      clock.wake();
+      look();
+    };
+    document.addEventListener("visibilitychange", back);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", look);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [real, rehearsal, clock, isMeasured]);
 

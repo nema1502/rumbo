@@ -94,7 +94,7 @@ export default async function PassPage({ params, searchParams }: { params: Param
   // Las doce de fin de año van solo en un evento que cruza el año, o en un ensayo. Del lugar va la ciudad: la dirección puede ser la casa de alguien
   const { startsAt, endsAt, place } = event;
   const rehearsal = typeof asked === "string" ? asked : null;
-  const newYear = newYearOf(event) || rehearsal !== null ? { startsAt, endsAt, place, rehearsal } : undefined;
+  const newYear = newYearOf(event) || rehearsal !== null ? { startsAt, endsAt, place, rehearsal, now: Date.now() } : undefined;
 
   const copia = { lang, evento: event.name, detalle, live, view: shown };
 

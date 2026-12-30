@@ -3,7 +3,8 @@
 // pantalla se pone negra y cuenta con la pared; a las doce se abre una puerta de luz atrás de ella, y queda el afiche, listo para mandar.
 //
 // El QR manda siempre: entra solo si la persona ya cruzó la puerta y no tiene otra ventana abierta, con un toque vuelve su credencial, y no
-// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche.
+// salta dos veces. Quien llega tarde encuentra la puerta, que se le abre, y su afiche. Y quien la tocó sin querer mientras se contaba, también:
+// cuando vuelva a mirar su celular.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useSeguirDeCerca } from "@/components/evento/CredencialAlDia.tsx";
 import { useLang, useT } from "@/i18n/client.tsx";
@@ -60,8 +61,8 @@ function whenIdle(done: () => void): () => void {
 export function PassMidnight({ passId, name, character, event, newYear: night, isSample, isInside, entered, poster, onLeave }: PassMidnightProps) {
   const t = useT();
   const lang = useLang();
-  const { startsAt, endsAt, place, rehearsal } = night;
-  const { newYear, stage, since } = useNewYear({ startsAt, endsAt, timezone: event.timezone, asked: rehearsal });
+  const { startsAt, endsAt, place, rehearsal, now } = night;
+  const { newYear, stage, since } = useNewYear({ startsAt, endsAt, timezone: event.timezone, asked: rehearsal, now });
   const { year, isRehearsal } = newYear ?? { year: 0, isRehearsal: false };
   const memory = useMemo(() => twelveMemory(isRehearsal ? null : browserStore(), passId, year), [isRehearsal, passId, year]);
   const figure = useRef<HTMLDivElement>(null);
@@ -98,7 +99,8 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
 
   // Se mira una vez, antes de tocar nada: abrirlas también cuenta
   const canTry = useMemo(() => memory.isDue() && !isTooSmall(), [memory]);
-  const isDue = canTry && isInside && !isOver && (stage !== "far" || shown !== null);
+  // Un ensayo se hace antes de la fiesta, cuando todavía no entró nadie: ahí sale igual
+  const isDue = canTry && (isInside || isRehearsal) && !isOver && (stage !== "far" || shown !== null);
   const seen = useRef(words);
   seen.current = words;
   useEffect(() => {
@@ -179,12 +181,22 @@ export function PassMidnight({ passId, name, character, event, newYear: night, i
   }, [isRead, memory]);
 
   const leave = useCallback(() => {
-    memory.done();
+    // Antes de las doce no vio nada todavía: su afiche la espera
+    if (since() >= 0) memory.done();
     setOver(true);
     setShown(null);
     setFile(null);
     onLeave();
-  }, [memory, onLeave]);
+  }, [memory, since, onLeave]);
+  // En el momento no vuelve a saltar, que para eso la tocó. Pasadas las doce, cuando guarda el celular y lo mira de nuevo, encuentra la puerta
+  useEffect(() => {
+    if (!isOver || !isPast) return;
+    const back = () => {
+      if (memory.isDue()) setOver(false);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [isOver, isPast, memory]);
 
   return (
     <>
