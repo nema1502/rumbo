@@ -23,13 +23,13 @@ const MEETUP = { startsAt: "2026-12-31T22:00:00Z", endsAt: "2027-01-01T03:50:00Z
 
 // ---------- La sala: un servidor, un aparato con su reloj, y una red que se puede caer ----------
 
-const room = { now: 0, off: 0, isOnline: true, asked: 0 };
+const room = { now: 0, off: 0, slept: 0, isOnline: true, asked: 0 };
 const real = { now: Date.now, steady: performance.now, fetch: globalThis.fetch };
 
 beforeEach(() => {
-  Object.assign(room, { now: MIDNIGHT - HOUR, off: 0, isOnline: true, asked: 0 });
+  Object.assign(room, { now: MIDNIGHT - HOUR, off: 0, slept: 0, isOnline: true, asked: 0 });
   Date.now = () => room.now + room.off;
-  performance.now = () => room.now - MIDNIGHT + 24 * HOUR;
+  performance.now = () => room.now - MIDNIGHT + 24 * HOUR - room.slept;
   globalThis.fetch = async (url) => {
     assert.equal(url, "/api/hora");
     room.asked++;
@@ -135,6 +135,41 @@ test("una pestaña escondida, donde los temporizadores se atrasan, al volver mue
   document.hidden = false;
   document.dispatchEvent(new Event("visibilitychange"));
   assert.equal(wall.look().phase, "fireworks");
+  wall.close();
+});
+
+test("si a la laptop le corrigen la hora y después alguien tapa la pantalla un rato, la cuenta y las doce salen igual", async () => {
+  for (const jump of [-HOUR, 50 * SECOND]) {
+    for (const isOnline of [true, false]) {
+      Object.assign(room, { off: 0, isOnline: true });
+      const wall = await openWall({ opensAt: MIDNIGHT - 60 * SECOND });
+      await wall.at(MIDNIGHT - 20 * SECOND);
+      Object.assign(room, { off: jump, isOnline });
+      await wall.at(MIDNIGHT - 12 * SECOND);
+      const turn = (hidden) => {
+        document.hidden = hidden;
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      turn(true);
+      room.now = MIDNIGHT - 9 * SECOND + 200;
+      turn(false);
+      assert.deepEqual(says(wall.look()), ["lastTen", 9], `${jump}, con señal: ${isOnline}`);
+      await wall.settle();
+      assert.deepEqual(says(await wall.at(MIDNIGHT - 4500)), ["lastTen", 5]);
+      assert.equal((await wall.at(MIDNIGHT)).phase, "fireworks");
+      wall.close();
+    }
+  }
+});
+
+test("si la laptop durmió con la tapa cerrada y nadie avisó, la pared vuelve a mirar apenas se mide la hora", async () => {
+  const wall = await openWall({ opensAt: MIDNIGHT - 2 * HOUR });
+  // Duerme casi dos horas: su temporizador, que iba por el tiempo despierta, saltaría a la una y pico.
+  room.slept = 2 * HOUR - 7 * SECOND;
+  room.now += room.slept;
+  assert.equal(wall.look(), null, "todavía no lo sabe");
+  window.dispatchEvent(new Event("online"));
+  assert.deepEqual(says(await wall.settle()), ["lastTen", 7]);
   wall.close();
 });
 

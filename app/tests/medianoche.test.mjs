@@ -257,6 +257,40 @@ test("el celular que durmió en el bolsillo vuelve con la hora buena, con señal
   }
 });
 
+test("si le corrigen la hora al aparato y después se esconde la pantalla, no es que durmió: la cuenta sigue, con señal o sin ella", async () => {
+  for (const jump of [-HOUR, 50 * SECOND, 3 * HOUR]) {
+    const world = { now: MIDNIGHT - MINUTE };
+    const laptop = device(world);
+    const clock = new ServerClock(undefined, laptop);
+    await clock.measure();
+    laptop.off = jump;
+    world.now += 8 * SECOND;
+    laptop.isOnline = false;
+    clock.rest();
+    world.now += 3 * SECOND;
+    clock.wake();
+    assert.ok(Math.abs(clock.now() - world.now) < 1, `${jump}: ${clock.now() - world.now}`);
+    // Y si además se durmió mientras estaba escondida, vuelve con la hora buena.
+    clock.rest();
+    laptop.slept = 20 * MINUTE;
+    world.now += 20 * MINUTE;
+    clock.wake();
+    assert.ok(Math.abs(clock.now() - world.now) < 1, `durmió, ${jump}`);
+  }
+});
+
+test("si el reloj de pared vuelve atrasado, lo pusieron en hora: durmiendo solo se puede atrasar el otro", async () => {
+  const world = { now: MIDNIGHT - MINUTE };
+  const phone = device(world, { off: 4 * MINUTE });
+  const clock = new ServerClock(undefined, phone);
+  await clock.measure();
+  clock.rest();
+  phone.off = 0;
+  world.now += 5 * SECOND;
+  clock.wake();
+  assert.ok(Math.abs(clock.now() - world.now) < 1);
+});
+
 test("si durmió y nadie avisó, la primera medida que lo desmiente se queda aunque haya tardado más", async () => {
   const world = { now: MIDNIGHT - HOUR };
   let trip = 5;
@@ -294,6 +328,7 @@ test("mide al abrir, cada minuto, al volver a la pantalla y al volver la señal,
   const world = { now: MIDNIGHT - HOUR };
   const laptop = device(world);
   let asked = 0;
+  let told = 0;
   const clock = new ServerClock(undefined, { ...laptop, ask: () => (asked++, laptop.ask()) });
   /** Cuántas veces preguntó desde la última vez que se miró. */
   const since = async () => {
@@ -303,7 +338,7 @@ test("mide al abrir, cada minuto, al volver a la pantalla y al volver la señal,
     return times;
   };
   const stop = await new Promise((done) => {
-    const left = clock.start(() => done(left));
+    const left = clock.start(() => (told++, done(left)));
   });
   assert.ok(clock.error < Infinity, "avisa recién con la medida hecha");
   assert.equal(await since(), 5);
@@ -317,6 +352,7 @@ test("mide al abrir, cada minuto, al volver a la pantalla y al volver la señal,
   assert.equal(await since(), 5);
   window.dispatchEvent(new Event("online"));
   assert.equal(await since(), 5);
+  assert.equal(told, 4, "y avisa de cada una: quien tenía un temporizador puesto vuelve a mirar");
   stop();
   t.mock.timers.tick(10 * MINUTE);
   for (const target of [document, window]) for (const event of ["visibilitychange", "online"]) target.dispatchEvent(new Event(event));
