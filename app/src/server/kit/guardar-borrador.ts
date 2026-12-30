@@ -3,6 +3,7 @@
 // (que lee cookies y redirige) para que se pueda probar entero.
 import type { Lang } from "../../i18n/index.ts";
 import { BUSY } from "../compartido.ts";
+import { describeForLog } from "../log.ts";
 import type { EventRecord, Repo } from "../repo.ts";
 import { DraftError, draftVersion, parseDraftForm, saveDraft, type DraftErrorCode } from "./borrador.ts";
 import { changeEventSlug, type SlugProblem } from "./direccion.ts";
@@ -46,7 +47,7 @@ export async function writeDraft(repo: Repo, event: EventRecord, spec: TemplateS
     return null;
   } catch (error) {
     if (error instanceof DraftError) return error.code;
-    console.error("[armar]", error);
+    console.error(`[armar] ${describeForLog(error)}`);
     return "general";
   }
 }

@@ -14,6 +14,7 @@ import { createEventAs, type CreateRefusal, type Creator } from "../kit/crear-ev
 import { writeDraft } from "../kit/guardar-borrador.ts";
 import { TemplateInputError, checkTemplateInput, cleanText, localToIso, type NewEventFromTemplate, type TemplateError } from "../kit/plantillas.ts";
 import { withPublishTurn } from "../kit/publicar.ts";
+import { describeForLog } from "../log.ts";
 import { presenceOffered } from "../presencia/tablas.ts";
 import type { EventRecord, Organizer, Repo } from "../repo.ts";
 import { canCreateBallots } from "../voto/despliegue.ts";
@@ -113,7 +114,7 @@ async function fillNewEvent(repo: Repo, event: EventRecord, plan: WorldPlan, log
     await keepWorld(event, plan, logo);
     return null;
   } catch (error) {
-    console.error(`[isla] El evento ${event.id} se creó, pero no se pudo guardar su isla:`, error);
+    console.error(`[isla] El evento ${event.id} se creó, pero no se pudo guardar su isla: ${describeForLog(error)}`);
     return "general";
   }
 }

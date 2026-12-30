@@ -18,6 +18,7 @@ import { readWalletProof } from "@/server/cuenta-propia.ts";
 import { clientKey } from "@/server/limites.ts";
 import { RegistrationNotFound, hasErrors, publicRegistration, validateFields, type RegistrationResult } from "@/server/evento/inscripcion.ts";
 import { registrationResponse } from "@/server/evento/inscripcion-respuesta.ts";
+import { describeForLog } from "@/server/log.ts";
 
 export const dynamic = "force-dynamic";
 // Inscribir crea la cuenta en la red de prueba y manda una transacción: tarda. Con Fluid en Vercel el tope por omisión alcanza; se declara igual.
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return NextResponse.json({ error: "not_found", what: error.what }, { status: 404 });
-    console.error("[inscripcion]", error);
+    console.error(`[inscripcion] ${describeForLog(error)}`);
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   return registrationResponse(result);
