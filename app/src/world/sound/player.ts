@@ -298,8 +298,8 @@ class Follower {
 
 /** Cada cuánto se mira qué viene. */
 const LOOK_MS = 500;
-/** Cuánto tarda en callarse cuando alguien lo pide. */
-const MUTES = 0.12;
+/** Cuánto tarda en callarse cuando alguien lo pide. El parlante suma unas milésimas más. */
+const MUTES = 0.06;
 /** Cuánto trabaja seguido haciendo los sonidos, y cuánto le deja a la pantalla entre una vez y la otra. */
 const MAKES_MS = 5;
 const RESTS_MS = 10;
