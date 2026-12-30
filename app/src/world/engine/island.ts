@@ -24,6 +24,7 @@ import type { Tick } from "./kit/tick.ts";
 import { Timeline } from "./kit/timeline.ts";
 import { Lanterns } from "./lanterns.ts";
 import { GROUND_HEIGHT, RIM_HEIGHT, SEA_RADIUS } from "./layout.ts";
+import { isRay } from "./places/beam.ts";
 import { buildPlaces, type PlaceModels } from "./places/index.ts";
 import { Markers } from "./places/markers.ts";
 import { Site, type SiteEvents } from "./places/site.ts";
@@ -69,6 +70,8 @@ export class Island implements SiteEvents {
   private readonly figures: Figures;
   /** Lo que brilla solo, con su color: las luces del aro, la pantalla del escenario, el letrero de la puerta, un reflejo. */
   private readonly shining: readonly Shining[];
+  /** Los haces del observatorio, del faro y de los reflectores. */
+  private readonly rays: readonly Pick<Shining, "material" | "color">[];
   private readonly onLanded: (id: PlaceId) => void;
 
   /** `onLanded` avisa cuando un lugar pega contra el piso. */
@@ -107,6 +110,7 @@ export class Island implements SiteEvents {
       ...shiningIn([this.compass.object, ...objects(this.sites.filter(isGate))], this.materials, true),
       ...shiningIn(objects(this.sites.filter((site) => !isGate(site))), this.materials, false),
     ];
+    this.rays = raysIn(objects(this.sites));
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
@@ -170,6 +174,8 @@ export class Island implements SiteEvents {
     }
     this.materials.windowShare = share;
     this.materials.gilt.value = gilt;
+    // Un haz cruza el cielo por delante del número y del año: se va con el color, y no solo con la luz.
+    for (const { material, color } of this.rays) material.color.copy(color).multiplyScalar(share * (1 - gilt));
     this.surroundings.shade(share);
     this.flag.spotlight = share;
   }
@@ -337,7 +343,7 @@ interface Shining {
   isSign: boolean;
 }
 
-/** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
+/** Las ventanas no: esas se prenden y se apagan con la noche. Ni los faroles, que son luz que se suma, ni los haces, que van aparte. */
 function shiningIn(objects: readonly Object3D[], { window }: Materials, isSign: boolean): Shining[] {
   const found = new Set<MeshBasicMaterial>();
   for (const object of objects) {
@@ -347,4 +353,10 @@ function shiningIn(objects: readonly Object3D[], { window }: Materials, isSign: 
     });
   }
   return [...found].map((material) => ({ material, color: material.color.clone(), opacity: material.opacity, isSign }));
+}
+
+function raysIn(objects: readonly Object3D[]): Pick<Shining, "material" | "color">[] {
+  const found: Pick<Shining, "material" | "color">[] = [];
+  for (const object of objects) object.traverse((part) => isRay(part) && found.push({ material: part.material, color: part.material.color.clone() }));
+  return found;
 }

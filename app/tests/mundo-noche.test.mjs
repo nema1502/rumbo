@@ -137,3 +137,22 @@ test("la isla se va al negro y oro mientras baja la cámara, y el bronce queda t
   at(newYear, 60);
   assert.ok(gilt.value > 0.5 && gilt.value < 0.75);
 });
+
+test("el haz del observatorio, o el del faro, no cruza por delante del número ni del año, y después vuelve", () => {
+  for (const theme of modules.themes) {
+    const { island, start, at } = party(theme);
+    const site = island.site("vote");
+    site.place();
+    const rays = [];
+    site.object.traverse((part) => part.userData.isRay && rays.push(part.material.color));
+    assert.equal(rays.length, 1, theme.id);
+    const [usual] = rays.map((color) => color.clone());
+    const newYear = start();
+    const light = (second) => (at(newYear, second), rays[0].r / usual.r);
+    assert.equal(light(-40), 1, "lejos de las doce, como siempre");
+    for (const second of [-12, 0.3, 15, 25, 36, 38]) assert.ok(light(second) < 0.1, `${theme.id}, a los ${second}: ${light(second)}`);
+    assert.ok(light(50) > 0.3, "en la noche dorada vuelve, más suave");
+    newYear.leave();
+    assert.ok(rays[0].equals(usual), theme.id);
+  }
+});
