@@ -149,7 +149,7 @@ export class NewYear {
       own,
     });
     this.island.shade(own);
-    this.haze.step(weight * smoothstep(-13, -10, since) * (0.06 + 0.12 * hit + 0.42 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
+    this.haze.step(weight * smoothstep(-13, -10, since) * (0.06 + 0.12 * hit + 0.52 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
     this.island.places.gate.lampSize = 1 - weight;
     // Y nadie cruza por delante de la cuenta ni de los fuegos.
     this.island.vessel.object.visible = weight < 1 || since < -10;
