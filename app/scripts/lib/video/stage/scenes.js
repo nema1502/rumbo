@@ -88,7 +88,7 @@ export function problem(root, { art, takes, words }, frame) {
     const { left, top: down } = slot.parentElement.getBoundingClientRect();
     return { x: left - from.left, y: down - from.top, dot: slot.textContent.replace(/\d/g, "") };
   });
-  const pays = new Words(root, words.empty[shape], { x: width / 2, y: pick(48, 110), size: pick(176, 150), width: pick(1760, 960), align: "center", accent: GOLD });
+  const pays = new Words(root, words.rest[shape], { x: width / 2, y: pick(48, 110), size: pick(176, 150), width: pick(1760, 960), align: "center", accent: GOLD });
 
   return {
     seconds: ENDS,
@@ -371,17 +371,18 @@ export function again(root, { takes, words }, frame) {
   const take = takes.gate;
   const { again: tap, amber } = take.marks;
   const { yes, again: no } = take.facts.colors;
-  // Primero lo que pasó, y después quién lo dice: el contrato. Su «no» cae como un sello
+  // Primero lo que pasó, y después quién lo dice: el celular de la puerta, que decide solo. Su «no» cae como un sello. Que el contrato
+  // también dice que no se ve en la escena de la terminal
   const [READ, SAYS, STAMPS, ENDS] = pick([0.5, 1.6, 2.5, 3.5], [0.5, 1.4, 2, 3]);
   painted(fill(root), yes.back);
   const verdict = new Wave(root, no.back);
   const shape = pick("wide", "tall");
   const title = new Words(verdict.element, words.once[shape], { ...pick({ x: 104, y: 270, size: 300, width: 1000 }, { x: 80, y: 130, size: 210, width: 920 }), color: no.ink });
-  const [stamp, ...above] = [...words.contract[shape]].reverse();
+  const [stamp, ...above] = [...words.refused[shape]].reverse();
   const who = above.reverse();
   const size = fitted(who, pick(178, 150), pick(1010, 920));
   const top = pick(196, 84);
-  const contract = new Words(verdict.element, who, { x: pick(104, 80), y: top, size, color: no.ink });
+  const says = new Words(verdict.element, who, { x: pick(104, 80), y: top, size, color: no.ink });
   const door = new Phone(root, take, "gate");
   // En el parado no hay lugar al costado: el sello cae sobre el celular
   const refusal = new Words(root, [stamp], { ...pick({ x: 104, y: top + size * 0.92 * who.length - 30, size: 430 }, { x: 330, y: 1250, size: 520 }), color: "#ac390b" });
@@ -397,7 +398,7 @@ export function again(root, { takes, words }, frame) {
       door.show(time(t));
       verdict.grow(easeOut(part(t, READ - 0.02, READ + 0.36)), at);
       title.draw(t, READ + 0.1, SAYS - 0.12);
-      contract.draw(t, SAYS);
+      says.draw(t, SAYS);
       const lands = part(t, STAMPS - 0.14, STAMPS);
       refusal.draw(lands > 0 ? 9 : -1, 0);
       Object.assign(refusal.element.style, { transformOrigin: "30% 60%", transform: `scale(${mix(2.4, 1, easeIn(lands))}) rotate(${mix(-14, -4, lands)}deg)`, opacity: String(clamp(lands * 3)) });
@@ -448,7 +449,8 @@ export function sponsor(root, { takes, words }, frame) {
     [[OPENS + 0.3, { x: 1040, y: 560, zoom: 1.95 }], [OPENS + 1.5, { x: 1040, y: 562, zoom: 1.88 }, (k) => k], [OPENS + 2.5, { x: 720, y: 394, zoom: 1.03 }], [ENDS, { x: 720, y: 389, zoom: 1.062 }, (k) => k]],
     [[OPENS + 0.3, { x: 195, y: 440, zoom: 1.1 }], [OPENS + 1.3, { x: 195, y: 400, zoom: 1 }], [ENDS, { x: 195, y: 400, zoom: 1.03 }, (k) => k]],
   );
-  const told = pick(OPENS + 2.2, OPENS + 1.1);
+  // Desde que se ve cuánto pagó: es una repetición, y tiene que leerse junto con la plata
+  const told = OPENS + 0.45;
   return {
     seconds: ENDS,
     beats: [[PAYS, "coin"], [OPENS, "gold"], [OPENS + 0.4, "crowd"], [OPENS + pick(2.5, 1.1), "number"], [NIGHTFALL, "night"], ...each(6, NIGHTFALL + 0.5, 0.11, "lights")],
@@ -473,10 +475,12 @@ export function sponsor(root, { takes, words }, frame) {
       lights.show(lit + Math.max(0, t - NIGHTFALL - 0.25) * 1000);
 
       const where = workshop.facts.truth[pick("pool", "pool-phone")];
+      // De cerca, ese lugar de la página queda afuera del cuadro: la nota espera arriba a la izquierda, y va a su lugar con la cámara
+      const moves = easeBoth(part(t, OPENS + 1.5, OPENS + 2.5));
       // En el parado tapa entero lo que dice la página, que de noche queda un poco más arriba
       const lower = mix(where.y, workshop.facts.truth["report-phone"].y, easeBoth(part(t, NIGHTFALL, NIGHTFALL + 0.6)));
       Object.assign(note.style, pick(
-        { left: `${left + (where.x - 14) * scale}px`, top: `${top + (where.y + where.height) * scale - note.offsetHeight + 6}px` },
+        { left: `${mix(56, left + (where.x - 14) * scale, moves)}px`, top: `${mix(48, top + (where.y + where.height) * scale - note.offsetHeight + 6, moves)}px` },
         { display: "grid", alignContent: "center", left: `${left + where.x * scale - 30}px`, top: `${top + lower * scale - 10}px`, minWidth: `${where.width * scale + 60}px`, minHeight: `${where.height * scale + 20}px` },
       ));
       note.style.visibility = t < told ? "hidden" : "";
