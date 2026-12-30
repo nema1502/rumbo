@@ -103,15 +103,20 @@ test("a las doce está clavada hasta que llega el trueno, y al despegar no se hu
 
 test("la aguja se mira desde el cielo: derecho para abajo, con el norte arriba y el aro entero en el cuadro", () => {
   const { rig, at } = wall({ from: 4 });
-  for (const second of [5.5, NEEDLE_LOCKS, 9]) {
+  for (const second of [5.5, NEEDLE_LOCKS, 9.08]) {
     at(second);
     assert.ok(railAt(second, FULL).isAbove && rig.camera.getWorldDirection(new Vector3()).y < -0.99);
     const [north, south] = [rig.project({ x: 0, y: 0.8, z: -20.6 }), rig.project({ x: 0, y: 0.8, z: 20.6 })];
-    assert.ok(north.y > 0 && north.y < 100 && south.y > 980, `a los ${second}: ${north.y.toFixed(0)}, ${south.y.toFixed(0)}`);
+    assert.ok(north.y > 0 && north.y < 120 && south.y > 960 && south.y < 1075, `a los ${second}: ${north.y.toFixed(0)}, ${south.y.toFixed(0)}`);
     assert.ok(Math.abs(north.x - 960) < 1 && Math.abs(south.x - 960) < 1, "sin torcerse");
   }
   assert.equal(railAt(5.39, FULL).isAbove, false);
   assert.equal(railAt(9.11, FULL).isAbove, false);
+});
+
+test("cuando parece que terminó hay un rato en que tampoco se mueven la cámara ni las bandas", () => {
+  const shot = (at) => [railAt(at, FULL).eye, railAt(at, FULL).look, railAt(at, FULL).lens, bandsAt(at)];
+  for (const at of seconds(35.75, 36.95)) assert.deepEqual(shot(at), shot(35.7), `a los ${at.toFixed(2)}`);
 });
 
 test("parece que terminó: la mirada baja a la gente a oscuras, nadie se mueve hasta el último trueno, y ahí se despega", () => {
@@ -152,6 +157,20 @@ test("cuando el riel suelta la cámara queda como siempre: la misma lente, y sin
   rig.ride(null);
   rig.step(0, true);
   assert.equal(rig.camera.near, 5);
+});
+
+test("al subir y al bajar no se dibuja lo que pasa pegado a la cámara: en un celular parado, el travesaño de la puerta la taparía", () => {
+  const { rig, at } = wall({ width: 390, height: 844, from: 36 });
+  at(38);
+  assert.ok(rig.camera.near < 0.5, "entre la gente sí");
+  for (const second of [38.8, 39.2, 40]) {
+    at(second);
+    // El travesaño va de 9,35 a 9,85, y la cámara le pasa por arriba.
+    assert.ok(rig.camera.near > 2 && rig.camera.near < 4, `${second}`);
+  }
+  const down = wall({ width: 390, height: 844, from: -31 });
+  down.at(-25);
+  assert.ok(down.rig.camera.near > 2);
 });
 
 // ---------- Lo que entra en el cuadro ----------

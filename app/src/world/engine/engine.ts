@@ -207,7 +207,7 @@ export class Engine implements WorldEngine {
     if (typeof target === "number") {
       labels.pin(`column-${target}`, element, () => ({ ...rig.project(island.lanterns.columnFoot(target)), visible: true }), "below");
     } else if (target === "year") {
-      labels.pin(target, element, () => ({ ...rig.project(this.newYear?.yearTop ?? { x: 0, y: 0, z: 0 }), visible: this.newYear?.showsYear ?? false }), "alone");
+      labels.pin(target, element, () => ({ ...rig.project(this.newYear?.yearTop ?? { x: 0, y: 0, z: 0 }), visible: (this.newYear?.greeting ?? 0) > 0, shine: this.newYear?.greeting }), "alone");
     } else {
       labels.pin(target, element, () => ({ ...rig.project(island.topOf(target)), visible: island.isShown(target) }));
     }

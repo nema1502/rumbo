@@ -90,19 +90,22 @@ export const SHOW: readonly Burst[] = [
   burst(33.42, "ball", 0.36, 1.06, 0.5),
   burst(33.76, "palm", -0.7, 1.04, 0.66),
   burst(34.1, "palm", 0.7, 1.04, 0.66),
-  // Se apaga todo (dimAt) y parece que terminó. Sube una sola línea de luz, y es el último: tres sauces que llenan el cielo
-  burst(37, "willow", 0, 0.94, 1, 1.5),
+  // Se apaga todo (dimAt), medio segundo no se mueve nada, y parece que terminó. Sube una sola línea de luz, y es el último: tres sauces que
+  // llenan el cielo
+  burst(37, "willow", 0, 0.94, 1, 1),
   burst(37.5, "willow", -0.66, 0.78, 0.94, 0),
   burst(37.86, "willow", 0.66, 0.82, 0.94, 0),
 ];
 
+/** Cuándo se abre el último, el que estalla cuando parecía que ya había terminado. */
+export const LAST_BURST = 37;
 /** Cuánto tarda en llegar el trueno: a las doce y en el último fuego, la luz se ve antes de que nadie salte. */
 export const THUNDER = 0.5;
 /** Los tres golpes de la noche: el trueno de las doce, la aguja que se clava y el último trueno. Tiembla la isla entera. */
-export const THUMPS: readonly number[] = [THUNDER, 7.9, 37 + THUNDER];
+export const THUMPS: readonly number[] = [THUNDER, 7.9, LAST_BURST + THUNDER];
 
 /** Parece que terminó: nadie salta ni se mueve hasta que llega el último trueno. */
-export const HUSH = { from: 34.6, until: 37 + THUNDER };
+export const HUSH = { from: 34.6, until: LAST_BURST + THUNDER };
 
 /** Cuándo se apaga la última chispa. Ya es la noche dorada: caen mientras vuelve todo lo demás. */
 export const LAST_SPARK = 42.5;
@@ -159,13 +162,13 @@ export function glowAt(since: number): number {
 
 /** El fogonazo: por un instante el cielo entero es de oro, de 0 a 1. Hay dos en toda la noche, el de las doce y el del último fuego. */
 export function flashAt(since: number): number {
-  const at = since >= 37 ? 37 : 0;
+  const at = since >= LAST_BURST ? LAST_BURST : 0;
   return since < 0 ? 0 : clamp01((since - at) / 0.03) * Math.exp(-(since - at) / 0.48);
 }
 
 /** El falso final: cuánto se apaga la isla, de 0 a 1, entre los diez que se apuran y el último fuego, que la prende de golpe. */
 export function dimAt(since: number): number {
-  return since >= 37 ? 0 : clamp01((since - 34.3) / 1.2);
+  return since >= LAST_BURST ? 0 : clamp01((since - 34.3) / 1.2);
 }
 
 /** Cuántas luces de la isla quedan prendidas antes de las doce: en los últimos diez segundos se va una tanda por segundo. */

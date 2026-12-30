@@ -85,7 +85,7 @@ const TAKES: readonly Take[] = [
     isAbove: true,
     keys: [
       { at: 5.4, ...above(106, 0), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
-      { at: 9.1, ...above(94, -1.3), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
+      { at: 9.1, ...above(98, -1.3), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
     ],
   },
   {
@@ -99,12 +99,13 @@ const TAKES: readonly Take[] = [
     ],
   },
   {
-    // Otra vez adentro: los diez que se apuran, sobre las cabezas. Cuando se apagan, la mirada baja a la gente a oscuras y parece que terminó.
+    // Otra vez adentro: los diez que se apuran, sobre las cabezas. Cuando se apagan, la mirada baja a la gente a oscuras, se queda quieta y parece
+    // que terminó.
     // Con el último trueno mira otra vez para arriba, y se va por donde se fue la primera vez.
     keys: [
       { at: 30.3, eye: BEHIND, look: [0, 6.6, -4], lens: 62, base: 0.14, fill: 0.14, edge: 0.4 },
       { at: 34.2, eye: BEHIND, look: [0, 6.6, -4], lens: 62, base: 0.14, fill: 0.14, edge: 0.4 },
-      { at: 36.4, eye: BEHIND, look: [0, 5.1, -4], lens: 58, base: 0.05, fill: 0.14, edge: 1.1 },
+      { at: 35.7, eye: BEHIND, look: [0, 5.1, -4], lens: 58, base: 0.05, fill: 0.14, edge: 1.1 },
       { at: 37.5, eye: BEHIND, look: [0, 5.1, -4], lens: 58, base: 0.05, fill: 0.14, edge: 1.1 },
       { at: 38.6, eye: BEHIND, look: [0, 5.7, -3], lens: 60, weight: 1, base: 0.14, fill: 0.14, edge: 0.8 },
       { at: 39.7, eye: [0.7, 6.8, 8.3], look: [0, 5.6, -1], lens: 60, base: 0.24, fill: 0.4, edge: 0.6 },
@@ -178,7 +179,7 @@ type Change = readonly [from: number, until: number];
 const BANDS: readonly { closes: Change; opens: Change }[] = [
   { closes: [-17, -13.4], opens: [-0.5, -0.5] },
   { closes: [9.1, 9.1], opens: [12.4, 13.1] },
-  { closes: [34.5, 36.2], opens: [37, 37.12] },
+  { closes: [34.5, 35.6], opens: [37, 37.12] },
 ];
 
 const passed = ([from, until]: Change, since: number): number => (from === until ? Number(since >= from) : smoothstep(from, until, since));

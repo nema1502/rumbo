@@ -84,6 +84,9 @@ test("antes del último fuego se apaga todo y parece que terminó", () => {
   assert.equal(show.dimAt(37), 0, "y ahí vuelve de golpe");
   assert.ok(seconds(0, 34).every((at) => show.dimAt(at) === 0));
   assert.ok(SHOW.every(({ at }) => at <= 34.3 || at >= 37), "sin ningún fuego nuevo en el medio");
+  // Ya está todo a oscuras, y la última línea todavía no sale: ese rato es el que engaña.
+  const last = SHOW.find(({ at }) => at === show.LAST_BURST);
+  assert.ok(last.at - last.rise >= 35.99 && last.rise > 0.8, `sale a los ${last.at - last.rise}`);
 });
 
 test("las luces bajan una tanda por segundo en los últimos diez, y a las doce no queda ninguna", () => {

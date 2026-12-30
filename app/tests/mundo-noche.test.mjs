@@ -104,6 +104,17 @@ test("entre la gente no quedan puestos ni quienes atienden; desde el cielo está
   assert.equal(island.site("vote").object.visible, false, "y lo que no estaba puesto no aparece");
 });
 
+test("el saludo no se ve desde el cielo, queda en brasa cuando parece que terminó, vuelve de golpe y se va mientras la cámara se aleja", () => {
+  const { start, at } = party(modules.themes[0]);
+  const newYear = start();
+  const seen = [4, 7, 11, 36, 37.2, 38.8, 39.5, 40].map((second) => {
+    at(newYear, second);
+    return Math.round(newYear.greeting * 100) / 100;
+  });
+  assert.deepEqual(seen.filter((_, i) => i !== 6), [1, 0, 1, 0.42, 1, 1, 0]);
+  assert.ok(seen[6] > 0.2 && seen[6] < 0.8, `de a poco: ${seen[6]}`);
+});
+
 test("desde que baja la cámara y hasta que vuelve la noche no se ve ni un globo sobre la gente", () => {
   const { island, start, at } = party(modules.themes[0]);
   const newYear = start();

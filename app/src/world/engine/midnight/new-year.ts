@@ -52,6 +52,10 @@ const FIRE_EDGE = { outside: 0.5, inside: 1.6 };
 const DESCENT = { fades: { from: -28, to: -13, gilt: 0.92 }, bridge: { from: -26, to: -18 } };
 /** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
 const YEAR_SHARE = 0.12;
+/** Cuando parece que terminó, el año queda en brasa, y el saludo con él. Cuánta luz pierde cada uno. */
+const EMBERS = { year: 0.55, greeting: 0.58 };
+/** El saludo se va mientras la cámara se aleja. */
+const GOODBYE = { from: 39.1, to: 39.9 };
 /** El color de la luz del número, y del año. */
 const GOLD = new Color("#FFA234");
 /** Cuánta luz junta la bruma que hay entre la gente: sin nada, con cada número, con cada fuego y en el fogonazo. */
@@ -87,6 +91,9 @@ export class NewYear {
   /** De dónde sale la luz, y su color. */
   private readonly source = new Vector3();
   private readonly warm = new Color();
+
+  /** Cuánto se ve el saludo, de 0 a 1. */
+  greeting = 1;
 
   private last = -Infinity;
   private readonly onThump: () => void;
@@ -202,7 +209,7 @@ export class NewYear {
     this.island.terrain.wet.set(amount, this.source, color, light * clear, wide);
   }
 
-  /** Si el año está a la vista: desde el cielo, de canto, no. El saludo va con él. */
+  /** Si el año está a la vista: desde el cielo, de canto, no. El saludo tampoco. */
   get showsYear(): boolean {
     return this.year.object.visible;
   }
@@ -229,10 +236,13 @@ export class NewYear {
     this.ray.step(since, rail?.isAbove ?? false);
     this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail?.weight ?? 0);
     this.fireworks.step(since);
-    // Mientras arde un fuego los focos ceden, para que él sea lo más claro. Y en el falso final se apagan: en lo negro queda el año solo.
+    // Mientras arde un fuego los focos ceden, para que él sea lo más claro. Y en el falso final se apagan: en lo negro queda el año solo, en
+    // brasa, sin gotear y sin que lo cruce ningún brillo.
     const yields = 1 - 0.35 * glowAt(since);
-    const lamps = yields * (1 - 0.93 * dimAt(since));
-    this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05, yields);
+    const dim = dimAt(since);
+    const lamps = yields * (1 - 0.93 * dim);
+    this.year.step(since, (0.75 * (1 - smoothstep(9, 30, since)) + 0.05) * (1 - dim), yields * (1 - EMBERS.year * dim), 1 - dim);
+    this.greeting = Number(this.showsYear) * (1 - EMBERS.greeting * dim) * (1 - smoothstep(GOODBYE.from, GOODBYE.to, since));
     this.rim.step(since, lamps);
     this.garland.step(since, lamps);
     this.island.garland.bare = since >= GARLAND.hangs;

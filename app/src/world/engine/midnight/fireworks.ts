@@ -1,7 +1,7 @@
 // Los fuegos: los cohetes que suben de la isla y lo que abren arriba. La partitura es ../../midnight-show.ts; acá está cómo se
 // ve cada uno. Son todos dorados: del blanco del estallido al oro, y del oro a la brasa.
-import { Color, Euler, Group, Matrix3, Matrix4, Sprite, SpriteMaterial, Vector3, type InstancedBufferGeometry, type Texture } from "three";
-import { FLIGHTS, isInTheAir, lightOf, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
+import { Color, Euler, Group, Matrix3, Matrix4, Sprite, SpriteMaterial, Vector3, type InstancedBufferGeometry, type IUniform, type Texture } from "three";
+import { dimAt, FLIGHTS, isInTheAir, LAST_BURST, lightOf, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
 import { Board } from "../kit/board.ts";
 import { GLOW } from "../kit/materials.ts";
 import { clamp, lerp, smoothstep, TAU, type Point3 } from "../kit/math.ts";
@@ -88,6 +88,7 @@ vec3 placeAt(float age) {
 const SHINE_GLSL = /* glsl */ `
 uniform float uLasts;
 uniform float uGlitter;
+uniform float uLeft;
 uniform vec3 uHot;
 uniform vec3 uGold;
 uniform vec3 uEmber;
@@ -99,7 +100,7 @@ vec4 shineAt(float age, float back) {
   // Titila de a pedacitos y muy rápido: no es un destello, es polvo de oro.
   float spark = luckOf(piece + floor(uAge * 22.0) * 0.37);
   light *= mix(1.0, step(0.42, spark) * 1.5, uGlitter * smoothstep(0.12, 0.4, life));
-  return vec4(color, light);
+  return vec4(color, light * uLeft);
 }
 `;
 
@@ -113,7 +114,7 @@ const ROCKET: readonly Aim[] = [
 const ROCKET_LOOK = { pieces: 12, pieceSeconds: 0.035, width: 0.17 };
 /** El último sube solo y despacio, cuando todos creen que ya terminó: más gordo, con la estela más larga, y hace una curva. */
 const LONE_ROCKET = { pieceSeconds: 0.06, width: 0.32 };
-export const isLone = ({ rise }: Burst): boolean => rise > 1.2;
+export const isLone = ({ at }: Burst): boolean => at === LAST_BURST;
 
 const ROCKET_PLACE_GLSL = /* glsl */ `
 uniform vec3 uFrom;
@@ -172,7 +173,8 @@ class Firework {
   readonly reach = { value: 1 };
   private readonly from = new Vector3();
 
-  constructor(burst: Burst, index: number, shapes: Record<BurstKind, InstancedBufferGeometry>, rocket: InstancedBufferGeometry, glow: Texture) {
+  /** `left`: cuánto queda de sus chispas. En el falso final se apagan todas a la vez. */
+  constructor(burst: Burst, index: number, shapes: Record<BurstKind, InstancedBufferGeometry>, rocket: InstancedBufferGeometry, glow: Texture, left: IUniform<number>) {
     this.burst = burst;
     const kind = KINDS[burst.kind];
     const flight = FLIGHTS[burst.kind];
@@ -191,6 +193,7 @@ class Firework {
         uFall: { value: flight.fall },
         uLasts: { value: flight.lasts },
         uGlitter: { value: kind.glitter },
+        uLeft: left,
       },
     };
     this.sparks = createStreaks(shapes[burst.kind], look);
@@ -263,12 +266,13 @@ export class Fireworks {
   private readonly rocket = streakShape(ROCKET, ROCKET_LOOK.pieces);
   private readonly works: Firework[];
   private readonly smoke = new Smoke();
+  private readonly left = { value: 1 };
 
   constructor() {
     const shapeOf = (kind: BurstKind) => streakShape(KINDS[kind].sparks, KINDS[kind].pieces);
     this.shapes = { willow: shapeOf("willow"), palm: shapeOf("palm"), ball: shapeOf("ball"), ring: shapeOf("ring") };
     const glow = glowTexture();
-    this.works = SHOW.map((burst, i) => new Firework(burst, i, this.shapes, this.rocket, glow));
+    this.works = SHOW.map((burst, i) => new Firework(burst, i, this.shapes, this.rocket, glow, this.left));
     this.object.add(this.smoke.object, ...this.works.flatMap(({ objects }) => objects));
   }
 
@@ -284,6 +288,7 @@ export class Fireworks {
   }
 
   step(since: number): void {
+    this.left.value = 1 - dimAt(since);
     for (const work of this.works) work.step(since);
     const { light } = this;
     light.share = 0;

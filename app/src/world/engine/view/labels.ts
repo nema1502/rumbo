@@ -9,6 +9,8 @@ export interface Anchor {
   x: number;
   y: number;
   visible: boolean;
+  /** Cuánto se ve, de 0 a 1, si no es entero. */
+  shine?: number;
 }
 
 /** Los de arriba de un lugar crecen hacia arriba, y los de una columna, hacia abajo. Uno suelto no se acomoda con los demás. */
@@ -69,12 +71,12 @@ export class Labels {
     spread(ofPlaces);
     keepInside(ofPlaces, this.screen);
     stagger(placed.filter(({ label, visible }) => visible && label.kind === "below"));
-    for (const { label, visible, ...box } of placed) {
+    for (const { label, visible, shine = 1, ...box } of placed) {
       const { x, y } = box;
       const isBelow = label.kind === "below";
       const isJumpy = label.kind !== "alone" && !still && label.shownY !== null;
       label.shownY = isJumpy ? label.shownY! + (y - label.shownY!) * CATCH_UP : y;
-      label.element.style.opacity = visible && !this.isCovered(box, isBelow) ? "1" : "0";
+      label.element.style.opacity = String(visible && !this.isCovered(box, isBelow) ? shine : 0);
       const lift = isBelow ? "0" : "-100%";
       label.element.style.transform = `translate(${x.toFixed(1)}px, ${label.shownY.toFixed(1)}px) translate(-50%, ${lift})`;
     }

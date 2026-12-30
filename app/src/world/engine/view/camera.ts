@@ -37,8 +37,11 @@ const SHOT_KEYS = ["x", "y", "z", "shiftX", "shiftY"] as const;
  */
 const BLOW = { reach: 0.041, pace: 11, fades: 0.2 };
 
-/** Desde dónde empieza a dibujar: de lejos no hay nada más cerca, y entre la gente hay cabezas al lado de la cámara. */
-const NEAREST = { far: 5, inside: 0.3 };
+/**
+ * Desde dónde empieza a dibujar: de lejos no hay nada más cerca, y entre la gente hay cabezas al lado de la cámara. Al despegar pasa pegada al
+ * travesaño de la puerta: si lo dibujara, en un celular parado sería una barra negra que barre la pantalla.
+ */
+const NEAREST = { far: 5, onTheWay: 2.6, inside: 0.3 };
 
 export class CameraRig {
   readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, NEAREST.far, 400);
@@ -186,7 +189,7 @@ export class CameraRig {
     camera.lookAt(target.x, target.y + jolt, target.z);
     camera.rotateX(blow);
     camera.fov = lerp(FIELD_OF_VIEW, lens, weight);
-    camera.near = weight > 0 ? NEAREST.inside : NEAREST.far;
+    camera.near = weight === 1 ? NEAREST.inside : weight > 0 ? NEAREST.onTheWay : NEAREST.far;
     const { width, height } = this.size;
     // En el riel la pantalla es toda suya: no hay paneles que esquivar.
     camera.setViewOffset(width, height, this.view.shiftX * (1 - weight), this.view.shiftY * (1 - weight), width, height);
