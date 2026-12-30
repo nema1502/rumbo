@@ -13,6 +13,7 @@ import { isListOnly } from "../evento/por-lista.ts";
 import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getRepo, type EventRecord, type PassView } from "../repo.ts";
 import { isPermanentContractError, type AuthSigner } from "../stellar.ts";
+import { isSampleScreen } from "../vivo/acceso.ts";
 import { BADGE_WASM, badgeChain, badgeErrorOf, type BadgeOnChain } from "./contrato.ts";
 import { badgesReady, badgeRecord, beginBurn, burnAccess, cancelPendingBurn, collectionAt, findCollection, saveBadge, saveBurn, saveCollection, saveWallet, wasBurned, type BadgeCollection, type SavedBadge } from "./tabla.ts";
 
@@ -288,6 +289,8 @@ export interface PublicBadge {
   arrival: Arrival | null;
   /** Cuándo se dio, en ISO, según la red. */
   givenAt: string;
+  /** Si es de un evento de muestra, donde la puerta la abre cualquiera: ahí la insignia no dice que alguien haya ido a ningún lado. */
+  isSample: boolean;
   /** Si está en la billetera de la persona, y no en la cuenta con la que entró. */
   isInWallet: boolean;
   /** El contrato en el explorador, donde se comprueba. */
@@ -310,13 +313,14 @@ export async function publicBadge(contract: string, idText: string): Promise<Pub
   const [given, event]: [BadgeOnChain | null, EventRecord | null] = await Promise.all([badgeChain().badge(contract, number), repo.getEventById(collection.eventId)]);
   if (!given?.owner || !event || await wasBurned(contract, number)) return null;
   const isPrivate = isListOnly(event);
-  const pass = isPrivate ? null : await repo.findPassByAccount(event.id, given.attendee);
+  const [pass, isSample] = await Promise.all([isPrivate ? null : repo.findPassByAccount(event.id, given.attendee), isSampleScreen(event.id)]);
   return {
     contract,
     number,
     event: isPrivate ? null : event,
     arrival: pass && arrivalOf(await repo.listPasses(event.id), pass.id),
     givenAt: given.givenAt,
+    isSample,
     isInWallet: given.owner !== given.attendee,
     checkUrl: explorerUrl(reportNetwork(), "contract", contract),
   };

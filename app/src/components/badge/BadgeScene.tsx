@@ -37,9 +37,11 @@ export interface BadgeSceneProps {
   day: string | null;
   time: string | null;
   checkUrl: string;
+  /** En un evento de muestra la puerta la abre cualquiera, y la página lo dice. */
+  isSample?: boolean;
 }
 
-export function BadgeScene({ t, face, event, day, time, checkUrl }: BadgeSceneProps) {
+export function BadgeScene({ t, face, event, day, time, checkUrl, isSample = false }: BadgeSceneProps) {
   const { look, back, number } = face;
   const action = (
     <>
@@ -91,7 +93,7 @@ export function BadgeScene({ t, face, event, day, time, checkUrl }: BadgeScenePr
             }
           />
         </div>
-        <p className="badge-proof">{t("insignia.pagina.puerta")}</p>
+        <p className="badge-proof">{t(isSample ? "insignia.pagina.muestra" : "insignia.pagina.puerta")}</p>
       </Scene>
     </div>
   );
