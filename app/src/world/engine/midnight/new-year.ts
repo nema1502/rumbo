@@ -61,8 +61,8 @@ const WET = {
   from: -30, dries: { from: 40, to: 43 },
   number: { light: 1.5, wide: 0.2 }, fire: { light: 2.6, wide: 0.27 }, year: { light: 0.7, wide: 0.36 },
 };
-/** Para la foto de grupo se deja de saltar un rato antes: en el corte ya están todos con los pies en el piso. */
-const SETTLING = 0.5;
+/** Para la foto de grupo se deja de saltar un rato antes: en el corte ya están todos con los pies en el piso, y las capas, quietas. */
+const SETTLING = 0.9;
 /** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve mientras se escribe el año, al revés. */
 const GARLAND = { hangs: -24, from: -10, until: -0.6, back: DIGITS_AT[0]!, takes: 2 };
 
