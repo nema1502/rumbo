@@ -104,6 +104,8 @@
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
   grid-area: 1 / 1; background-image: linear-gradient(180deg, #ffe9b0 10%, #ffcb5c 46%, #ffab28 88%);
 }
+/* La que se dibuja antes de tiempo no es texto de la página: nadie la tiene que leer. */
+.mid-ahead span::before { content: attr(data-count); }
 /* El resplandor: la misma cifra, atrás y sin tinta. En la cifra de adelante la sombra se vería por adentro del oro. */
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone])::before {
   counter-reset: n var(--left); content: counter(n); grid-area: 1 / 1; display: block; padding: 0 0.06em; color: transparent;

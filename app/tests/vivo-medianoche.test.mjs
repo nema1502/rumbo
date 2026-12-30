@@ -266,6 +266,14 @@ test("la pared pide dos cosas y se calla: abrir la credencial en los diez minuto
   }
 });
 
+test("las cifras más pesadas ya están dibujadas cuando llega el diez, y mientras tanto ni se ven ni se leen", () => {
+  const ahead = (html) => [...html.matchAll(/<p class="mid-count mid-ahead"[^>]*>/g)].map(([tag]) => tag);
+  assert.deepEqual([-59.5, -57.5, -20].map((since) => ahead(draw("es", during("lastMinute", since))).length), [0, 1, 2], "de a una, con la cámara quieta");
+  const drawn = ahead(draw("es", during("lastMinute", -20)));
+  for (const tag of drawn) assert.match(tag, /data-phase="lastTen".*aria-hidden="true".*animation:none;opacity:0\.004/);
+  for (const [phase, since] of [["lastTen", -9.5], ["dark", -0.2], ["fireworks", 3]]) assert.equal(ahead(draw("es", during(phase, since))).length, 0, phase);
+});
+
 test("con gente adentro el número va atrás de ellos y hay bandas de cine; sin nadie, la cuenta queda adelante de la isla", () => {
   const styleOf = (html, name) => new RegExp(`class="${name}"[^>]*style="([^"]*)"`).exec(html)[1];
   for (const [phase, since] of [["lastMinute", -20.5], ["lastTen", -4.5]]) {

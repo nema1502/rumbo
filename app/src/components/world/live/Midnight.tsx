@@ -48,6 +48,7 @@ export function MidnightLayer({ midnight, entered }: MidnightLayerProps) {
     <>
       {!isAlone && <Bands key={phase} since={since} />}
       {phase !== "fireworks" && <div className="mid-dusk" data-alone={isAlone} style={{ "--mid-left": count } as CSSProperties} />}
+      {phase === "lastMinute" && <DrawnAhead left={count} />}
       {isCounting && <Count key={count} midnight={midnight} isAlone={isAlone} />}
       {phase === "lastMinute" && count > ASKS_UNTIL && <LightsOff since={since} />}
       {phase === "fireworks" && <Together since={since} entered={entered} />}
@@ -68,6 +69,24 @@ function Count({ midnight: { phase, count, since }, isAlone }: { midnight: Midni
       <span>{count}</span>
     </p>
   );
+}
+
+/** Con cuántos segundos por delante se dibuja cada una: con la cámara todavía quieta, y no las dos a la vez. */
+const AHEAD = [{ count: 10, from: 58 }, { count: 8, from: 55 }];
+
+/**
+ * El diez y el ocho de los últimos diez segundos, dibujados casi un minuto antes sin que se vean. La primera vez, la placa tarda casi dos
+ * décimas en preparar una cifra que llena la pantalla, y la isla se trababa justo cuando se enciende el diez. Los demás salen con lo de estos dos.
+ */
+function DrawnAhead({ left }: { left: number }) {
+  return AHEAD.filter(({ from }) => left <= from).map(({ count }) => {
+    const style = { "--left": count, animation: "none", opacity: 0.004, willChange: "opacity" } as CSSProperties;
+    return (
+      <p key={count} className="mid-count mid-ahead" data-phase="lastTen" data-digits={String(count).length} aria-hidden="true" style={style}>
+        <span data-count={count} />
+      </p>
+    );
+  });
 }
 
 /**
