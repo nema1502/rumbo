@@ -1,0 +1,174 @@
+// El riel: por dónde va la cámara la noche de fin de año, plano por plano, como en la planilla de un rodaje. Acá hay datos y
+// cuentas, y nada más: en qué segundo pasa por cada punto, hacia dónde mira, con qué lente y cuánta luz lleva. Adentro de un
+// plano se mueve sin esquinas; de un plano a otro, corta.
+//
+// La isla entera se mira desde arriba, y de eso se ocupa el director (director.ts), que sigue andando abajo sin enterarse. El riel le
+// gana según su peso, de 0 a 1: así, una grúa es un peso que sube o que baja (camera.ts).
+import { clamp, lerp, type Point3 } from "../kit/math.ts";
+
+type Spot = readonly [x: number, y: number, z: number];
+
+/** Por dónde pasa en un segundo. */
+interface Key {
+  at: number;
+  eye: Spot;
+  /** El punto que mira. */
+  look: Spot;
+  /** La lente: cuántos grados entran a lo alto de la pantalla. */
+  lens: number;
+  /** Cuánto le gana al director. Si falta, del todo. */
+  weight?: number;
+  /** Cuánta luz queda en la isla sin contar la de los fuegos, y cuánto se enciende el filo de lo que está a contraluz. */
+  base: number;
+  edge: number;
+}
+
+interface Take {
+  keys: readonly Key[];
+  /** El último tramo lo hace cada vez más rápido, y no frena: corta en plena carrera. */
+  isRush?: boolean;
+  /** Cada segundo pega un número: la luz sale de él (hitAt). */
+  hasBeats?: boolean;
+}
+
+/** Lo que se ve en un celular parado: más alto y mucho más angosto, así que la lente se abre y mira un poco más arriba. */
+const PHONE = { aspect: 0.95, lens: 66, higher: 0.55 };
+
+/** Un paso atrás de la ronda y a la altura de la cintura: desde ahí se mira casi toda la noche. */
+const BEHIND: Spot = [0.2, 1, 8.6];
+const TO_THE_NUMBER: Spot = [0.1, 4.85, -4];
+
+const TAKES: readonly Take[] = [
+  {
+    // Baja de la toma general, se detiene un instante frente al puente, lo recorre a la altura de una persona y cruza la puerta
+    keys: [
+      { at: -30, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, weight: 0, base: 0.7, edge: 0 },
+      { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, base: 0.7, edge: 0.2 },
+      { at: -13.4, eye: [0, 2.75, 17.2], look: [0, 2.9, 0], lens: 46, base: 0.58, edge: 0.4 },
+      { at: -11.4, eye: [0, 1.75, 11], look: [0, 3.4, -2], lens: 52, base: 0.48, edge: 0.6 },
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, edge: 0.6 },
+    ],
+  },
+  {
+    // Los últimos diez. Quieta hasta el tres, y de ahí se acerca cada vez más rápido
+    hasBeats: true,
+    isRush: true,
+    keys: [
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, edge: 0.5 },
+      { at: -3, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, edge: 0.5 },
+      { at: -0.5, eye: [0.2, 1, 7.7], look: TO_THE_NUMBER, lens: 50, base: 0, edge: 0.3 },
+    ],
+  },
+  {
+    // Las doce: clavada hasta que llega el trueno, y después un paso adelante, mirando cada vez más arriba
+    keys: [
+      { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, edge: 0.25 },
+      { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, edge: 0.25 },
+      { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, edge: 0.25 },
+      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, edge: 0.25 },
+    ],
+  },
+  {
+    // La foto de grupo, y la cámara despega de entre la gente: recién ahí se ve el mundo entero
+    keys: [
+      { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, edge: 0.9 },
+      { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, edge: 0.9 },
+      { at: 14.2, eye: [1.6, 4.5, 8.7], look: [0, 4.4, 0], lens: 58, base: 0.2, edge: 0.7 },
+      { at: 15.2, eye: [5, 13.5, 20], look: [0, 5, 0], lens: 44, base: 0.3, edge: 0.4 },
+      { at: 16.8, eye: [14, 20, 40], look: [0, 5, 0], lens: 32, weight: 0, base: 0.38, edge: 0.25 },
+    ],
+  },
+];
+
+/** Dónde está la cámara, qué mira y con cuánta luz. */
+export interface RailView {
+  eye: Point3;
+  look: Point3;
+  lens: number;
+  /** Cuánto le gana al director, de 0 a 1. */
+  weight: number;
+  base: number;
+  edge: number;
+  /** El golpe de luz del número que pega en este segundo, de 0 a 1. */
+  hit: number;
+}
+
+interface RailOptions {
+  /** Cuántas veces entra el alto de la pantalla en su ancho. */
+  aspect: number;
+  /** Sin nadie adentro no hay atrás de quién pararse. */
+  hasPeople: boolean;
+  /** La persona pidió menos movimiento: no hay viaje, y queda una sola foto desde adentro, la de los últimos diez. */
+  still: boolean;
+}
+
+/** Null es que en ese segundo manda el director. */
+export function railAt(since: number, { aspect, hasPeople, still }: RailOptions): RailView | null {
+  if (!hasPeople || (still && since < -10)) return null;
+  const take = TAKES.find(({ keys }) => since >= keys[0]!.at && since < keys.at(-1)!.at);
+  if (!take) return null;
+  const read = (of: (key: Key) => number): number => valueAt(take, since, of);
+  const point = (of: (key: Key) => Spot): Point3 => ({ x: read((key) => of(key)[0]), y: read((key) => of(key)[1]), z: read((key) => of(key)[2]) });
+  const view = {
+    eye: point((key) => key.eye),
+    look: point((key) => key.look),
+    lens: read((key) => key.lens),
+    weight: read((key) => key.weight ?? 1),
+    base: take.hasBeats ? floorAt(since) : read((key) => key.base),
+    edge: read((key) => key.edge),
+    hit: take.hasBeats ? hitAt(since) : 0,
+  };
+  return aspect < PHONE.aspect ? onPhone(view) : view;
+}
+
+/** Afuera la pantalla parada no cambia nada. Adentro, la lente se abre para que entren más personas. */
+function onPhone(view: RailView): RailView {
+  const inside = clamp((view.lens - 40) / 16, 0, 1);
+  const { look, lens } = view;
+  return { ...view, look: { ...look, y: look.y + PHONE.higher * inside }, lens: lerp(lens, Math.max(lens, PHONE.lens), inside) };
+}
+
+// ---------- De un punto a otro ----------
+
+/** Pasa por cada punto sin esquinas y sin pasarse de largo: si se pasara, al despegar primero se hundiría en el piso. */
+function valueAt({ keys, isRush }: Take, since: number, of: (key: Key) => number): number {
+  const next = Math.max(1, keys.findIndex(({ at }) => at > since));
+  const [from, to] = [keys[next - 1]!, keys[next]!];
+  const span = to.at - from.at;
+  const share = clamp((since - from.at) / span, 0, 1);
+  const rise = of(to) - of(from);
+  if (rise === 0) return of(to);
+  const isLast = next === keys.length - 1;
+  const leaving = paceAt(keys, next - 1, of) * span;
+  const arriving = isLast && isRush ? rise * 3 : paceAt(keys, next, of) * span;
+  const [two, three] = [share * share, share ** 3];
+  return of(from) + (three - 2 * two + share) * leaving + (3 * two - 2 * three) * rise + (three - two) * arriving;
+}
+
+/** A qué velocidad pasa por un punto: quieta en las puntas y donde se da vuelta, y si no, entre la de antes y la de después. */
+function paceAt(keys: readonly Key[], index: number, of: (key: Key) => number): number {
+  const [before, here, after] = [keys[index - 1], keys[index]!, keys[index + 1]];
+  if (!before || !after) return 0;
+  const [spanIn, spanOut] = [here.at - before.at, after.at - here.at];
+  const [slopeIn, slopeOut] = [(of(here) - of(before)) / spanIn, (of(after) - of(here)) / spanOut];
+  if (slopeIn * slopeOut <= 0) return 0;
+  const [weightIn, weightOut] = [2 * spanOut + spanIn, spanOut + 2 * spanIn];
+  return (weightIn + weightOut) / (weightIn / slopeIn + weightOut / slopeOut);
+}
+
+// ---------- La luz del número ----------
+
+/** Cuánto queda prendido entre un número y otro: en los tres últimos, casi nada, y en el uno, nada. */
+function floorAt(since: number): number {
+  if (since < -3) return 0.28;
+  return since < -2 ? 0.1 : since < -1 ? 0.04 : 0;
+}
+
+/** Cada número pega un golpe de luz: sube de una, afloja mientras se lo mira y se apaga antes del que sigue. El uno, con la mitad de fuerza. */
+export function hitAt(since: number): number {
+  if (since < -10 || since >= 0) return 0;
+  const age = since - Math.floor(since);
+  const number = -Math.floor(since);
+  const light = Math.min(1, age / 0.09) * lerp(1, 0.28, clamp((age - 0.09) / 0.42, 0, 1)) * clamp((1 - age) / 0.18, 0, 1);
+  return light * lerp(0.5, 1, (number - 1) / 9);
+}

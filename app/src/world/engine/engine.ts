@@ -19,6 +19,7 @@ import { momentAt, roughMomentAt } from "./view/daylight.ts";
 import { Director } from "./view/director.ts";
 import { Labels } from "./view/labels.ts";
 import { QualityWatch } from "./view/quality.ts";
+import { railAt } from "./view/rail.ts";
 import { Screen } from "./view/screen.ts";
 import { Touch } from "./view/touch.ts";
 
@@ -189,6 +190,7 @@ export class Engine implements WorldEngine {
     if (this.newYear) this.newYear.object.visible = notice !== null;
     if (!notice) {
       this.showView = null;
+      this.rig.ride(null);
       this.director.watchMidnight(null);
     }
     this.refresh();
@@ -314,9 +316,14 @@ export class Engine implements WorldEngine {
   private stepMidnight(): void {
     if (!this.midnight || !this.newYear) return;
     const now = this.midnight.since();
-    const since = this.island.still ? stillSecond(now) : now;
-    this.newYear.step(since, this.rig.turn);
+    const { still } = this.island;
+    const since = still ? stillSecond(now) : now;
     const hasPeople = this.island.crowd.only("inside").length > 0;
+    const { width, height } = this.screen.size;
+    const rail = railAt(since, { aspect: width / height, hasPeople, still });
+    // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
+    this.rig.ride(rail);
+    this.newYear.step(since, this.rig.turn, rail);
     const view = viewAt(since, hasPeople);
     this.gather(this.showView, view);
     this.showView = view;

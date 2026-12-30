@@ -1,7 +1,7 @@
 // Las luces de la isla: el sol o la luna, lo que rebota del cielo y del suelo, y el farol de la plaza que se prende de
 // noche. Pasan de una hora a otra de a poco.
 import { Color, DirectionalLight, HemisphereLight, PointLight, Vector3, type Object3D } from "three";
-import { approach, lerp } from "../kit/math.ts";
+import { approach, lerp, type Point3 } from "../kit/math.ts";
 import type { ThemeLight } from "../themes/theme.ts";
 import { colorAt, numberAt } from "./daylight.ts";
 
@@ -13,23 +13,32 @@ const PLAZA_LAMP = { color: "#FFB869", strength: 30, reach: 17, height: 6.2 };
 export interface Festive {
   /** Cuánto oro lleva, de 0 a 1. */
   gold: number;
-  /** Cuánta queda prendida, de 0 a 1: antes de las doce se va apagando. */
+  /** Cuánta queda prendida, de 0 a 1, sin contar la de los fuegos. */
   left: number;
   /** Cuánta le llega de los fuegos, de 0 a 1. */
   glow: number;
   /** Cuánto se fue el cielo al negro, de 0 a 1. */
   black: number;
+  /** De dónde sale: del número, de un fuego o del año. Y cuánto le gana ese lugar a la luna, de 0 a 1. */
+  from: Point3;
+  aimed: number;
+  /** El color de lo que está ardiendo: una chispa se enfría, y su luz también. */
+  warm: Color;
+  /** Cuánto se enciende el contorno de lo que está a contraluz. */
+  edge: number;
+  /** Cuánto queda del farol de la plaza, de 0 a 1: alumbra a la gente desde el medio, y le borraría la silueta. */
+  lamp: number;
 }
 
 /** Poca, y toda de oro: así se ve cuando la prenden los fuegos. En la plaza, donde está la gente, hay más. */
 const GOLDEN = { sky: new Color("#FFD39A"), ground: new Color("#4A2608"), ambient: 0.34, sun: new Color("#FFC36B"), sunStrength: 0.95, plaza: 1.7 };
+/** Lo que alumbran los fuegos: casi todo de un solo lado, que es de donde vienen. Con más rebote, la gente se vería pareja y de frente. */
+const FIRES = { sun: 3.4, ambient: 0.22 };
+/** A cuánto del centro se pone la luz: la sombra se mide desde ahí. */
+const SUN_AWAY = 30;
 
 export class Lighting {
   readonly objects: Object3D[];
-  /** Cuánto oro lleva la luz, cuánta le llega de los fuegos y cuánto se fue el cielo al negro. */
-  gold = 0;
-  glow = 0;
-  black = 0;
   /** Cuánto se prenden las luces: 0 de día, 1 de noche. */
   night = 0;
   private readonly look: ThemeLight;
@@ -39,7 +48,9 @@ export class Lighting {
   private readonly plaza = new PointLight(PLAZA_LAMP.color, 0, PLAZA_LAMP.reach, 1.4);
   private moment: number;
   private goal: number;
-  private mood: Festive | null = null;
+  private readonly source = new Vector3();
+  /** La de la medianoche de fin de año, o null en cualquier otra hora. */
+  mood: Festive | null = null;
 
   /** `onChange` avisa a lo demás que cambia con la hora: el agua, el cielo, las ventanas. */
   constructor(look: ThemeLight, moment: number, onChange: (moment: number) => void) {
@@ -99,23 +110,23 @@ export class Lighting {
     colorAt(look.sun, moment, this.sun.color);
     this.sun.intensity = numberAt(look.sunStrength, moment);
     this.sun.position.copy(sunAt(look, moment));
-    this.celebrate();
-    this.plaza.intensity = this.night * PLAZA_LAMP.strength * lerp(1, GOLDEN.plaza, this.gold);
+    this.plaza.intensity = this.night * PLAZA_LAMP.strength;
+    if (this.mood) this.celebrate(this.mood);
     this.onChange(moment);
   }
 
-  private celebrate(): void {
-    const { gold, left, glow, black } = this.mood ?? { gold: 0, left: 1, glow: 0, black: 0 };
-    this.gold = gold;
-    this.glow = glow;
-    this.black = black;
-    if (!this.mood) return;
+  private celebrate({ gold, left, glow, from, aimed, warm, lamp }: Festive): void {
+    const { sun, ambient } = this;
     this.night *= left;
-    this.ambient.color.lerp(GOLDEN.sky, gold);
-    this.ambient.groundColor.lerp(GOLDEN.ground, gold);
-    this.ambient.intensity = lerp(this.ambient.intensity, GOLDEN.ambient, gold) * left + glow * 0.9;
-    this.sun.color.lerp(GOLDEN.sun, gold);
-    this.sun.intensity = lerp(this.sun.intensity, GOLDEN.sunStrength, gold) * left + glow * 2;
+    this.plaza.intensity *= left * lamp * lerp(1, GOLDEN.plaza, gold);
+    ambient.color.lerp(GOLDEN.sky, gold);
+    ambient.groundColor.lerp(GOLDEN.ground, gold);
+    ambient.intensity = lerp(ambient.intensity, GOLDEN.ambient, gold) * left + glow * FIRES.ambient;
+    const [usual, fires] = [lerp(sun.intensity, GOLDEN.sunStrength, gold) * left, glow * FIRES.sun];
+    sun.color.lerp(GOLDEN.sun, Math.max(gold, aimed));
+    if (fires > 0) sun.color.lerp(warm, fires / (usual + fires));
+    sun.intensity = usual + fires;
+    sun.position.lerp(this.source.copy(from).setLength(SUN_AWAY), aimed);
   }
 }
 

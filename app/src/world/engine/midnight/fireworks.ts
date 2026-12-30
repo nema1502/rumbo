@@ -1,10 +1,10 @@
 // Los fuegos: los cohetes que suben de la isla y lo que abren arriba. La partitura es ../../midnight-show.ts; acá está cómo se
 // ve cada uno. Son todos dorados: del blanco del estallido al oro, y del oro a la brasa.
 import { Color, Euler, Group, Matrix3, Matrix4, Sprite, SpriteMaterial, Vector3, type InstancedBufferGeometry, type Texture } from "three";
-import { FLIGHTS, isInTheAir, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
+import { FLIGHTS, isInTheAir, lightOf, luck, SHOW, type Burst, type BurstKind } from "../../midnight-show.ts";
 import { Board } from "../kit/board.ts";
 import { GLOW } from "../kit/materials.ts";
-import { lerp, TAU, type Point3 } from "../kit/math.ts";
+import { clamp, lerp, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
 import { createStreaks, setShare, streakShape, type Aim, type Streaks, type StreakLook } from "./streaks.ts";
 
@@ -142,6 +142,19 @@ vec4 shineAt(float age, float back) {
 
 const colors = { uHot: { value: HOT }, uGold: { value: GOLD }, uEmber: { value: EMBER } };
 
+/** La luz que da un fuego sobre la isla: nace casi blanca y se enfría como sus chispas. Cada color, y a los cuántos segundos llega. */
+const COOLING = { born: new Color("#FFE3A6"), gold: new Color("#FFB347"), ember: new Color("#D9480F"), goldAt: 0.4, emberAt: 1.2 };
+
+const cooled = new Color();
+
+/** De dónde sale la luz de los fuegos: el promedio de los que están ardiendo, cada uno según lo que alumbra. */
+export interface FireLight {
+  /** Cuánta hay en total. Con cero, no arde ninguno. */
+  share: number;
+  center: Vector3;
+  color: Color;
+}
+
 /** Un fuego de la partitura: su cohete, su fogonazo y sus chispas. */
 class Firework {
   readonly objects: (Streaks | Sprite)[];
@@ -191,6 +204,20 @@ class Firework {
     this.flash.position.copy(this.center);
   }
 
+  /** Suma lo suyo a la luz de todos: cuánta da, desde dónde y de qué color. */
+  addLight(since: number, sum: FireLight): void {
+    const age = since - this.burst.at;
+    const share = lightOf(this.burst, since);
+    if (share < 0.001) return;
+    sum.share += share;
+    sum.center.addScaledVector(this.center, share);
+    cooled.copy(COOLING.born).lerp(COOLING.gold, clamp(age / COOLING.goldAt, 0, 1));
+    cooled.lerp(COOLING.ember, smoothstep(COOLING.goldAt, COOLING.emberAt, age));
+    sum.color.r += cooled.r * share;
+    sum.color.g += cooled.g * share;
+    sum.color.b += cooled.b * share;
+  }
+
   step(since: number): void {
     const { at, rise, size } = this.burst;
     const age = since - at;
@@ -219,8 +246,11 @@ class Firework {
   }
 }
 
+const UP = new Vector3(0, 1, 0);
+
 export class Fireworks {
   readonly object = new Group();
+  readonly light: FireLight = { share: 0, center: new Vector3(), color: new Color() };
   private readonly shapes: Record<BurstKind, InstancedBufferGeometry>;
   private readonly rocket = streakShape(ROCKET, ROCKET_LOOK.pieces);
   private readonly works: Firework[];
@@ -245,6 +275,14 @@ export class Fireworks {
 
   step(since: number): void {
     for (const work of this.works) work.step(since);
+    const { light } = this;
+    light.share = 0;
+    light.center.set(0, 0, 0);
+    light.color.setRGB(0, 0, 0);
+    for (const work of this.works) work.addLight(since, light);
+    if (light.share === 0) return;
+    light.center.divideScalar(light.share).applyAxisAngle(UP, this.object.rotation.y);
+    light.color.multiplyScalar(1 / light.share);
   }
 
   /** Todos a la vez, apagados: es para que la placa los prepare. */

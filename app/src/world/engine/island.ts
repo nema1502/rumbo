@@ -98,8 +98,9 @@ export class Island implements SiteEvents {
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
-      const { gold, glow, black } = this.lighting;
-      sky.light(now, gold, glow, black);
+      const { mood } = this.lighting;
+      sky.light(now, mood);
+      this.materials.edge.set(mood?.edge ?? 0, mood?.from ?? { x: 0, y: 1, z: 0 });
       this.surroundings.light(now);
       this.materials.setNight(this.lighting.night);
       this.lanterns.light(this.lighting.night);

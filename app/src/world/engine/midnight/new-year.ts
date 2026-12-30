@@ -1,14 +1,15 @@
 // La medianoche en la isla: quién hace qué en cada segundo. El último minuto, el aro es un reloj de sesenta focos que se
 // apagan de a uno; en los últimos diez segundos bajan las luces; y a las doce suben los fuegos, se escribe el año, la aguja
 // gira hasta el norte y salta la gente que entró. Después queda la noche dorada.
-import { Color, Group } from "three";
+import { Color, Group, Vector3 } from "three";
 import type { Lettering } from "../../midnight-letters.ts";
-import { cascadeAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, type Burst } from "../../midnight-show.ts";
+import { cascadeAt, DIGITS_AT, dimAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, type Burst } from "../../midnight-show.ts";
 import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
 import type { Island } from "../island.ts";
 import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
 import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts";
+import type { RailView } from "../view/rail.ts";
 import { LIVE_TURN } from "../view/shots.ts";
 import { Fireworks, type SkyRoom } from "./fireworks.ts";
 import { Lamps, type Lamp } from "./lamps.ts";
@@ -27,10 +28,19 @@ const TALL_SKY: SkyRoom = { half: 9.6, low: 17, high: 31, scale: 0.92 };
 /** El cartel del año: a qué altura va su medio, a cuánto del centro, lo que miden sus cifras y lo más ancho que puede ser. */
 const WIDE_YEAR = { y: 12, away: 7, height: 7.6, widest: 27 };
 const TALL_YEAR = { y: 14, away: 7, height: 7, widest: 22.5 };
+/** Mirado desde atrás de la gente va más bajo y más chico, para que queden todas las cabezas abajo. Con la fuente en la plaza, sube. */
+const INSIDE_YEAR = { y: 7.4, overFountain: 8.6, away: 8, height: 5.2, share: 0.7 };
 /** Después de los fuegos queda prendido sobre el aro, atrás de la isla. */
 const NIGHT_YEAR = { y: 6.6, away: RIM_RADIUS, height: 3.7 };
 /** Lo que tarda en ir hasta ahí. */
 const SETTLES = { from: FIREWORKS_SECONDS, to: FIREWORKS_SECONDS + 3.5 };
+
+/** Mientras se cuenta la luz sale del número, que está atrás de todo y casi al ras: de ahí las sombras largas. */
+const NUMBER_AT: Point3 = { x: 0, y: 10.3, z: -28.2 };
+/** Con cuánta luz se miran los fuegos desde afuera, con cuánta queda la isla cuando parece que terminó, y desde cuándo vuelve. */
+const OUTSIDE = { base: 0.38, edge: 0.25, dimmed: { base: 0.05, edge: 0.9 }, returns: { from: 38.6, to: 43 } };
+/** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
+const YEAR_SHARE = 0.12;
 
 export class NewYear {
   readonly object = new Group();
@@ -42,6 +52,10 @@ export class NewYear {
   private readonly jets = createJets();
   private readonly flow = { value: 0 };
   private showYear = { y: 0, away: 0, height: 1 };
+  private aspect = 16 / 9;
+  /** De dónde sale la luz, y su color. */
+  private readonly source = new Vector3();
+  private readonly warm = new Color();
 
   private last = -Infinity;
   private readonly onThump: () => void;
@@ -53,7 +67,6 @@ export class NewYear {
     this.year = new Year(lettering);
     this.rim = new Lamps(rimLamps(), 1.15);
     this.cascade = createCascade(this.flow);
-    this.fireworks.object.rotation.y = LIVE_TURN;
     this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.cascade, this.jets);
     island.compass.prepareGolden();
     this.fit(16 / 9);
@@ -61,6 +74,7 @@ export class NewYear {
 
   /** Reparte el cielo según la forma de la pantalla. */
   fit(aspect: number): void {
+    this.aspect = aspect;
     const isTall = aspect < NARROW_ASPECT;
     const room = isTall ? TALL_SKY : { ...WIDE_SKY, half: clamp(WIDE_SKY.half * (aspect / 1.78), 12, 25) };
     this.fireworks.fit(room, launchPad);
@@ -68,13 +82,56 @@ export class NewYear {
     this.showYear = { y, away, height: Math.min(height, widest / this.year.width) };
   }
 
-  /** El año va siempre atrás de la isla y mirando de frente, aunque la cámara se hamaque. */
-  private placeYear(since: number, viewTurn: number): void {
+  /** El año va siempre atrás de la isla y mirando de frente, aunque la cámara se hamaque. Desde el riel tiene su propio lugar. */
+  private placeYear(since: number, viewTurn: number, rail: RailView | null): void {
+    const { object } = this.year;
     const settled = smoothstep(SETTLES.from, SETTLES.to, since);
     const { x, z } = polar(viewTurn + Math.PI, lerp(this.showYear.away, NIGHT_YEAR.away, settled));
-    this.year.object.position.set(x, lerp(this.showYear.y, NIGHT_YEAR.y, settled), z);
-    this.year.object.scale.setScalar(lerp(this.showYear.height, NIGHT_YEAR.height, settled));
-    this.year.object.rotation.y = viewTurn;
+    object.position.set(x, lerp(this.showYear.y, NIGHT_YEAR.y, settled), z);
+    object.scale.setScalar(lerp(this.showYear.height, NIGHT_YEAR.height, settled));
+    object.rotation.y = viewTurn;
+    if (!rail) return;
+    const { y, overFountain, away, height, share } = INSIDE_YEAR;
+    // Lo que entra a lo ancho ahí atrás: en un celular parado el año se achica hasta caber.
+    const room = 2 * Math.tan((rail.lens * Math.PI) / 360) * (rail.eye.z + away) * this.aspect;
+    const inside = { x: 0, y: this.island.site("fountain").placed ? overFountain : y, z: -away };
+    object.position.lerp(inside, rail.weight);
+    object.scale.setScalar(lerp(object.scale.x, Math.min(height, (room * share) / this.year.width), rail.weight));
+    object.rotation.y = lerp(viewTurn, 0, rail.weight);
+  }
+
+  /** Cuánta luz queda en la isla, de dónde sale y qué contorno dibuja. Desde el riel, lo que pide cada plano. */
+  private light(since: number, rail: RailView | null): void {
+    const { fireworks, source, warm } = this;
+    const isLit = since >= 0;
+    const weight = rail?.weight ?? 0;
+    const { share, center, color } = fireworks.light;
+    // Los fuegos que arden, y cuando no queda ninguno, el año.
+    const written = clamp((since - DIGITS_AT[0]!) / 2, 0, 1) * YEAR_SHARE;
+    const all = share + written;
+    if (!isLit || all === 0) source.set(NUMBER_AT.x, NUMBER_AT.y, NUMBER_AT.z);
+    else source.copy(center).multiplyScalar(share / all).addScaledVector(this.year.object.position, written / all);
+    warm.copy(color);
+    const back = smoothstep(OUTSIDE.returns.from, OUTSIDE.returns.to, since);
+    const dim = dimAt(since);
+    // A las doce todavía está a oscuras: a la isla la van prendiendo los fuegos.
+    const outside = isLit
+      ? { base: lerp(lerp(lerp(0.1, OUTSIDE.base, smoothstep(0, 1.4, since)), OUTSIDE.dimmed.base, dim), 1, back), edge: lerp(OUTSIDE.edge, OUTSIDE.dimmed.edge, dim) * (1 - back) }
+      : { base: lerp(0.12, 1, lightsLeft(since)), edge: 0 };
+    const hit = rail?.hit ?? 0;
+    const inside = rail ? { base: rail.base + 0.18 * hit, edge: rail.edge + 1.7 * hit } : outside;
+    const glow = glowAt(since);
+    this.island.lighting.festive({
+      gold: isLit ? 1 : 0,
+      left: lerp(outside.base, inside.base, weight),
+      glow,
+      black: smoothstep(-61, -57, since),
+      from: source,
+      aimed: isLit ? 1 - back : weight,
+      warm,
+      edge: lerp(outside.edge, inside.edge, weight) + 1.6 * glow,
+      lamp: 1 - weight,
+    });
   }
 
   /** El borde de arriba del cartel del año, en el medio: ahí se apoya el saludo. */
@@ -91,10 +148,11 @@ export class NewYear {
     setShare(this.jets.geometry, share);
   }
 
-  /** `viewTurn` es desde qué lado se mira. */
-  step(since: number, viewTurn: number): void {
-    const { lighting, compass } = this.island;
-    this.placeYear(since, viewTurn);
+  /** `viewTurn` es desde qué lado se mira, y `rail`, el riel si la cámara va en él. */
+  step(since: number, viewTurn: number, rail: RailView | null = null): void {
+    const { compass } = this.island;
+    this.placeYear(since, viewTurn, rail);
+    this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail?.weight ?? 0);
     this.fireworks.step(since);
     this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05);
     this.rim.step(since);
@@ -105,13 +163,7 @@ export class NewYear {
     this.jets.visible = age < JETS_LAST;
     this.jets.material.uniforms.uAge!.value = age;
     const isLit = since >= 0;
-    lighting.festive({
-      gold: isLit ? 1 : 0,
-      // A las doce todavía está a oscuras: a la isla la van prendiendo los fuegos.
-      left: isLit ? lerp(0.1, 1, smoothstep(0, 1.4, since)) : lerp(0.12, 1, lightsLeft(since)),
-      glow: glowAt(since),
-      black: smoothstep(-61, -57, since),
-    });
+    this.light(since, rail);
     this.thump(since);
     this.island.gild(isLit);
     compass.hold(isLit ? needleTurns(since) * TAU : null);

@@ -143,13 +143,15 @@ export function luck(seed: number): number {
 /** Cuánto tarda en apagarse la luz que un fuego deja sobre la isla. */
 const FADES = 0.9;
 
-/** Cuánta luz de los fuegos le llega a la isla, de 0 a 1. Sube de golpe y se va de a poco. */
+/** Cuánto alumbra un fuego en ese segundo. Sube de golpe y se va de a poco. */
+export function lightOf({ at, size }: Burst, since: number): number {
+  const age = since - at;
+  return age <= 0 ? 0 : size * (1 - Math.exp(-age / 0.05)) * Math.exp(-age / FADES);
+}
+
+/** Cuánta luz de los fuegos le llega a la isla, de 0 a 1. */
 export function glowAt(since: number): number {
-  const light = SHOW.reduce((sum, { at, size }) => {
-    const age = since - at;
-    return age <= 0 ? sum : sum + size * (1 - Math.exp(-age / 0.05)) * Math.exp(-age / FADES);
-  }, 0);
-  return 1 - Math.exp(-light * 1.3);
+  return 1 - Math.exp(-SHOW.reduce((sum, burst) => sum + lightOf(burst, since), 0) * 1.3);
 }
 
 /** El falso final: cuánto se apaga la isla, de 0 a 1, entre los diez que se apuran y el último fuego, que la prende de golpe. */

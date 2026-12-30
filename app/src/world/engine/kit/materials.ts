@@ -9,6 +9,7 @@ import {
   SrcAlphaFactor,
   ZeroFactor,
 } from "three";
+import { Edge, EDGE_GLSL } from "./edge.ts";
 import { ORANGE, SLATE } from "./palette.ts";
 import { patchShader } from "./shader.ts";
 
@@ -38,16 +39,19 @@ export class Materials {
   readonly accent = { value: new Color(ORANGE) };
   /** 1 en la noche dorada de fin de año, y 0 en todas las demás: lo que es de luz se pone de oro. */
   readonly golden = { value: 0 };
+  /** El contorno de luz de lo que está a contraluz. Fuera de la medianoche de fin de año está apagado. */
+  readonly edge = new Edge();
   private readonly windowDark = new Color(SLATE);
 
   constructor() {
     patchShader(this.toy, {
       name: "rumbo-toy",
-      uniforms: { uAccent: this.accent },
+      uniforms: { uAccent: this.accent, ...this.edge.uniforms },
       vertex: {
         common: "attribute float accent;\nuniform vec3 uAccent;",
         color_vertex: "vColor.rgb += uAccent * accent;",
       },
+      fragment: EDGE_GLSL,
     });
   }
 
