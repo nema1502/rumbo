@@ -1,11 +1,10 @@
 // El humo que dejan los fuegos. Queda colgado donde se abrió cada uno, se agranda y se corre con el aire, y los que siguen lo encienden de
 // costado: sin él, cada fuego se abre en la nada. Sale del segundo que es, como todo lo de esa noche.
 import { Group, Sprite, SpriteMaterial, type Color, type Texture, type Vector3 } from "three";
-import { lightOf, type Burst } from "../../midnight-show.ts";
+import { lightOf, luck, type Burst } from "../../midnight-show.ts";
 import { Board } from "../kit/board.ts";
 import { GLOW } from "../kit/materials.ts";
-import { smoothstep } from "../kit/math.ts";
-import { fraction } from "../kit/random.ts";
+import { smoothstep, TAU } from "../kit/math.ts";
 
 /** Cuántas nubes hay a la vez, y cuánto tarda en irse una. */
 const CLOUDS = 8;
@@ -72,17 +71,18 @@ function nearness(center: Vector3, { center: fire, reach }: SmokeSource): number
   return Math.exp(-center.distanceToSquared(fire) / (reach.value + 5) ** 2);
 }
 
-/** Una nube deshilachada, hecha de muchos manchones: siempre la misma. */
+/** Una nube deshilachada, hecha de muchos manchones tirados al azar: siempre la misma. Repartidos parejos se vería un remolino. */
 function cloudTexture(): Texture {
   const size = 256;
   return new Board(size, size).draw((context) => {
-    for (let i = 0; i < 90; i++) {
-      const angle = i * 2.39996;
-      const away = Math.sqrt(i / 90) * size * 0.34 * (0.55 + 0.7 * fraction(i * 0.754));
-      const [x, y] = [size / 2 + Math.cos(angle) * away, size / 2 + Math.sin(angle) * away * 0.8];
-      const radius = size * (0.04 + 0.12 * fraction(i * 0.317));
+    for (let i = 0; i < 110; i++) {
+      const angle = luck(i + 0.3) * TAU;
+      const away = luck(i + 40.7) ** 0.7 * size * 0.36;
+      const [x, y] = [size / 2 + Math.cos(angle) * away, size / 2 + Math.sin(angle) * away * 0.75];
+      // Cuanto más afuera, más chicos: el borde queda en hilachas.
+      const radius = size * (0.03 + 0.13 * luck(i + 90.1)) * (1 - (0.55 * away) / (size * 0.36));
       const puff = context.createRadialGradient(x, y, 0, x, y, radius);
-      puff.addColorStop(0, "rgba(255, 255, 255, 0.17)");
+      puff.addColorStop(0, "rgba(255, 255, 255, 0.2)");
       puff.addColorStop(1, "rgba(255, 255, 255, 0)");
       context.fillStyle = puff;
       context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
