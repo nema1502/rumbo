@@ -11,10 +11,12 @@ interface BigProps {
   lead?: ReactNode;
   /** Lo que va al lado, al pie: "personas contadas". */
   label?: string;
+  /** Lo que va debajo, chico: dónde se comprueba. */
+  foot?: ReactNode;
   className?: string;
 }
 
-export function Big({ value, lead, label, className = "" }: BigProps) {
+export function Big({ value, lead, label, foot, className = "" }: BigProps) {
   const shown = formatAmount(useLang(), value);
   return (
     <p className={`big ${className}`} style={{ "--big-digits": Math.max(2, shown.length) } as CSSProperties}>
@@ -26,6 +28,7 @@ export function Big({ value, lead, label, className = "" }: BigProps) {
         </b>
         {label && <span className="big-label">{label}</span>}
       </span>
+      {foot}
     </p>
   );
 }

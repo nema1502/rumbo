@@ -20,6 +20,9 @@ export const pase = {
 
     // Lo que pagó el auspicio porque vino, al lado de la moneda
     "pase.moneda": "El auspicio pagó por vos",
+    // Debajo del número, apenas la red confirma la entrada: abre la transacción
+    "pase.enStellar": "En Stellar",
+    "pase.enStellar.aria": "Tu entrada quedó en Stellar. Ver la transacción.",
     "pase.moneda.aria": "El auspicio pagó {monto} USDC de prueba porque viniste. Ver el auspicio.",
 
     // El final: la credencial encendida, y la historia que se comparte. Quien la manda habla en primera persona
@@ -82,6 +85,8 @@ export const pase = {
     "pase.boton.report": "See the report",
 
     "pase.moneda": "The sponsor paid for you",
+    "pase.enStellar": "On Stellar",
+    "pase.enStellar.aria": "Your check-in is on Stellar. See the transaction.",
     "pase.moneda.aria": "The sponsor paid {monto} test USDC because you came. See the sponsorship.",
 
     "pase.fin": "One QR.\nThe whole event.",

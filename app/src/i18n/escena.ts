@@ -5,7 +5,7 @@ import type { AreaDictionary } from "./types.ts";
 export const escena = {
   es: {
     "escena.menu": "Idioma, tema e ingreso",
-    "escena.espera": "Preparando tu lugar",
+    "escena.espera": "Anotándote en Stellar",
     "escena.porque": "¿Cómo es?",
 
     // Las preguntas de la inscripción
@@ -58,7 +58,7 @@ export const escena = {
   },
   en: {
     "escena.menu": "Language, theme and sign in",
-    "escena.espera": "Saving your spot",
+    "escena.espera": "Writing you down on Stellar",
     "escena.porque": "How does it work?",
 
     "escena.pregunta.name": "Who's going?",

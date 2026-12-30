@@ -212,7 +212,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - The sponsor can pay for fewer people than came, by not authorizing a phone.
   - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on a real iPhone, or on many phones at a real venue. In Safari, on Apple's iPhone 17 simulator, the sample event and the sponsor's game ran from start to end; a simulator has no camera.
   - A booth charges test dollars only. Our server keeps its account, and the ones that people buy with: a booth cannot take its money out yet, and there are no refunds.
-  - The sponsor's page, the badge and the booth's till were tried in Chrome, at the size of a phone, not yet on a real one.
+  - The sponsor's game ran from start to end on [a cheap Android phone with 2 GB of memory](https://github.com/nema1502/rumbo/issues/165#issuecomment-8221991544). The page of a sponsor that you invite, the badge and the booth's till were tried in Chrome, at the size of a phone, not yet on a real one.
   - Sign-in with Google depends on [Pollar](https://pollar.xyz).
 - **Missing:** the email with the pass (it is built and switched off: today the pass goes out on WhatsApp, or as a link), a sponsor who signs with a wallet they already have (today the page makes them a key), a door key that the organizer holds, refunds, payment in local currency, and mainnet.
 

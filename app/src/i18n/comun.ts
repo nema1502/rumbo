@@ -51,6 +51,9 @@ export const comun = {
     "comprobar.canje": "{n} es {nombre}",
     "comprobar.inscripcion": "Mi inscripción",
     "comprobar.entrada": "Mi entrada",
+    "comprobar.contada": "Mi visita, contada con dos firmas",
+    "comprobar.pago": "Lo que pagó el auspicio",
+    "comprobar.muestra": "En este evento de muestra, el auspicio lo pone Rumbo, con plata de prueba.",
 
     "cuenta.modoPrueba": "Modo de prueba: tu credencial queda en una cuenta de prueba que guarda este servidor.",
     "pago.usdcPrueba": "USDC de prueba",
@@ -122,6 +125,9 @@ export const comun = {
     "comprobar.canje": "{n} is {nombre}",
     "comprobar.inscripcion": "My registration",
     "comprobar.entrada": "My check-in",
+    "comprobar.contada": "My visit, counted with two signatures",
+    "comprobar.pago": "What the sponsor paid",
+    "comprobar.muestra": "In this sample event, Rumbo plays the sponsor, with test money.",
 
     "cuenta.modoPrueba": "Test mode: your pass stays in a test account kept by this server.",
     "pago.usdcPrueba": "test USDC",

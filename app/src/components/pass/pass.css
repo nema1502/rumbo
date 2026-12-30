@@ -67,6 +67,14 @@
   .pass-count [data-shown]::before { content: attr(data-shown); position: absolute; z-index: -1; left: 0; top: 0; padding-top: 0.06em; background: var(--halo); -webkit-text-stroke: 0.24em var(--halo); stroke-linejoin: round; }
 }
 
+/* Debajo del número: su entrada ya está en la red, y desde ahí se abre */
+.pass-proof {
+  position: relative; z-index: 1; display: flex; width: max-content; margin-top: 12px; align-items: center; gap: 5px; min-height: 34px; padding: 0 13px 0 9px;
+  border-radius: 17px; background: var(--cream); color: var(--sobre-color); font: 700 min(0.95rem, 5vw)/1 var(--texto); text-decoration: none; white-space: nowrap;
+}
+.pass-proof::after { content: ""; position: absolute; inset: -7px 0; }
+.pass-proof svg { width: 1.15em; height: 1.15em; }
+
 /* La persona, parada en sus pies */
 .pass-me { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--foot) + 152px); width: 130px; margin-left: -65px; --person: 130px; transform-origin: 50% 97%; }
 .pass-me .own-person { position: relative; width: 100%; }

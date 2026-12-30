@@ -9,11 +9,12 @@ import { parseDeviceKey } from "../../lib/presencia-lectura.ts";
 import { gateCertificateMessage } from "../../lib/presencia-mensajes.ts";
 import { base32Encode } from "../../lib/qr-codec.ts";
 import type { LiveGate } from "../../lib/qr-live.ts";
+import { explorerUrl, reportNetwork } from "../explorador.ts";
 import { getEventQrKeys } from "../qr-keys.ts";
 import { signWithSeed } from "../qr.ts";
 import type { PassView } from "../repo.ts";
 import { NETWORK_PASSPHRASE, fromStroops } from "../stellar.ts";
-import { addPhoneKey, gateOfPass, getEventGate, getEventPool, getScannerKey, hasCounted, isOpen, listGatePasses, noteScannerKey, presenceCounts } from "./tablas.ts";
+import { addPhoneKey, countedTx, gateOfPass, getEventGate, getEventPool, getScannerKey, hasCounted, isOpen, listGatePasses, noteScannerKey, presenceCounts } from "./tablas.ts";
 
 /** La puerta, para la foto de un escáner. `door` solo en el puesto Puerta, el único que cuenta. */
 export async function scanGate(eventId: string, door: { scannerKey: unknown } | null): Promise<ScanGate | undefined> {
@@ -62,12 +63,16 @@ export interface CountedVisit {
   maxPeople: number;
   /** La página del auspicio. */
   path: string;
+  /** La transacción donde contó, en el explorador. Falta si no se sabe cuál fue. */
+  txUrl?: string;
 }
 
 export async function countedVisit({ pass }: PassRef): Promise<CountedVisit | null> {
   if (!(await hasCounted(pass.eventId, pass.id))) return null;
-  const [gate, pool] = await Promise.all([getEventGate(pass.eventId), getEventPool(pass.eventId)]);
-  return gate?.poolContract && isOpen(pool) ? { perPerson: fromStroops(pool.perPerson), maxPeople: pool.maxPeople, path: `/pozo/${gate.poolContract}/${pool.poolId}` } : null;
+  const [gate, pool, hash] = await Promise.all([getEventGate(pass.eventId), getEventPool(pass.eventId), countedTx(pass.eventId, pass.id)]);
+  if (!gate?.poolContract || !isOpen(pool)) return null;
+  const visit = { perPerson: fromStroops(pool.perPerson), maxPeople: pool.maxPeople, path: `/pozo/${gate.poolContract}/${pool.poolId}` };
+  return hash ? { ...visit, txUrl: explorerUrl(reportNetwork(), "tx", hash) } : visit;
 }
 
 export type CertifyResult = { ok: true; certificate: string } | { ok: false; error: "invalid" | "no_gate" | "too_many" };

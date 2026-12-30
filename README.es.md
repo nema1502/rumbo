@@ -212,7 +212,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
   - Quien auspicia puede pagar por menos gente de la que fue, si no autoriza un celular.
   - El escáner sin conexión se probó en Chrome y en [un Android de verdad](https://github.com/nema1502/rumbo/issues/165), todavía no en un iPhone de verdad ni en muchos celulares en un lugar de verdad. En Safari, en el simulador de Apple de un iPhone 17, el evento de muestra y el juego de quien auspicia anduvieron de punta a punta; un simulador no tiene cámara.
   - Un stand cobra solo dólares de prueba. Su cuenta, y las cuentas con las que la gente compra, las guarda nuestro servidor: un stand todavía no puede sacar su plata, y no hay devoluciones.
-  - La página de quien auspicia, la insignia y la caja del stand se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
+  - El juego de quien auspicia anduvo de punta a punta en [un Android barato, con 2 GB de memoria](https://github.com/nema1502/rumbo/issues/165#issuecomment-8221991544). La página de quien auspicia por invitación, la insignia y la caja del stand se probaron en Chrome, con el tamaño de un celular, todavía no en uno de verdad.
   - El ingreso con Google depende de [Pollar](https://pollar.xyz).
 - **Falta:** el correo con la credencial (está hecho y apagado: hoy sale por WhatsApp, o como un enlace), que quien auspicia firme con una billetera que ya tiene (hoy la página le crea una llave), una llave de la puerta que guarde quien organiza, devoluciones, pagos en moneda local y la red principal.
 
