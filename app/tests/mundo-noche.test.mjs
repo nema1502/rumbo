@@ -96,11 +96,11 @@ test("entre la gente no quedan puestos ni quienes atienden; desde el cielo está
   assert.ok(island.site("gate").object.visible, "la puerta queda");
   assert.ok(island.site("stage").placed, "y los puestos siguen puestos: solo no se ven");
   at(newYear, 7);
-  assert.deepEqual([stands(), newYear.showsYear], [[true, true, true], false]);
+  assert.deepEqual([stands(), newYear.showsYear, island.vessel.object.visible], [[true, true, true], false, false]);
   at(newYear, 11);
-  assert.deepEqual([stands(), newYear.showsYear, island.posing], [[false, false, false], true, true]);
+  assert.deepEqual([stands(), newYear.showsYear, island.posing, island.vessel.object.visible], [[false, false, false], true, true, false]);
   at(newYear, 20);
-  assert.deepEqual(stands(), [true, true, true]);
+  assert.deepEqual([stands(), island.vessel.object.visible], [[true, true, true], true], "la nave vuelve a dar vueltas mientras la cámara vuela por afuera");
   assert.equal(island.site("vote").object.visible, false, "y lo que no estaba puesto no aparece");
 });
 

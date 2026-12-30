@@ -194,8 +194,8 @@ export class NewYear {
     this.shine(since, share, isLit ? warm : GOLD, rail?.isAbove ? 0.15 : 1);
     // La lámpara de la puerta es blanca: hasta que vuelve la noche, no va.
     this.island.places.gate.lampSize = isLit ? back : 1 - within;
-    // Y nada se mete entre la gente y la luz.
-    this.island.vessel.object.visible = within < 1 || since < -10;
+    // Y nada se mete entre la gente y la luz, ni entre la aguja y quien la mira desde el cielo.
+    this.island.vessel.object.visible = since < -10 || (within < 1 && !rail?.isAbove);
     this.island.clear(weight === 1 && isClearedAt(since));
   }
 

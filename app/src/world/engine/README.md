@@ -28,7 +28,8 @@ day in a fraction of a second and checks that no number runs ahead or falls behi
 An event that is open when the year changes gets a show. The rim turns into a clock of sixty lamps, the island goes dark, and
 the camera comes down, goes through the gate and stops one step behind the people who came in. At twelve the fireworks open in
 front of them, the new year is written in lights, and everyone jumps. Then the needle finds north, seen from the sky, and
-there is a group picture. In any other event none of this is ever created.
+there is a group picture. The camera flies around the rim, goes back in, and everything goes dark as if it was over, until one
+last rocket. In any other event none of this is ever created.
 
 1. The page says where the night is: `setMidnight({ phase, year, since })`. `since()` is how many seconds have passed since
    twelve on the server's clock (`src/lib/medianoche.ts`), the one the phones follow too.
@@ -49,7 +50,9 @@ there is a group picture. In any other event none of this is ever created.
 7. Everyone who came in wears a cape (`midnight/capes.ts`): black, with a golden hem and a lining in the color of their
    clothes. Each one has four knots, from the shoulder to the hem, and each knot follows the one above a little late. The wind,
    a jump or a turn only pulls the first. The graphics card bends the cloth along the knots without stretching it.
-8. The first two people who arrived wait in front, side by side (`day/round.ts`).
+8. From the last minute until the night comes back everyone stays in a round (`day/round.ts`), with the first two people who
+   arrived in front, side by side. What is handed out only raises its number: nobody leaves to get it. Whoever arrives late
+   waits beside the gate, behind the camera, and joins at the next cut, where nobody sees it.
 
 The black bars of the cinema are drawn in the canvas (`midnight/bands.ts`), so they change in the same frame as a cut. The page
 only draws them over the flat island.
