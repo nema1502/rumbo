@@ -68,7 +68,7 @@ function lookOf(island) {
     materials: [materials.gilt.value, materials.golden.value, materials.edge.uniforms.uEdge.value, materials.windowShare, wet],
     sites: PLACES.map((id) => island.site(id).object.visible),
     lights: lighting.objects.map(({ intensity }) => intensity),
-    rest: [vessel.object.visible, places.gate.lampSize, garland.object.children.at(-1).visible, island.joy, island.posing, island.held, lighting.mood],
+    rest: [vessel.object.visible, places.gate.lampSize, garland.object.children.at(-1).visible, island.joy, island.posing, island.held, island.bubbles.hidden, lighting.mood],
   };
 }
 
@@ -102,6 +102,15 @@ test("entre la gente no quedan puestos ni quienes atienden; desde el cielo está
   at(newYear, 20);
   assert.deepEqual(stands(), [true, true, true]);
   assert.equal(island.site("vote").object.visible, false, "y lo que no estaba puesto no aparece");
+});
+
+test("desde que baja la cámara y hasta que vuelve la noche no se ve ni un globo sobre la gente", () => {
+  const { island, start, at } = party(modules.themes[0]);
+  const newYear = start();
+  for (const [second, hidden] of [[-31, false], [-29, true], [-5, true], [0.2, true], [20, true], [42, true], [44, false]]) {
+    at(newYear, second);
+    assert.equal(island.bubbles.hidden, hidden, `a los ${second}`);
+  }
 });
 
 test("la isla se va al negro y oro mientras baja la cámara, y el bronce queda toda la noche", () => {

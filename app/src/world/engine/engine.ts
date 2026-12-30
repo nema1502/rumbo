@@ -8,6 +8,7 @@ import { Builder } from "./builder.ts";
 import { IslandStage } from "./day-stage.ts";
 import { MAX_FIGURES } from "./day/cast.ts";
 import { Day } from "./day/day.ts";
+import { isUsual, roundCall } from "./day/round.ts";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
 import { Island } from "./island.ts";
 import { dressFor, Logos } from "./kit/dress.ts";
@@ -18,7 +19,7 @@ import { CameraRig } from "./view/camera.ts";
 import { momentAt, roughMomentAt } from "./view/daylight.ts";
 import { Director } from "./view/director.ts";
 import { Labels } from "./view/labels.ts";
-import { QualityWatch } from "./view/quality.ts";
+import { ASLEEP, QualityWatch } from "./view/quality.ts";
 import { railAt, type RailView } from "./view/rail.ts";
 import { Screen } from "./view/screen.ts";
 import { Touch } from "./view/touch.ts";
@@ -194,6 +195,7 @@ export class Engine implements WorldEngine {
     if (this.newYear) this.newYear.object.visible = notice !== null;
     if (!notice) {
       this.showView = null;
+      this.day?.scatter();
       this.rig.ride(null);
       this.director.watchMidnight(null);
     }
@@ -242,17 +244,18 @@ export class Engine implements WorldEngine {
   // ---------- El reloj ----------
 
   private frame(elapsed: number): void {
+    const verdict = this.watch.sample(elapsed);
+    // Antes de dibujar: al cambiar de nitidez el lienzo queda vacío, y ese cuadro se vería negro.
+    if (verdict === "lower") this.applyQuality();
     this.advance(Math.min(MAX_STEP, elapsed), elapsed);
     this.draw();
-    const verdict = this.watch.sample(elapsed);
-    if (verdict === "lower") this.applyQuality();
     if (verdict === "giveUp") this.giveUp(true);
   }
 
   private advance(dt: number, elapsed: number): void {
     const { still, lighting } = this.island;
     if (!still) this.time += dt;
-    this.stepMidnight();
+    this.stepMidnight(elapsed > ASLEEP);
     this.day?.step(dt, elapsed);
     this.island.step({ dt, time: this.time, night: lighting.night, still }, this.rig.viewpoint);
     this.director.step(dt, still, (id) => this.island.site(id).placed);
@@ -317,7 +320,8 @@ export class Engine implements WorldEngine {
     this.stepMidnight();
   }
 
-  private stepMidnight(): void {
+  /** `wasAsleep`: entre este cuadro y el anterior la pestaña estuvo escondida. */
+  private stepMidnight(wasAsleep = false): void {
     if (!this.midnight || !this.newYear) return;
     const now = this.midnight.since();
     const { still } = this.island;
@@ -325,13 +329,13 @@ export class Engine implements WorldEngine {
     const hasPeople = this.island.crowd.people.some(({ role }) => role === "inside" || role === "arriving");
     const { width, height } = this.screen.size;
     const rail = this.board(railAt(since, { aspect: width / height, hasPeople, still }), since);
-    // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".
-    const isCutIn = rail !== null && rail.weight === 1 && this.showView === null;
     // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
     this.rig.ride(rail);
     this.newYear.step(since, this.rig.turn, { rail, hasPeople });
     const view = viewAt(since, hasPeople);
-    this.gather(this.showView, view, isCutIn);
+    // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".
+    const isCutIn = rail?.weight === 1 && isUsual(this.showView);
+    this.gather(view, this.frames === 0 || isCutIn || wasAsleep);
     this.showView = view;
     this.director.watchMidnight(view, since > -1 && since < 1);
   }
@@ -346,13 +350,10 @@ export class Engine implements WorldEngine {
     return rail && this.boarded !== null ? { ...rail, weight: rail.weight * smoothstep(0, CATCH_UP, since - this.boarded) } : rail;
   }
 
-  /** La ronda se arma cuando empieza la cuenta. A oscuras o en un corte, donde nadie lo ve, se acomoda quien llegó después. */
-  private gather(before: ShowView | null, view: ShowView | null, isCutIn: boolean): void {
-    if (!view || view === "night") return;
-    const isUnseen = this.frames === 0 || isCutIn || (before === "plaza" && view === "sky");
-    if (isUnseen || before === null) this.day?.gather(isUnseen);
-    // Los tildes de quienes recién llegan son verdes: en los fuegos no hay más que oro.
-    if (isUnseen) this.island.bubbles.clear();
+  private gather(view: ShowView | null, isUnseen: boolean): void {
+    const call = roundCall(this.showView, view, isUnseen);
+    if (call === "scatter") this.day?.scatter();
+    else if (call) this.day?.gather(call === "atOnce");
   }
 
   // ---------- Por dentro ----------

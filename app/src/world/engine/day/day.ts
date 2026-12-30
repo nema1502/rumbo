@@ -52,16 +52,32 @@ export class Day {
   /** `elapsed` es el tiempo de verdad: los números no se atrasan aunque la máquina no llegue a dibujar. */
   step(dt: number, elapsed: number): void {
     this.now += elapsed;
-    for (const fact of this.ledger.due(this.now)) this.errands.start(fact);
+    for (const fact of this.ledger.due(this.now)) {
+      // En la ronda de fin de año nadie sale a buscar nada: el número sube solo.
+      if (this.cast.isGathered && fact.kind !== "entered") this.show(fact);
+      else this.errands.start(fact);
+    }
     this.errands.step(dt);
     for (const fact of this.ledger.overdue(this.now)) this.show(fact);
     this.raise(this.ledger.releaseLanterns(this.now), false);
     this.cast.mingle(dt, this.ledger.latest.ended);
   }
 
-  /** Se viene el año nuevo. Con `atOnce` la ronda ya está hecha. */
+  /** Se viene el año nuevo. Con `atOnce` la ronda ya está hecha, y con toda la gente que entró: también quien venía por el puente. */
   gather(atOnce: boolean): void {
+    if (atOnce) {
+      this.cast.finishArrivals();
+      this.catchUp();
+      this.report();
+    }
+    // Las filas se desarman. Lo que alguien había ido a buscar se cuenta igual, como cuando se demora.
+    this.errands = this.newErrands();
     this.cast.gather(atOnce);
+  }
+
+  /** Volvió la noche de siempre. */
+  scatter(): void {
+    this.cast.scatter();
   }
 
   /** Pone todo como dicen los totales. Quien ya entró ya está en su lugar: no vuelve a entrar. */
@@ -79,7 +95,7 @@ export class Day {
     return new Errands(this.stage, this.cast, (fact) => this.show(fact));
   }
 
-  /** Con movimiento reducido no hay caminata que esperar: cada número sube y cada quien aparece en su lugar. */
+  /** No hay caminata que esperar, por el movimiento reducido o porque nadie está mirando: cada número sube y cada quien aparece en su lugar. */
   private catchUp(): void {
     for (const kind of this.ledger.showAll()) this.listener.onNews({ kind, total: this.ledger.total(kind) });
     this.raise(this.ledger.releaseLanterns(), true);
@@ -115,8 +131,9 @@ export class Day {
     this.listener.onNews(moment);
     if (moment.kind === "voteOpened") this.stage.openVote(true);
     if (moment.kind === "voteClosed") this.closeVote(this.ledger.latest.vote);
-    if (moment.kind === "raffleLocked") this.lockRaffle();
-    if (moment.kind === "raffleWinner") this.callWinner();
+    // De la ronda de fin de año no se va nadie, ni a buscar un premio.
+    if (moment.kind === "raffleLocked" && !this.cast.isGathered) this.lockRaffle();
+    if (moment.kind === "raffleWinner" && !this.cast.isGathered) this.callWinner();
     if (moment.kind === "sponsorClosed") this.stage.returnCoins();
     if (moment.kind === "ended") for (const person of this.stage.crowd.only("waiting")) this.stage.crowd.dismiss(person);
   }
@@ -155,8 +172,11 @@ export class Day {
       winner.watching = { x: 0, z: 0 };
       this.stage.celebrate(winner);
       this.applaud(winner);
-      for (let i = 0; i < 6; i++) timeline.after(i * 0.45, () => jumpForJoy(winner));
+      // Si en el medio empieza la cuenta de fin de año, el festejo se corta ahí: va a la ronda con los demás.
+      const isUp = (): boolean => winner.busy;
+      for (let i = 0; i < 6; i++) timeline.after(i * 0.45, () => isUp() && jumpForJoy(winner));
       timeline.after(9, () => {
+        if (!isUp()) return;
         winner.busy = false;
         this.cast.sendToRest(winner);
       });

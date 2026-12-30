@@ -61,6 +61,8 @@ const WET = {
   from: -30, dries: { from: 40, to: 43 },
   number: { light: 1.5, wide: 0.2 }, fire: { light: 2.6, wide: 0.27 }, year: { light: 0.7, wide: 0.36 },
 };
+/** Los globos de la gente (un tilde, un vaso) son blancos, y con la cámara entre ellos, enormes: no se ven desde que baja hasta que vuelve la noche. */
+const NO_BUBBLES = { from: -30, until: SETTLES.to };
 /** Para la foto de grupo se deja de saltar un rato antes: en el corte ya están todos con los pies en el piso, y las capas, quietas. */
 const SETTLING = 0.9;
 /** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve mientras se escribe el año, al revés. */
@@ -251,6 +253,7 @@ export class NewYear {
     this.island.joy = joyAt(since);
     this.island.posing = hasPeople && since >= PEOPLE.from - SETTLING && since < PEOPLE.until;
     this.island.held = isHeldAt(since);
+    this.island.bubbles.hidden = since >= NO_BUBBLES.from && since < NO_BUBBLES.until;
   }
 
   /** Se enciende el diez y toda la ronda se da vuelta a mirarlo: quedan de espaldas a nosotros, también quienes estaban del otro lado. */
@@ -297,6 +300,7 @@ export class NewYear {
     this.island.joy = 0;
     this.island.posing = false;
     this.island.held = false;
+    this.island.bubbles.hidden = false;
   }
 }
 

@@ -27,6 +27,8 @@ const CARRYING = {
 } as const;
 /** Cuántas personas esperan el año adelante de todas: las primeras que llegaron. */
 const IN_FRONT = 2;
+/** Dónde espera quien llega con la ronda hecha: adentro, a un lado y otro de la puerta. La cámara le queda adelante, y nadie le tapa el número. */
+const BY_THE_DOOR = { x: 1.9, z: 8.8, apart: 0.55, perSide: 3 };
 /** Cuántas personas se ven comiendo al abrir la pantalla: las demás ya terminaron. */
 const STILL_EATING = 14;
 
@@ -37,6 +39,10 @@ export class Cast {
   private characters: WorldState["characters"];
   /** La entrada de quien ganó el sorteo. */
   private champion: number | null = null;
+  /** Está hecha la ronda de fin de año: nadie se va de ahí. */
+  isGathered = false;
+  /** Quienes llegaron después, y esperan al lado de la puerta. */
+  private latecomers: Person[] = [];
 
   constructor(stage: DayStage) {
     this.stage = stage;
@@ -47,6 +53,7 @@ export class Cast {
     this.stage.crowd.remove((person) => person.role !== "crew");
     this.bringUpTo(state);
     this.stage.rim.settle();
+    if (this.isGathered) this.gather(true);
   }
 
   /** Suma a quienes faltan, ya en su lugar y sin caminar: al abrir la pantalla, al saltar de hora o con todo quieto. */
@@ -108,12 +115,25 @@ export class Cast {
     if (someone) this.stage.crowd.dismiss(someone);
   }
 
-  /** Le busca un lugar y la manda para allá. */
+  /** Le busca un lugar y la manda para allá. En la ronda de fin de año no: se queda donde está. */
   sendToRest(person: Person): void {
+    if (this.isGathered) return;
     const spot = this.stage.spots.take(person);
     sendAlong(person, wayAcross(person, spot, person.lane), () => {
       person.hurry = 1;
       person.watching = this.somethingToWatch(person);
+    });
+  }
+
+  /** Recién cruzó la puerta. Si ya está hecha la ronda, se corre a un costado: se suma en el próximo corte, cuando nadie lo ve. */
+  comeIn(person: Person): void {
+    if (!this.isGathered) return this.sendToRest(person);
+    const { x, z, apart, perSide } = BY_THE_DOOR;
+    const order = this.latecomers.push(person) - 1;
+    const side = order % 2 ? -1 : 1;
+    const row = Math.floor(order / 2) % perSide;
+    sendAlong(person, [{ x: person.x, z }, { x: side * (x + row * apart), z }], () => {
+      person.watching = { x: 0, z: 0 };
     });
   }
 
@@ -137,19 +157,27 @@ export class Cast {
     for (const person of this.stage.crowd.people) person.served.delete(table);
   }
 
+  /** Quien venía por el puente ya llegó: nadie lo está mirando. */
+  finishArrivals(): void {
+    for (const person of this.stage.crowd.only("arriving")) finishRoute(person);
+  }
+
   /**
-   * Falta un minuto para el año nuevo: quien no está haciendo nada va a la plaza, y hacen una ronda alrededor de la brújula. Con
-   * `atOnce` ya están ahí, también quien venía por el puente: es a oscuras, o la pantalla recién se abre.
+   * Falta un minuto para el año nuevo: cada quien deja lo que estaba haciendo y va a la plaza, y hacen una ronda alrededor de la brújula. Con
+   * `atOnce` ya están ahí: es a oscuras, en un corte, o la pantalla recién se abre.
    */
   gather(atOnce: boolean): void {
     const { crowd, spots, still } = this.stage;
-    if (atOnce) for (const person of crowd.only("arriving")) finishRoute(person);
-    const free = crowd.only("inside").filter((person) => !person.busy).slice(0, ROUND_LIMIT);
-    const byEntry = [...free].sort((a, b) => (a.entry ?? 0) - (b.entry ?? 0));
+    this.isGathered = true;
+    this.latecomers = [];
+    const inside = crowd.only("inside");
+    for (const person of inside) person.busy = false;
+    const guests = inside.slice(0, ROUND_LIMIT);
+    const byEntry = [...guests].sort((a, b) => (a.entry ?? 0) - (b.entry ?? 0));
     const early = byEntry.slice(0, IN_FRONT).sort((a, b) => a.x - b.x);
     const around = (person: Person): number => (angleOf(person) + TAU) % TAU;
     // Los demás van cada quien hacia su lado: así nadie cruza la plaza.
-    const others = free.filter((person) => !early.includes(person)).sort((a, b) => around(a) - around(b));
+    const others = guests.filter((person) => !early.includes(person)).sort((a, b) => around(a) - around(b));
     const everyone = [...early, ...others];
     roundOf(everyone.length).forEach(({ x, z, beside, isExact }, i) => {
       const person = everyone[i]!;
@@ -166,6 +194,13 @@ export class Cast {
       Object.assign(person, spot, { route: [], onArrive: null });
       wait();
     });
+  }
+
+  /** Volvió la noche de siempre: la vida sigue, y termina de entrar quien esperaba en la puerta. */
+  scatter(): void {
+    if (!this.isGathered) return;
+    this.isGathered = false;
+    for (const person of this.latecomers.splice(0)) this.sendToRest(person);
   }
 
   /** Cambió el año: salta toda la gente que entró, y nadie más. En la foto de grupo se posa: los pies en el piso y los brazos arriba. */

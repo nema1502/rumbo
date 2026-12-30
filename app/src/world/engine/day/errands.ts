@@ -59,7 +59,7 @@ export class Errands {
       crowd.dress(person, { hasPass: true });
       this.stage.welcome(person);
       this.onDone(fact);
-      this.cast.sendToRest(person);
+      this.cast.comeIn(person);
     });
   }
 

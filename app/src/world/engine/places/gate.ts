@@ -55,7 +55,7 @@ export class Gate extends PlaceModel {
   private readonly swing = new Spring(0, 70, 7);
   /** El destello verde de cada entrada, que se apaga solo. */
   private flash = 0;
-  /** Qué tan grande es la lámpara de arriba, de 0 a 1. A fin de año la cámara le pasa por abajo, y taparía el número. */
+  /** Qué tan grande es la lámpara de arriba, y cuánto se prende la alfombra, de 0 a 1. A fin de año la cámara pasa entre las dos. */
   lampSize = 1;
   private readonly calm = new Color(CREAM);
   private readonly welcome = new Color(MINT);
@@ -117,7 +117,7 @@ export class Gate extends PlaceModel {
     this.flash = Math.max(0, this.flash - dt * 2.4);
     this.lamp.material.color.copy(this.calm).lerp(this.welcome, Math.min(1, this.flash * 1.6));
     this.lamp.scale.setScalar(Math.max(0.001, (1 + this.flash * 0.5) * this.lampSize));
-    this.carpet.material.opacity = this.flash * 0.75;
+    this.carpet.material.opacity = this.flash * 0.75 * this.lampSize;
     for (const flag of this.flags) flag.step(time);
   }
 }

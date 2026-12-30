@@ -230,7 +230,7 @@ test("a oscuras termina de entrar quien venía por el puente: a las doce están 
   assert.equal(crowd.only("inside").length, 14, "y nadie entra dos veces");
 });
 
-test("a oscuras se van los tildes verdes de quienes recién entraron: en los fuegos no hay más que oro", (t) => {
+test("en la cuenta y en los fuegos no sale ningún globo sobre la gente: ni el tilde verde de quien entra ni el vaso de quien brinda", (t) => {
   const context = new Proxy({}, { get: () => () => undefined, set: () => true });
   Object.assign(globalThis, { Path2D: class {}, document: { createElement: () => ({ getContext: () => context }) } });
   t.after(() => ["Path2D", "document"].forEach((name) => delete globalThis[name]));
@@ -240,10 +240,15 @@ test("a oscuras se van los tildes verdes de quienes recién entraron: en los fue
   for (const person of crowd.people) bubbles.show(person, { icon: "check", background: "#3ddbb0", ink: "#0f1c2e", seconds: 2 });
   bubbles.step(0.1);
   assert.equal(seen(), 5);
-  bubbles.clear();
-  assert.equal(seen(), 0);
+  bubbles.hidden = true;
   bubbles.step(0.1);
-  assert.equal(seen(), 0, "y no vuelven");
+  bubbles.show(crowd.people[0], { icon: "coffee", background: "#ffffff", ink: "#ac390b", seconds: 9 });
+  bubbles.step(0.1);
+  assert.equal(seen(), 0);
+  bubbles.step(2);
+  bubbles.hidden = false;
+  bubbles.step(0.1);
+  assert.equal(seen(), 1, "después salen como siempre, y los viejos no vuelven");
 });
 
 test("a las doce salta toda la gente que entró, y nadie más: en el aro se espera", () => {

@@ -1,6 +1,7 @@
 // La ronda de la última cuenta: dónde se para cada quien alrededor de la brújula. Las dos primeras personas que llegaron esperan adelante y
 // en el medio, hombro con hombro, con el número justo atrás. Las demás, de a dos a los costados: al lado no, porque les sacarían el lugar, y
 // justo atrás tampoco, porque no se las vería.
+import type { ShowView } from "../../midnight-show.ts";
 import { polar, radians, type Point } from "../kit/math.ts";
 
 /** A cuánto del centro va cada fila, y cuánta gente entra en una. Con más que esto en total, el resto se queda donde está. */
@@ -39,6 +40,24 @@ export function roundOf(people: number): Seat[] {
   );
   return [...first, ...around.flat()];
 }
+
+/** Qué se hace con la ronda: van caminando, ya están todos en su lugar, o volvió la noche de siempre. Null es que sigue como está. */
+export type RoundCall = "walk" | "atOnce" | "scatter" | null;
+
+/**
+ * La ronda se arma cuando empieza la cuenta. A oscuras, en el corte a la foto de grupo, o si por lo que sea nadie lo ve (`isUnseen`), se acomoda
+ * de una, con quien llegó después. `before` es lo que se venía mirando.
+ */
+export function roundCall(before: ShowView | null, view: ShowView | null, isUnseen: boolean): RoundCall {
+  if (view === null || view === "night") return "scatter";
+  const isDark = before === "plaza" && view === "sky";
+  const isPhoto = before !== "people" && view === "people";
+  if (isUnseen || isDark || isPhoto) return "atOnce";
+  return isUsual(before) ? "walk" : null;
+}
+
+/** Todavía no empezó la cuenta, o ya terminó todo. */
+export const isUsual = (view: ShowView | null): boolean => view === null || view === "night";
 
 /** De 0 a 1 se va por un costado hasta el fondo, y se vuelve por el otro. */
 function towards(share: number): number {
