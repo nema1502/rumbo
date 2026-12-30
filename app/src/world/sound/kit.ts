@@ -234,7 +234,7 @@ function* knuckle(turn: number): Making {
   const random = dice(451 + turn);
   const sound = silence(0.5);
   const door = 118 * (turn ? 1.03 : 1);
-  strike(sound, { freq: door, modes: [[1, 0.42, 0.2], [1.72, 0.5, 0.15], [2.63, 0.6, 0.12], [4.1, 0.9, 0.095], [5.6, 0.85, 0.075], [7.9, 0.6, 0.05], [11.7, 0.3, 0.03]], attack: 0.0012, random, split: 0.015, uneven: 0.35 });
+  strike(sound, { freq: door, modes: [[1, 0.24, 0.17], [1.72, 0.36, 0.14], [2.63, 0.55, 0.12], [4.1, 1, 0.095], [5.6, 0.9, 0.075], [7.9, 0.7, 0.05], [11.7, 0.36, 0.03]], attack: 0.0012, random, split: 0.015, uneven: 0.35 });
   dust(sound, { low: 500, high: 4600, level: 2.2, fall: 0.004, attack: 0.0008, random });
   // Los otros dos nudillos llegan un instante después
   for (const at of [between(random, 0.004, 0.008), between(random, 0.01, 0.016)]) dust(sound, { low: 350, high: 2400, level: 0.6, fall: 0.004, attack: 0.001, at, random });
@@ -390,9 +390,9 @@ function* boom(turn: number): Making {
     for (let i = 0; i < size; i++) {
       const t = i / RATE;
       if (i % 16 === 0) {
-        tear.tune(700 + 8600 * Math.exp(-t / 0.026), 0.6);
-        chest.tune(300 + 620 * Math.exp(-t / 0.11), 0.7);
-        tail.tune(270 + 720 * Math.exp(-t / (roll * 0.8)), 0.6);
+        tear.tune(420 + 8800 * Math.exp(-t / 0.024), 0.6);
+        chest.tune(250 + 520 * Math.exp(-t / 0.07), 0.7);
+        tail.tune(210 + 330 * Math.exp(-t / (roll * 0.6)), 0.6);
       }
       const noise = own() * 2 - 1;
       const torn = tear.step(noise).low * (0.6 * Math.exp(-t / 0.0045) + 0.15 * Math.exp(-t / 0.045) + 0.024 * Math.exp(-t / 0.5)) * ease(t / 0.0009);
@@ -406,7 +406,7 @@ function* boom(turn: number): Making {
     // Las casas
     for (const [n, [late, level, from]] of WALLS.entries()) {
       const mine = decibels(level) * (1 + (s ? from : -from)) * lerp(1.1, 1.7, weight);
-      const [body, dull, duller] = [new Filter(210 * about(random, 0.2), 0.9), new Filter(lerp(1700, 700, n / 4)), new Filter(lerp(2600, 1100, n / 4))];
+      const [body, dull, duller] = [new Filter(210 * about(random, 0.2), 0.9), new Filter(lerp(950, 480, n / 4)), new Filter(lerp(1700, 800, n / 4))];
       const start = Math.round((late * about(random, 0.06) + 0.0012 * s) * RATE);
       const [rise, lasts] = [0.003 + 0.005 * n, 0.028 + 0.017 * n];
       for (let i = start; i < Math.min(size, start + Math.round(lasts * 8 * RATE)); i++) {

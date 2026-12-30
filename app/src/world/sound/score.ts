@@ -204,7 +204,7 @@ const QUIET: ReadonlySet<SoundKind> = new Set(["glass", "bell"]);
 export const soundsOf = (isStill = false): readonly Sound[] => (isStill ? SCORE.filter(({ kind }) => QUIET.has(kind)) : SCORE);
 
 /** Lo que suena mientras "El día otra vez" se abre, en segundos desde que empieza: alguien golpea la puerta. */
-export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -14, { turn: 0, room: -15, size: 0.5 }), sound(0.52, "knuckle", -15, { turn: 1, room: -15, size: 0.5 })];
+export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -13, { turn: 0, room: -20, size: 0.45 }), sound(0.52, "knuckle", -14, { turn: 1, room: -20, size: 0.45 })];
 
 /** Cuántas tablillas hay, de la más grave a la más aguda. */
 export const WOODS = 16;

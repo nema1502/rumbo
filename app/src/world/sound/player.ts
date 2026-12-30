@@ -8,11 +8,11 @@ import { OPENING_SOUNDS, personSound, SILENCES, soundsOf, TOUCH, type Sound, typ
 
 // ---------- La mesa ----------
 
-/** Lo que el compresor del navegador le suma a todo, y no se puede apagar: se lo resta antes. */
-const LIFT = 4.4;
+/** Lo que el compresor del navegador le suma a todo, y no se puede apagar: se lo resta antes. Aprieta poco: con más, el trueno es un soplido. */
+const LIFT = 1.3;
 /** Nunca sale nada más fuerte que esto. Hasta un poco antes pasa entero, y de ahí se va aplastando: así no revienta ningún parlante. */
-const CEILING = decibels(-1);
-const STARTS_TO_BEND = decibels(-3.2);
+const CEILING = decibels(-1.4);
+const STARTS_TO_BEND = decibels(-4);
 /** Lo que pierde al ir al medio un sonido de un solo canal. */
 const MIDDLE = Math.SQRT2;
 /** Un soplo que nadie oye: sin él, el cable de la tele se duerme y se come el primer golpe. */
@@ -56,7 +56,7 @@ export class Desk {
     this.volume = ctx.createGain();
     const rumble = new BiquadFilterNode(ctx, { type: "highpass", frequency: 45 });
     const before = new GainNode(ctx, { gain: decibels(-LIFT) });
-    const press = new DynamicsCompressorNode(ctx, { threshold: -8, ratio: 12, knee: 3, attack: 0.002, release: 0.16 });
+    const press = new DynamicsCompressorNode(ctx, { threshold: -3, ratio: 4, knee: 3, attack: 0.002, release: 0.16 });
     // Entra a la mitad y la curva la devuelve entera: así también dobla lo que se pasa de largo
     const half = new GainNode(ctx, { gain: 0.5 });
     const ceiling = new WaveShaperNode(ctx, { curve: ceilingCurve() });
