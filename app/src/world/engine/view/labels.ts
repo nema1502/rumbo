@@ -43,8 +43,10 @@ export class Labels {
 
   /** Pega un elemento a un punto que se mueve. Con null lo suelta. */
   pin(key: string, element: HTMLElement | null, anchor: () => Anchor, kind: LabelKind = "above"): void {
-    if (element) this.labels.set(key, { element, anchor, kind, shownY: null });
-    else this.release(key);
+    if (!element) return this.release(key);
+    this.labels.set(key, { element, anchor, kind, shownY: null });
+    // El saludo aparece ya en su lugar: hasta el próximo cuadro estaría en la esquina.
+    if (kind === "alone") element.style.opacity = "0";
   }
 
   /** Lo devuelve como estaba: si el motor se va, el cartel vuelve a su caja en el dibujo. */

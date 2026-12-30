@@ -42,7 +42,7 @@ const HOLDING = -1.12;
 const WAVING = -2.75;
 const CHEERING = -2.9;
 /** El brazo por la espalda de alguien, por encima de su capa, y a cuánto llega. */
-const HUGGING = { swing: -1.25, spread: 2.1, reach: 1 };
+const HUGGING = { swing: -1.35, spread: 1.9, reach: 1 };
 /** Las dos manos en la cabeza, para sacarse el casco. */
 const TAKING_OFF = { swing: -2.6, spread: 0.12 };
 /** Hasta qué parte del movimiento van las manos arriba. */

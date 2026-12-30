@@ -103,9 +103,12 @@ float trim = 1.0 - smoothstep(0.024, 0.031, vBrim);
 diffuseColor.rgb = mix(gl_FrontFacing ? uCloth : vLining, uTrim, trim);
 `;
 
-/** El ruedo es de oro y brilla con la luz de atrás; el forro la deja pasar. Lo negro es raso: la luz le corre por los pliegues, y nada más. */
+/** El ruedo es de oro y brilla con la luz de atrás, más donde la tela se dobla; el forro la deja pasar. Lo negro es raso: la luz le corre por los
+ * pliegues, y nada más. */
 const SHINE_GLSL = /* glsl */ `
-totalEmissiveRadiance += mix(gl_FrontFacing ? vec3(0.0) : vLining * uThrough, uTrim * uGleam, trim);
+float turned = abs(normal.x);
+vec3 lit = vLining * uThrough * (0.6 + 0.7 * turned) * mix(0.55, 1.15, smoothstep(0.16, 0.03, vBrim));
+totalEmissiveRadiance += mix(gl_FrontFacing ? vec3(0.0) : lit, uTrim * uGleam * (0.55 + 1.1 * turned * turned), trim);
 if (uEdge > 0.0) {
   vec3 toLight = normalize((viewMatrix * vec4(uEdgeFrom, 0.0)).xyz);
   float grazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
