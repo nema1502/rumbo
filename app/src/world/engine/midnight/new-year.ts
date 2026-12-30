@@ -6,14 +6,14 @@ import type { Lettering } from "../../midnight-letters.ts";
 import { cascadeAt, DIGITS_AT, dimAt, flashAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, PEOPLE, THUMPS, type Burst } from "../../midnight-show.ts";
 import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
 import type { Island } from "../island.ts";
-import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
+import { clamp, lerp, polar, radians, smoothstep, TAU, type Point3 } from "../kit/math.ts";
 import { fraction } from "../kit/random.ts";
 import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts";
 import { bandsAt, isClearedAt, isHeldAt, shownAt, type RailView } from "../view/rail.ts";
 import { LIVE_TURN } from "../view/shots.ts";
 import { Bands } from "./bands.ts";
 import { Capes } from "./capes.ts";
-import { Fireworks, type SkyRoom } from "./fireworks.ts";
+import { Fireworks, isLone, type SkyRoom } from "./fireworks.ts";
 import { Haze } from "./haze.ts";
 import { Lamps, type Lamp } from "./lamps.ts";
 import { Ray } from "./ray.ts";
@@ -309,8 +309,14 @@ function garlandLamps(hanging: readonly Point3[]): Lamp[] {
   });
 }
 
-/** De dónde sale cada cohete: de la plaza y de los costados de la isla, del lado donde se va a abrir. */
-function launchPad(index: number, { x }: Burst): Point3 {
+/** De qué lugar del aro sale el último: del fondo, a la izquierda. */
+const LONE_FROM = radians(-139);
+
+/** De dónde sale cada cohete: de la plaza y de los costados de la isla, del lado donde se va a abrir. El último, del aro: así no pasa por
+ * atrás del año, y se lo ve subir. */
+function launchPad(index: number, burst: Burst): Point3 {
+  if (isLone(burst)) return { ...polar(LONE_FROM, RIM_RADIUS), y: RIM_HEIGHT };
+  const { x } = burst;
   const aside = fraction(index * 0.61803) - 0.5;
   return { x: x * 9 + aside * 2, y: GROUND_HEIGHT + 0.6, z: -2 - 5 * fraction(index * 0.377) };
 }

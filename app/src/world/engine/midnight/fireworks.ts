@@ -111,13 +111,18 @@ const ROCKET: readonly Aim[] = [
   ...Array.from({ length: 26 }, (_, i) => [luck(i) - 0.5, luck(i + 50) - 0.7, luck(i + 90) - 0.5, 0.04 + 0.94 * fraction(i * 0.61803)] as const),
 ];
 const ROCKET_LOOK = { pieces: 12, pieceSeconds: 0.035, width: 0.17 };
+/** El último sube solo y despacio, cuando todos creen que ya terminó: más gordo, con la estela más larga, y hace una curva. */
+const LONE_ROCKET = { pieceSeconds: 0.06, width: 0.32 };
+export const isLone = ({ rise }: Burst): boolean => rise > 1.2;
 
 const ROCKET_PLACE_GLSL = /* glsl */ `
 uniform vec3 uFrom;
 uniform vec3 uTo;
+uniform float uCurve;
 vec3 climbAt(float age) {
   float share = clamp(age / uRise, 0.0, 1.0);
   vec3 at = mix(uFrom, uTo, 1.0 - (1.0 - share) * (1.0 - share));
+  at.x = mix(at.x, mix(uFrom.x, uTo.x, share * share), uCurve);
   at.x += sin(share * 9.0 + uFrom.x) * 0.12 * share;
   return at;
 }
@@ -237,12 +242,14 @@ class Firework {
 
   private rocketLook(): StreakLook {
     const { rise } = this.burst;
+    const isAlone = isLone(this.burst);
     return {
       ...ROCKET_LOOK,
+      ...(isAlone && LONE_ROCKET),
       age: ROCKET_AGE_GLSL,
       place: ROCKET_PLACE_GLSL,
       shine: ROCKET_SHINE_GLSL,
-      uniforms: { uFrom: { value: this.from }, uTo: { value: this.center }, uRise: { value: rise }, ...colors },
+      uniforms: { uFrom: { value: this.from }, uTo: { value: this.center }, uRise: { value: rise }, uCurve: { value: Number(isAlone) }, ...colors },
     };
   }
 }
