@@ -169,6 +169,8 @@ function plaza(entered) {
   stage.spots.survey(({ x, z }) => Math.hypot(x, z) < 9);
   const state = { registered: entered, entered, handed: { coffee: entered }, stamps: 0, sponsor: null, vote: null, raffle: null, ended: false };
   const day = new Day(stage, state, { onNews: nothing, onShown: nothing });
+  // El vestuario sale de un sorteo: en silla de ruedas nadie abraza ni salta, y acá se mira eso.
+  for (const { look } of crowd.people) look.wheelchair = false;
   const run = (time) => {
     for (let at = 0; at < time; at += 1 / 30) {
       day.step(1 / 30, 1 / 30);
@@ -194,7 +196,7 @@ test("quien llegó primero espera adelante, abrazando a quien llegó segundo, y 
   // Se enciende el diez, y se dan vuelta a mirarlo.
   for (const person of front) person.watching = { x: person.x, z: -60 };
   run(1);
-  for (const person of front.filter(({ look }) => !look.wheelchair)) assert.equal(arms(person).filter(({ spread }) => spread > 1.5).length, 1, "un brazo sobre los hombros del otro");
+  for (const person of front) assert.equal(arms(person).filter(({ spread }) => spread > 1.5).length, 1, "un brazo sobre los hombros del otro");
 });
 
 test("en la foto de grupo nadie salta: los pies en el piso, un brazo arriba y el otro en el abrazo", () => {
@@ -202,7 +204,7 @@ test("en la foto de grupo nadie salta: los pies en el piso, un brazo arriba y el
   day.gather(true);
   Object.assign(stage, { joy: 1, posing: true });
   run(1.5);
-  const people = crowd.only("inside").filter(({ look }) => !look.wheelchair);
+  const people = crowd.only("inside");
   assert.ok(people.every(({ lift, raised }) => lift === 0 && raised > 0.95));
   const [first] = people.filter(({ entry }) => entry === 0);
   const [hug, up] = arms(first).sort((a, b) => b.spread - a.spread);
