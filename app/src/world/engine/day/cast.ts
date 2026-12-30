@@ -189,7 +189,8 @@ export class Cast {
         if (Math.random() < 0.45) wave(person);
         else hop(person, between(1.6, celebrating ? 3.6 : 2.4));
       }
-      if (!person.busy && Math.random() < dt * 0.05) person.watching = this.neighborOf(person);
+      // En la ronda de fin de año no se distraen: se los tiene que ver de espaldas, abrazados, al cruzar la puerta.
+      if (!person.busy && !person.hugging && Math.random() < dt * 0.05) person.watching = this.neighborOf(person);
     }
   }
 

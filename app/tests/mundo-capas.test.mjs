@@ -208,9 +208,6 @@ test("quien llegó primero espera adelante, abrazando a quien llegó segundo, y 
   assert.deepEqual(front.map(({ entry }) => entry).sort(), [0, 1]);
   assert.ok(crowd.only("inside").every(({ carrying }) => carrying === null));
   assert.ok(front[0].mate === front[1] && front[1].mate === front[0]);
-  // Se enciende el diez, y se dan vuelta a mirarlo.
-  for (const person of front) person.watching = { x: person.x, z: -60 };
-  run(1);
   for (const person of front) assert.equal(arms(person).filter(({ spread }) => spread > 1.5).length, 1, "un brazo sobre los hombros del otro");
 });
 

@@ -72,8 +72,8 @@ test("todo entra en los cuarenta segundos, y lo último que cae se apaga cuando 
 
 test("la luz llega antes que el trueno: nadie salta ni tiembla nada hasta medio segundo después", () => {
   assert.deepEqual(show.THUMPS, [0.5, show.NEEDLE_LOCKS, 37.5]);
-  for (const at of [0, 0.25, 0.49]) assert.equal(show.joyAt(at), 0, `${at}`);
-  assert.equal(show.joyAt(show.THUNDER), 1);
+  for (const at of [0, 0.25, 0.49, 35, 36.9, 37, 37.49]) assert.equal(show.joyAt(at), 0, `${at}`);
+  for (const at of [show.THUNDER, 34, 37 + show.THUNDER]) assert.equal(show.joyAt(at), 1, `${at}`);
   // El de las doce y el último se abren solos: durante ese medio segundo no hay otro fuego.
   for (const first of [0, 37]) assert.deepEqual(SHOW.filter(({ at }) => at >= first && at < first + show.THUNDER).map(({ size }) => size), [1]);
 });

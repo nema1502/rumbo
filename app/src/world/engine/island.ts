@@ -101,7 +101,12 @@ export class Island implements SiteEvents {
     };
     this.sites = PLACE_IDS.map((id) => new Site(id, this.places[id], setting));
     this.markers = new Markers((id) => theme.createMarker(id, this.materials));
-    this.shining = shiningIn([this.compass.object, ...this.sites.map(({ object }) => object)], this.materials);
+    const isGate = ({ id }: Site): boolean => id === "gate";
+    const objects = (sites: readonly Site[]): Object3D[] => sites.map(({ object }) => object);
+    this.shining = [
+      ...shiningIn([this.compass.object, ...objects(this.sites.filter(isGate))], this.materials, true),
+      ...shiningIn(objects(this.sites.filter((site) => !isGate(site))), this.materials, false),
+    ];
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
@@ -158,9 +163,10 @@ export class Island implements SiteEvents {
 
   /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y a todo lo demás le saca el color, de 0 a 1. */
   shade(share: number, gilt = 1 - share): void {
-    for (const { material, color, opacity } of this.shining) {
-      if (material.transparent) material.opacity = opacity * share;
-      else material.color.copy(color).multiplyScalar(share);
+    for (const { material, color, opacity, isSign } of this.shining) {
+      const left = isSign ? share : share * (1 - 0.8 * gilt);
+      if (material.transparent) material.opacity = opacity * left;
+      else material.color.copy(color).multiplyScalar(left);
     }
     this.materials.windowShare = share;
     this.materials.gilt.value = gilt;
@@ -327,10 +333,12 @@ interface Shining {
   material: MeshBasicMaterial;
   color: Color;
   opacity: number;
+  /** El aro y el letrero de la puerta, que ya son de oro. Lo demás se va apagando con los colores: una pantalla azul no es de esa noche. */
+  isSign: boolean;
 }
 
 /** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
-function shiningIn(objects: readonly Object3D[], { window }: Materials): Shining[] {
+function shiningIn(objects: readonly Object3D[], { window }: Materials, isSign: boolean): Shining[] {
   const found = new Set<MeshBasicMaterial>();
   for (const object of objects) {
     object.traverse((part) => {
@@ -338,5 +346,5 @@ function shiningIn(objects: readonly Object3D[], { window }: Materials): Shining
       if (material instanceof MeshBasicMaterial && material !== window && material.blending === NormalBlending) found.add(material);
     });
   }
-  return [...found].map((material) => ({ material, color: material.color.clone(), opacity: material.opacity }));
+  return [...found].map((material) => ({ material, color: material.color.clone(), opacity: material.opacity, isSign }));
 }
