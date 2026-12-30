@@ -147,12 +147,14 @@ async function onPhone(ahead, since, check) {
   }
 }
 
-test("un celular con la hora corrida no se adelanta a las doce ni se las pierde: sin medirla no pasa nada, y con la hora medida va con los demás", async () => {
+test("un celular con la hora corrida no se adelanta a las doce ni se las pierde: sin medirla solo se pinta, y con la hora medida va con los demás", async () => {
   for (const ahead of [300, 90, 20, 2, 0, -2, -150, -3 * 3600, 26 * 3600]) {
     for (const [since, stage] of [[-180, "ready"], [-9, "live"], [40, "late"]]) {
       await onPhone(ahead, since, async ({ draw, answer }) => {
-        assert.equal(draw().stage, "far", `adelanta ${ahead} s, faltan ${-since}: todavía no se sabe qué hora es`);
+        const before = draw();
+        assert.equal(before.stage, "ready", `adelanta ${ahead} s, faltan ${-since}: todavía no se sabe qué hora es`);
         assert.deepEqual(await answer(), [stage, since], `adelanta ${ahead} s, faltan ${-since}`);
+        assert.notEqual(draw().since, before.since, "y lo que se contaba con la hora del celular se cuenta de nuevo");
       });
     }
   }

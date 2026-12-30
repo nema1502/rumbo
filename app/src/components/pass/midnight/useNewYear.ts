@@ -41,8 +41,9 @@ export function useNewYear({ startsAt, endsAt, timezone, asked, now: hint }: New
       clearTimeout(timer);
       const at = clock.now();
       const newYear = currentNewYear(real, rehearsal, at);
-      // Hasta medir la hora no pasa nada: hay quien lleva el celular cinco minutos adelantado, y ahí ya serían las doce
-      const { stage, next } = stageAt(isMeasured ? newYear : null, at);
+      const { stage: guess, next } = stageAt(newYear, at);
+      // Hasta medir la hora se pinta, que no se ve, y nada más: hay quien lleva el celular cinco minutos adelantado, y ahí ya serían las doce
+      const stage = isMeasured || guess === "far" ? guess : "ready";
       setNow((before) => (before.newYear === newYear && before.stage === stage ? before : { newYear, stage }));
       const left = real ? real.at - NEAR - at : Infinity;
       if (left <= 0 && real && at < real.until) setNear(true);
@@ -62,6 +63,8 @@ export function useNewYear({ startsAt, endsAt, timezone, asked, now: hint }: New
   }, [real, rehearsal, clock, isMeasured]);
 
   const at = now.newYear?.at ?? 0;
-  const since = useCallback(() => (clock.now() - at) / 1000, [clock, at]);
+  // Es otra cuando se mide la hora: así, lo que se había contado con la del celular se cuenta de nuevo
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const since = useCallback(() => (clock.now() - at) / 1000, [clock, at, isMeasured]);
   return useMemo(() => ({ ...now, since }), [now, since]);
 }
