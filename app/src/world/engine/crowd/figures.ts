@@ -2,7 +2,7 @@
 // trescientas personas son unos veinte dibujos por cuadro.
 import { Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Object3D } from "three";
 import type { Materials } from "../kit/materials.ts";
-import { distance, type Point3 } from "../kit/math.ts";
+import { distance, lerp, type Point3 } from "../kit/math.ts";
 import { ORANGE, WHITE } from "../kit/palette.ts";
 import { CROWD_LIMIT, type Crowd } from "./crowd.ts";
 import { HAIR_PARTS } from "./hair.ts";
@@ -14,6 +14,19 @@ import { BARE_WOOD, BARE_WOOD_DARK, SHOES, type HairStyle } from "./wardrobe.ts"
 const SIDES = [-1, 1] as const;
 
 type PartName = BodyPart | HairStyle | GearPart;
+
+/** Lo que alguien lleva encima de todo: la capa de fin de año (../midnight/capes.ts). */
+export interface Wrap {
+  begin(): void;
+  /** Cuánto la tiene puesta, de 0 a 1. */
+  wornBy(person: Person): number;
+  /** `body` es dónde está su cuerpo, contado desde los pies. */
+  put(person: Person, body: Matrix4, worn: number): void;
+  end(): void;
+}
+
+/** Con capa nadie es un muñequito: el cuerpo se estira, la cabeza se achica desde el cuello, y los brazos son más largos y más finos. */
+const HERO = { taller: 1.26, seated: 1.08, head: 0.76, arms: { long: 1.38, thick: 0.8 }, neck: 0.62 };
 
 /** Desde dónde se mira. */
 interface Sighting {
@@ -28,6 +41,8 @@ export class Figures {
   private readonly parts = new Map<PartName, Repeated>();
   private readonly gear: readonly GearPart[];
   private hadCrew = true;
+  /** Null es que esa noche no es fin de año. */
+  wrap: Wrap | null = null;
 
   // Se reusan en cada persona: con trescientas, crearlas de nuevo en cada cuadro le daría trabajo de más al navegador.
   private readonly body = new Matrix4();
@@ -49,12 +64,14 @@ export class Figures {
     if (withCrew !== this.hadCrew) crowd.repaint = true;
     this.hadCrew = withCrew;
     for (const part of this.parts.values()) part.begin(crowd.repaint);
+    this.wrap?.begin();
     for (const person of crowd.people) {
       if (!withCrew && person.role === "crew") continue;
       const pose = poseOf(person, time, still);
       this.drawPerson(person, eye ? steppingIn(person, pose, eye) : pose);
     }
     for (const part of this.parts.values()) part.end();
+    this.wrap?.end();
     crowd.repaint = false;
   }
 
@@ -66,18 +83,23 @@ export class Figures {
     const { look, painted } = person;
     const top = painted ? look.top : BARE_WOOD;
     const skin = painted ? look.skin : BARE_WOOD;
+    const worn = this.wrap?.wornBy(person) ?? 0;
+    const taller = lerp(1, look.wheelchair ? HERO.seated : HERO.taller, worn);
 
-    this.placeBody(person, pose, look.girth);
+    this.placeBody(person, pose, look.girth, taller);
     this.add("torso", this.body, top);
     if (look.skirt) this.add("skirt", this.body, top);
     else this.add("trousers", this.body, painted ? look.bottom : BARE_WOOD);
     if (person.hasPass) this.add("pass", this.body);
-    if (painted && look.backpack) this.add("backpack", this.body, look.backpack);
+    // La capa la taparía a medias.
+    if (painted && look.backpack && worn === 0) this.add("backpack", this.body, look.backpack);
     if (person.carrying) this.add(person.carrying, this.body);
-    this.drawArms(pose, top, skin);
+    this.drawArms(pose, top, skin, worn);
+    if (worn > 0) this.wrap!.put(person, this.body, worn);
 
     // La cabeza no engorda con el cuerpo.
     this.placeBody(person, pose, 1);
+    if (worn > 0) this.shrinkHead(lerp(1, HERO.head, worn), taller);
     this.add("head", this.body, skin);
     this.add(look.hair, this.body, painted ? look.hairColor : BARE_WOOD_DARK);
     if (painted && look.glasses) this.add("glasses", this.body);
@@ -86,16 +108,23 @@ export class Figures {
     this.drawFeet(person, pose);
   }
 
-  private placeBody({ x, z }: Person, pose: Pose, girth: number): void {
+  private placeBody({ x, z }: Person, pose: Pose, girth: number, taller = 1): void {
     // Lo que se aplasta a lo alto se ensancha a los costados.
     const width = pose.scale * (1.5 - pose.squash * 0.5);
     this.turn.setFromEuler(this.angles.set(pose.lean, pose.heading, pose.roll, "YXZ"));
-    this.scale.set(width * girth, pose.scale * Math.max(0.3, pose.squash), width);
+    this.scale.set(width * girth, pose.scale * Math.max(0.3, pose.squash) * taller, width);
     this.body.compose(this.position.set(x, pose.height, z), this.turn, this.scale);
   }
 
-  private drawArms(pose: Pose, sleeve: string, skin: string): void {
-    this.scale.setScalar(1);
+  /** La cabeza se achica desde el cuello, que quedó más arriba. */
+  private shrinkHead(size: number, taller: number): void {
+    this.limb.makeScale(size, size, size).setPosition(0, HERO.neck * (taller - size), 0);
+    this.body.multiply(this.limb);
+  }
+
+  private drawArms(pose: Pose, sleeve: string, skin: string, worn: number): void {
+    const { long, thick } = HERO.arms;
+    this.scale.set(lerp(1, thick, worn), lerp(1, long, worn), lerp(1, thick, worn));
     pose.arms.forEach(({ swing, spread }, i) => {
       this.turn.setFromEuler(this.angles.set(swing, 0, spread, "XYZ"));
       this.limb.compose(this.position.set(SIDES[i]! * 0.2, SHOULDER_HEIGHT, 0), this.turn, this.scale);

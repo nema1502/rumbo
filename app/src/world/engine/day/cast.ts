@@ -156,6 +156,8 @@ export class Cast {
       const nearest = spots.takeNear(person, { x, z });
       const spot = isExact ? { x, z } : nearest;
       person.mate = beside === null ? null : everyone[beside]!;
+      // El plato y el vaso quedan en la mesa: hacen falta los dos brazos.
+      if (person.carrying) crowd.dress(person, { carrying: null });
       const wait = (): void => {
         person.watching = { x: 0, z: 0 };
         person.hugging = true;

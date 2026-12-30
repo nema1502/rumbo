@@ -8,7 +8,7 @@ import { EventFlag } from "./compass/event-flag.ts";
 import { Garland } from "./compass/garland.ts";
 import { Horizon } from "./compass/horizon.ts";
 import { Crowd } from "./crowd/crowd.ts";
-import { Figures } from "./crowd/figures.ts";
+import { Figures, type Wrap } from "./crowd/figures.ts";
 import { createPerson, hop, type Person } from "./crowd/person.ts";
 import { Rim } from "./crowd/rim.ts";
 import { crewLook } from "./crowd/wardrobe.ts";
@@ -61,7 +61,7 @@ export class Island implements SiteEvents {
   private isCleared = false;
 
   private readonly theme: WorldTheme;
-  private readonly materials = new Materials();
+  readonly materials = new Materials();
   readonly garland: Garland;
   private readonly flag: EventFlag;
   private readonly figures: Figures;
@@ -133,6 +133,11 @@ export class Island implements SiteEvents {
     for (const site of this.sites) site.model.dress(dress);
     // Quienes atienden llevan la gorra del color del evento.
     for (const person of this.crowd.only("crew")) this.crowd.dress(person, { look: { ...person.look, hairColor: dress.accent } });
+  }
+
+  /** Lo que la gente que entró lleva encima esa noche, o null. */
+  wrap(wrap: Wrap | null): void {
+    this.figures.wrap = wrap;
   }
 
   /** La noche dorada de fin de año: el aro y lo que rodea a la isla se ponen de negro y oro. El puente puede ir de a poco: `bridge`. */

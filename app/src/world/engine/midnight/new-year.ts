@@ -12,6 +12,7 @@ import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts"
 import { bandsAt, isClearedAt, type RailView } from "../view/rail.ts";
 import { LIVE_TURN } from "../view/shots.ts";
 import { Bands } from "./bands.ts";
+import { Capes } from "./capes.ts";
 import { Fireworks, type SkyRoom } from "./fireworks.ts";
 import { Haze } from "./haze.ts";
 import { Lamps, type Lamp } from "./lamps.ts";
@@ -69,6 +70,7 @@ export class NewYear {
   private readonly jets = createJets();
   private readonly haze = new Haze();
   private readonly bands = new Bands();
+  private readonly capes: Capes;
   private readonly garland: Lamps;
   private readonly flow = { value: 0 };
   private showYear = { y: 0, away: 0, height: 1 };
@@ -88,7 +90,8 @@ export class NewYear {
     this.rim = new Lamps(rimLamps(), 1.15);
     this.cascade = createCascade(this.flow);
     this.garland = new Lamps(garlandLamps(island.garland.hanging), 0.56);
-    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.garland.points, this.cascade, this.jets, this.haze.object, this.bands.mesh);
+    this.capes = new Capes(island.materials.edge);
+    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.garland.points, this.cascade, this.jets, this.haze.object, this.bands.mesh, this.capes.mesh);
     island.compass.prepareGolden();
     this.fit(16 / 9);
   }
@@ -144,6 +147,8 @@ export class NewYear {
     const hit = rail?.hit ?? 0;
     const inside = rail ? { base: rail.base + 0.18 * hit, edge: rail.edge + 1.7 * hit } : outside;
     const glow = glowAt(since);
+    const edge = lerp(outside.edge, inside.edge, weight) + lerp(FIRE_EDGE.outside, FIRE_EDGE.inside, weight) * glow;
+    this.capes.step(since, edge);
     // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
     const own = 1 - Math.max(weight * 0.985 * smoothstep(-11, -10, since), dim * 0.8, isLit ? OUTSIDE.gilt * (1 - back) : 0);
     const { fades } = DESCENT;
@@ -157,7 +162,7 @@ export class NewYear {
       aimed: isLit ? 1 - back : weight,
       warm,
       fill: lerp(1, rail?.fill ?? 1, weight),
-      edge: lerp(outside.edge, inside.edge, weight) + lerp(FIRE_EDGE.outside, FIRE_EDGE.inside, weight) * glow,
+      edge,
       lamp: 1 - weight,
       own,
       flash,
@@ -197,6 +202,7 @@ export class NewYear {
     this.rim.step(since);
     this.garland.step(since);
     this.island.garland.bare = since >= GARLAND.hangs;
+    this.island.wrap(this.capes);
     this.flow.value = cascadeAt(since);
     this.cascade.visible = this.flow.value > 0;
     this.cascade.material.uniforms.uAge!.value = since;
@@ -237,6 +243,7 @@ export class NewYear {
     this.step(-FIREWORKS_SECONDS * 100, 0);
     this.fireworks.showAll();
     this.year.object.visible = true;
+    this.capes.showOne();
     for (const object of [this.cascade, this.jets, this.haze.object, this.bands.mesh]) object.visible = true;
     this.island.gild(true);
   }
@@ -245,6 +252,7 @@ export class NewYear {
   leave(): void {
     const { lighting, compass } = this.island;
     lighting.festive(null);
+    this.island.wrap(null);
     this.island.shade(1);
     this.island.garland.bare = false;
     this.island.places.gate.lampSize = 1;
