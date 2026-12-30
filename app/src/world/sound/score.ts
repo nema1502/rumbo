@@ -117,13 +117,13 @@ const sideOf = (x: number): number => 0.55 * x;
  * cero a propósito: la mesa los aplasta contra su techo, y por eso llenan la sala.
  */
 const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
-  willow: { turns: [1, 2], gain: -2 },
-  palm: { turns: [3, 4], gain: -3 },
-  ball: { turns: [5, 6, 7], gain: -2 },
-  ring: { turns: [8, 9], gain: -3 },
+  willow: { turns: [1, 2], gain: -1.5 },
+  palm: { turns: [3, 4], gain: -2 },
+  ball: { turns: [5, 6, 7], gain: -1 },
+  ring: { turns: [8, 9], gain: -2 },
 };
-const FIRST_BOOM = { turn: 0, gain: 4 };
-const LAST_BOOM = { turn: 10, gain: 4 };
+const FIRST_BOOM = { turn: 0, gain: 2.5 };
+const LAST_BOOM = { turn: 10, gain: 2.5 };
 
 const booms = SHOW.map((burst, i): Sound => {
   const { at, kind, x, size } = burst;

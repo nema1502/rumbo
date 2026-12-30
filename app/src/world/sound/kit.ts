@@ -317,7 +317,7 @@ const BLASTS: readonly Blast[] = [
   { seconds: 5.2, weight: 1, roll: 1.4 },
 ];
 /** Cuánto más bajo que el golpe queda lo que sigue: en los de verdad es menos todavía. */
-const BODY = 0.52;
+const BODY = 0.38;
 /** Las casas de enfrente: cuándo contesta cada una, con cuánta fuerza y de qué lado. */
 const WALLS: readonly (readonly [late: number, level: number, side: number])[] = [[0.118, -9, -0.75], [0.207, -12, 0.7], [0.331, -14, -0.5], [0.489, -18, 0.85], [0.742, -22, -0.7]];
 
@@ -341,7 +341,7 @@ function* boom(turn: number): Making {
       const until = Math.min(blow.length, start + Math.round((5 / freq) * RATE));
       for (let i = start; i < until; i++) {
         const t = (i - start) / RATE;
-        blow[i]! += level * ease(t / 0.0002) * Math.cos(TAU * freq * t) * Math.exp((-t * freq) / 0.62);
+        blow[i]! += level * ease(t / 0.0002) * Math.cos(TAU * freq * t) * Math.exp((-t * freq) / lerp(0.62, 1, weight));
       }
     });
   };
@@ -384,16 +384,16 @@ function* boom(turn: number): Making {
       const body = chest.step(noise).low * (Math.exp(-t / lerp(0.03, 0.062, weight)) + 0.2 * Math.exp(-t / 0.2)) * ease(t / 0.003) * lerp(1.6, 2.5, weight);
       // Lo que rueda va y viene, como un trueno de tormenta
       const sway = Math.max(0.15, 1 + 17 * quick.step(own() * 2 - 1).low + 26 * slow.step(own() * 2 - 1).low + 30 * slower.step(own() * 2 - 1).low);
-      const rolling = tail.step(noise).low * sway * ease((t - 0.03) / 0.16) * Math.exp(-t / roll) * lerp(0.62, 0.95, weight);
+      const rolling = tail.step(noise).low * sway * ease((t - 0.05) / 0.5) * Math.exp(-t / roll) * lerp(0.62, 0.95, weight);
       side[i]! += torn * 1.7 + under.step(body + rolling).high + belly[i]! * lerp(0.15, 0.3, weight);
       if (i % BLOCK === 0) yield;
     }
     // Las casas
     for (const [n, [late, level, from]] of WALLS.entries()) {
-      const mine = decibels(level) * (1 + (s ? from : -from)) * lerp(0.9, 1.25, weight);
+      const mine = decibels(level) * (1 + (s ? from : -from)) * lerp(1.1, 1.7, weight);
       const [body, dull, duller] = [new Filter(210 * about(random, 0.2), 0.9), new Filter(lerp(1700, 700, n / 4)), new Filter(lerp(2600, 1100, n / 4))];
       const start = Math.round((late * about(random, 0.06) + 0.0012 * s) * RATE);
-      const [rise, lasts] = [0.004 + 0.007 * n, 0.036 + 0.018 * n];
+      const [rise, lasts] = [0.003 + 0.005 * n, 0.028 + 0.017 * n];
       for (let i = start; i < Math.min(size, start + Math.round(lasts * 8 * RATE)); i++) {
         const t = (i - start) / RATE;
         const noise = own() * 2 - 1;
