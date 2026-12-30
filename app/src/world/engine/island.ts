@@ -1,6 +1,6 @@
 // La isla entera: junta sus partes en una escena, las hace andar en cada cuadro y las pone de acuerdo. Cuando un lugar
 // cae, lo que la rodea se abre en una onda, el piso tiembla, la gente del aro hace la ola y aparece quien atiende.
-import { Scene, type Object3D } from "three";
+import { Color, Mesh, MeshBasicMaterial, NormalBlending, Scene, type Object3D } from "three";
 import { PLACE_IDS, type PlaceId, type PlaceOptions } from "../types.ts";
 import { Bridge, bridgeHeight, isOnBridge } from "./compass/bridge.ts";
 import { Compass } from "./compass/compass.ts";
@@ -60,9 +60,11 @@ export class Island implements SiteEvents {
 
   private readonly theme: WorldTheme;
   private readonly materials = new Materials();
-  private readonly garland: Garland;
+  readonly garland: Garland;
   private readonly flag: EventFlag;
   private readonly figures: Figures;
+  /** Lo que brilla solo en los lugares, con su color: la pantalla del escenario, el letrero de la puerta, un reflejo. */
+  private readonly shining: { material: MeshBasicMaterial; color: Color }[];
   private readonly onLanded: (id: PlaceId) => void;
 
   /** `onLanded` avisa cuando un lugar pega contra el piso. */
@@ -95,6 +97,7 @@ export class Island implements SiteEvents {
     };
     this.sites = PLACE_IDS.map((id) => new Site(id, this.places[id], setting));
     this.markers = new Markers((id) => theme.createMarker(id, this.materials));
+    this.shining = shiningIn(this.sites, this.materials);
 
     const sky = new Sky(theme.light);
     this.lighting = new Lighting(theme.light, moment, (now) => {
@@ -135,6 +138,13 @@ export class Island implements SiteEvents {
     this.materials.golden.value = isGolden ? 1 : 0;
     this.compass.gild(isGolden);
     this.surroundings.gild(isGolden);
+  }
+
+  /** Deja a oscuras, de 1 a 0, lo que brilla solo y no se entera de la luz. Y el piso va perdiendo su color. */
+  shade(share: number): void {
+    for (const { material, color } of this.shining) material.color.copy(color).multiplyScalar(share);
+    this.flag.spotlight = share;
+    this.terrain.gilt.value = 1 - share;
   }
 
   // ---------- Los lugares, al ponerse y al sacarse (SiteEvents) ----------
@@ -289,4 +299,16 @@ export class Island implements SiteEvents {
     if (isOnBridge(person)) return bridgeHeight(person.z) + 0.06;
     return Math.max(0, this.terrain.heightAt(person.x, person.z));
   }
+}
+
+/** Las ventanas no: esas se prenden y se apagan con la noche. Ni los haces y los faroles, que son luz que se suma. */
+function shiningIn(sites: readonly Site[], { window }: Materials): { material: MeshBasicMaterial; color: Color }[] {
+  const found = new Set<MeshBasicMaterial>();
+  for (const { object } of sites) {
+    object.traverse((part) => {
+      const material: unknown = part instanceof Mesh ? part.material : null;
+      if (material instanceof MeshBasicMaterial && material !== window && material.blending === NormalBlending) found.add(material);
+    });
+  }
+  return [...found].map((material) => ({ material, color: material.color.clone() }));
 }

@@ -24,6 +24,8 @@ export interface Festive {
   aimed: number;
   /** El color de lo que está ardiendo: una chispa se enfría, y su luz también. */
   warm: Color;
+  /** Qué parte queda de la luz que viene de todos lados, de 0 a 1: con poca, quien está de espaldas a la luz es una silueta. */
+  fill: number;
   /** Cuánto se enciende el contorno de lo que está a contraluz. */
   edge: number;
   /** Cuánto queda del farol de la plaza, de 0 a 1: alumbra a la gente desde el medio, y le borraría la silueta. */
@@ -115,13 +117,13 @@ export class Lighting {
     this.onChange(moment);
   }
 
-  private celebrate({ gold, left, glow, from, aimed, warm, lamp }: Festive): void {
+  private celebrate({ gold, left, glow, from, aimed, warm, fill, lamp }: Festive): void {
     const { sun, ambient } = this;
     this.night *= left;
     this.plaza.intensity *= left * lamp * lerp(1, GOLDEN.plaza, gold);
     ambient.color.lerp(GOLDEN.sky, gold);
     ambient.groundColor.lerp(GOLDEN.ground, gold);
-    ambient.intensity = lerp(ambient.intensity, GOLDEN.ambient, gold) * left + glow * FIRES.ambient;
+    ambient.intensity = (lerp(ambient.intensity, GOLDEN.ambient, gold) * left + glow * FIRES.ambient) * fill;
     const [usual, fires] = [lerp(sun.intensity, GOLDEN.sunStrength, gold) * left, glow * FIRES.sun];
     sun.color.lerp(GOLDEN.sun, Math.max(gold, aimed));
     if (fires > 0) sun.color.lerp(warm, fires / (usual + fires));

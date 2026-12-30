@@ -24,7 +24,7 @@ void main() {
 `;
 
 /** La noche dorada: negra, con un resplandor tibio que sigue a cada fuego y se apaga con él. */
-const GOLDEN = { center: new Color("#070301"), lit: new Color("#2A1704"), edge: new Color("#000000") };
+const GOLDEN = { center: new Color("#070301"), lit: new Color("#4A2A0A"), edge: new Color("#000000") };
 
 const FRAGMENT = /* glsl */ `
 varying vec2 vScreen;
@@ -38,8 +38,8 @@ void main() {
   float away = length((vScreen - vHeart) / vec2(1.5, 1.2));
   float usual = clamp((away - 0.4) / 0.6, 0.0, 1.0);
   // El de un fuego es redondo, y se va de a poco.
-  float round = clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / 1.9, 0.0, 1.0);
-  gl_FragColor = vec4(mix(uCenter, uEdge, mix(usual, 1.0 - (1.0 - round) * (1.0 - round), uFollow)), uAmount);
+  float round = 1.0 - clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / 2.1, 0.0, 1.0);
+  gl_FragColor = vec4(mix(uCenter, uEdge, mix(usual, 1.0 - round * round, uFollow)), uAmount);
   #include <colorspace_fragment>
 }
 `;

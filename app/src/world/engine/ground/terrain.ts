@@ -55,6 +55,8 @@ float angle = atan(vPlace.x, vPlace.y);
 vec3 slab = uPlaza * mix(0.95, 1.02, step(0.5, fract(angle * 48.0 / 6.28318)));
 soil = mix(soil, slab, 1.0 - smoothstep(4.72, 4.78, radius));
 diffuseColor.rgb = mix(soil, uDial, dialInk(angle, radius) * 0.82);
+// A las doce, entre la gente, el piso también es de negro y oro: del pasto y de la plaza queda solo lo claro y lo oscuro.
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.33, 0.17) * dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), uGilt);
 `;
 
 /** La tela no sabe para dónde mira cada punto después de doblarla: se saca de la grilla, mirando a los costados. */
@@ -70,6 +72,8 @@ export class Terrain {
   readonly field = new IslandField();
   readonly mesh: Mesh;
   readonly uniforms: WorldUniforms;
+  /** Cuánto se fue el color del piso al negro y oro, de 0 a 1. */
+  readonly gilt = { value: 0 };
   private readonly relief: Relief;
 
   constructor({ relief, edge, colors, soil }: GroundLook) {
@@ -79,7 +83,7 @@ export class Terrain {
     const shared = [FIELD_GLSL, reliefGlsl(relief), "varying vec2 vPlace;"].join("\n");
     patchShader(material, {
       name: "rumbo-ground",
-      uniforms: { ...this.uniforms, ...colorUniforms(colors) },
+      uniforms: { ...this.uniforms, ...colorUniforms(colors), uGilt: this.gilt },
       vertex: {
         common: shared,
         begin_vertex: "vPlace = position.xz;\ntransformed.y = reliefHeight(fieldAt(vPlace).r);",
@@ -88,6 +92,7 @@ export class Terrain {
         common: [
           `#define GROUND_EDGE ${glslNumber(edge)}`,
           shared,
+          "uniform float uGilt;",
           colorDeclarations(Object.keys(colors)),
           DIAL_GLSL,
           soil,

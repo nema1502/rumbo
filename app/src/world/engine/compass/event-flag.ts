@@ -38,6 +38,8 @@ export class EventFlag {
     roughness: 0.85,
   });
   private readonly flag = new Flag(this.cloth, CLOTH);
+  /** Cuánto queda de su reflector, de 0 a 1: a las doce, entre la gente, no hay más luz que la de atrás. */
+  spotlight = 1;
 
   constructor(materials: Materials) {
     // El dibujo cuenta los rumbos desde el norte, que está al fondo; la isla, desde el frente.
@@ -52,7 +54,7 @@ export class EventFlag {
   }
 
   step({ time, night }: Tick): void {
-    this.cloth.emissiveIntensity = LIT.day + (LIT.night - LIT.day) * night;
+    this.cloth.emissiveIntensity = (LIT.day + (LIT.night - LIT.day) * night) * this.spotlight;
     this.flag.step(time);
   }
 }

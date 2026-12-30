@@ -3,7 +3,7 @@
 // gira hasta el norte y salta la gente que entró. Después queda la noche dorada.
 import { Color, Group, Vector3 } from "three";
 import type { Lettering } from "../../midnight-letters.ts";
-import { cascadeAt, DIGITS_AT, dimAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, type Burst } from "../../midnight-show.ts";
+import { cascadeAt, DIGITS_AT, dimAt, glowAt, jetsAge, JETS_LAST, joyAt, lightsLeft, needleTurns, THUMPS, THUNDER, type Burst } from "../../midnight-show.ts";
 import { FIREWORKS_SECONDS } from "../../../lib/medianoche.ts";
 import type { Island } from "../island.ts";
 import { clamp, lerp, polar, smoothstep, TAU, type Point3 } from "../kit/math.ts";
@@ -12,6 +12,7 @@ import { GROUND_HEIGHT, RIM_HEIGHT, RIM_RADIUS, SEA_RADIUS } from "../layout.ts"
 import type { RailView } from "../view/rail.ts";
 import { LIVE_TURN } from "../view/shots.ts";
 import { Fireworks, type SkyRoom } from "./fireworks.ts";
+import { Haze } from "./haze.ts";
 import { Lamps, type Lamp } from "./lamps.ts";
 import { createStreaks, setShare, streakShape, type Aim, type Streaks } from "./streaks.ts";
 import { Year } from "./year.ts";
@@ -41,6 +42,10 @@ const NUMBER_AT: Point3 = { x: 0, y: 10.3, z: -28.2 };
 const OUTSIDE = { base: 0.38, edge: 0.25, dimmed: { base: 0.05, edge: 0.9 }, returns: { from: 38.6, to: 43 } };
 /** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
 const YEAR_SHARE = 0.12;
+/** El color de la luz del número, y del año. */
+const GOLD = new Color("#FFB02E");
+/** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve con el trueno, de adelante hacia atrás. */
+const GARLAND = { from: -10, until: -0.6, back: THUNDER, takes: 0.9 };
 
 export class NewYear {
   readonly object = new Group();
@@ -50,6 +55,10 @@ export class NewYear {
   private readonly rim: Lamps;
   private readonly cascade: Streaks;
   private readonly jets = createJets();
+  private readonly haze = new Haze();
+  /** El resplandor de cada foco de la guirnalda, y cuándo se apaga y vuelve. */
+  private readonly strings: readonly Lamp[];
+  private readonly glints: Lamps;
   private readonly flow = { value: 0 };
   private showYear = { y: 0, away: 0, height: 1 };
   private aspect = 16 / 9;
@@ -67,7 +76,9 @@ export class NewYear {
     this.year = new Year(lettering);
     this.rim = new Lamps(rimLamps(), 1.15);
     this.cascade = createCascade(this.flow);
-    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.cascade, this.jets);
+    this.strings = garlandLamps(island.garland.hanging);
+    this.glints = new Lamps(this.strings, 0.8);
+    this.object.add(this.fireworks.object, this.year.object, this.rim.points, this.cascade, this.jets, this.haze.object, this.glints.points);
     island.compass.prepareGolden();
     this.fit(16 / 9);
   }
@@ -129,9 +140,14 @@ export class NewYear {
       from: source,
       aimed: isLit ? 1 - back : weight,
       warm,
+      fill: lerp(1, rail?.fill ?? 1, weight),
       edge: lerp(outside.edge, inside.edge, weight) + 1.6 * glow,
       lamp: 1 - weight,
     });
+    // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
+    this.island.shade(1 - weight * 0.94 * smoothstep(-11, -10, since));
+    this.haze.step(weight * smoothstep(-13, -10, since) * (0.1 + 0.2 * hit + 0.34 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color : GOLD);
+    this.island.garland.dim(since < GARLAND.from || since > GARLAND.back + GARLAND.takes + 1 ? null : (i) => 0.04 + 0.96 * litAt(this.strings[i]!, since));
   }
 
   /** El borde de arriba del cartel del año, en el medio: ahí se apoya el saludo. */
@@ -156,6 +172,7 @@ export class NewYear {
     this.fireworks.step(since);
     this.year.step(since, 0.75 * (1 - smoothstep(9, 30, since)) + 0.05);
     this.rim.step(since);
+    this.glints.step(since);
     this.flow.value = cascadeAt(since);
     this.cascade.visible = this.flow.value > 0;
     this.cascade.material.uniforms.uAge!.value = since;
@@ -194,10 +211,23 @@ export class NewYear {
   leave(): void {
     const { lighting, compass } = this.island;
     lighting.festive(null);
+    this.island.shade(1);
+    this.island.garland.dim(null);
     this.island.gild(false);
     compass.hold(null);
     this.island.joy = 0;
   }
+}
+
+/** Cuánto está prendido un foco en ese segundo. */
+const litAt = ({ off, again }: Lamp, since: number): number => Math.max(1 - clamp((since - off) / 0.1, 0, 1), clamp((since - again) / 0.08, 0, 1));
+
+function garlandLamps(hanging: readonly Point3[]): Lamp[] {
+  const fromBack = [...hanging].sort((a, b) => a.z - b.z);
+  return hanging.map((bulb) => {
+    const share = fromBack.indexOf(bulb) / (hanging.length - 1);
+    return { ...bulb, on: -24 + share * 4, off: lerp(GARLAND.from, GARLAND.until, share), again: GARLAND.back + (1 - share) * GARLAND.takes };
+  });
 }
 
 /** De dónde sale cada cohete: de la plaza y de los costados de la isla, del lado donde se va a abrir. */

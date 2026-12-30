@@ -18,8 +18,11 @@ interface Key {
   lens: number;
   /** Cuánto le gana al director. Si falta, del todo. */
   weight?: number;
-  /** Cuánta luz queda en la isla sin contar la de los fuegos, y cuánto se enciende el filo de lo que está a contraluz. */
+  /** Cuánta luz queda en la isla, sin contar la de los fuegos. */
   base: number;
+  /** Qué parte queda de la que viene de todos lados: con poca, quien está de espaldas a la luz es una silueta. */
+  fill: number;
+  /** Cuánto se enciende el filo de lo que está a contraluz. */
   edge: number;
 }
 
@@ -42,11 +45,11 @@ const TAKES: readonly Take[] = [
   {
     // Baja de la toma general, se detiene un instante frente al puente, lo recorre a la altura de una persona y cruza la puerta
     keys: [
-      { at: -30, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, weight: 0, base: 0.7, edge: 0 },
-      { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, base: 0.7, edge: 0.2 },
-      { at: -13.4, eye: [0, 2.75, 17.2], look: [0, 2.9, 0], lens: 46, base: 0.58, edge: 0.4 },
-      { at: -11.4, eye: [0, 1.75, 11], look: [0, 3.4, -2], lens: 52, base: 0.48, edge: 0.6 },
-      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, edge: 0.6 },
+      { at: -30, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, weight: 0, base: 0.7, fill: 0.8, edge: 0 },
+      { at: -17, eye: [0, 3.1, 27], look: [0, 2.6, 0], lens: 40, base: 0.7, fill: 0.8, edge: 0.2 },
+      { at: -13.4, eye: [0, 2.75, 17.2], look: [0, 2.9, 0], lens: 46, base: 0.58, fill: 0.5, edge: 0.4 },
+      { at: -11.4, eye: [0, 1.75, 11], look: [0, 3.4, -2], lens: 52, base: 0.48, fill: 0.28, edge: 0.6 },
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.45, fill: 0.16, edge: 0.6 },
     ],
   },
   {
@@ -54,28 +57,28 @@ const TAKES: readonly Take[] = [
     hasBeats: true,
     isRush: true,
     keys: [
-      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, edge: 0.5 },
-      { at: -3, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, edge: 0.5 },
-      { at: -0.5, eye: [0.2, 1, 7.7], look: TO_THE_NUMBER, lens: 50, base: 0, edge: 0.3 },
+      { at: -10, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.16, edge: 0.5 },
+      { at: -3, eye: BEHIND, look: TO_THE_NUMBER, lens: 56, base: 0.28, fill: 0.16, edge: 0.5 },
+      { at: -0.5, eye: [0.2, 1, 7.7], look: TO_THE_NUMBER, lens: 50, base: 0, fill: 0.16, edge: 0.3 },
     ],
   },
   {
     // Las doce: clavada hasta que llega el trueno, y después un paso adelante, mirando cada vez más arriba
     keys: [
-      { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, edge: 0.25 },
-      { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, edge: 0.25 },
-      { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, edge: 0.25 },
-      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, edge: 0.25 },
+      { at: -0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.2, edge: 0.25 },
+      { at: 0.5, eye: BEHIND, look: [0, 5.34, -4], lens: 56, base: 0.14, fill: 0.2, edge: 0.25 },
+      { at: 5.4, eye: [0.2, 1, 8.3], look: [0, 5.97, -4], lens: 58, base: 0.14, fill: 0.2, edge: 0.25 },
+      { at: 9.1, eye: [0.2, 1, 8.15], look: [0, 6.1, -4], lens: 58.5, base: 0.14, fill: 0.2, edge: 0.25 },
     ],
   },
   {
     // La foto de grupo, y la cámara despega de entre la gente: recién ahí se ve el mundo entero
     keys: [
-      { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, edge: 0.9 },
-      { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, edge: 0.9 },
-      { at: 14.2, eye: [1.6, 4.5, 8.7], look: [0, 4.4, 0], lens: 58, base: 0.2, edge: 0.7 },
-      { at: 15.2, eye: [5, 13.5, 20], look: [0, 5, 0], lens: 44, base: 0.3, edge: 0.4 },
-      { at: 16.8, eye: [14, 20, 40], look: [0, 5, 0], lens: 32, weight: 0, base: 0.38, edge: 0.25 },
+      { at: 9.1, eye: [-0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.2, edge: 0.9 },
+      { at: 13.4, eye: [0.7, 1, 8.7], look: [0, 3.9, 0], lens: 62, base: 0.16, fill: 0.2, edge: 0.9 },
+      { at: 14.2, eye: [1.6, 4.5, 8.7], look: [0, 4.4, 0], lens: 58, base: 0.2, fill: 0.4, edge: 0.7 },
+      { at: 15.2, eye: [5, 13.5, 20], look: [0, 5, 0], lens: 44, base: 0.3, fill: 0.8, edge: 0.4 },
+      { at: 16.8, eye: [14, 20, 40], look: [0, 5, 0], lens: 32, weight: 0, base: 0.38, fill: 1, edge: 0.25 },
     ],
   },
 ];
@@ -88,6 +91,7 @@ export interface RailView {
   /** Cuánto le gana al director, de 0 a 1. */
   weight: number;
   base: number;
+  fill: number;
   edge: number;
   /** El golpe de luz del número que pega en este segundo, de 0 a 1. */
   hit: number;
@@ -115,6 +119,7 @@ export function railAt(since: number, { aspect, hasPeople, still }: RailOptions)
     lens: read((key) => key.lens),
     weight: read((key) => key.weight ?? 1),
     base: take.hasBeats ? floorAt(since) : read((key) => key.base),
+    fill: read((key) => key.fill),
     edge: read((key) => key.edge),
     hit: take.hasBeats ? hitAt(since) : 0,
   };
