@@ -84,8 +84,8 @@ const TAKES: readonly Take[] = [
     // La isla desde el cielo, exacta, como una brújula: la aguja hace lo que le falta de vuelta y se clava en el norte
     isAbove: true,
     keys: [
-      { at: 5.4, ...above(100, 0), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
-      { at: 9.1, ...above(88, -2.4), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
+      { at: 5.4, ...above(106, 0), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
+      { at: 9.1, ...above(94, -1.3), lens: 26, base: 0.42, fill: 0.7, edge: 0.2 },
     ],
   },
   {

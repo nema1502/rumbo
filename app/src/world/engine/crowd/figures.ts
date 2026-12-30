@@ -26,7 +26,7 @@ export interface Wrap {
 }
 
 /** Con capa nadie es un muñequito: el cuerpo se estira, la cabeza se achica desde el cuello, y los brazos son más largos y más finos. */
-const HERO = { taller: 1.26, seated: 1.08, head: 0.76, arms: { long: 1.38, thick: 0.8 }, neck: 0.62 };
+const HERO = { taller: 1.44, seated: 1.1, head: 0.73, arms: { long: 1.36, thick: 0.78 }, neck: 0.62 };
 
 /** Desde dónde se mira. */
 interface Sighting {

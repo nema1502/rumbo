@@ -55,7 +55,7 @@ void main() {
   vec3 sun = normalize(SUN);
   float toSun = dot(vFromCenter, sun);
   float shade = step(toSun, 0.0) * (1.0 - smoothstep(0.94, 1.02, length(vFromCenter - sun * toSun)));
-  vec3 color = mix(vec3(0.95, 0.9, 0.82), uAccent, 0.15) * (1.0 - shade * 0.8);
+  vec3 color = mix(vec3(0.95, 0.9, 0.82), uAccent, 0.15) * (1.0 - shade * 0.8) * mix(vec3(1.0), vec3(0.8, 0.44, 0.13), uGolden);
   gl_FragColor = vec4(color, body * lanes * 0.9);
   #include <colorspace_fragment>
 }

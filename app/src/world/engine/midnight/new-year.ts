@@ -181,7 +181,8 @@ export class NewYear {
     const thinner = isLit ? 1 : inside.base / 0.4;
     const veil = (HAZE.still + HAZE.hit * hit) * thinner + HAZE.fire * glow + HAZE.flash * flash;
     this.haze.step(veil * within * smoothstep(-13, -10, since), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
-    this.shine(since, share, isLit ? warm : GOLD);
+    // Desde el cielo un piso mojado no espeja casi nada.
+    this.shine(since, share, isLit ? warm : GOLD, rail?.isAbove ? 0.15 : 1);
     this.island.places.gate.lampSize = 1 - within;
     // Y nada se mete entre la gente y la luz.
     this.island.vessel.object.visible = weight < 1 || since < -10;
@@ -189,14 +190,14 @@ export class NewYear {
   }
 
   /** Lo que se estira por el piso mojado: el número mientras se cuenta, y después el fuego que arde, o el año. */
-  private shine(since: number, burning: number, color: Color): void {
+  private shine(since: number, burning: number, color: Color, clear: number): void {
     const { number, fire, year } = WET;
     const amount = smoothstep(WET.from, WET.from + 6, since) * (1 - smoothstep(WET.dries.from, WET.dries.to, since));
     const glow = glowAt(since);
     const written = smoothstep(DIGITS_AT[0]!, DIGITS_AT[0]! + 2, since) * Number(this.year.object.visible);
     const light = since < 0 ? number.light * shownAt(since) : fire.light * glow + year.light * written;
     const wide = since < 0 ? number.wide : lerp(year.wide, fire.wide, burning > 0 ? glow / Math.max(glow + written * 0.3, 0.001) : 0);
-    this.island.terrain.wet.set(amount, this.source, color, light, wide);
+    this.island.terrain.wet.set(amount, this.source, color, light * clear, wide);
   }
 
   /** Si el año está a la vista: desde el cielo, de canto, no. El saludo va con él. */

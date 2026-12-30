@@ -71,7 +71,7 @@ vec3 capeAt(vec2 at) {
     float force = min(length(bend.xz) + 0.6 * abs(bend.y), 1.5);
     // Una onda que baja: en calma respira apenas, y con viento flamea.
     float wave = 0.1 * sin(uSince * 3.1 + beat - 2.6 * here - 1.3 * at.x) + 0.3 * force * sin(uSince * 14.0 + beat * 2.0 - 8.0 * here + 3.5 * at.x);
-    vec3 way = vec3(0.0, -1.0, 0.0) + outward * (0.3 + wave * here) + bend + vec3(cos(turn), 0.0, sin(turn)) * bend3.w * here;
+    vec3 way = vec3(0.0, -1.0, 0.0) + outward * (0.21 + wave * here) + bend + vec3(cos(turn), 0.0, sin(turn)) * bend3.w * here;
     // Adentro está el cuerpo: contra él se apoya, y no lo atraviesa.
     way -= outward * min(dot(way, outward) - 0.03, 0.0);
     place += normalize(way) * piece * ${f(CUT.length)} * bend2.w;
@@ -296,14 +296,14 @@ function flow({ bends, speeds }: Cloth, pull: readonly number[], dt: number): vo
 /** El aire de esa noche: una brisa pareja que crece con la cuenta, se corta en lo negro, y después el empujón de cada fuego. */
 function windAt(since: number): Point {
   const isHeld = since >= -0.5 && since < THUNDER;
-  const strength = isHeld ? 0 : 0.2 + 0.22 * smoothstep(-10, -1, since) * Number(since < 0);
+  const strength = isHeld ? 0 : 0.16 + 0.2 * smoothstep(-10, -1, since) * Number(since < 0);
   const gust = 1 + 0.35 * Math.sin(since * 0.9) + 0.2 * Math.sin(since * 2.3 + 1);
   let push = 0;
   for (const { at, push: force } of SMALL_BLOWS) {
     const age = since - at;
     if (age > 0 && age < 3) push += force * Math.min(1, age / 0.08) * Math.exp(-age / 0.4);
   }
-  return { x: strength * gust * 0.75 + push, z: strength * gust };
+  return { x: strength * gust * 0.6 + push, z: strength * gust };
 }
 
 const colors = new Map<string, Color>();
