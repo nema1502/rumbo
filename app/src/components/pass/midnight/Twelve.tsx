@@ -133,7 +133,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
     };
   }, [clock, since, isLate, isQuiet]);
 
-  const { digits, cloth, body, sparks, title, feet, hangs } = layers;
+  const { digits, cloth, body, sparks, title, glint, feet, hangs } = layers;
   const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs, POSTER.height) } as CSSProperties;
   return (
     <dialog ref={dialog} className="twelve" data-late={isLate || undefined} data-quiet={isQuiet ? (hasStruck ? "poster" : "count") : undefined} style={style} aria-label={t(since < 0 ? "mundo.anio.empieza" : "mundo.anio.dicho", { anio: year })} onClose={onLeave}>
@@ -179,6 +179,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
       </div>
       <div className="twelve-stage" role="img" aria-label={t("pase.anio.afiche")}>
         <Painted layer={title} className="twelve-title" />
+        <Painted layer={glint} className="twelve-glint" />
         <Painted layer={facts} className="twelve-facts" />
       </div>
       {isCounting && (

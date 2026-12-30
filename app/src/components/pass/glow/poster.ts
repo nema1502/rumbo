@@ -120,8 +120,9 @@ export interface PosterLayers {
   body: Side;
   feet: number;
   isSeated: boolean;
-  /** El título, con su nombre arriba, y lo que se lee debajo. */
+  /** El título, con su nombre arriba, y lo que se lee debajo. `glint` es el mismo título encandilado: en el celular le pasa un brillo por arriba. */
   title: Layer;
+  glint: Layer;
   facts: Layer;
 }
 
@@ -350,12 +351,12 @@ function writeLine(pen: Pen, base: number, pieces: readonly Piece[]): void {
   });
 }
 
-function titleLayer({ name, joins, title }: PosterWords): Layer {
+function titleLayer({ name, joins, title }: PosterWords, isGlint = false): Layer {
   const { lines, size } = titleOf(title);
   const step = size * TITLE.step;
   const above = 80;
   const { pen, ...layer } = sheet(0, NAME - above, POSTER.width, TITLE.top + TITLE.height + 60 - NAME + above);
-  writeLine(pen, NAME, [{ text: `${name} `, color: CREAM, size: 62 }, { text: joins, color: SOFT_CREAM, size: 40, isPlain: true }]);
+  if (!isGlint) writeLine(pen, NAME, [{ text: `${name} `, color: CREAM, size: 62 }, { text: joins, color: SOFT_CREAM, size: 40, isPlain: true }]);
   [pen.font, pen.textAlign] = [`800 ${size}px ${DISPLAY}`, "center"];
   if ("letterSpacing" in pen) pen.letterSpacing = `${-0.03 * size}px`;
   lines.forEach((line, i) => {
@@ -364,7 +365,7 @@ function titleLayer({ name, joins, title }: PosterWords): Layer {
     const metal = pen.createLinearGradient(0, base - size * 0.73, 0, base + size * 0.23);
     for (const [at, color] of BLACK.mirror!) metal.addColorStop(at * 0.77, color);
     for (const [at, color] of [[0.86, "#c2831d"], [1, "#8a5110"]] as const) metal.addColorStop(at, color);
-    pen.fillStyle = metal;
+    pen.fillStyle = isGlint ? "#fffdf2" : metal;
     pen.fillText(line, MIDDLE, base);
   });
   return layer;
@@ -408,7 +409,7 @@ export async function paintPoster({ figure, isSeated, words }: PosterOptions): P
   const { scale, top } = isSeated ? SEATED : STANDING;
   const digits = digitsOf(words.year);
   await breathe();
-  return { cloth, body, hangs: top + PAPER.hangs * scale, feet: top + PAPER.feet * scale, isSeated, digits, sparks: sparksLayer(), title: titleLayer(words), facts: factsLayer(words) };
+  return { cloth, body, hangs: top + PAPER.hangs * scale, feet: top + PAPER.feet * scale, isSeated, digits, sparks: sparksLayer(), title: titleLayer(words), glint: titleLayer(words, true), facts: factsLayer(words) };
 }
 
 /** Las capas, una arriba de la otra. */

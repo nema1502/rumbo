@@ -104,7 +104,7 @@ test("en la pantalla de las doce casi no hay nada que leer, y toda ella es el bo
   const { Twelve } = await import("../src/components/pass/midnight/Twelve.tsx");
   const layer = { canvas: {}, x: 0, y: 0, width: 10, height: 10 };
   const side = { dark: layer, lit: layer };
-  const layers = { sparks: layer, digits: [0, 1, 2, 3].map(() => ({ gold: layer, hot: layer })), cloth: side, body: side, hangs: 925, feet: 1576, isSeated: false, title: layer, facts: layer };
+  const layers = { sparks: layer, digits: [0, 1, 2, 3].map(() => ({ gold: layer, hot: layer })), cloth: side, body: side, hangs: 925, feet: 1576, isSeated: false, title: layer, glint: layer, facts: layer };
   const seen = (since, lang, extra = {}) => dibujar(Twelve, { layers, facts: layer, since, isLate: since > 14, clock: () => since, year: 2027, file: null, onLeave() {}, ...extra }, lang);
   assert.deepEqual(aLaVista(seen(-12, "es")), ["10", "Levantalo"]);
   assert.deepEqual(aLaVista(seen(-3.5, "en")), ["4", "Hold it up"]);
