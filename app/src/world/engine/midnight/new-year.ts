@@ -59,7 +59,7 @@ const HAZE = { still: 0.06, hit: 0.12, fire: 0.52, flash: 0.2 };
 /** El piso está mojado desde que baja la cámara y hasta que vuelve la noche. Cuánto refleja el número, un fuego o el año, y qué tan anchos. */
 const WET = {
   from: -30, dries: { from: 40, to: 43 },
-  number: { light: 0.9, wide: 0.24 }, fire: { light: 1.5, wide: 0.42 }, year: { light: 0.28, wide: 0.5 },
+  number: { light: 1.5, wide: 0.2 }, fire: { light: 2.6, wide: 0.27 }, year: { light: 0.7, wide: 0.36 },
 };
 /** Para la foto de grupo se deja de saltar un rato antes: en el corte ya están todos con los pies en el piso. */
 const SETTLING = 0.5;

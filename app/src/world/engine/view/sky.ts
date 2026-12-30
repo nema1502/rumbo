@@ -40,8 +40,8 @@ ${GRAIN_GLSL}
 void main() {
   float away = length((vScreen - vHeart) / vec2(1.5, 1.2));
   float usual = clamp((away - 0.4) / 0.6, 0.0, 1.0);
-  // El de un fuego es redondo, y se va de a poco. El fogonazo llega al doble de lejos.
-  float round = 1.0 - clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / (1.8 + 1.7 * uFlash), 0.0, 1.0);
+  // El de un fuego es redondo, y se va de a poco. El fogonazo llega a más del doble de lejos.
+  float round = 1.0 - clamp(length((vScreen - vHeart) * vec2(vWide, 1.0)) / (1.8 + 2.4 * uFlash), 0.0, 1.0);
   gl_FragColor = vec4(mix(uCenter, uEdge, mix(usual, 1.0 - round * round * round, uFollow)), uAmount);
   // Se enrojece hacia afuera, como cualquier luz que se apaga: si solo se oscureciera, quedaría verdoso.
   gl_FragColor.rgb *= mix(vec3(1.0), vec3(1.0, pow(max(round, 0.001), 0.55), pow(max(round, 0.001), 1.6)), min(1.0, uFlash * 4.0));

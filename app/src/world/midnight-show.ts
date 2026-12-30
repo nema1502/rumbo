@@ -157,7 +157,7 @@ export function glowAt(since: number): number {
 /** El fogonazo: por un instante el cielo entero es de oro, de 0 a 1. Hay dos en toda la noche, el de las doce y el del último fuego. */
 export function flashAt(since: number): number {
   const at = since >= 37 ? 37 : 0;
-  return since < 0 ? 0 : clamp01((since - at) / 0.03) * Math.exp(-(since - at) / 0.28);
+  return since < 0 ? 0 : clamp01((since - at) / 0.03) * Math.exp(-(since - at) / 0.48);
 }
 
 /** El falso final: cuánto se apaga la isla, de 0 a 1, entre los diez que se apuran y el último fuego, que la prende de golpe. */

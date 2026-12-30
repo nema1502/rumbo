@@ -24,34 +24,41 @@ export class Wet {
 }
 
 /**
- * Va en el material del suelo, que sabe a cuánto está del centro (`radius`), del sendero (`here.g`) y de la orilla (`shore`). El reflejo es una
- * columna: el piso no está parejo, y a ras del suelo todo lo que brilla atrás se estira para abajo. Donde alguien hace sombra, no llega.
+ * Va en el material del suelo, que sabe a cuánto está del centro (`radius`), hacia dónde (`angle`), del sendero (`here.g`) y de la orilla
+ * (`shore`). A ras del suelo todo lo que brilla atrás se estira para abajo: el reflejo es una columna que viene hacia quien mira, partida en
+ * baldosas, que no están todas igual de derechas. Donde alguien hace sombra, no llega.
  */
 export const WET_GLSL: ShaderAdditions = {
   common: "uniform float uWet;\nuniform vec3 uShine;\nuniform vec3 uShineFrom;\nuniform float uShineWide;",
   roughnessmap_fragment: /* glsl */ `
 float damp = 0.0;
+float paved = 0.0;
 if (uWet > 0.0) {
-  float paved = max(1.0 - smoothstep(4.72, 4.78, radius), smoothstep(-0.02, 0.05, here.g) * smoothstep(0.1, 0.3, shore));
-  damp = uWet * mix(0.35, 1.0, paved);
-  roughnessFactor = mix(roughnessFactor, 0.34, damp);
-  diffuseColor.rgb *= mix(1.0, 0.3, uWet * mix(0.75, 1.0, paved));
+  paved = max(1.0 - smoothstep(4.72, 4.78, radius), smoothstep(-0.02, 0.05, here.g) * smoothstep(0.1, 0.3, shore));
+  damp = uWet * mix(0.3, 1.0, paved);
+  diffuseColor.rgb *= mix(1.0, 0.17, uWet * mix(0.85, 1.0, paved));
 }
 `,
   lights_fragment_end: /* glsl */ `
 #if NUM_DIR_LIGHTS > 0
 if (damp > 0.0) {
   vec3 way = normalize(vec3(vPlace.x, ${GROUND_HEIGHT.toFixed(2)}, vPlace.y) - cameraPosition);
-  vec2 uneven = (vec2(noise(vPlace * 6.0), noise(vPlace * 6.0 + 31.0)) - 0.5) * 0.1;
-  vec3 bounced = reflect(way, normalize(vec3(uneven.x, 1.0, uneven.y)));
-  vec2 toShine = normalize(uShineFrom.xz - vPlace);
+  // Cada baldosa, con su inclinación y su junta. En el sendero también las hay, más chicas.
+  vec2 slabs = radius < 4.75 ? vec2(angle * 24.0 / 6.28318, radius / 0.6) : vPlace / 0.55;
+  vec2 tilt = (vec2(grain(floor(slabs) + 3.7), grain(floor(slabs) + 9.1)) - 0.5) * paved;
+  vec2 blur = max(fwidth(slabs), 0.001);
+  vec2 seam = smoothstep(vec2(0.0), 0.03 + blur, 0.5 - abs(fract(slabs) - 0.5));
+  vec3 bounced = reflect(way, normalize(vec3(tilt.x * 0.05, 1.0, tilt.y * 0.05)));
+  vec2 toShine = uShineFrom.xz - vPlace;
   vec2 toward = normalize(bounced.xz);
-  float aside = dot(toward, vec2(toShine.y, -toShine.x)) / uShineWide;
-  float column = exp(-aside * aside) * step(0.0, dot(toward, toShine));
-  float grazing = 0.05 + 0.95 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0);
+  float aside = dot(toward, normalize(vec2(toShine.y, -toShine.x))) / uShineWide + tilt.x * 0.9;
+  // Lo que está más alto que lo que esa baldosa espeja se ve cada vez menos: por eso junta más luz cerca de quien mira.
+  float higher = max(0.0, atan(uShineFrom.y / length(toShine)) - 0.3 - atan(bounced.y / length(bounced.xz)));
+  float column = exp(-aside * aside - higher * higher * 9.0) * step(0.0, dot(toward, toShine));
+  float grazing = 0.04 + 0.96 * pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0);
   // Lo último que se sumó fue el sol, con su sombra ya puesta.
   float lit = clamp(directLight.color.r / max(directionalLights[0].color.r, 0.0001), 0.0, 1.0);
-  reflectedLight.directSpecular += uShine * column * grazing * damp * lit;
+  reflectedLight.directSpecular += uShine * column * grazing * damp * lit * mix(1.0, mix(0.35, 1.0, seam.x * seam.y), paved);
 }
 #endif
 `,
