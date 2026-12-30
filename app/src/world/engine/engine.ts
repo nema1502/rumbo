@@ -318,7 +318,7 @@ export class Engine implements WorldEngine {
     const now = this.midnight.since();
     const { still } = this.island;
     const since = still ? stillSecond(now) : now;
-    const hasPeople = this.island.crowd.only("inside").length > 0;
+    const hasPeople = this.island.crowd.people.some(({ role }) => role === "inside" || role === "arriving");
     const { width, height } = this.screen.size;
     const rail = railAt(since, { aspect: width / height, hasPeople, still });
     // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".

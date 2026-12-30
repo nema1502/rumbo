@@ -46,6 +46,8 @@ const FIRE_EDGE = { outside: 0.3, inside: 1.6 };
 const YEAR_SHARE = 0.12;
 /** El color de la luz del número, y del año. */
 const GOLD = new Color("#FFA234");
+/** Cuánta luz junta la bruma que hay entre la gente: sin nada, con cada número y con cada fuego. */
+const HAZE = { still: 0.06, hit: 0.12, fire: 0.52 };
 /** La guirnalda se apaga de a cuatro focos por número, de atrás hacia nosotros, y vuelve mientras se escribe el año, al revés. */
 const GARLAND = { hangs: -24, from: -10, until: -0.6, back: DIGITS_AT[0]!, takes: 2 };
 
@@ -149,7 +151,10 @@ export class NewYear {
       own,
     });
     this.island.shade(own);
-    this.haze.step(weight * smoothstep(-13, -10, since) * (0.06 + 0.12 * hit + 0.52 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
+    // Mientras se cuenta se va apagando con lo demás: en el uno casi no queda.
+    const thinner = isLit ? 1 : inside.base / 0.4;
+    const veil = (HAZE.still + HAZE.hit * hit) * thinner + HAZE.fire * glow;
+    this.haze.step(veil * weight * smoothstep(-13, -10, since), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
     this.island.places.gate.lampSize = 1 - weight;
     // Y nadie cruza por delante de la cuenta ni de los fuegos.
     this.island.vessel.object.visible = weight < 1 || since < -10;
@@ -217,7 +222,7 @@ export class NewYear {
     this.step(-FIREWORKS_SECONDS * 100, 0);
     this.fireworks.showAll();
     this.year.object.visible = true;
-    for (const mesh of [this.cascade, this.jets]) mesh.visible = true;
+    for (const object of [this.cascade, this.jets, this.haze.object]) object.visible = true;
     this.island.gild(true);
   }
 
