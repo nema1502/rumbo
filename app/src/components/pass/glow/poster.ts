@@ -28,17 +28,17 @@ type Stops = readonly (readonly [at: number, color: string])[];
 /** Medio hueco: el medio de la puerta abierta mide el doble. */
 export const GAP = 150;
 /** Lo que hay del otro lado. Lo más claro queda atrás de la persona, a la altura de los hombros. */
-export const BEYOND = { y: 540, stops: [[0, "#fffdf2"], [240, "#fff1bd"], [400, "#ffd977"], [600, "#f6a52e"], [900, "#d07a16"]] as Stops } as const;
+export const BEYOND = { y: 540, stops: [[0, "#fffdf2"], [220, "#fff1bd"], [370, "#ffd56c"], [560, "#f39a24"], [900, "#c96f12"]] as Stops } as const;
 /** Lo que se derrama sobre cada hoja, contado desde su canto, y el canto, que brilla. */
 export const LEAF: Stops = [[0, "#f7a21f"], [26, "#c97a18"], [90, "#7a4710"], [180, "#2f1c05"], [300, "#000000"]];
 export const EDGE = { width: 5, color: "#fff6d2", around: "rgba(255, 214, 120, 0.95)", blur: 26 } as const;
 /** Lo que oscurece a todo lo de atrás: arriba la luz se pierde, y abajo se la come el piso. */
 export const VEILS = {
-  above: { from: 0, until: 460, stops: ["rgba(60, 16, 0, 0.4)", "rgba(60, 16, 0, 0)"] },
+  above: { from: 0, until: 460, stops: ["rgba(60, 16, 0, 0.3)", "rgba(60, 16, 0, 0)"] },
   below: { from: 860, until: 1200, stops: ["rgba(8, 3, 0, 0)", "rgba(8, 3, 0, 0.72)"] },
 } as const;
 /** El aire que queda entre la luz y quien mira. */
-export const AIR = { y: 560, reach: 640, stops: ["rgba(255, 164, 60, 0.17)", "rgba(255, 150, 48, 0.06)", "rgba(255, 150, 48, 0)"] } as const;
+export const AIR = { y: 560, reach: 640, stops: ["rgba(255, 168, 66, 0.2)", "rgba(255, 150, 48, 0.07)", "rgba(255, 150, 48, 0)"] } as const;
 /** Lo negro que sube desde el piso: arriba queda la persona, y encima se escribe. */
 export const FLOOR = { from: 1000, until: 1190, stops: ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0.95)"] } as const;
 
@@ -249,7 +249,7 @@ const HALO = 70;
 const AWAY: Stops = [[0, "#93683a"], [0.5, "#d3a660"], [1, "#fff4dc"]];
 
 /** La letra, el espejo de oro y el negro de atrás son los de la credencial negra. */
-const BLACK = dressOf("black", 0, "yellow");
+const BLACK = dressOf("black", 15, "yellow");
 
 function digitsOf(year: number): PosterLayers["digits"] {
   const { size, base, from, room } = DIGITS;
@@ -305,6 +305,8 @@ const LINE = 920;
 const TITLE = { top: 1236, height: 332, most: 220, step: 0.9 } as const;
 /** Los demás renglones, por su línea de base. */
 const [NAME, TOGETHER, CREDIT, WHERE] = [1216, 1630, 1682, 1722];
+/** La marca y la dirección, abajo de todo. */
+const SOURCE = { y: 1812, size: 0.78 } as const;
 /** `emWidth` cuenta las letras más apretadas de lo que van acá. */
 const LOOSE = 0.012;
 
@@ -423,7 +425,10 @@ export function flatten({ sparks, digits, cloth, body, title, facts }: PosterLay
   veil(pen, FLOOR, POSTER.height);
   put(title);
   put(facts);
-  pen.scale(POSTER.width / WIDE, POSTER.width / WIDE);
+  // De dónde salió va como en la imagen de siempre, y más chico: acá manda el título
+  pen.translate(MIDDLE, SOURCE.y);
+  pen.scale((SOURCE.size * POSTER.width) / WIDE, (SOURCE.size * POSTER.width) / WIDE);
+  pen.translate(-WIDE / 2, -(SOURCE.y * WIDE) / POSTER.width);
   writeSource(pen, BLACK);
   return canvas;
 }
