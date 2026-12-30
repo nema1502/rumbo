@@ -172,12 +172,16 @@ for (const lang of ["es", "en"]) {
   });
 
   test(`la página entra en veinte palabras, y sin evento que nombrar no lo nombra ni lo enlaza (${lang})`, () => {
-    const scene = (event) => createElement(BadgeScene, { t: makeT(lang), face: event ? face : { ...face, number: null, legend: null }, event, day: event && "27 de diciembre de 2026", time: event && "18:08", checkUrl: "https://example.com" });
+    const scene = (event, isSample) => createElement(BadgeScene, { t: makeT(lang), isSample, face: event ? face : { ...face, number: null, legend: null }, event, day: event && "27 de diciembre de 2026", time: event && "18:08", checkUrl: "https://example.com" });
     // El menú de arriba está cerrado, y la marca es un nombre
-    const page = (event) => dibujar(SearchParamsContext, { value: new URLSearchParams(), children: scene(event) }, lang).replace(/<details.*?<\/details>/gs, "");
+    const page = (event, isSample) => dibujar(SearchParamsContext, { value: new URLSearchParams(), children: scene(event, isSample) }, lang).replace(/<details.*?<\/details>/gs, "");
     const known = page({ name: "Noche de demos", path: "/e/noche" });
     assert.ok(palabras(known) - 1 <= MOST_WORDS, `${palabras(known)}: ${aLaVista(known).join(" | ")}`);
     assert.match(known, /Noche de demos/);
+    const sample = page({ name: "Hackatón de muestra", path: "/e/muestra" }, true);
+    assert.ok(palabras(sample) - 1 <= MOST_WORDS, `${palabras(sample)}: ${aLaVista(sample).join(" | ")}`);
+    const says = (html, key) => aLaVista(html).includes(insignia[lang][key]);
+    assert.deepEqual([known, sample].map((html) => ["insignia.pagina.puerta", "insignia.pagina.muestra"].map((key) => says(html, key))), [[true, false], [false, true]], "en la muestra dice que la puerta la abre cualquiera");
     const secret = page(null);
     assert.ok(!secret.includes("/e/"));
     assert.doesNotMatch(secret, /2026|18:08/, "tampoco dice cuándo");

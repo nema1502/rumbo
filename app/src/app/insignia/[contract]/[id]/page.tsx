@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const event = badge && badge !== "offline" ? badge.event : null;
   return {
     title: event ? `${t("insignia.pagina.titulo")} ${event.name}` : t("insignia.pagina.nombre"),
-    description: t("insignia.pagina.puerta"),
+    description: t(badge && badge !== "offline" && badge.isSample ? "insignia.pagina.muestra" : "insignia.pagina.puerta"),
     robots: { index: false },
   };
 }
@@ -50,6 +50,6 @@ export default async function BadgePage({ params }: { params: Params }) {
       </>
     );
   }
-  const { event, checkUrl } = badge;
-  return <BadgeScene t={t} face={await publicFace(badge, { lang })} event={event && { name: event.name, path: `/e/${encodeURIComponent(event.slug)}` }} day={badgeDay(lang, badge)} time={badgeTime(lang, badge)} checkUrl={checkUrl} />;
+  const { event, checkUrl, isSample } = badge;
+  return <BadgeScene t={t} face={await publicFace(badge, { lang })} event={event && { name: event.name, path: `/e/${encodeURIComponent(event.slug)}` }} day={badgeDay(lang, badge)} time={badgeTime(lang, badge)} checkUrl={checkUrl} isSample={isSample} />;
 }

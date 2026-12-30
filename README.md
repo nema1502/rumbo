@@ -2,10 +2,10 @@
 
 # Rumbo
 
-### Build your event like a game. Rumbo runs the day.
+### Sponsors pay only for the people who came. Build your event like a game.
 
 One scan at the door unlocks lunch, the T-shirt and a secret vote.<br>
-The sponsor pays for each person who came, in test USDC on Stellar, counted only by phones that the sponsor chose.
+Two phones sign for each person, one of them chosen by the sponsor, and the payment moves in test USDC on Stellar.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
@@ -54,11 +54,11 @@ In the sample event any phone can open the gate, and our server keeps the sponso
 
 Inviting people is easy. The rest of the day still runs on paper and a spreadsheet, and a week later the sponsor gets a number that someone remembers.
 
-One of us has hosted [18 community events](https://luma.com/user/usr-SGB2SamT5N12kpW) since October 2025. At the workshop of 22 August, **49 guests were confirmed and 35 were checked in**. [We replayed that Saturday on Rumbo](docs/replay.md), with invented names: a sponsor who pays per person pays for 35, and the money of the other 14 goes back.
+One of us has hosted [18 community events](https://luma.com/user/usr-SGB2SamT5N12kpW) since October 2025 (that page counts 22, with some that did not take place). At the workshop of 22 August, **49 guests were confirmed and 35 were checked in**. [We replayed that Saturday on Rumbo](docs/replay.md), with invented names: a sponsor who pays per person pays for 35, and the money of the other 14 goes back.
 
 That day's guest list also says 35. But the organizer writes that list, and in a deal like this one the organizer is also who gets paid. **Here, two phones sign for each person.**
 
-Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back [for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the number and a photo. At that price, the 14 empty seats of that Saturday are 210 dollars.
+Paying per person who came is not our idea. MLH pays the organizers of its Hacktoberfest events back what they spent, [up to a rate for each verified check-in](https://hacktoberfest-handbook.mlh.com/reimbursements), only on its own platform. A [Microsoft offer for user groups](https://plainsightevents.com/microsoft) covers food at 15 dollars per person, and asks for the receipts, the number and a photo. Nobody else can check that number: it comes from whoever gets the money.
 
 **Stellar has this problem too.** Its ambassador program allows [up to 25 dollars of food and drink per person](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/budget-setting-and-review), and counts an event only with [at least twenty verified attendees](https://stellar.gitbook.io/ambassador-program/resources/terms-and-conditions/goals-and-reporting). What a chapter uploads today is photos, and spreadsheets with the emails of the people who came. At Meridian 2025, its own conference, attendance badges gave the foundation [data it never had before](https://stellar.org/blog/ecosystem/art-smart-contracts-nfts-at-meridian-2025): how many people claimed at each session was "a good proxy" for which ones were most popular. No chapter uses Rumbo yet.
 
@@ -85,7 +85,7 @@ Rumbo is for people who run free community events of 30 to 500 people with a spo
 
 Two things that we did not find on Stellar, both built in this hackathon:
 
-- **The door is the voter list.** Nobody writes it. Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. The vote does not say whose it is.
+- **The door is the voter list.** Nobody types it, but whoever holds the door key could add someone, and today that is our server. Our contract [`rumbo-vote`](contracts/rumbo-vote/README.md) asks [`rumbo-pass`](contracts/rumbo-pass/README.md) if you checked in, and refuses you if you did not. The vote does not say whose it is.
 - **The sponsor pays for the people who came, and authorizes the phones that count them,** from their own phone, with a key that our server never sees. A person counts only when [two phones signed](docs/presence.md), theirs and the one that read them. Both can do it without a connection.
 
 The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll and others did some of them before, and [this is who did what](docs/alternatives.md). **What Rumbo adds is the join:** one scan at the door lets you take the lunch, lets you vote, counts you for the sponsor, and lets you take a badge home. And anyone can count it on Stellar.
@@ -154,7 +154,7 @@ flowchart LR
 
 - **Five small contracts in Rust**, that cannot be upgraded. Each one has [its own page](contracts).
 - **Names and emails never touch the chain**, not even as a hash.
-- **Attendees never need XLM.** The server pays every fee, about 0.05 XLM per person on testnet.
+- **Attendees never need XLM.** The server pays every fee, about 0.09 XLM per person on testnet, and 0.21 more if they take the badge.
 - **What the chain proves is "once", and who counted.** It does not prove by itself that someone was in the room: [who you still have to trust](docs/threat-model.md).
 
 [The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in eight pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs. And [two animations](docs/animations) explain the same in half a minute each.
@@ -180,7 +180,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | Every screen as a scene: the pass at night, the sunrise when you walk in, the gate, the vote and the report. A front page that you travel instead of reading, and a new logo | Dec 27 | [#213](https://github.com/nema1502/rumbo/pull/213), [#242](https://github.com/nema1502/rumbo/pull/242), [#207](https://github.com/nema1502/rumbo/pull/207) |
 | You dress your own character, in a coat, a cape or a street jacket, and publish a profile with the badges you choose to show | Dec 28 and 29 | [#294](https://github.com/nema1502/rumbo/pull/294), [#295](https://github.com/nema1502/rumbo/pull/295), [#300](https://github.com/nema1502/rumbo/pull/300), [#335](https://github.com/nema1502/rumbo/pull/335) |
 | An event that crosses into the new year ends like a film: the camera goes in through the gate, the wall sounds, and on every phone a door opens on a poster with your name | Dec 29 and 30 | [#333](https://github.com/nema1502/rumbo/pull/333), [#344](https://github.com/nema1502/rumbo/pull/344), [#343](https://github.com/nema1502/rumbo/pull/343), [#342](https://github.com/nema1502/rumbo/pull/342) |
-| Prizes given by hand, one table that hands out several things, and a door that keeps reading when its session ends | Dec 29 | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
+| Prizes given by hand, one table that hands out several things, and a door that keeps reading when its session ends. The table was started on December 3 | Dec 27 to 29 | [#106](https://github.com/nema1502/rumbo/pull/106), [#315](https://github.com/nema1502/rumbo/pull/315), [#327](https://github.com/nema1502/rumbo/pull/327), [#328](https://github.com/nema1502/rumbo/pull/328) |
 | All of it on a cheap phone: you build an event without downloading the 3D engine, and the pass opens on an Android 5 | Dec 29 | [#318](https://github.com/nema1502/rumbo/pull/318), [#319](https://github.com/nema1502/rumbo/pull/319), [#320](https://github.com/nema1502/rumbo/pull/320), [#329](https://github.com/nema1502/rumbo/pull/329) |
 | Badges that are renewed before Stellar archives them, and a button to delete yours | Dec 29 | [#322](https://github.com/nema1502/rumbo/pull/322), [#332](https://github.com/nema1502/rumbo/pull/332) |
 | Our own numbers, day by day and without the samples. And two things built and switched off: the email with the pass, and the deletion of personal data after the event | Dec 28 and 29 | [#268](https://github.com/nema1502/rumbo/pull/268), [#270](https://github.com/nema1502/rumbo/pull/270), [#274](https://github.com/nema1502/rumbo/pull/274), [#327](https://github.com/nema1502/rumbo/pull/327) |
@@ -197,7 +197,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 </details>
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote between 3 and 6 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too.
+**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Seven improvements that Guido wrote on 3 December were merged on the 26th ([#161](https://github.com/nema1502/rumbo/pull/161)): they are from before too. So is most of an eighth one, the table that hands out several things ([#106](https://github.com/nema1502/rumbo/pull/106)): Guido wrote it that same day, fixed it on the 27th and 28th, and it was merged on the 29th.
 
 ## What works and what does not
 
@@ -208,7 +208,8 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
   - Our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account.
   - When you invite the sponsor, their key lives in one browser, without a copy, and we do not check who opened the link.
   - Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few.
-  - With few voters, a secret vote can be guessed, so the app asks for ten at least.
+  - With few voters, a secret vote can be guessed, so the app asks for ten at least. Our server sends the votes and can close a vote early, and nobody outside the team has contributed to its proving key yet: [all its limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee).
+  - The sponsor can pay for fewer people than came, by not authorizing a phone.
   - Offline scanning was tested in Chrome and on [one real Android phone](https://github.com/nema1502/rumbo/issues/165), not yet on a real iPhone, or on many phones at a real venue. In Safari, on Apple's iPhone 17 simulator, the sample event and the sponsor's game ran from start to end; a simulator has no camera.
   - A booth charges test dollars only. Our server keeps its account, and the ones that people buy with: a booth cannot take its money out yet, and there are no refunds.
   - The sponsor's page, the badge and the booth's till were tried in Chrome, at the size of a phone, not yet on a real one.

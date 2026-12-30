@@ -3,6 +3,7 @@
 // verdad, y se mira que nadie se mueva sin un motivo y que ningún número quede atrás.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const { LEAP, Ledger, PATIENCE_SECONDS, SPREAD_SECONDS } = await import("../src/world/engine/day/ledger.ts");
 const { BATCH, DELAY_SECONDS } = await import("../src/world/engine/day/lantern-release.ts");

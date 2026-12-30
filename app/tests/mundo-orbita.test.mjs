@@ -2,6 +2,7 @@
 // misma altura, y en el espacio nada se choca, siempre es de noche y nadie entra con el casco puesto.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const { loadTheme } = await import("../src/world/engine/themes/index.ts");
 const { orbitPoint } = await import("../src/world/engine/themes/orbit/rocket.ts");

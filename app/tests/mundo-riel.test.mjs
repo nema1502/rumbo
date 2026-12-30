@@ -3,6 +3,7 @@
 // luz venga siempre de atrás, que las bandas cambien con la cámara, y que en cualquier otra noche no quede nada de esto.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const { bandsAt, hitAt, isClearedAt, isHeldAt, railAt } = await import("../src/world/engine/view/rail.ts");
 const { CameraRig } = await import("../src/world/engine/view/camera.ts");

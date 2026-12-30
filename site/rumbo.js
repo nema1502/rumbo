@@ -9,11 +9,11 @@ const pagina = document.documentElement;
 
 const DE_LA_PAGINA = {
   es: {
-    title: "Armá tu evento jugando. Rumbo maneja el día.",
+    title: "El auspicio paga por quien vino. Armá tu evento jugando.",
     description: "Un solo escaneo en la puerta habilita el almuerzo, la polera y un voto secreto, y quien auspicia paga por cada persona que fue. Armarlo y asistir es gratis. Corre en Stellar, hoy en la red de prueba.",
   },
   en: {
-    title: "Build your event like a game. Rumbo runs the day.",
+    title: "Sponsors pay for who came. Build your event like a game.",
     description: "One scan at the door unlocks lunch, the T-shirt and a secret vote, and the sponsor pays for each person who came. Free to build and to attend. It runs on Stellar, on the test network today.",
   },
 };

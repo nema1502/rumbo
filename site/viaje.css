@@ -302,7 +302,7 @@ body { background: var(--noche); overflow-x: hidden; overflow-x: clip; }
   /* Las estrellas, solo alrededor de la isla */
   .portada > .estrellas { --sin-letras: linear-gradient(transparent 190px, #000 216px calc(81 * var(--vh) - 84px), transparent calc(81 * var(--vh) - 58px)); }
   .portada-texto { justify-items: center; }
-  .portada-linea { max-width: 22em; font-size: max(1rem, min(2.4 * var(--vh), 1.25rem)); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
+  .portada-linea { max-width: 14em; font-size: max(1rem, min(2.4 * var(--vh), 1.25rem)); line-height: 1.28; } /* siempre en dos renglones: a los costados están las otras islas */
   .portada .sello-stellar { margin-top: max(5px, min(1 * var(--vh), 12px)); gap: 3px; font-size: 0.95rem; }
   .portada .sello-stellar img { height: 24px; }
   .portada .cta { justify-content: center; margin-top: max(12px, min(2.2 * var(--vh), 22px)); }

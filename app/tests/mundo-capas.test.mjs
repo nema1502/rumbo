@@ -3,6 +3,7 @@
 // espere adelante, y que en cualquier otra noche la gente sea la de siempre.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sameLuck } from "./lib/azar.mjs";
 
 const { Capes } = await import("../src/world/engine/midnight/capes.ts");
 const { Crowd } = await import("../src/world/engine/crowd/crowd.ts");
@@ -129,6 +130,8 @@ test("cuando alguien salta, la capa lo sigue: se pega al subir y se abre al caer
 test("con capa los brazos en alto se abren en V; sin ella, como siempre", () => {
   /** Cuánto se abre cada brazo por cada tanto que sube. */
   const armsAt = (second) => {
+    // La misma persona las dos veces: lo que cambia es la capa
+    sameLuck();
     const { figures, crowd, people, at } = party();
     at(second);
     people[0].raised = 1;

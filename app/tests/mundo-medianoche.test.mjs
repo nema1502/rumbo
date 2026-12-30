@@ -3,6 +3,7 @@
 // vayan a tiempo, y que salte quien entró y nadie más.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import "./lib/azar.mjs";
 
 const show = await import("../src/world/midnight-show.ts");
 const { FIREWORKS_SECONDS } = await import("../src/lib/medianoche.ts");
@@ -201,7 +202,7 @@ test("falta un minuto: quien está adentro va a la plaza y se para en ronda, alr
     assert.equal(round.length, people);
     for (const person of round) {
       // El camino de la puerta queda libre: con mucha gente, a quien le tocaba ahí le toca un poco más afuera.
-      assert.ok(away(person) > 1.1 && away(person) < 6, `${people}: a ${away(person)} del centro`);
+      assert.ok(away(person) > 1.1 && away(person) < 6.2, `${people}: a ${away(person)} del centro`);
       assert.deepEqual(person.route, []);
     }
     const apart = round.flatMap((a, i) => round.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z)));

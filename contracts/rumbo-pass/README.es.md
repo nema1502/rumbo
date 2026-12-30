@@ -162,7 +162,7 @@ Es el mismo contrato de antes (la entrada la marca solo la puerta, el precio tie
 
 ## Lo que cuesta
 
-Medido en la red de prueba el 26 de diciembre de 2026, sin contar el primero de cada contrato, que además renueva la vida del contrato: `register` 0,0371 XLM, `buy` 0,0380, `check_in` 0,0083 a 0,0084 y `redeem` 0,0022. El detalle, en [docs/architecture.md](../../docs/architecture.md#8-measured-costs-and-times) (en inglés).
+Medido en la red de prueba el 26 de diciembre de 2026, sin contar el primero de cada contrato, que además renueva la vida del contrato: `register` 0,0371 XLM, `buy` 0,0380, `check_in` 0,0083 a 0,0084 y `redeem` 0,0022. El 30 de diciembre la red de prueba cobró más por lo mismo: 0,0705, 0,0716, 0,0152 y 0,0035. El detalle, en [docs/architecture.md](../../docs/architecture.md#8-measured-costs-and-times) (en inglés).
 
 ## Lo que falta
 

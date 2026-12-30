@@ -278,7 +278,19 @@ Measured on testnet on 26 December 2026 (the explorer shows 27 December, in UTC)
 
 Since 27 December each call declares some room to spare, and part of that is charged. With 34 people that day, `register` cost 0.0372 XLM, `check_in` about 0.0085 and `redeem` 0.0023.
 
-- **Per person:** someone who signs up, checks in and redeems two benefits costs about **0.050 XLM** in fees. For 100 people that is about 5 XLM.
+**Measured again on 30 December**, in [the run of the ten commands on Linux](https://github.com/nema1502/rumbo/actions/runs/52729355022). The same calls cost more than four days earlier, and we do not know why yet. These are medians of what each one paid:
+
+| Call | Fee charged | How many |
+|---|---|---|
+| `register` | 0.0705 XLM | 109 |
+| `buy` | 0.0716 XLM | 3 |
+| `check_in` | 0.0152 XLM | 29 |
+| `redeem` | 0.0035 XLM | 3 |
+| `claim`, the badge | 0.2144 and 0.2165 XLM | 2 |
+| `enroll`, to join a vote | 0.0458 XLM | 3 |
+| `vote` | 0.0413 XLM | 3 |
+
+- **Per person:** someone who signs up, checks in and redeems two benefits costs about **0.09 XLM** in fees, and about 0.31 with the badge. For 100 people that is about 9 XLM, or 31. On 26 December it was 0.050.
 - **Why signing up is the expensive step:** it writes a new pass and pays its storage for 120 days in advance. The first one also renews the contract and its code.
 - **Check-in grows slowly**, by about 0.000002 XLM for each person already inside, because the list is stored as one entry.
 - **Accounts are apart.** On testnet, the sponsor puts 2 XLM in each test account that waits ready, and in someone's own account when it does not exist yet. They stay in that account. Friendbot funds the other test accounts. The account that a pass buys with at the booths starts with 100 XLM from the server, once. Whoever spends more than that, about 150 test dollars, gets the rest from friendbot.

@@ -41,7 +41,7 @@ test("lo que se dice del taller es toda la verdad, y no hay que ir a buscarla: f
   const scene = /<section class="escena auspicio"[\s\S]*?<\/section>/.exec(page)[0];
   assert.match(scene, /de antes de Rumbo, repetido con auspicio y plata de prueba/);
   assert.match(scene, /from before Rumbo, replayed with a test sponsor and test money/);
-  assert.match(page, /49 confirmed, 35 came/);
+  assert.match(page, /49 confirmed, 35 checked in\. In the replay/);
   assert.match(page, /Rumbo todavía no operó ningún evento en vivo[\s\S]*Rumbo has not run a live event yet/);
   // Y dónde se probó el escáner sin señal: lo mismo que docs/status.md
   assert.match(page, /Sin señal, el escáner se probó en Chrome y en <a [^>]*>un Android<\/a>\. Falta un iPhone\.[\s\S]*tested in Chrome and on <a [^>]*>an Android phone<\/a>\. An iPhone is still missing\./);
@@ -113,8 +113,11 @@ test("la primera pantalla dice de qué se trata, qué hace Stellar y que todo es
   for (const step of ["gate", "food", "fountain"]) assert.equal(line.split(`data-paso="${step}"`).length - 1, 2, `${step}: una vez por idioma`);
   const textOf = (html) => [...html.matchAll(/(?:^|>)([^<>]*)/g)].map(([, text]) => text).join("");
   const says = (lang) => textOf(new RegExp(`<span lang="${lang}">([\\s\\S]*?)</span>\\s*(?:<span lang|$)`).exec(line)[1]);
-  assert.match(says("es"), /escaneo.*almuerzo.*auspicio paga por quien vino/);
-  assert.match(says("en"), /scan.*lunch.*[Ss]ponsors pay for who came/);
+  assert.match(says("es"), /escaneo.*almuerzo.*pago/);
+  assert.match(says("en"), /scan.*lunch.*payment/);
+  // El título dice lo que nadie más hace: quién paga, y por quién
+  const [, title] = /<h1>([\s\S]*?)<\/h1>/.exec(first);
+  assert.match(title.replaceAll("&nbsp;", " "), /El auspicio paga por quien vino\.[\s\S]*Sponsors pay for who came\./);
   // Stellar cuenta y también paga, y hoy es la red de prueba. El sello abre la hoja que lo explica
   assert.match(first, /class="sello-stellar" popovertarget="stellar"[\s\S]*?Contado y pagado en[\s\S]*?Counted &amp; paid on[\s\S]*?alt="Stellar"[\s\S]*?de prueba[\s\S]*?testnet/);
   // La gente de la isla es inventada, y se lee al lado de la cuenta
