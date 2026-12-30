@@ -36,8 +36,8 @@ function startsMuted(): boolean {
   return choice ? choice === "off" : window.innerWidth < WALL_WIDTH;
 }
 
-/** El sonido de esta página. Es uno solo, y lo miran el botón de la barra, el de la esquina y el del reloj. */
-class SoundSwitch {
+/** El sonido de una página: el parlante, quien toca y lo que se eligió. Las pruebas arman el suyo. */
+export class SoundSwitch {
   private state: SoundState = "none";
   private readonly listeners = new Set<() => void>();
   private ctx: AudioContext | null = null;
@@ -181,6 +181,7 @@ class SoundSwitch {
   }
 }
 
+/** Es uno solo, y lo miran el botón de la barra, el de la esquina y el del reloj. */
 const sound = new SoundSwitch();
 
 /** Cómo está el sonido, y cómo se lo cambia. */
