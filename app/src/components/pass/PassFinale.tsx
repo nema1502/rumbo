@@ -15,6 +15,7 @@ import type { DatosCredencial } from "@/lib/credencial-local.ts";
 import { hourIn } from "@/world/clock.ts";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import { FULL_GLOW, glowFrom } from "./day.ts";
+import type { PosterSource } from "./midnight/PassMidnight.tsx";
 import type { PassEvent } from "./PassScene.tsx";
 import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
 
@@ -35,9 +36,11 @@ interface PassFinaleProps {
   /** La clave del enlace. Sin ella no hay sello. */
   accessKey: string;
   badge: PassBadge;
+  /** Solo en un evento que cruza el año: desde las doce, lo que se comparte es el afiche. */
+  poster?: PosterSource;
 }
 
-export function PassFinale({ view, event, day, look, places, others, role, isComplete, accessKey, badge }: PassFinaleProps) {
+export function PassFinale({ view, event, day, look, places, others, role, isComplete, accessKey, badge, poster }: PassFinaleProps) {
   const t = useT();
   const lang = useLang();
   const own = useOwnCharacter();
@@ -52,6 +55,7 @@ export function PassFinale({ view, event, day, look, places, others, role, isCom
       isDressing={own?.isOpen}
       onDress={own?.open}
       onPaint={own?.paint}
+      poster={poster}
       look={look}
       places={places}
       others={others}

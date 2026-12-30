@@ -15,7 +15,7 @@ import { makeT, type T } from "@/i18n/index.ts";
 import { getLang } from "@/i18n/server.ts";
 import { isAccountKey, issueChallenge } from "@/server/cuenta-propia.ts";
 import { clientKey, walletChallengeAttempts } from "@/server/limites.ts";
-import { withoutEmails } from "@/server/log.ts";
+import { describeForLog, withoutEmails } from "@/server/log.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { organizerFromCookies } from "@/server/organizador.ts";
 import { applyAccountCharacter } from "@/server/personaje.ts";
@@ -156,7 +156,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return { error: t("evento.error.entrada"), values };
-    console.error("[inscripcion]", error);
+    console.error(`[inscripcion] ${describeForLog(error)}`);
     return { error: t("evento.error.red"), values };
   }
 
@@ -215,7 +215,7 @@ export async function walletRegisterAction(input: WalletRegistrationInput): Prom
     });
   } catch (error) {
     if (error instanceof RegistrationNotFound) return { error: t("evento.error.entrada"), values };
-    console.error("[inscripcion]", error);
+    console.error(`[inscripcion] ${describeForLog(error)}`);
     return { error: t("evento.error.red"), values };
   }
   if (result.kind === "created") return toPass(result);
@@ -230,7 +230,7 @@ export async function walletSignAction(input: { slug: string; requestId: string;
   try {
     result = await publicCompletion({ requestId: String(input.requestId), signedAuthEntry: String(input.signedAuthEntry), slug: String(input.slug), lang, origin: await requestOrigin() });
   } catch (error) {
-    console.error("[inscripcion] firma", error);
+    console.error(`[inscripcion] firma: ${describeForLog(error)}`);
     return { error: t("evento.error.red") };
   }
   if (result.kind === "created") return toPass(result);

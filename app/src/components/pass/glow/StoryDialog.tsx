@@ -6,15 +6,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { useT } from "@/i18n/client.tsx";
 import { openDialog } from "@/lib/open-dialog.ts";
 import { Icon } from "@/world/icons.tsx";
+import { canSend, send } from "./send.ts";
 import type { StoryInHand } from "./useStory.ts";
-
-function save(file: File): void {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
 
 export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dropFilm, close }: StoryInHand) {
   const t = useT();
@@ -22,7 +15,6 @@ export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dr
   const picture = useRef<HTMLDivElement>(null);
   const sheet = story?.sheet;
   const sent = film ?? story?.file;
-  const canShare = sent !== undefined && typeof navigator.canShare === "function" && navigator.canShare({ files: [sent] });
 
   useEffect(() => openDialog(dialog.current), []);
   useEffect(() => {
@@ -50,13 +42,7 @@ export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dr
     [film],
   );
 
-  const send = () => {
-    if (!sent) return;
-    if (!canShare) return save(sent);
-    // Si cierra el menú sin mandar nada no es un error, y la historia sigue ahí.
-    void navigator.share({ files: [sent] }).catch(() => undefined);
-  };
-  const action = hasFailed ? "accion.reintentar" : !sent ? "pase.espera" : canShare ? "pase.compartir" : "pase.guardar";
+  const action = hasFailed ? "accion.reintentar" : !sent ? "pase.espera" : canSend(sent) ? "pase.compartir" : "pase.guardar";
   return (
     <dialog ref={dialog} className="story" onClose={close}>
       <div ref={picture} className="story-picture" aria-busy={!story && !hasFailed}>
@@ -72,7 +58,7 @@ export function StoryDialog({ story, hasFailed, film, isFilming, meter, open, dr
         )}
       </div>
       <div className="story-actions">
-        <button type="button" className="boton boton-primario" aria-disabled={!sent && !hasFailed} onClick={hasFailed ? open : send}>
+        <button type="button" className="boton boton-primario" aria-disabled={!sent && !hasFailed} onClick={hasFailed ? open : () => sent && send(sent)}>
           {t(action)}
         </button>
         <button type="button" className="story-close" aria-label={t("pase.cerrar")} onClick={() => dialog.current?.close()}>

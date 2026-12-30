@@ -32,7 +32,8 @@ export interface LiveBenefit extends Served {
 
 export interface LiveState {
   generatedAt: string;
-  event: { slug: string; name: string; startsAt: string; endsAt: string | null; timezone: string; place: string; venue: string | null };
+  /** Va la ciudad y no la dirección: puede ser la casa de alguien, y a la pared la abre quien tenga su enlace. */
+  event: { slug: string; name: string; startsAt: string; endsAt: string | null; timezone: string; place: string };
   /** Credenciales emitidas (activas o que ya entraron). */
   issued: number;
   capacity: number | null;
@@ -153,14 +154,14 @@ export async function getLiveState(event: EventRecord, rankingSize = LIVE_RANKIN
     getFrozenRaffle(event.id),
   ]);
   const raffle = hasRaffle || frozen ? { eligible: frozen?.total ?? eligible, frozen: frozen !== null } : null;
-  const { slug, name, startsAt, endsAt, timezone, place, venue } = event;
+  const { slug, name, startsAt, endsAt, timezone, place } = event;
   const [world, dressed] = await Promise.all([
     worldState(event, { ...passes, served: benefits, raffle }),
     event.published && passes.entered ? recentCharacters(event.id) : null,
   ]);
   return {
     generatedAt: new Date().toISOString(),
-    event: { slug, name, startsAt, endsAt, timezone, place, venue },
+    event: { slug, name, startsAt, endsAt, timezone, place },
     ...passes,
     capacity: event.capacity,
     lunch: porTipo(benefits, "lunch"),

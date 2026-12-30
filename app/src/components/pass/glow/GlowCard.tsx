@@ -11,6 +11,8 @@ import { useT } from "@/i18n/client.tsx";
 import { FlatMap } from "@/world/FlatMap.tsx";
 import type { OptionalPlaceId, WorldLook } from "@/world/types.ts";
 import type { Glow } from "../day.ts";
+import type { PosterSource } from "../midnight/PassMidnight.tsx";
+import { PosterFigure, figureIn } from "../midnight/PosterFigure.tsx";
 import { filmStory } from "./film.ts";
 import { startFinish } from "../wardrobe/saving.ts";
 import { dressOf, keepFinish, type FinishId } from "./finish.ts";
@@ -67,9 +69,11 @@ interface GlowCardProps {
   foot?: ReactNode;
   /** El sello de haber estado, que se pega abajo a la izquierda. */
   seal?: (stage: SealStage) => ReactNode;
+  /** Solo en un evento que cruza el año: desde las doce se comparte su afiche, y no esta credencial. */
+  poster?: PosterSource;
 }
 
-export function GlowCard({ character, isDressing = false, onDress, onPaint, look, places, others, place, hour, glow, words, lead, title, action, foot, seal }: GlowCardProps) {
+export function GlowCard({ character, isDressing = false, onDress, onPaint, look, places, others, place, hour, glow, words, lead, title, action, foot, seal, poster }: GlowCardProps) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const paint = useRef<GlowHandle | null>(null);
@@ -92,23 +96,32 @@ export function GlowCard({ character, isDressing = false, onDress, onPaint, look
   wears.current = dress;
   const whose = useRef(character);
   whose.current = character;
+  const posterFigure = useRef<HTMLDivElement>(null);
 
   const maker = useMemo<StoryMaker>(() => {
     const hasSealNow = () => sealIn(root.current!) !== null;
     return {
-      isCurrent: ({ finish, hasSeal, character }) => finish === wears.current.finish && hasSeal === hasSealNow() && character === whose.current,
+      isCurrent: ({ finish, hasSeal, character, isPoster = false }) =>
+        character === whose.current && isPoster === Boolean(poster?.current?.()) && (isPoster || (finish === wears.current.finish && hasSeal === hasSealNow())),
       async picture() {
+        const words = poster?.current?.();
+        if (words && posterFigure.current) {
+          const { flatten, paintPoster } = await import("./poster.ts");
+          const [character, own] = [whose.current, figureIn(posterFigure.current)];
+          const sheet = flatten(await paintPoster({ ...own, words }));
+          return { sheet, file: await storyFile(sheet), hasSeal: false, finish: wears.current.finish, character, isPoster: true };
+        }
         await lighting.current;
         const [hasSeal, dress, character] = [hasSealNow(), wears.current, whose.current];
         const sheet = await paintStory(root.current!, { ...drawn.current, dress, paint: paint.current });
         return { sheet, file: await storyFile(sheet), hasSeal, finish: dress.finish, character };
       },
-      async film({ hasSeal }, signal, onStep) {
-        if (!paint.current || isStill()) return null;
+      async film({ hasSeal, isPoster }, signal, onStep) {
+        if (isPoster || !paint.current || isStill()) return null;
         return filmStory(root.current!, { ...drawn.current, dress: wears.current, paint: paint.current, medal: hasSeal ? sealIn(root.current!) : null, signal, onStep });
       },
     };
-  }, []);
+  }, [poster]);
   const story = useStory(maker);
 
   useEffect(() => {
@@ -251,6 +264,7 @@ export function GlowCard({ character, isDressing = false, onDress, onPaint, look
         </button>
         {foot}
       </div>
+      {poster && <PosterFigure place={posterFigure} name={words.name} code={character} />}
       {story.isOpen && <StoryDialog {...story} />}
     </div>
   );

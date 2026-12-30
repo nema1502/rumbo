@@ -15,6 +15,8 @@ export interface Story {
   finish: FinishId;
   /** El personaje que armó, si armó uno. */
   character?: string | null;
+  /** Es el afiche de fin de año (poster.ts). No tiene video: empezaría con la credencial, y no con él. */
+  isPoster?: boolean;
 }
 
 export interface StoryMaker {

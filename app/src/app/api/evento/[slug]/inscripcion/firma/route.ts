@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, isLang } from "@/i18n/index.ts";
 import { publicCompletion, type RegistrationResult } from "@/server/evento/inscripcion.ts";
 import { registrationResponse } from "@/server/evento/inscripcion-respuesta.ts";
+import { describeForLog } from "@/server/log.ts";
 
 export const dynamic = "force-dynamic";
 // Mandar la transacción y esperar su confirmación tarda. Con Fluid en Vercel el tope por omisión alcanza; se declara igual.
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Params })
   try {
     result = await publicCompletion({ requestId, signedAuthEntry, slug, lang: isLang(body.lang) ? body.lang : DEFAULT_LANG, origin: request.nextUrl.origin });
   } catch (error) {
-    console.error("[inscripcion] firma", error);
+    console.error(`[inscripcion] firma: ${describeForLog(error)}`);
     return NextResponse.json({ error: "network" }, { status: 502 });
   }
   return registrationResponse(result);

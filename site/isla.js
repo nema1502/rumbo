@@ -593,7 +593,7 @@ function abrirDesde(boton, cambiar) {
 const SUS_ISLAS = [[".lectura-isla", ""], [".voto-isla", "-noche"], [".final-isla img", "-por-armar"]];
 
 async function elegir(boton) {
-  const { value: tipo } = boton;
+  const tipo = encodeURIComponent(boton.value); // va adentro de direcciones
   const deja = tipos.find((otro) => otro.getAttribute("aria-pressed") === "true");
   if (boton === deja) return;
   for (const otro of tipos) otro.classList.toggle("viaja", otro === boton); // contesta en el acto, aunque la otra todavía se esté bajando

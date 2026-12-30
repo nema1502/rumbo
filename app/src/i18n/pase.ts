@@ -39,6 +39,12 @@ export const pase = {
     "pase.acabado.color": "Del color del evento",
     "pase.acabado.chrome": "De cromo",
 
+    // Las doce de fin de año en la mano, y el afiche que queda (pass/midnight). «Llegamos 15» y «Ensayo» son los de la pared
+    "pase.anio.arriba": "Levantalo",
+    "pase.anio.en": "en",
+    "pase.anio.real": "Basada en una noche real",
+    "pase.anio.afiche": "Tu afiche de esta noche. No lleva tu QR.",
+
     // El QR, siempre a un toque
     "pase.verQr": "Mostrar mi QR",
     "pase.verIsla": "Cruzar a la isla",
@@ -92,6 +98,11 @@ export const pase = {
     "pase.acabado.black": "Black",
     "pase.acabado.color": "In the event color",
     "pase.acabado.chrome": "Chrome",
+
+    "pase.anio.arriba": "Hold it up",
+    "pase.anio.en": "in",
+    "pase.anio.real": "Based on a true night",
+    "pase.anio.afiche": "Your poster of tonight. Your QR code is not in it.",
 
     "pase.verQr": "Show my QR code",
     "pase.verIsla": "Cross to the island",

@@ -115,6 +115,7 @@ export function PantallaVivo({ slug, initial, acceso, island, day: dayLog, view:
         island={island}
         scene={(view === "day" && replayedDay) || liveNow}
         isWall={!manages}
+        isRehearsal={rehearsal !== null}
         invite={joinHref && view !== "day" && <WallQr href={joinHref} label={t("mundo.vivo.cruza")} />}
         onSettled={() => setSettled(true)}
       />

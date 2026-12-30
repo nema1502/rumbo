@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { ReplayFrame } from "@/world/replay.ts";
 import type { MidnightNow } from "./useMidnight.ts";
+import type { Player } from "./usePlayer.ts";
 
 export interface Scene {
   kind: "live" | "day";
@@ -27,4 +28,6 @@ export interface Scene {
   controls: ReactNode;
   /** La medianoche de fin de año, si el evento la cruza y ya hay algo para mostrar. */
   midnight: MidnightNow | null;
+  /** El reloj del día repetido. Null en el vivo. */
+  day: Player | null;
 }
