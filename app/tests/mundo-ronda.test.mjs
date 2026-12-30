@@ -110,6 +110,24 @@ test("quien todavía venía por el puente, o ni había salido del aro, también 
   assert.equal(inside(crowd).length, 18, "y nadie entra dos veces");
 });
 
+test("en un corte nadie está llegando, ni en el aire, ni dándose vuelta: ya miran todos para donde se abren los fuegos", () => {
+  const { stage, crowd, day, run } = party(15);
+  day.gather(false);
+  run(1.2);
+  assert.ok(away(crowd).length > 0, "todavía van caminando");
+  stage.joy = 1;
+  run(0.4);
+  day.gather(true);
+  const isSettled = ({ x, z, heading, lift, route }) => {
+    const wanted = Math.atan2(stage.viewer.x - x, stage.viewer.z - z);
+    return Math.cos(heading - wanted) > 0.99 && lift === 0 && route.length === 0;
+  };
+  assert.ok(inside(crowd).every(isSettled));
+  // Y así se quedan hasta que llega el trueno.
+  Object.assign(stage, { joy: 0, held: true });
+  run(0.5, () => assert.ok(inside(crowd).every(isSettled)));
+});
+
 test("a quien se llamó al frente del sorteo justo antes también lo espera la ronda, y ahí se queda", () => {
   const { crowd, day, run, state } = party(15);
   run(1);

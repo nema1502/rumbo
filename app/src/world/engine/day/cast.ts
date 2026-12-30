@@ -167,7 +167,7 @@ export class Cast {
    * `atOnce` ya están ahí: es a oscuras, en un corte, o la pantalla recién se abre.
    */
   gather(atOnce: boolean): void {
-    const { crowd, spots, still } = this.stage;
+    const { crowd, spots, still, viewer } = this.stage;
     this.isGathered = true;
     this.latecomers = [];
     const inside = crowd.only("inside");
@@ -186,13 +186,12 @@ export class Cast {
       person.mate = beside === null ? null : everyone[beside]!;
       // El plato y el vaso quedan en la mesa: hacen falta los dos brazos.
       if (person.carrying) crowd.dress(person, { carrying: null });
-      const wait = (): void => {
-        person.watching = { x: 0, z: 0 };
-        person.hugging = true;
-      };
-      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), wait);
-      Object.assign(person, spot, { route: [], onArrive: null });
-      wait();
+      const wait = (watching: Point): void => void Object.assign(person, { watching, hugging: true });
+      if (!atOnce && !still) return sendAlong(person, wayAcross(person, spot, person.lane), () => wait({ x: 0, z: 0 }));
+      // Con los pies en el piso y ya mirando para donde pasa todo: que nadie se dé vuelta delante de la cámara.
+      const heading = Math.atan2(viewer.x - spot.x, viewer.z - spot.z);
+      Object.assign(person, spot, { route: [], onArrive: null, speed: 0, lift: 0, liftSpeed: 0, heading });
+      wait(viewer);
     });
   }
 

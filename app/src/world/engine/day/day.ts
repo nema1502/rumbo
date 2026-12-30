@@ -45,7 +45,10 @@ export class Day {
     this.cast.updateCharacters(state);
     this.fillRim();
     for (const moment of reading.moments) this.live(moment);
-    if (this.stage.still) this.catchUp();
+    if (this.stage.still) {
+      this.catchUp();
+      this.raise(this.ledger.releaseLanterns(), true);
+    }
     this.report();
   }
 
@@ -98,7 +101,6 @@ export class Day {
   /** No hay caminata que esperar, por el movimiento reducido o porque nadie está mirando: cada número sube y cada quien aparece en su lugar. */
   private catchUp(): void {
     for (const kind of this.ledger.showAll()) this.listener.onNews({ kind, total: this.ledger.total(kind) });
-    this.raise(this.ledger.releaseLanterns(), true);
     this.cast.bringUpTo(this.ledger.latest);
     this.stage.rim.settle();
   }
