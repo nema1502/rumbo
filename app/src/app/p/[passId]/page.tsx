@@ -29,6 +29,7 @@ import { VotacionesCredencial } from "@/components/voto/VotacionesCredencial.tsx
 import { PassPath } from "@/components/world/path/PassPath.tsx";
 import { getLang, getT } from "@/i18n/server.ts";
 import { LIGHT_COOKIE, isNightCookie, litInCookie } from "@/lib/luz-credencial.ts";
+import { REHEARSAL_QUERY, newYearOf } from "@/lib/medianoche.ts";
 import { credentialHref } from "@/server/cuenta.ts";
 import { eventAllies } from "@/server/evento/aliados.ts";
 import { passPath } from "@/server/evento/camino.ts";
@@ -57,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PassPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { passId } = await params;
-  const { k, luz } = await searchParams;
+  const { k, luz, [REHEARSAL_QUERY]: asked } = await searchParams;
   const key = typeof k === "string" ? k : "";
   const view = await loadCredential(passId, key);
   if (!view) notFound();
@@ -90,10 +91,15 @@ export default async function PassPage({ params, searchParams }: { params: Param
   const light = (await cookies()).get(LIGHT_COOKIE)?.value ?? (typeof luz === "string" ? luz : undefined);
   const deNoche = view.checkedIn && isNightCookie(light);
 
+  // Las doce de fin de año van solo en un evento que cruza el año, o en un ensayo. Del lugar va la ciudad: la dirección puede ser la casa de alguien
+  const { startsAt, endsAt, place } = event;
+  const rehearsal = typeof asked === "string" ? asked : null;
+  const newYear = newYearOf(event) || rehearsal !== null ? { startsAt, endsAt, place, rehearsal } : undefined;
+
   const copia = { lang, evento: event.name, detalle, live, view: shown };
 
   return (
-    <Credencial view={shown} figure={<GlowPerson seed={person.name} code={view.character} />} evento={{ id: event.id, name: event.name, timezone: event.timezone }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
+    <Credencial view={shown} figure={<GlowPerson seed={person.name} code={view.character} />} evento={{ id: event.id, name: event.name, timezone: event.timezone, ...(newYear && { newYear }) }} live={live} accessKey={key} deNoche={deNoche} litBefore={litInCookie(light)} {...(guide ? { guide } : {})}>
       <Contar page="/p/[passId]" slug={event.slug} />
       <VotacionesCredencial eventId={event.id} passId={pass.id} accessKey={key} checkedIn={view.checkedIn} {...(guide ? { muestra: true } : {})} />
       <PassSheet look={look}>

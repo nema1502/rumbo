@@ -1,0 +1,171 @@
+/* Las doce en la mano (Twelve.tsx). Todo se cuenta desde las doce: --at es cuánto falta para que lleguen cuando aparece la pantalla (negativo si
+   ya pasaron), y cada cosa se atrasa eso más su segundo. Solo se mueven transform y opacity, y lo que se ve al final es el afiche: sin
+   animaciones queda ahí. Prefijo twelve-. */
+
+.twelve {
+  /* Lo que mide en la pantalla un píxel del afiche, que entra entero */
+  --p: min(100vw / 1080, 100 * var(--dvh) / 1920);
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff7ec;
+  cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; overscroll-behavior: contain;
+}
+.twelve i { display: block; }
+.twelve :is(.twelve-camera, .twelve-door, .twelve-beyond, .twelve-flood, .twelve-shade, .twelve-air, .twelve-veil, .twelve-digit, .twelve-person, .twelve-cloth) { position: absolute; inset: 0; }
+.twelve-stage { position: absolute; left: calc(50% - 540 * var(--p)); top: calc(50% - 960 * var(--p)); width: calc(1080 * var(--p)); height: calc(1920 * var(--p)); }
+.twelve-stage i { position: absolute; }
+.twelve canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- La puerta ---------- */
+
+/* Lo que hay del otro lado: brasa abajo, y encima la luz, que respira con los fuegos de la pared */
+.twelve-ember { position: absolute; inset: 0; background: var(--dim); }
+.twelve-beyond { background: var(--beyond); }
+.twelve-flood { background: #ffe3b0; opacity: 0; }
+.twelve-shade { background: var(--shade); }
+.twelve-air { background: var(--air); }
+/* Dos hojas negras. En cada una se derrama la luz, y su canto brilla */
+.twelve-leaf { --open: calc(var(--side) * var(--gap) * var(--p)); position: absolute; top: 0; bottom: 0; width: 66%; background: #000; transform: translateX(var(--open)); }
+.twelve-leaf[data-side="left"] { --side: -1; right: 50%; }
+.twelve-leaf[data-side="right"] { --side: 1; left: 50%; }
+.twelve-leaf::before, .twelve-leaf::after { content: ""; position: absolute; top: 0; bottom: 0; }
+.twelve-leaf::after { left: 0; right: 0; }
+.twelve-leaf[data-side="left"]::after { background: linear-gradient(to left, var(--spill)); }
+.twelve-leaf[data-side="right"]::after { background: linear-gradient(to right, var(--spill)); }
+.twelve-leaf::before { z-index: 1; width: calc(var(--edge) * var(--p)); background: var(--edge-color); box-shadow: var(--edge-around); }
+.twelve-leaf[data-side="left"]::before { right: calc(var(--edge) * var(--p) / -2); }
+.twelve-leaf[data-side="right"]::before { left: calc(var(--edge) * var(--p) / -2); }
+/* La raya con que nace la luz, antes de que se abran */
+.twelve-slit { position: absolute; top: 0; bottom: 0; left: calc(50% - 4px); width: 8px; background: #fff1bd; box-shadow: 0 0 26px 5px rgb(255 176 46 / 0.75), 0 0 90px 22px rgb(255 176 46 / 0.32); transform-origin: 50% calc(50% - 420 * var(--p)); opacity: 0; }
+
+/* ---------- La persona y el año ---------- */
+
+/* Lejos, parada abajo: así empieza, y su cabeza le tapa los pies al número */
+.twelve-person { --far: translateY(calc(35 * var(--dvh) + (960 - var(--feet)) * var(--p))) scale(var(--small)); transform-origin: 50% var(--feet-at); }
+.twelve-cloth { transform-origin: 50% var(--hangs-at); }
+.twelve-hot { opacity: 0; }
+.twelve-floor { position: absolute; left: 0; right: 0; top: var(--floor-top); bottom: 0; background: var(--floor); }
+
+/* ---------- La cuenta ---------- */
+
+.twelve-count {
+  /* Todos apoyan en la misma línea: una cifra sola es más alta que dos juntas */
+  --size: min(50 * var(--dvh), 128vw);
+  position: absolute; left: 0; right: 0; top: calc(46 * var(--dvh) - 0.806 * var(--size)); margin: 0; color: #ffb52b; text-align: center; white-space: nowrap; font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums; background: var(--ember) 50% / 100% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; opacity: 0;
+}
+.twelve-count[data-digits="2"] { --size: min(50 * var(--dvh), 80vw); }
+.twelve-veil { background: #000; opacity: 0; }
+.twelve-veil[data-count="waits"] { opacity: 0.62; }
+.twelve-up { position: absolute; left: 0; right: 0; top: calc(24 * var(--dvh)); margin: 0; text-align: center; font: 800 min(15vw, 9 * var(--dvh))/1 var(--display); letter-spacing: -0.03em; opacity: 0; }
+
+/* ---------- Lo que se toca ---------- */
+
+.twelve-back { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .twelve-back:focus-visible { box-shadow: inset 0 0 0 3px #ffd27a; } }
+.twelve .twelve-share {
+  position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); width: min(100% - 40px, 380px); min-height: clamp(44px, 50 * var(--dvh) - 780 * var(--p) - 24px, 62px); margin: 0; border-radius: 28px;
+  background: #fff7ec; color: #0f1c2e; font: 800 1.35rem/1 var(--display); letter-spacing: -0.02em; transform: translateX(-50%);
+}
+/* Acostado, el afiche deja lugar a los costados */
+@media (min-aspect-ratio: 1) { .twelve .twelve-share { left: calc(50% + 560 * var(--p)); width: auto; padding: 0 28px; transform: none; } }
+
+/* ---------- Cuándo pasa cada cosa ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .twelve { --frena: cubic-bezier(0.16, 1, 0.3, 1); --suave: cubic-bezier(0.45, 0, 0.55, 1); }
+
+  /* Falta un cuarto de minuto: hay que levantar el celular */
+  .twelve-up { animation: twelve-says 4.6s calc(var(--at) - 14.9s) linear both; }
+  .twelve-count { animation: twelve-stays 1s var(--late) both; }
+  .twelve-count[data-last] { animation-duration: 0.5s; animation-fill-mode: backwards; }
+  .twelve-veil { animation: twelve-beats 1s var(--late) linear both; }
+  .twelve-veil[data-count="waits"] { animation: none; }
+  .twelve-veil[data-count="last"] { animation: twelve-goes-dark 1s var(--late) linear backwards; }
+
+  /* A oscuras la persona se acerca. A las doce nace una raya atrás de ella, y con el trueno se abre la puerta */
+  .twelve:not([data-late]) .twelve-person { animation: twelve-stands 0.25s calc(var(--at) - 0.5s) backwards, twelve-wakes 1s calc(var(--at) - 0.25s) linear; }
+  .twelve:not([data-late]) .twelve-slit { animation: twelve-slits 0.7s var(--at) linear backwards; }
+  .twelve:not([data-late]) .twelve-leaf { animation: twelve-opens 2.35s calc(var(--at) + 0.5s) backwards; }
+  .twelve:not([data-late]) .twelve-leaf::before, .twelve:not([data-late]) .twelve-leaf::after { animation: twelve-shows 0.06s calc(var(--at) + 0.5s) linear backwards; }
+  .twelve:not([data-late]) .twelve-camera { animation: twelve-backs 1.4s calc(var(--at) + 0.5s) var(--frena) backwards; }
+  .twelve:not([data-late]) .twelve-cloth { animation: twelve-gusts 7.5s calc(var(--at) + 0.5s) ease-in-out backwards; }
+
+  /* La luz se junta en el hueco, y a los costados arde el año, de a una cifra */
+  .twelve:not([data-late]) .twelve-flood { animation: twelve-hides 1.3s calc(var(--at) + 1.9s) var(--suave) backwards; }
+  .twelve:not([data-late]) :is(.twelve-shade, .twelve-air) { animation: twelve-shows 1.3s calc(var(--at) + 1.9s) var(--suave) backwards; }
+  .twelve:not([data-late]) .twelve-sparks { animation: twelve-shows 1.5s calc(var(--at) + 0.9s) linear backwards, twelve-floats 40s calc(var(--at) + 0.9s) linear both; }
+  .twelve:not([data-late]) .twelve-gold { animation: twelve-shows 0.12s calc(var(--at) + var(--burns-at)) linear backwards; }
+  .twelve:not([data-late]) .twelve-hot { animation: twelve-burns var(--burns) calc(var(--at) + var(--burns-at)) linear backwards; }
+
+  /* De silueta a media luz, y sube lo negro con el título */
+  .twelve:not([data-late]) .twelve-lit { animation: twelve-shows 1.8s calc(var(--at) + 5.05s) var(--suave) backwards; }
+  .twelve:not([data-late]) .twelve-floor { animation: twelve-rises 1.3s calc(var(--at) + 9.3s) var(--frena) backwards; }
+  .twelve:not([data-late]) .twelve-title { animation: twelve-writes 0.9s calc(var(--at) + 9.6s) ease-out backwards; }
+  .twelve:not([data-late]) .twelve-facts { animation: twelve-writes 0.9s calc(var(--at) + 10.6s) ease-out backwards; }
+  .twelve-share { animation: twelve-comes 0.5s calc(var(--at) + 13.2s) ease-out backwards; }
+
+  /* Quien llega después: lo mismo, en un segundo y medio */
+  .twelve[data-late] .twelve-slit { animation: twelve-slits 0.45s linear backwards; }
+  .twelve[data-late] .twelve-leaf { animation: twelve-late-opens 1.1s 0.3s var(--frena) backwards; }
+  .twelve[data-late] .twelve-leaf::before, .twelve[data-late] .twelve-leaf::after { animation: twelve-shows 0.06s 0.3s linear backwards; }
+  .twelve[data-late] .twelve-flood { animation: twelve-hides 0.8s 0.5s linear backwards; }
+  .twelve[data-late] .twelve-cloth { animation: twelve-gusts 2.4s 0.3s ease-in-out backwards; }
+  .twelve[data-late] :is(.twelve-digit, .twelve-shade, .twelve-air, .twelve-sparks) { animation: twelve-shows 0.6s 0.55s linear backwards; }
+  .twelve[data-late] .twelve-lit { animation: twelve-shows 0.6s 0.6s linear backwards; }
+  .twelve[data-late] .twelve-floor { animation: twelve-rises 0.7s 0.7s var(--frena) backwards; }
+  .twelve[data-late] :is(.twelve-title, .twelve-facts) { animation: twelve-writes 0.6s 0.8s ease-out backwards; }
+}
+
+@keyframes twelve-says { 0%, 100% { opacity: 0; } 9%, 90% { opacity: 1; } }
+@keyframes twelve-stays { from, to { opacity: 1; } }
+/* Pega, se sostiene y se apaga. Con cada número queda un poco menos */
+@keyframes twelve-beats {
+  0%, 92%, 100% { opacity: calc(1 - var(--rest)); }
+  9% { opacity: calc(1 - var(--lit)); }
+  56% { opacity: calc(1 - 0.86 * var(--lit)); }
+}
+@keyframes twelve-goes-dark {
+  0% { opacity: 1; }
+  9% { opacity: calc(1 - var(--lit)); }
+  36% { opacity: calc(1 - 0.86 * var(--lit)); }
+  50%, 100% { opacity: 1; }
+}
+@keyframes twelve-stands { from, to { transform: var(--far); } }
+@keyframes twelve-wakes { 0%, 75% { filter: brightness(0.45); } 100% { filter: brightness(1); } }
+@keyframes twelve-slits {
+  0% { opacity: 1; transform: scale(0.375, 0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  52% { opacity: 1; transform: scale(0.5, 1); }
+  71% { opacity: 1; transform: scale(1, 1); }
+  80%, 100% { opacity: 0; transform: scale(2, 1); }
+}
+@keyframes twelve-opens {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  30%, 54% { transform: translateX(calc(var(--side) * 62vw)); animation-timing-function: cubic-bezier(0.5, 0, 0.12, 1); }
+}
+@keyframes twelve-late-opens { from { transform: none; } }
+@keyframes twelve-backs { from { transform: scale(1.06); } }
+/* La ropa: el golpe la levanta, flamea y cae */
+@keyframes twelve-gusts {
+  0% { transform: none; animation-timing-function: ease-out; }
+  3% { transform: skewX(17deg) scale(1.24, 0.84); }
+  9% { transform: skewX(11deg) scale(1.15, 0.92); }
+  17% { transform: skewX(15deg) scale(1.2, 0.88); }
+  28% { transform: skewX(8deg) scale(1.11, 0.94); }
+  41% { transform: skewX(10deg) scale(1.13, 0.93); }
+  58% { transform: skewX(3deg) scale(1.04, 0.98); }
+  76% { transform: skewX(4deg) scale(1.03, 0.985); }
+}
+@keyframes twelve-burns { 0% { opacity: 0; } 24%, 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes twelve-floats { from { transform: translateY(3%); } to { transform: translateY(-5%); } }
+@keyframes twelve-shows { from { opacity: 0; } }
+@keyframes twelve-hides { from { opacity: 1; } }
+@keyframes twelve-rises { from { transform: translateY(100%); } }
+@keyframes twelve-writes { from { opacity: 0; transform: translateY(14px); } }
+@keyframes twelve-comes { from { opacity: 0; visibility: hidden; } }
+
+/* ---------- Quien pidió menos movimiento: el número quieto y, de ahí, el afiche ---------- */
+
+.twelve[data-quiet="count"] :is(.twelve-door, .twelve-sparks, .twelve-digit, .twelve-lit, .twelve-air, .twelve-floor, .twelve-title, .twelve-facts, .twelve-veil) { opacity: 0; }
+.twelve[data-quiet="count"] .twelve-person { transform: var(--far); }
+.twelve[data-quiet="count"] :is(.twelve-count, .twelve-up) { opacity: 1; }
+.twelve[data-quiet="count"]:has(.twelve-count) .twelve-up { opacity: 0; }
+.twelve[data-quiet="poster"] :is(.twelve-camera, .twelve-stage) { animation: twelve-shows 0.3s linear backwards; }

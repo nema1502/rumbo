@@ -119,6 +119,7 @@ export interface PosterLayers {
   /** El resto de la persona, y dónde pisa. */
   body: Side;
   feet: number;
+  isSeated: boolean;
   /** El título, con su nombre arriba, y lo que se lee debajo. */
   title: Layer;
   facts: Layer;
@@ -275,13 +276,13 @@ function digitsOf(year: number): PosterLayers["digits"] {
       write(GOLD);
       pen.restore();
       const toGap = isLeft ? 1 : -1;
-      for (let step = THICK; step > 0; step--) write(isHot ? "#fffdf2" : blend("#d98f1f", "#fffbe2", step / THICK), toGap * step);
+      for (let step = THICK; step > 0; step--) write(isHot ? "#fff3cf" : blend("#d98f1f", "#fffbe2", step / THICK), toGap * step);
 
       const { pen: face, canvas } = sheet(...box);
       face.font = font;
       const metal = face.createLinearGradient(0, top, 0, base);
       for (const [at, color] of BLACK.mirror!) metal.addColorStop(at, color);
-      face.fillStyle = isHot ? "#fffaf0" : metal;
+      face.fillStyle = isHot ? "#fff8e2" : metal;
       face.fillText(digit, x, base);
       if (!isHot) {
         const outer = isLeft ? from : POSTER.width - from;
@@ -408,7 +409,7 @@ export async function paintPoster({ figure, isSeated, words }: PosterOptions): P
   await breathe();
   const digits = digitsOf(words.year);
   await breathe();
-  return { ...person, digits, sparks: sparksLayer(), title: titleLayer(words), facts: factsLayer(words) };
+  return { ...person, isSeated, digits, sparks: sparksLayer(), title: titleLayer(words), facts: factsLayer(words) };
 }
 
 /** Las capas, una arriba de la otra. */

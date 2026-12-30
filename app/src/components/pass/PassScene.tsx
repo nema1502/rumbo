@@ -5,7 +5,8 @@
 //
 // Acá solo se arma. Qué luces van prendidas y cuál es el botón lo dice day.ts; el orden de la llegada, useArrival.ts; y cómo se ve y
 // se mueve cada cosa, pass.css.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Big } from "@/components/scene/Big.tsx";
 import { BigName } from "@/components/scene/BigName.tsx";
 import { NAME_ROOM } from "@/components/scene/big-name.ts";
@@ -29,6 +30,7 @@ import type { OptionalPlaceId } from "@/world/types.ts";
 import { besideName } from "./beside.ts";
 import { doorLight, glowOf, guideLights, justEntered, pathLights, stepToDo } from "./day.ts";
 import { FlipButton } from "./FlipButton.tsx";
+import type { PosterSource } from "./midnight/PassMidnight.tsx";
 import { PassAction } from "./PassAction.tsx";
 import { PassFinale } from "./PassFinale.tsx";
 import { PassNews } from "./PassNews.tsx";
@@ -45,6 +47,9 @@ import { useCloseFollow, useLendPass, useSampleTour } from "./useSampleTour.ts";
 import { useOwnCharacter } from "./wardrobe/OwnCharacter.tsx";
 import { OwnPerson } from "./wardrobe/OwnPerson.tsx";
 
+/** Las doce de fin de año. Solo las baja quien está en un evento que cruza el año; y si no llegan a bajar, la credencial queda como siempre. */
+const PassMidnight = dynamic(() => import("./midnight/PassMidnight.tsx").then((m) => m.PassMidnight).catch(() => () => null), { ssr: false });
+
 /** Si no se pudo leer la isla del evento, la credencial sale igual, con una isla sin nada más que su puerta. */
 const NO_PLACES: readonly OptionalPlaceId[] = [];
 const NO_PATH: PassPathData = { look: defaultLook(null), places: NO_PLACES, booths: null, team: null, vote: null, isOver: false };
@@ -54,6 +59,14 @@ export interface PassEvent {
   name: string;
   /** La zona horaria: la hora en que entró se dice como en el evento. */
   timezone: string;
+  /** Solo si cruza el año nuevo, o si la dirección pide un ensayo (?ensayo=20): con esto salen las doce. */
+  newYear?: {
+    startsAt: string;
+    endsAt: string | null;
+    /** La ciudad, y nunca el lugar: en una casa es el domicilio de alguien. */
+    place: string;
+    rehearsal: string | null;
+  };
 }
 
 interface PassSceneProps {
@@ -123,6 +136,15 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
     if (light) document.cookie = light;
   }, [light]);
 
+  // Las doce taparon la pantalla: al tocarlas vuelve la credencial con su QR a la vista, esté como esté
+  const poster: PosterSource = useRef(null);
+  const { open: openFinale, close: closeFinale } = finale;
+  const showQr = useCallback(() => {
+    closeFinale();
+    if (!isUp) flip();
+    window.scrollTo(0, 0);
+  }, [closeFinale, isUp, flip]);
+
   const beside = useMemo(() => besideName(name), [name]);
   const isNight = phase === "night";
   /** Mientras llega no hay nada que tocar: el botón de lo que sigue aparece cuando ya pisó. */
@@ -161,7 +183,7 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
             <i ref={fountain} className="pass-fountain" data-busy={isCounting || undefined} />
           </>
         }
-        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onLeave={leave} onShare={canShare ? () => (keep(), finale.open()) : undefined} />}
+        action={hasAction && <PassAction step={step} table={tour?.table} ballotId={ballotId} onLeave={leave} onShare={canShare ? () => (keep(), openFinale()) : undefined} />}
       >
         <SceneBar event={event.name} aside={isNight && others > 0 && t("pase.adentro", { n: others })} />
         <div ref={dial} className="pass-dial">
@@ -189,11 +211,14 @@ export function PassScene({ view, figure, event, grant, accessKey = "", opensAtN
         <h1 className="pass-tag" data-dato style={{ "--letters": name.length } as CSSProperties}>
           {name}
         </h1>
-        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} accessKey={accessKey} badge={badge} />}
-        {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (finale.close(), flip())} />}
+        {isGlowing && <PassFinale view={view} event={event} day={day} look={look} places={places} others={others} role={role} isComplete={Boolean(tour?.isOver)} accessKey={accessKey} badge={badge} poster={event.newYear && poster} />}
+        {(phase === "crossing" || phase === "inside") && <FlipButton isUp={isUp} isReady={phase === "inside"} onFlip={() => (closeFinale(), flip())} />}
         {tour && <StepsList tour={tour} lights={lights} />}
         <PassNews hasArrived={isNews} place={place} isPaid={hasLanded && !openedWithVisit.current} />
       </Scene>
+      {event.newYear && (
+        <PassMidnight passId={passId} name={name} character={own ? own.code : (view.person.character ?? null)} event={event} newYear={event.newYear} isSample={tour !== null} isInside={phase === "inside"} entered={inside} poster={poster} onLeave={showQr} />
+      )}
     </div>
   );
 }
