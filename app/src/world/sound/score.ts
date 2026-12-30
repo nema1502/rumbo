@@ -101,9 +101,11 @@ export function farAt(since: number): number {
 }
 
 /**
- * Mientras la cámara mira la aguja desde el cielo, todo lo demás se oye ahogado: hasta qué altura, en hercios. Con `until` igual a `from`
- * no hay plano desde el cielo, y se oye todo de cerca.
+ * Si la noche tiene el plano en que la cámara mira la aguja desde el cielo. Hoy no: se queda entre la gente, así que los fuegos se oyen
+ * encima. El día que lo tenga, mientras dura todo lo demás se oye ahogado, y la aguja suena como una ruleta que frena.
  */
+export const HAS_SKY_SHOT = false;
+/** Cuándo es ese plano, y hasta qué altura se oye lo demás, en hercios. */
 const FROM_ABOVE = { from: 5.4, until: 9.1, clear: 900 };
 const isFromAbove = (since: number): boolean => since >= FROM_ABOVE.from && since < FROM_ABOVE.until;
 /** Cuánto menos, en decibeles: cada vez más, hasta que la aguja se clava. Ese segundo tiene que quedar casi vacío. */
@@ -128,7 +130,7 @@ const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
 const FIRST_BOOM = { turn: 0, gain: 2.5 };
 const LAST_BOOM = { turn: 10, gain: 2.5 };
 
-const booms = SHOW.map((burst, i): Sound => {
+const boomsOf = (hasSkyShot: boolean) => SHOW.map((burst, i): Sound => {
   const { at, kind, x, size } = burst;
   const heard = thunderOf(burst);
   if (at === 0) return sound(heard, "boom", FIRST_BOOM.gain, { turn: FIRST_BOOM.turn });
@@ -136,7 +138,7 @@ const booms = SHOW.map((burst, i): Sound => {
   const { turns, gain } = BOOMS[kind];
   const nth = SHOW.slice(0, i).filter((other) => other.kind === kind).length;
   const far = farAt(at);
-  const above = isFromAbove(heard);
+  const above = hasSkyShot && isFromAbove(heard);
   return sound(heard, "boom", gain - 12 * (1 - size) - 14 * far - (above ? underAt(heard) : 0), {
     pan: sideOf(x), turn: turns[nth % turns.length]!, rate: 0.94 + 0.12 * luck(i), clear: above ? FROM_ABOVE.clear : far > 0 ? 14_000 * (900 / 14_000) ** far : Infinity,
   });
@@ -177,8 +179,8 @@ const lock = sound(NEEDLE_LOCKS, "lock", -7, { room: -11, size: 0.9 });
 
 /** Doce, una cada tres segundos, para quien tenga uvas. La última queda sola en el falso final. */
 export const TOLLS_AT: readonly number[] = times(12, (i) => THUNDER + 3 * i);
-const bells = TOLLS_AT.map((at, i) => {
-  const above = isFromAbove(at);
+const bellsOf = (hasSkyShot: boolean) => TOLLS_AT.map((at, i) => {
+  const above = hasSkyShot && isFromAbove(at);
   return sound(at, "bell", (above ? -30 : i === 11 ? -13 : -17.5) + luck(i + 40), { turn: i % 3, clear: above ? FROM_ABOVE.clear : Infinity, room: -14, size: 1 });
 });
 
@@ -193,9 +195,12 @@ const lastRise = SHOW.filter(({ at }) => at === LAST_BURST).flatMap(({ at, rise 
 
 // ---------- Todo junto ----------
 
-const SCORE: readonly Sound[] = [
-  ...toasts, ...lamps, sound(AIR.from, "air", -24), ...switches, ...hearts, ...booms, ...crackles, ...fuses, ...ratchet, lock, ...bells, cascade, ...lastRise,
+/** La partitura entera, en orden, con el plano desde el cielo o sin él. */
+export const compose = (hasSkyShot: boolean): readonly Sound[] => [
+  ...toasts, ...lamps, sound(AIR.from, "air", -24), ...switches, ...hearts, ...boomsOf(hasSkyShot), ...crackles, ...fuses, ...(hasSkyShot ? ratchet : []), lock,
+  ...bellsOf(hasSkyShot), cascade, ...lastRise,
 ].sort((a, b) => a.at - b.at);
+const SCORE = compose(HAS_SKY_SHOT);
 
 /** Lo que suena en la pantalla de quien pidió menos movimiento: ahí no estalla nada, así que no hay truenos. */
 const QUIET: ReadonlySet<SoundKind> = new Set(["glass", "bell"]);

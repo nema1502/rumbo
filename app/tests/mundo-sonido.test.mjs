@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 const show = await import("../src/world/midnight-show.ts");
-const { AIR, farAt, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");
+const { AIR, compose, farAt, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");
 const { finishNow, makeRoom, RATE, startSound } = await import("../src/world/sound/kit.ts");
 const { WallPlayer } = await import("../src/world/sound/player.ts");
 
@@ -65,8 +65,13 @@ test("el último minuto: tres copas, y un tic por foco que da la vuelta con él"
   assert.equal(SEEN_FROM, LIVE_TURN, "se oyen desde donde se los mira");
 });
 
-test("la aguja suena como una ruleta que frena: cada diente tarda más que el anterior, y antes de clavarse hay un segundo de nada", () => {
-  const teeth = of("ratchet").map(({ at }) => at);
+test("si la cámara mira la aguja desde el cielo, suena como una ruleta que frena y todo lo demás se ahoga; si no, los fuegos se oyen encima", () => {
+  const [close, above] = [false, true].map((hasSkyShot) => compose(hasSkyShot).filter(({ at }) => at > 5.4 && at < 9));
+  assert.ok(close.every(({ kind }) => kind !== "ratchet"));
+  const booms = (list) => list.filter(({ kind }) => kind === "boom");
+  assert.equal(booms(close).length, booms(above).length);
+  booms(above).forEach(({ gain, clear }, i) => assert.ok(gain <= booms(close)[i].gain - 14 && clear === 900));
+  const teeth = above.filter(({ kind }) => kind === "ratchet").map(({ at }) => at);
   assert.equal(teeth.length, 8);
   teeth.forEach((at, i) => {
     isNear((show.needleTurns(at) * 24) % 1 > 0.5 ? 1 - ((show.needleTurns(at) * 24) % 1) : (show.needleTurns(at) * 24) % 1, 0, 1e-6, "un diente");
@@ -124,7 +129,7 @@ test("con movimiento reducido suenan las copas y las campanadas, y ningún truen
 
 test("cada sonido es un sonido: con su pico justo, sin saltos en las puntas, y siempre el mismo", () => {
   const known = new Map();
-  for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH, personSound(1), personSound(7)]) known.set(`${kind} ${turn}`, [kind, turn]);
+  for (const { kind, turn } of [...compose(true), ...OPENING_SOUNDS, TOUCH, personSound(1), personSound(7)]) known.set(`${kind} ${turn}`, [kind, turn]);
   for (const [name, [kind, turn]] of known) {
     const sides = finishNow(startSound(kind, turn));
     const peak = Math.max(...sides.map((side) => side.reduce((most, value) => Math.max(most, Math.abs(value)), 0)));
