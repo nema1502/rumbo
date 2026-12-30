@@ -172,7 +172,7 @@ class FakeContext {
   played = [];
   resumed = 0;
   createGain() { return new Knot(this); }
-  createBuffer(channels, length) { const sides = Array.from({ length: channels }, () => new Float32Array(length)); return { numberOfChannels: channels, duration: length / RATE, getChannelData: (i) => sides[i], copyToChannel: (side, i) => sides[i].set(side) }; }
+  createBuffer(channels, length, rate) { const sides = Array.from({ length: channels }, () => new Float32Array(length)); return { rate, numberOfChannels: channels, duration: length / RATE, getChannelData: (i) => sides[i], copyToChannel: (side, i) => sides[i].set(side) }; }
   async resume() { this.resumed++; this.state = "running"; }
   async suspend() { this.state = "suspended"; }
   async close() { this.state = "closed"; }
@@ -288,6 +288,13 @@ test("lo que todavía no está hecho no traba la pantalla: espera a estarlo, y r
   late.player.desk.made.set("air 0", KIT.get("air 0"));
   late.pass(0.5);
   isNear(late.ctx.played.find(({ offset }) => offset > 0).offset, 10.5, 0.1, "y entra por donde va");
+});
+
+test("en un parlante que va a otra velocidad las salas van a la suya: el navegador no acepta otra cosa", () => {
+  const ctx = new FakeContext();
+  ctx.sampleRate = 44_100;
+  const player = new WallPlayer(ctx, { since: () => -Infinity, second: () => -Infinity, isStill: () => false });
+  for (const room of Object.values(player.desk.rooms)) assert.equal(room.options.buffer.rate, 44_100);
 });
 
 test("si el equipo durmió, vuelve a sonar solo", async () => {

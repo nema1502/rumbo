@@ -66,7 +66,8 @@ export class Desk {
   }
 
   private roomOf(name: "small" | "big"): ConvolverNode {
-    const room = new ConvolverNode(this.ctx, { disableNormalization: true, buffer: this.bufferOf(makeRoom(name)) });
+    // Una sala tiene que ir a la velocidad del parlante, y no todos van a la misma: a otra, es apenas más grande o más chica
+    const room = new ConvolverNode(this.ctx, { disableNormalization: true, buffer: this.bufferOf(makeRoom(name), this.ctx.sampleRate) });
     room.connect(this.bus);
     return room;
   }
@@ -80,8 +81,8 @@ export class Desk {
     source.start();
   }
 
-  private bufferOf(take: Take): AudioBuffer {
-    const buffer = this.ctx.createBuffer(take.length, take[0]!.length, RATE);
+  private bufferOf(take: Take, rate = RATE): AudioBuffer {
+    const buffer = this.ctx.createBuffer(take.length, take[0]!.length, rate);
     take.forEach((side, i) => buffer.copyToChannel(side, i));
     return buffer;
   }

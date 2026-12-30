@@ -18,6 +18,8 @@ export type SoundState = "none" | "waiting" | "on" | "muted";
 /** En el día repetido la cuenta aparece a los cinco segundos de las doce. */
 const DAY_COUNTS_FROM = -6;
 const CHOICE = "rumbo.sonido";
+/** A la velocidad a la que están hechos los sonidos (kit.ts): así salen sin tocarse. */
+const RATE = 48_000;
 /** De acá para abajo es un celular, y arranca callado. */
 const WALL_WIDTH = 700;
 const MUTE_KEY = "m";
@@ -90,7 +92,7 @@ export class SoundSwitch {
   /** Abre el parlante, y baja quien toca. */
   private open(): AudioContext {
     if (!this.ctx) {
-      const ctx = new AudioContext({ latencyHint: "playback" });
+      const ctx = new AudioContext({ latencyHint: "playback", sampleRate: RATE });
       this.ctx = ctx;
       ctx.addEventListener("statechange", () => {
         if (ctx === this.ctx && ctx.state === "running" && this.state === "waiting") this.set("on");
@@ -107,7 +109,12 @@ export class SoundSwitch {
     if (ctx !== this.ctx) return;
     this.isLoading = false;
     if (!loaded) return;
-    this.player = new loaded.WallPlayer(ctx, this.hours);
+    try {
+      this.player = new loaded.WallPlayer(ctx, this.hours);
+    } catch {
+      // Un navegador al que le falta alguna pieza: la pared queda muda, y con todo lo demás.
+      return this.set("none");
+    }
     if (this.state === "muted") this.player.mute(true);
     this.prepare();
     this.player.run(this.isRunning);
