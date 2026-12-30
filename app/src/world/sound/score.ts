@@ -17,7 +17,7 @@ export interface Sound {
   /** Cuándo empieza, en segundos desde las doce. */
   at: number;
   kind: SoundKind;
-  /** A cuánto llega su pico, en decibeles: cero es lo más fuerte que hay. */
+  /** A cuánto llega su pico, en decibeles: cero es lo más fuerte que aguanta un parlante. */
   gain: number;
   /** De qué lado viene: -1, el izquierdo; 1, el derecho. */
   pan: number;
@@ -88,7 +88,7 @@ const switches = times(10, (i) => sound(i - 10 + SWITCH_LATE, "switch", lerp(-14
 /** El corazón, entre número y número. En el tres y el dos se apura, y en el uno late una sola vez: la otra mitad cae en lo negro. */
 const beatsOf = (i: number): readonly number[] => (i === 9 ? [0.42] : i >= 7 ? [0.32, 0.46, 0.7, 0.84] : [0.42, 0.62]);
 const hearts = times(10, (i) =>
-  beatsOf(i).map((late, n) => sound(i - 10 + late, "heart", lerp(-16, -8, i / 9) - (n % 2) * 3, { turn: n % 2, rate: 0.98 + 0.04 * luck(i * 4 + n), room: -20, size: i / 9 })),
+  beatsOf(i).map((late, n) => sound(i - 10 + late, "heart", lerp(-18, -10, i / 9) - (n % 2) * 3, { turn: n % 2, rate: 0.98 + 0.04 * luck(i * 4 + n), room: -20, size: i / 9 })),
 ).flat();
 
 // ---------- Los fuegos ----------
@@ -110,15 +110,18 @@ export const thunderOf = ({ at, size }: Burst): number => at + (THUNDER - 0.24) 
 /** Lo que se oye del lado de su fuego. Uno que llegara de un solo parlante sonaría a error. */
 const sideOf = (x: number): number => 0.55 * x;
 
-/** Cuáles de los truenos son de cada fuego, y con qué fuerza. Los dos grandes, el de las doce y el último, son solo de ellos. */
+/**
+ * Cuáles de los truenos son de cada fuego, y con qué fuerza. Los dos grandes, el de las doce y el último, son solo de ellos, y pasan de
+ * cero a propósito: la mesa los aplasta contra su techo, y por eso llenan la sala.
+ */
 const BOOMS: Record<BurstKind, { turns: readonly number[]; gain: number }> = {
-  willow: { turns: [1, 2], gain: -4 },
-  palm: { turns: [3, 4], gain: -4.5 },
-  ball: { turns: [5, 6, 7], gain: -3 },
-  ring: { turns: [8, 9], gain: -4 },
+  willow: { turns: [1, 2], gain: -2 },
+  palm: { turns: [3, 4], gain: -3 },
+  ball: { turns: [5, 6, 7], gain: -2 },
+  ring: { turns: [8, 9], gain: -3 },
 };
-const FIRST_BOOM = { turn: 0, gain: -2 };
-const LAST_BOOM = { turn: 10, gain: -2 };
+const FIRST_BOOM = { turn: 0, gain: 4 };
+const LAST_BOOM = { turn: 10, gain: 4 };
 const LAST_WILLOW = 37;
 
 const booms = SHOW.map((burst, i): Sound => {
@@ -196,4 +199,4 @@ const QUIET: ReadonlySet<SoundKind> = new Set(["glass", "bell"]);
 export const soundsOf = (isStill = false): readonly Sound[] => (isStill ? SCORE.filter(({ kind }) => QUIET.has(kind)) : SCORE);
 
 /** Lo que suena mientras "El día otra vez" se abre, en segundos desde que empieza: alguien golpea la puerta. */
-export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -14, { turn: 0, room: -13, size: 0.6 }), sound(0.52, "knuckle", -15, { turn: 1, room: -13, size: 0.6 })];
+export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -14, { turn: 0, room: -15, size: 0.5 }), sound(0.52, "knuckle", -15, { turn: 1, room: -15, size: 0.5 })];

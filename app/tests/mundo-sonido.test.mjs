@@ -39,10 +39,9 @@ test("antes de los dos fuegos grandes no empieza nada, y los silencios terminan 
 test("lo más fuerte de la noche son los dos truenos grandes, y mientras se mira a la gente queda la campana sola", () => {
   const loudest = Math.max(...SCORE.map(({ gain }) => gain));
   assert.deepEqual(SCORE.filter(({ gain }) => gain === loudest).map(({ at }) => at), [0.5, 37.5]);
-  assert.ok(loudest <= -1);
   const close = SCORE.filter(({ at }) => at >= show.PEOPLE.from && at < show.PEOPLE.until);
   assert.deepEqual(close.map(({ kind, at }) => [kind, at]), [["bell", 9.5], ["bell", 12.5]]);
-  assert.ok(close.every(({ gain }) => gain <= loudest - 12), "se tiene que oír la sala");
+  assert.ok(close.every(({ gain }) => gain <= loudest - 15), "se tiene que oír la sala");
 });
 
 test("la cuenta: una llave de luz por número, cada una más fuerte y en una sala más grande, y el último latido es uno solo", () => {

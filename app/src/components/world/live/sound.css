@@ -1,7 +1,7 @@
 /* El parlante de la pared (SoundButton.tsx). Prefijo sound-. */
 
 /* .live-main no recibe toques: el botón sí. */
-.sound-invite {
+.live-chip.sound-invite {
   padding-inline: 0.7em 0.95em; border: 0; background: #ffd27a; color: #1b1206; font: 700 0.95em/1.2 var(--texto); cursor: pointer; pointer-events: auto;
 }
 .sound-invite svg { width: 1.35em; height: 1.35em; margin-block: -0.15em; }
@@ -16,7 +16,7 @@
 .sound-corner svg { width: 24px; height: 24px; }
 .sound-corner[data-hidden]:not(:focus-visible) { opacity: 0; }
 @media (hover: hover) {
-  .sound-invite:hover { background: #ffe3a0; }
+  .live-chip.sound-invite:hover { background: #ffe3a0; }
   .sound-corner:hover { background: #33240a; }
 }
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {

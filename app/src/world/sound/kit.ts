@@ -190,8 +190,8 @@ function* lever(turn: number): Making {
   const metal: Mode[] = [[0.41, 0.2, 0.14], [1, 0.5, 0.11], [1.57, 0.55, 0.09], [2.34, 0.5, 0.07], [3.41, 0.38, 0.05], [4.9, 0.26, 0.035], [6.7, 0.16, 0.025]];
   const freq = 1030 * about(random, 0.02);
   for (const [at, level] of [[0, 0.75], [between(random, 0.0035, 0.006), 1], [between(random, 0.0105, 0.015), 0.42], [between(random, 0.018, 0.023), 0.2]] as const) {
-    dust(sound, { low: 900, high: 7800, level: 1.5 * level, fall: 0.0028, attack: 0.0003, at, random });
-    strike(sound, { freq, modes: metal, attack: 0.0004, random, uneven: 0.55, split: 0.006, at, level: 0.42 * level });
+    dust(sound, { low: 900, high: 7800, level: 2 * level, fall: 0.0032, attack: 0.0003, at, random });
+    strike(sound, { freq, modes: metal, attack: 0.0004, random, uneven: 0.55, split: 0.006, at, level: 0.54 * level });
   }
   // La caja: madera y hierro. Lo de abajo se siente, y lo del medio es lo que llega a un parlante chico
   const box = between(random, 0.026, 0.031);
@@ -308,6 +308,8 @@ const BLASTS: readonly Blast[] = [
   { seconds: 2.3, weight: 0.26, roll: 0.72 },
   { seconds: 5.2, weight: 1, roll: 1.4 },
 ];
+/** Cuánto más bajo que el golpe queda lo que sigue: en los de verdad es menos todavía. */
+const BODY = 0.52;
 /** Las casas de enfrente: cuándo contesta cada una, con cuánta fuerza y de qué lado. */
 const WALLS: readonly (readonly [late: number, level: number, side: number])[] = [[0.118, -9, -0.75], [0.207, -12, 0.7], [0.331, -14, -0.5], [0.489, -18, 0.85], [0.742, -22, -0.7]];
 
@@ -322,23 +324,25 @@ function* boom(turn: number): Making {
   const sides = [silence(seconds), silence(seconds)];
   const size = sides[0]!.length;
 
-  // La onda: sube de golpe, baja, y se pasa para el otro lado
-  const press = (at: number, level: number, lasts: number, spread: number) => {
-    sides.forEach((side, s) => {
-      const start = Math.round((at + spread * s) * RATE);
-      const until = Math.min(size, start + Math.round(lasts * 9 * RATE));
+  // La onda: el aire empuja un milésimo, tira dos, y queda temblando. Es lo que más pega, y tan fuerte que siempre sale aplastada:
+  // en cualquier grabación de un fuego el micrófono no da más
+  const blows = [silence(0.2), silence(0.2)];
+  const press = (at: number, level: number, freq: number, spread: number) => {
+    blows.forEach((blow, s) => {
+      const start = Math.max(0, Math.round((at + spread * s) * RATE));
+      const until = Math.min(blow.length, start + Math.round((5 / freq) * RATE));
       for (let i = start; i < until; i++) {
         const t = (i - start) / RATE;
-        side[i]! += level * ease(t / 0.0004) * (1 - t / lasts) * Math.exp((-1.05 * t) / lasts);
+        blow[i]! += level * ease(t / 0.0002) * Math.cos(TAU * freq * t) * Math.exp((-t * freq) / 0.62);
       }
     });
   };
-  const wave = lerp(0.0011, 0.0023, weight);
-  press(0, 1.5, wave, 0);
-  press(between(random, 0.0032, 0.0062), 0.85, wave * 1.6, 0.0004);
+  const wave = lerp(250, 138, weight) * about(random, 0.1);
+  press(0, 3.2, wave, 0);
+  press(between(random, 0.004, 0.0075), 0.9, wave * 1.3, 0.0004);
   for (let i = 0; i < 18; i++) {
-    const late = 0.008 + 0.095 * random() ** 1.5;
-    press(late, (random() < 0.3 ? -1 : 1) * 0.8 * Math.exp(-late / 0.04) * about(random, 0.5), wave * between(random, 1.2, 3), between(random, -0.0016, 0.0016));
+    const late = 0.008 + 0.095 * random() ** 1.6;
+    press(late, (random() < 0.4 ? -1 : 1) * 0.55 * Math.exp(-late / 0.028) * about(random, 0.5), wave * between(random, 0.7, 2.6), between(random, -0.0016, 0.0016));
   }
 
   // El vientre: cae de golpe, y no es una nota porque nunca se queda quieto
@@ -359,21 +363,21 @@ function* boom(turn: number): Making {
     // El aire que se desgarra: arranca entero y enseguida queda solo lo grave
     const tear = new Filter(5200);
     const [chest, tail, under, floor] = [new Filter(620), new Filter(300), new Filter(105), new Filter(48)];
-    const [slow, slower] = [new Filter(5.5), new Filter(1.7)];
+    const [quick, slow, slower] = [new Filter(15), new Filter(5.5), new Filter(1.7)];
     for (let i = 0; i < size; i++) {
       const t = i / RATE;
       if (i % 16 === 0) {
-        tear.tune(500 + 7600 * Math.exp(-t / 0.05), 0.6);
+        tear.tune(700 + 8600 * Math.exp(-t / 0.026), 0.6);
         chest.tune(300 + 620 * Math.exp(-t / 0.11), 0.7);
-        tail.tune(210 + 560 * Math.exp(-t / (roll * 0.7)), 0.6);
+        tail.tune(270 + 720 * Math.exp(-t / (roll * 0.8)), 0.6);
       }
       const noise = own() * 2 - 1;
-      const torn = tear.step(noise).low * (0.8 * Math.exp(-t / 0.0055) + 0.17 * Math.exp(-t / 0.045) + 0.022 * Math.exp(-t / 0.5)) * ease(t / 0.0012);
+      const torn = tear.step(noise).low * (0.6 * Math.exp(-t / 0.0045) + 0.15 * Math.exp(-t / 0.045) + 0.024 * Math.exp(-t / 0.5)) * ease(t / 0.0009);
       const body = chest.step(noise).low * (Math.exp(-t / lerp(0.03, 0.062, weight)) + 0.2 * Math.exp(-t / 0.2)) * ease(t / 0.003) * lerp(1.6, 2.5, weight);
       // Lo que rueda va y viene, como un trueno de tormenta
-      const sway = Math.max(0.2, 1 + 26 * slow.step(own() * 2 - 1).low + 30 * slower.step(own() * 2 - 1).low);
+      const sway = Math.max(0.15, 1 + 17 * quick.step(own() * 2 - 1).low + 26 * slow.step(own() * 2 - 1).low + 30 * slower.step(own() * 2 - 1).low);
       const rolling = tail.step(noise).low * sway * ease((t - 0.03) / 0.16) * Math.exp(-t / roll) * lerp(0.62, 0.95, weight);
-      side[i]! += torn * 1.7 + under.step(body + rolling).high + belly[i]! * lerp(0.2, 0.36, weight);
+      side[i]! += torn * 1.7 + under.step(body + rolling).high + belly[i]! * lerp(0.15, 0.3, weight);
       if (i % BLOCK === 0) yield;
     }
     // Las casas
@@ -389,8 +393,9 @@ function* boom(turn: number): Making {
       }
       yield;
     }
-    // Todo pasa por el mismo aire: lo que sobra se aplasta, y lo que ningún parlante mueve se saca
-    for (let i = 0; i < size; i++) side[i] = floor.step(Math.tanh(lerp(1.3, 2.7, weight) * side[i]!)).high;
+    // Lo que queda sonando se aplasta, como en cualquier grabación de cerca, y la onda pasa por encima. Lo que ningún parlante mueve se saca
+    const blow = blows[s]!;
+    for (let i = 0; i < size; i++) side[i] = floor.step(BODY * Math.tanh((lerp(1.3, 2.4, weight) * side[i]!) / BODY) + Math.tanh(blow[i] ?? 0)).high;
     yield;
   }
   return finish(sides, 0.5);

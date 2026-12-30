@@ -86,6 +86,11 @@ export class Desk {
     return buffer;
   }
 
+  /** Lo más temprano que se puede agendar algo. */
+  get soonest(): number {
+    return this.ctx.currentTime + 0.005;
+  }
+
   /** Un sonido listo para tocar. Si todavía no estaba, o estaba a medias, lo termina ya. */
   private ready({ kind, turn }: Sound): AudioBuffer {
     const key = `${kind} ${turn}`;
@@ -216,17 +221,17 @@ class Follower {
     this.track = track;
   }
 
-  /** `heard` es el instante del reloj del sonido que está saliendo ahora por el parlante, y `ready`, desde cuándo se puede agendar. */
-  look(heard: number, ready: number, isRunning: boolean): void {
+  /** `heard` es el instante del reloj del sonido que está saliendo ahora por el parlante. */
+  look(heard: number, isRunning: boolean): void {
     const since = this.track.now();
-    if (!isRunning || !Number.isFinite(since)) return this.stop(ready, CUTS);
+    if (!isRunning || !Number.isFinite(since)) return this.stop(CUTS);
     const zero = heard - since;
-    if (this.zero !== null && Math.abs(zero - this.zero) > JUMP) this.stop(ready, since > this.seen ? FADES : CUTS);
+    if (this.zero !== null && Math.abs(zero - this.zero) > JUMP) this.stop(since > this.seen ? FADES : CUTS);
     if (this.zero === null) this.start(since, zero);
     else this.zero += (zero - this.zero) * FOLLOWS;
     this.seen = since;
-    this.schedule(since + AHEAD, ready);
-    this.voices = this.voices.filter(({ ends }) => ends > ready);
+    this.schedule(since + AHEAD);
+    this.voices = this.voices.filter(({ ends }) => ends > this.desk.soonest);
   }
 
   private start(since: number, zero: number): void {
@@ -236,33 +241,36 @@ class Follower {
   }
 
   /** Corta lo que suena, y lo que estaba por sonar. */
-  private stop(ready: number, lasts: number): void {
+  private stop(lasts: number): void {
     if (this.zero === null) return;
+    const now = this.desk.soonest;
     for (const { source, level } of this.voices) {
-      level.gain.cancelScheduledValues(ready);
-      level.gain.setTargetAtTime(0, ready, lasts / 4);
-      source.stop(ready + lasts);
+      level.gain.cancelScheduledValues(now);
+      level.gain.setTargetAtTime(0, now, lasts / 4);
+      source.stop(now + lasts);
     }
     this.voices = [];
     this.zero = null;
   }
 
-  private schedule(until: number, ready: number): void {
+  private schedule(until: number): void {
     const zero = this.zero!;
     const isFresh = this.until === -Infinity;
     for (const sound of this.track.sounds()) {
       if (sound.at > until) break;
       if (sound.at <= this.until) continue;
       const when = zero + sound.at;
-      const isLate = ready - when > TOO_LATE;
-      if (isLate && !(isFresh && LONG.has(sound.kind))) continue;
+      // Si no estaba hecho, recién ahora se sabe si llega a tiempo
       const lasts = this.desk.lasts(sound);
-      const from = isLate ? ready - when : 0;
+      const now = this.desk.soonest;
+      const isLate = now - when > TOO_LATE;
+      if (isLate && !(isFresh && LONG.has(sound.kind))) continue;
+      const from = isLate ? now - when : 0;
       if (from > lasts - 0.1) continue;
-      this.voices.push({ ...this.desk.play(sound, Math.max(ready, when), from), ends: when + lasts });
+      this.voices.push({ ...this.desk.play(sound, Math.max(now, when), from), ends: when + lasts });
     }
     if (this.track.hasSilences) {
-      const isNext = (at: number): boolean => at > this.until && at <= until && zero + at > ready;
+      const isNext = (at: number): boolean => at > this.until && at <= until && zero + at > this.desk.soonest;
       for (const { from, until: ends } of SILENCES) {
         if (isNext(from)) this.desk.shut(zero + from);
         if (isNext(ends)) this.desk.open(zero + ends);
@@ -330,7 +338,7 @@ export class WallPlayer {
 
   /** La copa que contesta un toque. Es la prueba de volumen: si se oyó, está todo listo. */
   touch(): void {
-    this.wake(() => this.desk.play(TOUCH, this.ctx.currentTime + 0.01));
+    this.wake(() => this.desk.play(TOUCH, this.desk.soonest));
     if (!this.isRunning) this.rest();
   }
 
@@ -351,8 +359,8 @@ export class WallPlayer {
     // El equipo durmió, o recién se vuelve de una pausa: se agenda cuando el reloj del sonido ya corre
     else if (this.ctx.state !== "running") return this.wake(() => this.look());
     else this.stayAwake();
-    const [heard, ready] = [heardNow(this.ctx), this.ctx.currentTime + 0.005];
-    for (const follower of this.followers) follower.look(heard, ready, isOn);
+    const heard = heardNow(this.ctx);
+    for (const follower of this.followers) follower.look(heard, isOn);
   }
 
   private wake(then: () => void): void {
