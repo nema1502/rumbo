@@ -27,6 +27,9 @@ const MUTE_KEY = "m";
 const WRITES = "input:not([type=range]), textarea, select, [contenteditable]";
 const PRESSES = "button, a[href]";
 
+/** La isla en 3D (World.tsx). Sin placa de video es un dibujo, y ahí la cámara no sube. Sin nadie adentro tampoco: va siempre con la gente. */
+const DRAWN_BY_ENGINE = ".world[data-engine='on']";
+
 const loadPlayer = () => import("@/world/sound/player.ts");
 
 function startsMuted(): boolean {
@@ -47,7 +50,7 @@ export class SoundSwitch {
   private player: WallPlayer | null = null;
   /** Lo que se elija ahora se recuerda para la próxima vez. */
   private remembers = true;
-  private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => false };
+  private hours: Hours = { since: () => -Infinity, second: () => -Infinity, isStill: () => false, goesUp: () => false };
   private isRunning = false;
   /** Qué hay que tener listo: lo del día repetido, o lo que falta de la noche. Null: todavía nada. */
   private isDay: boolean | null = null;
@@ -224,7 +227,7 @@ export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind,
       since: () => latest.current.midnight?.since() ?? -Infinity,
       second: () => latest.current.day?.now() ?? -Infinity,
       isStill: () => latest.current.isStill,
-      hasPeople: () => latest.current.hasPeople,
+      goesUp: () => latest.current.hasPeople && document.querySelector(DRAWN_BY_ENGINE) !== null,
     };
     return sound.arrive(hours, isRehearsal);
   }, [isHere, isRehearsal]);

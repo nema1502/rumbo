@@ -151,7 +151,7 @@ const fuses = DIGITS_AT.map((at, i) => sound(at, "fuse", -20, { turn: i, pan: -0
 
 /**
  * Cuándo la cámara mira la aguja desde el cielo (el plano está en engine/view/rail.ts). Mientras dura, los fuegos y la campana quedan abajo,
- * ahogados, y se oye la aguja. Sin nadie adentro la cámara no sube, y se oye todo de cerca.
+ * ahogados, y se oye la aguja.
  */
 export const FROM_ABOVE = { from: 5.4, until: 9.1 } as const;
 /** Si la noche tiene ese plano. Con la cámara siempre entre la gente va en falso: unos fuegos ahogados parecerían una falla. */
@@ -208,14 +208,14 @@ const lastRise = SHOW.filter(({ at }) => at === LAST_BURST).flatMap(({ at, rise 
 const inOrder = (sounds: Sound[]): readonly Sound[] => sounds.sort((a, b) => a.at - b.at);
 /** La partitura entera, oída siempre desde el mismo lugar que la gente. */
 const CLOSE = inOrder([...toasts, ...lamps, sound(AIR.from, "air", -24), ...switches, ...hearts, ...booms, ...crackles, ...fuses, lock, ...bells, cascade, ...lastRise]);
-/** Y con el plano desde el cielo. Lo demás son los mismos sonidos: si alguien entra a último momento, no suena nada dos veces. */
+/** Y con el plano desde el cielo. Lo demás son los mismos sonidos: si se pasa de una a la otra a último momento, no suena nada dos veces. */
 const WITH_SKY = inOrder([...CLOSE.map(fromAbove), ...ratchet]);
 
 /** Lo que suena en la pantalla de quien pidió menos movimiento: ahí no estalla nada ni se mueve la cámara, así que no hay truenos. */
 const QUIET = CLOSE.filter(({ kind }) => kind === "glass" || kind === "bell");
 
-/** Todo lo que suena, en orden. `hasPeople`: hay alguien adentro, y la cámara va con ellos. */
-export const soundsOf = (isStill = false, hasPeople = true): readonly Sound[] => (isStill ? QUIET : HAS_SKY_SHOT && hasPeople ? WITH_SKY : CLOSE);
+/** Todo lo que suena, en orden. `goesUp`: en esta pantalla la cámara sube a mirar la aguja. Donde no sube, se oye todo de cerca. */
+export const soundsOf = (isStill = false, goesUp = true): readonly Sound[] => (isStill ? QUIET : HAS_SKY_SHOT && goesUp ? WITH_SKY : CLOSE);
 
 /** Lo que suena mientras "El día otra vez" se abre, en segundos desde que empieza: alguien golpea la puerta. */
 export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -13, { turn: 0, room: -20, size: 0.45 }), sound(0.52, "knuckle", -14, { turn: 1, room: -20, size: 0.45 })];

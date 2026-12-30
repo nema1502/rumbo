@@ -339,8 +339,8 @@ export interface Hours {
   second(): number;
   /** La persona pidió menos movimiento. */
   isStill(): boolean;
-  /** Ya entró alguien: la cámara va con la gente, y se oye desde donde se mira. */
-  hasPeople(): boolean;
+  /** La cámara sube al cielo a mirar la aguja: se oye desde donde se mira. */
+  goesUp(): boolean;
 }
 
 export class WallPlayer {
@@ -360,7 +360,7 @@ export class WallPlayer {
     this.ctx = ctx;
     this.hours = hours;
     this.desk = new Desk(ctx);
-    const midnight: Track = { sounds: () => soundsOf(hours.isStill(), hours.hasPeople()), now: hours.since, hasSilences: true };
+    const midnight: Track = { sounds: () => soundsOf(hours.isStill(), hours.goesUp()), now: hours.since, hasSilences: true };
     const opening: Track = { sounds: () => (hours.isStill() ? [] : OPENING_SOUNDS), now: hours.second };
     this.followers = [midnight, opening].map((track) => new Follower(this.desk, track));
     this.rest();

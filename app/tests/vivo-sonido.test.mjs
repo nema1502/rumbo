@@ -55,7 +55,7 @@ const press = (key, target = window, more = {}) => window.dispatchEvent(Object.a
 async function open({ width = 1280, isRehearsal = false } = {}) {
   window.innerWidth = width;
   const sound = new SoundSwitch();
-  const leave = sound.arrive({ since: () => -Infinity, second: () => -Infinity, isStill: () => false, hasPeople: () => true }, isRehearsal);
+  const leave = sound.arrive({ since: () => -Infinity, second: () => -Infinity, isStill: () => false, goesUp: () => true }, isRehearsal);
   await settle();
   return { sound, leave, now: () => sound.look() };
 }
@@ -216,6 +216,25 @@ const STUBS = {
   "./useQuietScreen.ts": { useIdle: () => true },
 };
 const soundIs = (state, person = () => {}) => ({ "./useWallSound.ts": { useWallSound: () => ({ person }), useSound: () => ({ state, toggle() {} }) } });
+
+test("la aguja se oye girar solo donde la cámara sube a mirarla: con alguien adentro, y con la isla en 3D", async (t) => {
+  t.after(() => delete globalThis.document);
+  const goesUp = async (entered, isDrawnByEngine) => {
+    let hours = null;
+    class WallPlayer { constructor(_ctx, given) { hours = given; } prepare() {} run() {} look() {} close() {} }
+    globalThis.document = { querySelector: (what) => (what === ".world[data-engine='on']" && isDrawnByEngine ? {} : null) };
+    const event = { slug: "x", name: "La puerta del 2027", place: "Santa Cruz", ...PARTY };
+    const scene = { kind: "live", isFinished: false, now: { world: { ...WORLD, entered }, served: [] }, clock: 0, time: "", intro: "", idle: null, status: null, notice: null, controls: null, midnight: null, day: null };
+    const island = { template: "meetup", look: LOOK, places: TEMPLATE_WORLDS.meetup.places, options: DEFAULT_OPTIONS };
+    const wall = componente("components/world/live/LiveIsland.tsx", { ...STUBS, "@/world/sound/player.ts": { WallPlayer }, "./DayTitle.tsx": { DayTitle: "DayTitle" } });
+    wall.render("LiveIsland", { event, capacity: 20, island, scene, isWall: true, invite: null, onSettled() {} });
+    await settle();
+    const answer = hours.goesUp();
+    wall.dispose();
+    return answer;
+  };
+  assert.deepEqual([await goesUp(3, true), await goesUp(0, true), await goesUp(3, false)], [true, false, false]);
+});
 
 test("al terminar, los papelitos de colores no caen sobre la noche de negro y oro", () => {
   const party = (midnight) => {
