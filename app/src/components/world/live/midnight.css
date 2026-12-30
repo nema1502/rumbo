@@ -183,7 +183,5 @@
   46.6%, 59.6% { translate: 0 0; animation-timing-function: step-end; }
   59.7%, 69.09% { translate: 0 calc(-101% + 202% * var(--away, 0)); animation-timing-function: step-end; }
   69.1%, 72.4% { translate: 0 0; animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-  73.1%, 94.5% { translate: 0 calc(-101% + 202% * var(--away, 0)); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-  96.2%, 97% { translate: 0 0; animation-timing-function: ease-out; }
-  97.12%, 100% { translate: 0 calc(-101% + 202% * var(--away, 0)); }
+  73.1%, 100% { translate: 0 calc(-101% + 202% * var(--away, 0)); }
 }

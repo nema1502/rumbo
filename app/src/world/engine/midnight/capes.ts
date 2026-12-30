@@ -150,7 +150,7 @@ export class Capes implements Wrap {
   private readonly since = { value: 0 };
   private readonly through = { value: 0 };
   private readonly gleam = { value: 0 };
-  /** Cuánto pasó desde el cuadro anterior. Si saltó de lugar, no se mueve: ya está como tiene que estar. */
+  /** Cuánto pasó desde la última vez que se dibujó. Si en el medio saltó de lugar, no se mueve: ya está como tiene que estar. */
   private dt = 0;
   private hasJumped = true;
   private used = 0;
@@ -194,8 +194,8 @@ export class Capes implements Wrap {
   /** `light` es cuánta luz viene de atrás. */
   step(since: number, light: number): void {
     const passed = since - this.since.value;
-    this.hasJumped = passed < 0 || passed > 0.5;
-    this.dt = this.hasJumped ? 0 : passed;
+    this.hasJumped ||= passed < 0 || passed > 0.5;
+    this.dt = this.hasJumped ? 0 : this.dt + passed;
     this.since.value = since;
     this.through.value = 0.05 + 0.11 * light;
     this.gleam.value = 0.12 + 0.3 * light;
@@ -230,6 +230,8 @@ export class Capes implements Wrap {
   }
 
   end(): void {
+    this.dt = 0;
+    this.hasJumped = false;
     this.mesh.count = this.used;
     this.mesh.visible = this.used > 0;
     if (!this.mesh.visible) return;

@@ -125,6 +125,19 @@ test("cuando alguien salta, la capa lo sigue: se pega al subir y se abre al caer
   assert.ok(lowest < -0.4 && highest > 0.6, `${lowest.toFixed(2)} y ${highest.toFixed(2)}`);
 });
 
+test("con movimiento reducido también la llevan, quieta: el reloj salta y no corre", () => {
+  const { figures, crowd, capes } = party(["inside"], -20);
+  for (const second of [-20, -10, -10, -10]) capes.step(second, 1);
+  figures.draw(crowd, 0, true);
+  const bends = () => capes.mesh.geometry.getAttribute("bend4").array.slice(0, 4);
+  const first = bends();
+  assert.equal(capes.mesh.count, 1);
+  assert.equal(capes.mesh.geometry.getAttribute("bend2").getW(0), 1);
+  for (let i = 0; i < 5; i++) capes.step(-10, 1);
+  figures.draw(crowd, 0, true);
+  assert.deepEqual(bends(), first);
+});
+
 test("quien abre la pantalla tarde, o vuelve atrás en el día repetido, encuentra la tela quieta y puesta", () => {
   const { capes, lifted, step } = party(["inside"], 11);
   step();
