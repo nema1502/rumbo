@@ -11,7 +11,7 @@ import { Day } from "./day/day.ts";
 import type { WorldEngine, WorldEvent, WorldSetup } from "./index.ts";
 import { Island } from "./island.ts";
 import { dressFor, Logos } from "./kit/dress.ts";
-import { angleOf } from "./kit/math.ts";
+import { angleOf, smoothstep } from "./kit/math.ts";
 import { NewYear } from "./midnight/new-year.ts";
 import type { WorldTheme } from "./themes/theme.ts";
 import { CameraRig } from "./view/camera.ts";
@@ -19,7 +19,7 @@ import { momentAt, roughMomentAt } from "./view/daylight.ts";
 import { Director } from "./view/director.ts";
 import { Labels } from "./view/labels.ts";
 import { QualityWatch } from "./view/quality.ts";
-import { railAt } from "./view/rail.ts";
+import { railAt, type RailView } from "./view/rail.ts";
 import { Screen } from "./view/screen.ts";
 import { Touch } from "./view/touch.ts";
 
@@ -27,6 +27,8 @@ import { Touch } from "./view/touch.ts";
 const MAX_STEP = 0.05;
 /** Lo que se adelanta el reloj para que todo quede en su lugar: cinco segundos, más de lo que tarda cualquier caída. */
 const SETTLE_STEPS = 100;
+/** Lo que tarda la cámara en alcanzar al riel si lo encuentra ya andando, en segundos. */
+const CATCH_UP = 3;
 
 export class Engine implements WorldEngine {
   private readonly emit: (event: WorldEvent) => void;
@@ -47,6 +49,8 @@ export class Engine implements WorldEngine {
   private newYear: NewYear | null = null;
   /** Lo que se está mirando de la medianoche. */
   private showView: ShowView | null = null;
+  /** En qué segundo subió la cámara al riel, o null si no va en él. */
+  private boarded: number | null = null;
   private opened = false;
   private closed = false;
   /** El reloj de los vaivenes. */
@@ -320,7 +324,7 @@ export class Engine implements WorldEngine {
     const since = still ? stillSecond(now) : now;
     const hasPeople = this.island.crowd.people.some(({ role }) => role === "inside" || role === "arriving");
     const { width, height } = this.screen.size;
-    const rail = railAt(since, { aspect: width / height, hasPeople, still });
+    const rail = this.board(railAt(since, { aspect: width / height, hasPeople, still }), since);
     // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".
     const isCutIn = rail !== null && rail.weight === 1 && this.showView === null;
     // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
@@ -330,6 +334,16 @@ export class Engine implements WorldEngine {
     this.gather(this.showView, view, isCutIn);
     this.showView = view;
     this.director.watchMidnight(view, since > -1 && since < 1);
+  }
+
+  /**
+   * Un ensayo de veinte segundos encuentra la bajada por la mitad. La cámara no salta hasta ahí: la hace entera, y más rápido. Quien abre
+   * la pantalla en ese momento sí la encuentra donde va, y adentro de la isla se entra con un corte.
+   */
+  private board(rail: RailView | null, since: number): RailView | null {
+    if (!rail) this.boarded = null;
+    else this.boarded ??= this.frames > 0 && !this.island.still && rail.weight > 0.02 && rail.weight < 1 ? since : -Infinity;
+    return rail && this.boarded !== null ? { ...rail, weight: rail.weight * smoothstep(0, CATCH_UP, since - this.boarded) } : rail;
   }
 
   /** La ronda se arma cuando empieza la cuenta. A oscuras o en un corte, donde nadie lo ve, se acomoda quien llegó después. */
