@@ -83,29 +83,31 @@
 /* Al repetir el día, la línea ocupa el pie. */
 .live[data-kind="day"] .mid-count { bottom: calc(var(--foot) + var(--edge)); }
 .live[data-kind="day"] .mid-count[data-phase="lastTen"] { --size: min(112vh, 142vw); }
-/* Atrás de la gente es un edificio y no un cartel: no rebota. Cada uno nace más apagado que el anterior, con su halo y una bruma en el
-   horizonte, porque negro sobre negro no se vería. */
+/* Atrás de la gente es un sol y no un cartel: no rebota, llega hasta el horizonte y quienes están adelante lo recortan. Es siempre del mismo
+   oro, con su resplandor, y cada uno sale un poco más abajo que el anterior: es el último sol del año, que se va poniendo. */
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) {
-  /* Una brasa: del oro casi blanco del diez al naranja hondo del uno. Si solo se apagara, quedaría color barro. */
-  --hot: calc(var(--left) * 10%); --lit: calc(0.78 + 0.018 * var(--left));
   /* La cifra empieza justo abajo de la banda. La letra trae un aire arriba, que se descuenta. */
-  --size: min(84vh, 62vw); --top: max(16vh, var(--mid-band) + 2vh);
-  bottom: 0; place-items: start center; padding: calc(var(--top) - 0.099 * var(--size)) 0 0; opacity: var(--lit);
+  --size: min(100vh, 66vw); --top: calc(max(15vh, var(--mid-band) + 2vh) + (10 - var(--left)) * 0.5vh);
+  bottom: 0; place-items: start center; padding: calc(var(--top) - 0.099 * var(--size)) 0 0;
   background:
     radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.3), transparent),
     radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 154 46 / 0.2), transparent);
 }
 /* El diez son dos cifras: un poco más chico, para que lo más claro de la noche sean las doce. */
-.live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"][data-digits="2"]:not([data-alone]) { --size: min(78vh, 58vw); }
+.live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"][data-digits="2"]:not([data-alone]) { --size: min(92vh, 62vw); }
 /* En un celular parado sobra alto y falta ancho: una cifra sola lo llena casi todo. */
 @media (max-aspect-ratio: 1) {
   .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) { --size: min(60vh, 122vw); --top: 17vh; }
   .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"][data-digits="2"]:not([data-alone]) { --size: min(60vh, 76vw); }
 }
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
-  background-image: linear-gradient(
-    180deg, color-mix(in srgb, #ffe0a0 var(--hot), #ff8c1f) 14%, color-mix(in srgb, #ffc04d var(--hot), #ee6a10) 58%, color-mix(in srgb, #ffa826 var(--hot), #c24a0a) 92%
-  );
+  grid-area: 1 / 1; background-image: linear-gradient(180deg, #ffe9b0 10%, #ffcb5c 46%, #ffab28 88%);
+}
+/* El resplandor: la misma cifra, atrás y sin tinta. En la cifra de adelante la sombra se vería por adentro del oro. */
+.live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone])::before {
+  counter-reset: n var(--left); content: counter(n); grid-area: 1 / 1; display: block; padding: 0 0.06em; color: transparent;
+  font: 800 var(--size)/0.86 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  text-shadow: 0 0 0.03em #ffc766, 0 0 0.12em #ffa63ab0, 0 0 0.4em #ff942e70;
 }
 
 /* ---------- Las doce ---------- */
@@ -160,7 +162,7 @@
 /* Se enciende de golpe, se sostiene, y se apaga justo antes del que sigue. */
 @keyframes mid-lit {
   0%, 100% { opacity: 0; }
-  9%, 82% { opacity: var(--lit); }
+  9%, 82% { opacity: 1; }
 }
 /* Lo que se dice un rato y se va: entra y sale fundido. */
 @keyframes mid-said {
