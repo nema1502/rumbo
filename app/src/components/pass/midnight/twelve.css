@@ -71,10 +71,13 @@
 
 /* ---------- Lo que se toca ---------- */
 
-.twelve-back { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+/* Toda la pantalla menos los bordes, que es donde se agarra el celular al levantarlo. Y no cuenta el toque que venía en camino cuando apareció */
+.twelve-back { position: absolute; inset: 0 26px; width: auto; padding: 0; border: 0; background: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) { .twelve-back:focus-visible { box-shadow: inset 0 0 0 3px #ffd27a; } }
 .twelve .twelve-share {
-  position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); width: min(100% - 40px, 380px); min-height: clamp(44px, 50 * var(--dvh) - 780 * var(--p) - 24px, 62px); margin: 0; border-radius: 28px;
+  /* Lo que queda libre debajo del último renglón: en un celular corto entra justo, y no lo pisa */
+  --free: calc(50 * var(--dvh) - 780 * var(--p));
+  position: absolute; left: 50%; bottom: max(env(safe-area-inset-bottom), clamp(4px, (var(--free) - 44px) / 2, 22px)); width: min(100% - 40px, 380px); min-height: clamp(44px, var(--free) - 20px, 62px); margin: 0; border-radius: 28px;
   background: #fff7ec; color: #0f1c2e; font: 800 1.35rem/1 var(--display); letter-spacing: -0.02em; transform: translateX(-50%);
 }
 /* Acostado, el afiche deja lugar a los costados */
@@ -84,6 +87,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .twelve { --frena: cubic-bezier(0.16, 1, 0.3, 1); --suave: cubic-bezier(0.45, 0, 0.55, 1); }
+  .twelve-back { animation: twelve-waits 0.5s step-end; }
 
   /* Falta un cuarto de minuto: hay que levantar el celular */
   .twelve-up { animation: twelve-says 4.6s calc(var(--at) - 14.9s) linear both; }
@@ -162,6 +166,7 @@
 @keyframes twelve-hides { from { opacity: 1; } }
 @keyframes twelve-rises { from { transform: translateY(100%); } }
 @keyframes twelve-writes { from { opacity: 0; transform: translateY(14px); } }
+@keyframes twelve-waits { from { visibility: hidden; } }
 @keyframes twelve-comes { from { opacity: 0; visibility: hidden; } }
 
 /* ---------- Quien pidió menos movimiento: el número quieto y, de ahí, el afiche ---------- */

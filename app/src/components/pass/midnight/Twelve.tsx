@@ -115,7 +115,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
   const { digits, cloth, body, sparks, title, feet, hangs } = layers;
   const style = { ...PAINT, "--at": `${isLate ? 0 : -since}s`, "--feet": feet, "--feet-at": share(feet, POSTER.height), "--small": small, "--ground-top": high(feet - 64), "--hangs-at": share(hangs, POSTER.height) } as CSSProperties;
   return (
-    <dialog ref={dialog} className="twelve" data-late={isLate || undefined} data-quiet={isQuiet ? (hasStruck ? "poster" : "count") : undefined} style={style} aria-label={t("mundo.anio.dicho", { anio: year })} onClose={onLeave}>
+    <dialog ref={dialog} className="twelve" data-late={isLate || undefined} data-quiet={isQuiet ? (hasStruck ? "poster" : "count") : undefined} style={style} aria-label={t(since < 0 ? "mundo.anio.empieza" : "mundo.anio.dicho", { anio: year })} onClose={onLeave}>
       <BrowserTint day="#000000" night="#000000" />
       <div className="twelve-camera" aria-hidden="true">
         <div className="twelve-door">
@@ -165,7 +165,7 @@ export function Twelve({ layers, facts, since, isLate, clock, year, file, onLeav
           {t("pase.anio.arriba")}
         </p>
       )}
-      {/* La pantalla entera es el botón que devuelve el QR */}
+      {/* La pantalla es el botón que devuelve el QR */}
       <button type="button" className="twelve-back" aria-label={t("pase.verQr")} onClick={() => dialog.current?.close()} />
       {file && <Share file={file} clock={clock} isLate={isLate} />}
     </dialog>
