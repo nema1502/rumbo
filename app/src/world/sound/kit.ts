@@ -109,7 +109,8 @@ function strike(sound: Float32Array, { freq, modes, attack, random, split = 0.00
   const rise = Math.max(1, Math.round(attack * RATE));
   for (const [ratio, strength, ring] of modes) {
     const mine = level * strength * about(random, uneven);
-    const share = between(random, 0.3, 0.7);
+    // Uno manda y el otro lo hace latir. Si fueran iguales, cada tanto se callarían del todo
+    const share = between(random, 0.12, 0.32);
     for (const [turn, part] of [[1 - split / 2, share], [1 + split / 2, 1 - share]] as const) {
       const angle = (TAU * freq * ratio * turn) / RATE;
       if (angle > 2.6) continue;
@@ -236,6 +237,19 @@ function* knuckle(turn: number): Making {
   dust(sound, { low: 500, high: 4600, level: 2.2, fall: 0.004, attack: 0.0008, random });
   // Los otros dos nudillos llegan un instante después
   for (const at of [between(random, 0.004, 0.008), between(random, 0.01, 0.016)]) dust(sound, { low: 350, high: 2400, level: 0.6, fall: 0.004, attack: 0.001, at, random });
+  return yield* finish([sound]);
+}
+
+/** Los pasos de una escala de cinco notas: en cualquier orden suenan bien. */
+const FIVE = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+
+/** Un palito contra una tablilla de madera. */
+function* wood(turn: number): Making {
+  const random = dice(651 + turn);
+  const sound = silence(0.3);
+  const freq = 293.7 * FIVE[turn % 5]! * 2 ** Math.floor(turn / 5);
+  strike(sound, { freq, modes: [[1, 1, 0.13], [2.72, 0.42, 0.06], [5.1, 0.16, 0.03]], attack: 0.0012, random, split: 0.004 });
+  dust(sound, { low: 400, high: 3800, level: 0.9, fall: 0.0028, attack: 0.0006, random });
   return yield* finish([sound]);
 }
 
@@ -551,7 +565,7 @@ function* air(): Making {
         throat.tune(lerp(760, 1420, force) * near, 3.4);
       }
       const noise = own() * 2 - 1;
-      const blows = low.step(noise).low * 1.1 + mouth.step(noise).band * lerp(0.3, 0.8, force) + throat.step(noise).band * 0.42 * force + leaves.step(noise).high * 0.03 * force;
+      const blows = low.step(own() * 2 - 1).low * 1.1 + mouth.step(noise).band * lerp(0.3, 0.8, force) + throat.step(own() * 2 - 1).band * 0.42 * force + leaves.step(noise).high * 0.03 * force;
       side[i] = blows * lerp(0.4, 1, force) * decibels(lerp(-10, 0, t / seconds)) * ease(t / 2.5);
       if (i % BLOCK === 0) yield;
     }
@@ -561,7 +575,7 @@ function* air(): Making {
 
 // ---------- Todos ----------
 
-const RECIPES: Record<SoundKind, (turn: number) => Making> = { glass, lamp, air, switch: lever, heart, boom, crackle, fuse, ratchet, lock, bell, hiss, mortar, whistle, knuckle };
+const RECIPES: Record<SoundKind, (turn: number) => Making> = { glass, lamp, air, switch: lever, heart, boom, crackle, fuse, ratchet, lock, bell, hiss, mortar, whistle, knuckle, wood };
 
 /** Empieza a hacer un sonido: se lo sigue de a pasos, con `next`, o de una vez, con `finishNow`. */
 export const startSound = (kind: SoundKind, turn: number): Making => RECIPES[kind](turn);

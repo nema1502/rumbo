@@ -185,7 +185,7 @@ const STUBS = {
   "@/world/useWorldEngine.ts": { useStill: () => false },
   "./useQuietScreen.ts": { useIdle: () => true },
 };
-const soundIs = (state) => ({ "./useWallSound.ts": { useWallSound() {}, useSound: () => ({ state, toggle() {} }) } });
+const soundIs = (state, person = () => {}) => ({ "./useWallSound.ts": { useWallSound: () => ({ person }), useSound: () => ({ state, toggle() {} }) } });
 
 test("al terminar, los papelitos de colores no caen sobre la noche de negro y oro", () => {
   const party = (midnight) => {
@@ -198,6 +198,20 @@ test("al terminar, los papelitos de colores no caen sobre la noche de negro y or
   };
   assert.equal(party({ phase: "golden", count: 0, year: 2027, isRehearsal: false, since: () => 55 }), false);
   assert.equal(party(null), true, "en cualquier otro evento caen como siempre");
+});
+
+test("se oye entrar a la gente en el día repetido, y en el vivo no: ahí entra de verdad", () => {
+  const heard = (kind) => {
+    const totals = [];
+    const event = { slug: "x", name: "La puerta del 2027", place: "Santa Cruz", venue: null, ...PARTY };
+    const scene = { kind, isFinished: false, now: { world: WORLD, served: [] }, clock: 0, time: "", intro: "", idle: null, status: null, notice: null, controls: null, midnight: null, day: null };
+    const island = { template: "meetup", look: LOOK, places: TEMPLATE_WORLDS.meetup.places, options: DEFAULT_OPTIONS };
+    const page = componente("components/world/live/LiveIsland.tsx", { ...STUBS, ...soundIs("on", (total) => totals.push(total)), "./DayTitle.tsx": { DayTitle: "DayTitle" } });
+    const tree = page.render("LiveIsland", { event, capacity: 20, island, scene, isWall: true, invite: null, onSettled() {} });
+    nodes(tree).find(({ type }) => type === "World").props.onNews({ kind: "entered", total: 3 });
+    return totals;
+  };
+  assert.deepEqual([heard("day"), heard("live")], [[3], []]);
 });
 
 test("mientras nadie tocó la pantalla, el sonido se ofrece al lado del reloj; en la esquina, solo hasta los últimos diez", () => {

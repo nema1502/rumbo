@@ -8,10 +8,10 @@ import { DIGITS_AT, luck, needleTurns, NEEDLE_LOCKS, SHOW, THUNDER, type Burst, 
 /**
  * La copa que se golpea antes de un brindis; el foco que se apaga; el aire de afuera; la llave de luz de cada número y el corazón; el
  * trueno y sus chispas; la mecha de cada cifra; el trinquete de la aguja y el metal que se clava; la campana; el siseo de la cascada;
- * el mortero y el silbido del último cohete; y los nudillos en la puerta con que empieza "El día otra vez".
+ * el mortero y el silbido del último cohete; y en "El día otra vez", los nudillos en la puerta y una tablilla por cada persona que entra.
  */
 export type SoundKind =
-  | "glass" | "lamp" | "air" | "switch" | "heart" | "boom" | "crackle" | "fuse" | "ratchet" | "lock" | "bell" | "hiss" | "mortar" | "whistle" | "knuckle";
+  | "glass" | "lamp" | "air" | "switch" | "heart" | "boom" | "crackle" | "fuse" | "ratchet" | "lock" | "bell" | "hiss" | "mortar" | "whistle" | "knuckle" | "wood";
 
 export interface Sound {
   /** Cuándo empieza, en segundos desde las doce. */
@@ -201,3 +201,8 @@ export const soundsOf = (isStill = false): readonly Sound[] => (isStill ? SCORE.
 
 /** Lo que suena mientras "El día otra vez" se abre, en segundos desde que empieza: alguien golpea la puerta. */
 export const OPENING_SOUNDS: readonly Sound[] = [sound(0.25, "knuckle", -14, { turn: 0, room: -15, size: 0.5 }), sound(0.52, "knuckle", -15, { turn: 1, room: -15, size: 0.5 })];
+
+/** Cuántas tablillas hay, de la más grave a la más aguda. */
+export const WOODS = 16;
+/** La de quien entra: cada persona suena un paso más arriba que la anterior, y así el día se oye llenarse. */
+export const personSound = (total: number): Sound => sound(0, "wood", -20, { turn: (total - 1) % WOODS, pan: total % 2 ? -0.2 : 0.2, room: -17, size: 0.4 });

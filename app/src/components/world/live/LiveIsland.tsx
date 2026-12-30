@@ -63,7 +63,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
 
   // Las doce son las doce aunque se haya caído la señal: ya no hace falta, y el aviso espera a que terminen los fuegos.
   const isMidnight = midnight !== null && isMoment(midnight.phase);
-  useWallSound(event, scene);
+  const sound = useWallSound(event, scene);
   const notice = isMidnight ? null : scene.notice;
   const isStill = Boolean(notice);
   const isOver = isFinished && !isStill && !isMidnight;
@@ -76,6 +76,7 @@ export function LiveIsland({ event, capacity, island, scene, isWall, invite, onS
     // Con el final a la vista ya está todo dicho.
     if (isOver) return;
     if (news.kind === "raffleWinner") setWinner(news.pass);
+    if (news.kind === "entered" && kind === "day") sound.person(news.total);
     say(lineFor(news, { t, lang, template: island.template, registered: world.registered, sponsor: world.sponsor, isReplay: kind === "day" }));
   };
   useSignalBack(isStill, () => say({ text: t("mundo.vivo.cinta.volvio"), weight: "big" }));

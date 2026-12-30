@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 const show = await import("../src/world/midnight-show.ts");
-const { AIR, farAt, OPENING_SOUNDS, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH } = await import("../src/world/sound/score.ts");
+const { AIR, farAt, OPENING_SOUNDS, personSound, SEEN_FROM, SILENCES, SOUNDS_UNTIL, soundsOf, thunderOf, TOLLS_AT, TOUCH, WOODS } = await import("../src/world/sound/score.ts");
 const { finishNow, makeRoom, RATE, startSound } = await import("../src/world/sound/kit.ts");
 const { WallPlayer } = await import("../src/world/sound/player.ts");
 
@@ -114,7 +114,7 @@ test("con movimiento reducido suenan las copas y las campanadas, y ningún truen
 
 test("cada sonido es un sonido: con su pico justo, sin saltos en las puntas, y siempre el mismo", () => {
   const known = new Map();
-  for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH]) known.set(`${kind} ${turn}`, [kind, turn]);
+  for (const { kind, turn } of [...SCORE, ...OPENING_SOUNDS, TOUCH, personSound(1), personSound(7)]) known.set(`${kind} ${turn}`, [kind, turn]);
   for (const [name, [kind, turn]] of known) {
     const sides = finishNow(startSound(kind, turn));
     const peak = Math.max(...sides.map((side) => side.reduce((most, value) => Math.max(most, Math.abs(value)), 0)));
@@ -319,6 +319,26 @@ test("El día otra vez empieza con dos golpes en la puerta, y con movimiento red
   const starts = (options) => wall(-Infinity, { second: 0, ...options }).ctx.played.map(({ when }) => Math.round((when - 100 + 0.05) * 100) / 100);
   assert.deepEqual(starts(), [0.25, 0.52]);
   assert.deepEqual(starts({ isStill: true }), []);
+});
+
+test("en el día repetido cada persona que entra suena un paso más arriba, y si entran juntas se las oye de a una", () => {
+  /** La nota de una tablilla: la altura con más fuerza, contando cuántas veces cruza el cero. */
+  const pitch = (turn) => finishNow(startSound("wood", turn))[0].slice(600, 3000).reduce((crossings, value, i, all) => crossings + (i > 0 && value * all[i - 1] < 0 ? 1 : 0), 0);
+  const notes = Array.from({ length: WOODS }, (_, i) => pitch(personSound(i + 1).turn));
+  assert.ok(notes.every((note, i) => i === 0 || note > notes[i - 1]), notes.join(" "));
+
+  const { ctx, hour, player } = wall(-Infinity, { second: 10 });
+  const from = ctx.played.length;
+  for (let total = 1; total <= 5; total++) player.person(total);
+  const starts = ctx.played.slice(from).map(({ when }) => when);
+  assert.equal(starts.length, 5);
+  assert.ok(starts.every((when, i) => i === 0 || when - starts[i - 1] >= 0.0899), "noventa milésimas entre una y otra");
+  player.run(false);
+  player.person(6);
+  player.run(true);
+  hour.since = -4;
+  player.person(7);
+  assert.equal(ctx.played.slice(from).filter(({ options }) => options.buffer.duration < 0.31 && options.buffer.duration > 0.29).length, 5, "ni en pausa ni durante la cuenta");
 });
 
 test("los sonidos se hacen antes de que hagan falta, de a pedazos cortos", () => {

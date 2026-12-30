@@ -180,6 +180,9 @@ export class SoundSwitch {
   moved(): void {
     this.player?.look();
   }
+
+  /** En el día repetido entró alguien más: ya son tantos. */
+  readonly person = (total: number): void => this.player?.person(total);
 }
 
 /** Es uno solo, y lo miran el botón de la barra, el de la esquina y el del reloj. */
@@ -191,8 +194,8 @@ export function useSound(): { state: SoundState; toggle(): void } {
   return { state, toggle: sound.toggle };
 }
 
-/** Lleva el sonido de la pared. Se llama una sola vez, desde la pantalla (LiveIsland.tsx). */
-export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, midnight, day }: Scene): void {
+/** Lleva el sonido de la pared. Se llama una sola vez, desde la pantalla (LiveIsland.tsx), y ella avisa cuando entra alguien. */
+export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind, midnight, day }: Scene): { person(total: number): void } {
   const crosses = useMemo(() => newYearOf({ startsAt, endsAt, timezone }) !== null, [startsAt, endsAt, timezone]);
   const isHere = crosses || midnight?.isRehearsal === true;
   const isStill = useStill();
@@ -220,4 +223,5 @@ export function useWallSound({ startsAt, endsAt, timezone }: EventTimes, { kind,
   }, [isHere, isSoon, isDay]);
   useEffect(() => sound.run(isHere && isRunning, !isBusy), [isHere, isRunning, isBusy]);
   useEffect(() => sound.moved(), [day?.second, midnight?.phase]);
+  return sound;
 }

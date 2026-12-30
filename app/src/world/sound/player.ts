@@ -4,7 +4,7 @@
 //
 // La mesa (Desk) sirve igual para tocar en vivo que para sacar el sonido entero a un archivo: no sabe en cuál de las dos está.
 import { decibels, finishNow, makeRoom, RATE, startSound, type Making, type Take } from "./kit.ts";
-import { OPENING_SOUNDS, SILENCES, soundsOf, TOUCH, type Sound, type SoundKind } from "./score.ts";
+import { OPENING_SOUNDS, personSound, SILENCES, soundsOf, TOUCH, type Sound, type SoundKind } from "./score.ts";
 
 // ---------- La mesa ----------
 
@@ -309,6 +309,9 @@ const RESTS_MS = 10;
 const SLEEPS_MS = 4000;
 /** Cuándo termina todo, un rato después de la última chispa. */
 const ENDS = 50;
+/** Si entran varias personas juntas, cuánto se separa una de la otra, y cuánta fila se hace como mucho. */
+const PERSON_GAP = 0.09;
+const LONGEST_LINE = 1.5;
 
 /** El instante del reloj del sonido que está saliendo ahora por el parlante: lo que se agenda para ya sale un rato después. */
 function heardNow(ctx: AudioContext): number {
@@ -337,6 +340,7 @@ export class WallPlayer {
   private readonly followers: readonly Follower[];
   private isRunning = false;
   private isWaking = false;
+  private lastPerson = -Infinity;
   private timer: ReturnType<typeof setInterval> | undefined;
   private making: ReturnType<typeof setTimeout> | undefined;
   private sleep: ReturnType<typeof setTimeout> | undefined;
@@ -356,6 +360,16 @@ export class WallPlayer {
   touch(): void {
     this.wake(() => this.desk.play(TOUCH, this.desk.soonest));
     if (!this.isRunning) this.rest();
+  }
+
+  /** En el día repetido alguien cruzó la puerta. Desde que empieza la cuenta, ya no se la oye. */
+  person(total: number): void {
+    if (!this.isRunning || Number.isFinite(this.hours.since()) || this.ctx.state !== "running") return;
+    const now = this.desk.soonest;
+    const at = Math.max(now, this.lastPerson + PERSON_GAP);
+    if (at - now > LONGEST_LINE) return;
+    this.lastPerson = at;
+    this.desk.play(personSound(total), at);
   }
 
   /** Corre, o está en pausa. En una pausa se calla también la sala. */
