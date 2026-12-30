@@ -257,7 +257,7 @@ export class Engine implements WorldEngine {
 
   private draw(): void {
     this.frames++;
-    this.island.upload(this.time, this.island.still || this.frames % this.watch.quality.terrainEvery === 0);
+    this.island.upload(this.time, this.island.still || this.frames % this.watch.quality.terrainEvery === 0, this.rig.inside);
     this.labels.step(this.island.still);
     this.screen.render(this.island.scene, this.rig.camera);
   }
@@ -321,19 +321,21 @@ export class Engine implements WorldEngine {
     const hasPeople = this.island.crowd.only("inside").length > 0;
     const { width, height } = this.screen.size;
     const rail = railAt(since, { aspect: width / height, hasPeople, still });
+    // Un corte adentro de la isla, sin haber bajado: así entra "El día otra vez".
+    const isCutIn = rail !== null && rail.weight === 1 && this.showView === null;
     // Primero la cámara: en un corte, el año y la luz ya tienen que estar donde la toma nueva los espera.
     this.rig.ride(rail);
     this.newYear.step(since, this.rig.turn, rail);
     const view = viewAt(since, hasPeople);
-    this.gather(this.showView, view);
+    this.gather(this.showView, view, isCutIn);
     this.showView = view;
     this.director.watchMidnight(view, since > -1 && since < 1);
   }
 
-  /** La ronda se arma cuando empieza la cuenta. A oscuras, donde nadie lo ve, se acomoda quien llegó después. */
-  private gather(before: ShowView | null, view: ShowView | null): void {
+  /** La ronda se arma cuando empieza la cuenta. A oscuras o en un corte, donde nadie lo ve, se acomoda quien llegó después. */
+  private gather(before: ShowView | null, view: ShowView | null, isCutIn: boolean): void {
     if (!view || view === "night") return;
-    const isUnseen = this.frames === 0 || (before === "plaza" && view === "sky");
+    const isUnseen = this.frames === 0 || isCutIn || (before === "plaza" && view === "sky");
     if (isUnseen || before === null) this.day?.gather(isUnseen);
     // Los tildes de quienes recién llegan son verdes: en los fuegos no hay más que oro.
     if (isUnseen) this.island.bubbles.clear();

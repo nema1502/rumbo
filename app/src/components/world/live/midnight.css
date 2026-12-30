@@ -12,7 +12,9 @@
 /* ---------- Diez minutos antes ---------- */
 
 .live-chip.mid-clock { background: #1b1206; color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font-variant-numeric: tabular-nums; }
-.mid-ready { color: var(--mid-light); font-weight: 700; }
+/* Abajo de la hora, en su renglón: al lado se metería sobre el aro de la isla. */
+.live-now:has(.mid-ready) { flex-wrap: wrap; }
+.mid-ready { flex-basis: 100%; color: var(--mid-light); font: 800 1.6em/1.1 var(--display); letter-spacing: -0.01em; white-space: nowrap; text-shadow: 0 0 0.5em #000a; }
 .mid-rehearsal {
   position: absolute; z-index: 4; top: var(--edge); right: var(--side); padding: 0.35em 0.95em; border-radius: 999px; background: #1b1206;
   color: var(--mid-light); box-shadow: inset 0 0 0 1.5px #8a5a12; font: 700 1.05em/1.3 var(--texto); pointer-events: none;
@@ -25,6 +27,7 @@
 .live[data-moment][data-kind="day"] .live-hole { inset: 0 0 calc(var(--foot) + var(--edge)); }
 .live[data-moment][data-kind="live"] .live-dock { visibility: hidden; }
 .live[data-midnight] .live-main { transition: opacity 0.6s; }
+.live[data-midnight="lastTen"] :is(.live-main, .live-side, .live-corner) { transition: none; }
 .live[data-moment] { background: #000; }
 /* La cámara tarda tres segundos en llegar a la noche dorada, y los paneles vuelven cuando ya está ahí. */
 .live[data-midnight="golden"] .live-main { transition: opacity 1.2s 3s; }
@@ -70,7 +73,8 @@
    adentro de las bandas. */
 @media (min-aspect-ratio: 1) {
   .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastMinute"]:not([data-alone]) {
-    --down: clamp(0, 30 - var(--left), 14); --size: min(44vh - 1vh * var(--down), 40vw); padding-top: calc(5vh + 0.72vh * var(--down));
+    --down: clamp(0, 30 - var(--left), 14); --size: min(44vh - 1vh * var(--down), 40vw);
+    padding-top: calc(5vh + max(10vh, var(--mid-band) - 3vh) * var(--down) / 14);
   }
 }
 /* Los últimos diez, de borde a borde. Uno solo puede ser más grande que dos juntos. */
@@ -84,10 +88,15 @@
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) {
   /* Una brasa: del oro casi blanco del diez al naranja hondo del uno. Si solo se apagara, quedaría color barro. */
   --hot: calc(var(--left) * 10%); --lit: calc(0.78 + 0.022 * var(--left));
-  --size: min(73vh, 60vw); bottom: 0; place-items: start center; padding: 16vh 0 0; opacity: var(--lit);
+  --size: min(73vh, 60vw); bottom: 0; place-items: start center; padding: max(16vh, var(--mid-band) + 2vh) 0 0; opacity: var(--lit);
   background:
     radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.34), transparent),
     radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 154 46 / 0.2), transparent);
+}
+/* En un celular parado sobra alto y falta ancho: una cifra sola lo llena casi todo. */
+@media (max-aspect-ratio: 1) {
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) { --size: min(60vh, 122vw); padding-top: 12vh; }
+  .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"][data-digits="2"]:not([data-alone]) { --size: min(60vh, 76vw); }
 }
 .live-stage:has(.world[data-engine="on"]) .mid-count[data-phase="lastTen"]:not([data-alone]) span {
   background-image: linear-gradient(
@@ -118,6 +127,8 @@
 @media (max-width: 600px), (max-width: 860px) and (orientation: portrait) {
   .live[data-moment] .live-stage { justify-content: flex-end; }
   .mid-rehearsal { top: max(16px, env(safe-area-inset-top)); }
+  /* Quien mira la pared en su celular no tiene lugar para el renglón, y su credencial la tiene en la mano. */
+  .mid-ready { display: none; }
   .mid-count { --size: min(30vh, 62vw); padding-top: 9vh; }
   .mid-together { bottom: max(9vh, env(safe-area-inset-bottom)); font-size: clamp(1.7rem, 8.4vw, 3.4rem); }
 }

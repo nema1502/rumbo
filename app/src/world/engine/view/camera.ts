@@ -68,6 +68,11 @@ export class CameraRig {
     return this.viewpoint.turn;
   }
 
+  /** Dónde está, si bajó a la isla y anda entre la gente. */
+  get inside(): Point3 | null {
+    return this.rail && this.rail.weight > 0.5 ? this.camera.position : null;
+  }
+
   /** Hace cuánto que nadie la mueve. */
   get secondsAlone(): number {
     return this.now - this.touchedAt;

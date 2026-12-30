@@ -103,9 +103,11 @@ export class NewYear {
     // Lo que entra a lo ancho ahí atrás: en un celular parado el año se achica hasta caber.
     const room = 2 * Math.tan((rail.lens * Math.PI) / 360) * (rail.eye.z + away) * this.aspect;
     const inside = { x: 0, y: this.island.site("fountain").placed ? overFountain : y, z: -away };
-    object.position.lerp(inside, rail.weight);
-    object.scale.setScalar(lerp(object.scale.x, Math.min(height, (room * share) / this.year.width), rail.weight));
-    object.rotation.y = lerp(viewTurn, 0, rail.weight);
+    // Al despegar, primero se aleja la cámara y después crece él: al revés, se saldría de la pantalla.
+    const stays = 1 - (1 - rail.weight) ** 2;
+    object.position.lerp(inside, stays);
+    object.scale.setScalar(lerp(object.scale.x, Math.min(height, (room * share) / this.year.width), stays));
+    object.rotation.y = lerp(viewTurn, 0, stays);
   }
 
   /** Cuánta luz queda en la isla, de dónde sale y qué contorno dibuja. Desde el riel, lo que pide cada plano. */

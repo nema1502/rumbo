@@ -35,7 +35,7 @@ interface Take {
 }
 
 /** Lo que se ve en un celular parado: más alto y mucho más angosto, así que la lente se abre y mira un poco más arriba. */
-const PHONE = { aspect: 0.95, lens: 66, higher: 0.55 };
+const PHONE = { aspect: 0.95, lens: 76, higher: 1.6 };
 
 /** Un paso atrás de la ronda y a la altura de la cintura: desde ahí se mira casi toda la noche. */
 const BEHIND: Spot = [0.2, 1, 8.6];

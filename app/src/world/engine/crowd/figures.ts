@@ -2,6 +2,7 @@
 // trescientas personas son unos veinte dibujos por cuadro.
 import { Color, DynamicDrawUsage, Euler, InstancedMesh, Matrix4, Quaternion, Vector3, type Object3D } from "three";
 import type { Materials } from "../kit/materials.ts";
+import { distance, type Point3 } from "../kit/math.ts";
 import { ORANGE, WHITE } from "../kit/palette.ts";
 import { CROWD_LIMIT, type Crowd } from "./crowd.ts";
 import { HAIR_PARTS } from "./hair.ts";
@@ -34,9 +35,13 @@ export class Figures {
     this.objects = [...this.parts.values()].map((part) => part.mesh);
   }
 
-  draw(crowd: Crowd, time: number, still: boolean): void {
+  /** `eye` es la cámara cuando está entre la gente. */
+  draw(crowd: Crowd, time: number, still: boolean, eye: Point3 | null = null): void {
     for (const part of this.parts.values()) part.begin(crowd.repaint);
-    for (const person of crowd.people) this.drawPerson(person, poseOf(person, time, still));
+    for (const person of crowd.people) {
+      const pose = poseOf(person, time, still);
+      this.drawPerson(person, eye ? steppingIn(person, pose, eye) : pose);
+    }
     for (const part of this.parts.values()) part.end();
     crowd.repaint = false;
   }
@@ -121,6 +126,15 @@ export class Figures {
     this.limb.compose(this.position.set(person.x, person.y + person.lift + pose.hover, person.z), this.turn, this.scale);
     this.add("wheelchair", this.limb, painted ? ORANGE : BARE_WOOD_DARK);
   }
+}
+
+/** Más cerca que esto de la cámara, alguien la taparía entera. */
+const ELBOW_ROOM = 2.4;
+
+/** Quien pasa al lado de la cámara se achica justo lo que se agrandaría por estar cerca: entra por abajo del cuadro, y no de golpe. */
+function steppingIn(person: Person, pose: Pose, eye: Point3): Pose {
+  const away = distance(person, eye);
+  return away < ELBOW_ROOM ? { ...pose, scale: Math.max(0.0001, (pose.scale * away) / ELBOW_ROOM) } : pose;
 }
 
 /** Una pieza, repetida. En cada cuadro se cuentan las que se usan y se dibujan solo esas. */

@@ -240,10 +240,10 @@ export class Island implements SiteEvents {
     this.lighting.step(dt);
   }
 
-  /** Deja listo lo que cambió para que la placa lo dibuje. */
-  upload(time: number, withTerrain: boolean): void {
+  /** Deja listo lo que cambió para que la placa lo dibuje. `eye` es la cámara, si está entre la gente. */
+  upload(time: number, withTerrain: boolean, eye: Point3 | null): void {
     if (withTerrain) this.terrain.upload();
-    this.figures.draw(this.crowd, time, this.still);
+    this.figures.draw(this.crowd, time, this.still, eye);
   }
 
   dispose(): void {
