@@ -43,6 +43,11 @@ Quien auspicia paga por cada persona que fue, en USDC de prueba sobre Stellar, y
 
 **[Mirá las doce en la pared](https://rumbo-eventos.vercel.app/vivo/whole-day?ensayo=20&lang=es).** Tocá una vez y suena. Un evento que cruza al 2027 termina como una película: la cámara entra por la puerta y se para un paso atrás de quienes vinieron. A las doce llega primero la luz, y medio segundo después el trueno. Es un ensayo de veinte segundos, y no toca nada.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/img/midnight-es-still.webp">
+  <img src="docs/img/midnight-es.webp" alt="La pared de una fiesta de muestra y un celular, a la vez, en un ensayo con gente inventada. Personas con capas negras, de espaldas, miran un número que arde como un sol: cinco, cuatro, tres. Queda todo a oscuras. Se abre un fuego dorado sin ningún ruido, y medio segundo después saltan todos. La pared escribe Feliz 2027 en luces y dice Llegamos 15. En el celular, la silueta de una persona con sombrero ancho y capa está parada en una puerta de luz, y termina siendo un afiche de película: Zoe Cóndor en Fiesta de muestra." width="100%">
+</picture>
+
 En el evento de muestra cualquier celular puede abrir la puerta, y la cuenta de prueba de quien auspicia la guarda nuestro servidor: muestra cómo es el día. Donde auspiciás vos, o cuando invitás a alguien a auspiciar tu evento, la llave está en su celular. Sin un celular que esa llave autorizó, ni quien organiza ni nuestro servidor pueden sumar a una persona. [Qué hay que creernos todavía](docs/presence.md#at-the-door-of-the-app), en inglés.
 
 ## Por qué
