@@ -107,9 +107,9 @@ An organizer does not fill in a form. They tap "Hackathon" and an island drops i
 | --- | --- | --- |
 | WhatsApp → Brave | Yes | Installed; both the icon and the direct link worked offline. |
 | Gmail → in-app tab | Yes | Installed; the icon worked offline. Tapping the email link needed Google's redirect before it could reach the saved pass. |
-| Instagram → in-app browser | Not measured | No install option there; open in Brave first. Reopening the link offline failed once. That does not establish whether the pass was saved. |
+| Instagram → in-app browser ([measured again on 30 December](https://github.com/nema1502/rumbo/issues/45#issuecomment-8221991088), HTC Wildfire E ultra, Android 11 Go) | Yes | No install option there; open in the phone's own browser first. The pass says it was saved, and with Instagram still open it opens offline, also from the link in the chat. With Instagram fully closed, tapping the link offline does nothing: Instagram never gets to open its browser. |
 
-**Still to check:** In Instagram, check the save status under “Sin señal” while online, measure two minutes awake and reload in airplane mode without closing the tab. On iPhone, first install from Safari and open the icon online to check whether it can find the saved pass. Then check QR fit, installation, two minutes awake and reopening from the icon offline for each app. Record the model and app, never the pass link or QR.
+**Still to check:** On iPhone, first install from Safari and open the icon online to check whether it can find the saved pass. Then check QR fit, installation, two minutes awake and reopening from the icon offline for each app. Record the model and app, never the pass link or QR.
 
 ## 3. The Stellar pieces, and why each one
 
