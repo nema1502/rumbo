@@ -107,4 +107,13 @@
   .rail-one, .rail-detail, .wardrobe-round { transition: transform var(--t-suelta) var(--c-asiento); }
   :is(.rail-one, .rail-detail, .wardrobe-round):active:not(:disabled) { transform: scale(var(--hunde-chico)); transition-duration: var(--t-toque); }
   .wardrobe-rails, .wardrobe-go { animation: llega var(--t-llega) 120ms var(--c-asiento) backwards; }
+
+  /* Ya eligió, y se está guardando: todo se corre, y la persona queda sola un momento, en el medio. Si el servidor tarda más que eso vuelve
+     el botón, que dice que está guardando */
+  .wardrobe .hero-stage { transition: transform 700ms var(--c-viaja); }
+  .wardrobe :is(.wardrobe-name, .wardrobe-close, .dice, .wardrobe-side, .glow-finishes, .wardrobe-rails) { transition: opacity 250ms linear; }
+  .wardrobe[data-alone] .hero-stage { transform: translateY(var(--to-middle, 0)) scale(1.06); }
+  .wardrobe[data-alone] :is(.wardrobe-name, .wardrobe-close, .dice, .wardrobe-side, .glow-finishes, .wardrobe-rails) { opacity: 0; pointer-events: none; }
+  .wardrobe[data-alone] .wardrobe-go { animation: wardrobe-hushes 2.6s linear; }
 }
+@keyframes wardrobe-hushes { 0%, 100% { opacity: 1; } 10%, 80% { opacity: 0; } }

@@ -70,6 +70,22 @@ test("todo entra en los cuarenta segundos, y lo último que cae se apaga cuando 
   assert.ok(last <= LAST_SPARK && LAST_SPARK - last < 0.5, `${last}`);
 });
 
+test("la luz llega antes que el trueno: nadie salta ni tiembla nada hasta medio segundo después", () => {
+  assert.deepEqual(show.THUMPS, [0.5, show.NEEDLE_LOCKS, 37.5]);
+  for (const at of [0, 0.25, 0.49]) assert.equal(show.joyAt(at), 0, `${at}`);
+  assert.equal(show.joyAt(show.THUNDER), 1);
+  // El de las doce y el último se abren solos: durante ese medio segundo no hay otro fuego.
+  for (const first of [0, 37]) assert.deepEqual(SHOW.filter(({ at }) => at >= first && at < first + show.THUNDER).map(({ size }) => size), [1]);
+});
+
+test("antes del último fuego se apaga todo y parece que terminó", () => {
+  assert.equal(show.dimAt(34.3), 0);
+  assert.ok(seconds(35.5, 36.95).every((at) => show.dimAt(at) === 1));
+  assert.equal(show.dimAt(37), 0, "y ahí vuelve de golpe");
+  assert.ok(seconds(0, 34).every((at) => show.dimAt(at) === 0));
+  assert.ok(SHOW.every(({ at }) => at <= 34.3 || at >= 37), "sin ningún fuego nuevo en el medio");
+});
+
 test("las luces bajan una tanda por segundo en los últimos diez, y a las doce no queda ninguna", () => {
   assert.equal(show.lightsLeft(-11), 1);
   const left = Array.from({ length: 10 }, (_, i) => show.lightsLeft(-10 + i + 0.5));
@@ -232,7 +248,7 @@ test("a oscuras se van los tildes verdes de quienes recién entraron: en los fue
 
 test("a las doce salta toda la gente que entró, y nadie más: en el aro se espera", () => {
   const { stage, crowd, run } = plaza(15, 8);
-  stage.joy = show.joyAt(0);
+  stage.joy = show.joyAt(show.THUNDER);
   const [jumped, raised] = [new Set(), new Set()];
   run(4, () => {
     for (const person of crowd.people) {

@@ -15,7 +15,7 @@ const SMALL_CLOCK = 10 * MINUTE;
 const BIG_COUNT = MINUTE;
 const FULL_SCREEN = 10 * SECOND;
 /** El instante a oscuras: el final del último segundo. */
-const DARK = 450;
+const DARK = 500;
 /** Lo que duran los fuegos, en segundos. */
 export const FIREWORKS_SECONDS = 40;
 const FIREWORKS = FIREWORKS_SECONDS * SECOND;
