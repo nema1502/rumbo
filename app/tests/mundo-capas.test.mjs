@@ -249,10 +249,11 @@ test("cuando parece que terminó, cada quien baja los brazos a su tiempo, y en u
   const up = () => crowd.only("inside").filter(({ raised }) => raised > 0.1).length;
   assert.equal(up(), 15);
   Object.assign(stage, { joy: 0, held: true });
-  run(0.4);
-  assert.ok(up() > 2 && up() < 13, `de a poco: quedan ${up()}`);
-  run(0.5);
-  assert.equal(up(), 0);
+  // Cada quien tarda lo suyo, y ese rato es al azar: se mira cuántos quedan cada décima de segundo
+  const left = Array.from({ length: 9 }, () => (run(0.1), up()));
+  assert.ok(left.every((many, i) => many <= (left[i - 1] ?? 15)), `nadie los vuelve a subir: ${left}`);
+  assert.ok(new Set(left).size >= 4, `de a poco: ${left}`);
+  assert.equal(left.at(-1), 0);
 });
 
 test("mientras se espera el trueno nadie se mueve", () => {
