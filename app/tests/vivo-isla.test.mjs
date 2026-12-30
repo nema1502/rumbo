@@ -44,6 +44,13 @@ test("sin auspicio, sin votación y sin sorteo, la isla cuenta lo que hay y no l
   assert.deepEqual(red.preguntas, { pozo: 0, votacion: 0 });
 });
 
+test("la pared sabe la ciudad y no la dirección: en una fiesta es la casa de alguien, y a la pared se entra con un enlace que se pasa", async () => {
+  const d = await conGente();
+  const state = await getLiveState({ ...d.event, place: "Santa Cruz de la Sierra", venue: "Calle de alguien 123" });
+  assert.equal(state.event.place, "Santa Cruz de la Sierra");
+  assert.doesNotMatch(JSON.stringify(state), /Calle de alguien/);
+});
+
 test("con auspicio y votación: lo que puso, lo que pagó por cada persona contada y lo que vuelve; los votos, de a cinco", async () => {
   const d = await conGente();
   await abrirAuspicio(d.event, { perPerson: 2n, maxPeople: 10 });
