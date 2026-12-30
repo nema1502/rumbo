@@ -42,6 +42,8 @@ export const GILT_GLSL = {
 export class Materials {
   /** Lo de juguete: cada pieza con su color, más lo que lleve del color del evento. */
   readonly toy = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
+  /** Lo mismo, y siempre sin filo: el aro negro de la noche dorada, que a contraluz se vería de oro macizo. */
+  readonly obsidian = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
   /** Las ventanas: oscuras de día y con la luz prendida de noche. */
   readonly window = new MeshBasicMaterial({ color: SLATE });
   /** El color del evento, tal como lo recibe la placa: lo comparte todo lo que lo lleve. */
@@ -57,9 +59,14 @@ export class Materials {
   private readonly windowDark = new Color(SLATE);
 
   constructor() {
-    patchShader(this.toy, {
+    this.paint(this.toy, this.edge);
+    this.paint(this.obsidian, new Edge());
+  }
+
+  private paint(material: MeshStandardMaterial, edge: Edge): void {
+    patchShader(material, {
       name: "rumbo-toy",
-      uniforms: { uAccent: this.accent, uGilt: this.gilt, ...this.edge.uniforms },
+      uniforms: { uAccent: this.accent, uGilt: this.gilt, ...edge.uniforms },
       vertex: {
         common: "attribute float accent;\nuniform vec3 uAccent;",
         color_vertex: "vColor.rgb += uAccent * accent;",

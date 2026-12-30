@@ -90,7 +90,7 @@
   --hot: calc(var(--left) * 10%); --lit: calc(0.78 + 0.022 * var(--left));
   --size: min(73vh, 60vw); bottom: 0; place-items: start center; padding: max(16vh, var(--mid-band) + 2vh) 0 0; opacity: var(--lit);
   background:
-    radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.34), transparent),
+    radial-gradient(ellipse 66vh 60vh at 50% 42vh, rgb(255 154 46 / 0.3), transparent),
     radial-gradient(ellipse 75vw 22vh at 50% 66vh, rgb(255 154 46 / 0.2), transparent);
 }
 /* En un celular parado sobra alto y falta ancho: una cifra sola lo llena casi todo. */

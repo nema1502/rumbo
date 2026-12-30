@@ -39,7 +39,9 @@ const SETTLES = { from: FIREWORKS_SECONDS, to: FIREWORKS_SECONDS + 3.5 };
 /** Mientras se cuenta la luz sale del número, que está atrás de todo y casi al ras: de ahí las sombras largas. */
 const NUMBER_AT: Point3 = { x: 0, y: 10.3, z: -28.2 };
 /** Con cuánta luz se miran los fuegos desde afuera, con cuánta queda la isla cuando parece que terminó, y desde cuándo vuelve. */
-const OUTSIDE = { base: 0.38, edge: 0.25, dimmed: { base: 0.05, edge: 0.9 }, returns: { from: 38.6, to: 43 } };
+const OUTSIDE = { base: 0.38, edge: 0.1, dimmed: { base: 0.05, edge: 0.5 }, returns: { from: 38.6, to: 43 } };
+/** Cuánto suma cada fuego al contorno: de lejos, poco, o el aro entero se vería de oro macizo. */
+const FIRE_EDGE = { outside: 0.3, inside: 1.6 };
 /** Cuánto alumbra el año al lado de un fuego: solo se nota cuando no arde ninguno. */
 const YEAR_SHARE = 0.12;
 /** El color de la luz del número, y del año. */
@@ -140,12 +142,12 @@ export class NewYear {
       aimed: isLit ? 1 - back : weight,
       warm,
       fill: lerp(1, rail?.fill ?? 1, weight),
-      edge: lerp(outside.edge, inside.edge, weight) + 1.6 * glow,
+      edge: lerp(outside.edge, inside.edge, weight) + lerp(FIRE_EDGE.outside, FIRE_EDGE.inside, weight) * glow,
       lamp: 1 - weight,
     });
     // Lo que brilla solo no se entera de la luz: se baja aparte, después de pasar por abajo del letrero de la puerta.
-    this.island.shade(1 - weight * 0.94 * smoothstep(-11, -10, since));
-    this.haze.step(weight * smoothstep(-13, -10, since) * (0.07 + 0.13 * hit + 0.34 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
+    this.island.shade(1 - Math.max(weight * 0.94 * smoothstep(-11, -10, since), dim * 0.8));
+    this.haze.step(weight * smoothstep(-13, -10, since) * (0.06 + 0.12 * hit + 0.42 * glow) * (since < -0.5 ? inside.base / 0.4 : 1), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
     // Y nadie cruza por delante de la cuenta ni de los fuegos.
     this.island.vessel.object.visible = weight < 1 || since < -10;
   }
