@@ -70,7 +70,7 @@ test("baja de la toma general, cruza la puerta por el hueco y se para un paso at
 });
 
 test("se mueve sin tirones: despacio por el puente, y adentro de un plano nunca salta", () => {
-  for (const [from, until] of [[-32, 19], [30, 46]]) smooth(from, until);
+  for (const [from, until] of [[-32, 13], [12, 30.2], [30, 46]]) smooth(from, until);
 });
 
 function smooth(from, until) {
@@ -141,11 +141,35 @@ test("sin nadie adentro no hay atrás de quién pararse, y con movimiento reduci
   }
 });
 
+test("después de la foto la cámara no para: da la vuelta por afuera del aro, con la isla y el año en el cuadro, y termina frente a la puerta", () => {
+  const { rig, at } = wall({ from: 12 });
+  const turns = [];
+  for (const second of [18, 20, 22, 24, 26, 28, 29]) {
+    at(second);
+    const { x, y, z } = rig.camera.position;
+    assert.ok(Math.hypot(x, z) > 30 && y > 4 && y < 12, `a los ${second}: ${Math.hypot(x, z).toFixed(1)}, ${y.toFixed(1)}`);
+    turns.push(Math.atan2(x, z));
+    // El borde del aro que pasa adelante, y el año con su saludo, que va atrás de la isla (new-year.ts).
+    const [out, back] = [rig.turn, rig.turn + Math.PI];
+    const near = rig.project({ x: Math.sin(out) * 20.6, y: 0.8, z: Math.cos(out) * 20.6 });
+    const year = rig.project({ x: Math.sin(back) * 7, y: 12 + 7.6 * 0.6, z: Math.cos(back) * 7 });
+    // Al subir lo pasa por arriba, y enseguida lo tiene adelante.
+    if (second > 19) assert.ok(near.y > 750 && near.y < 1080, `el aro a los ${second}: ${near.y.toFixed(0)}`);
+    assert.ok(year.y > 180 && year.y < 420, `el año a los ${second}: ${year.y.toFixed(0)}`);
+    assert.equal(railAt(second, FULL).among, 0, "de lejos hay más luz que la de atrás");
+  }
+  assert.ok(turns[0] > 0.5 && turns.every((turn, i) => i === 0 || turn < turns[i - 1] + 0.01), `${turns}`);
+  const { x, y, z } = at(30.28).position;
+  assert.ok(Math.abs(x) < 0.4 && y > 3 && z < 26, "y se larga hacia la puerta, por arriba del aro");
+  // En un celular parado el aro no entra a lo ancho: ahí la mira de lejos, como en cualquier noche.
+  assert.equal(railAt(20, { ...FULL, aspect: PHONE }), null);
+});
+
 test("cuando el riel suelta la cámara queda como siempre: la misma lente, y sin acercarse más de la cuenta", () => {
-  const { rig, at } = wall({ from: 15 });
-  at(20);
-  const free = wall({ from: 15, hasPeople: false });
-  free.at(20);
+  const { rig, at } = wall({ from: 38 });
+  at(47);
+  const free = wall({ from: 38, hasPeople: false });
+  free.at(47);
   assert.equal(rig.camera.fov, free.rig.camera.fov);
   assert.equal(rig.camera.near, 5);
   assert.equal(rig.inside, null);

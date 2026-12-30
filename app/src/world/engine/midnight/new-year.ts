@@ -136,7 +136,7 @@ export class NewYear {
     const room = 2 * Math.tan((rail.lens * Math.PI) / 360) * (rail.eye.z + away) * this.aspect;
     const inside = { x: 0, y: this.island.site("fountain").placed ? overFountain : y, z: -away };
     // Al despegar, primero se aleja la cámara y después crece él: al revés, se saldría de la pantalla.
-    const stays = 1 - (1 - rail.weight) ** 2;
+    const stays = 1 - (1 - rail.weight * rail.among) ** 2;
     object.position.lerp(inside, stays);
     object.scale.setScalar(lerp(object.scale.x, Math.min(height, (room * share) / this.year.width), stays));
     object.rotation.y = lerp(viewTurn, 0, stays);
@@ -148,7 +148,7 @@ export class NewYear {
     const isLit = since >= 0;
     const weight = rail?.weight ?? 0;
     // Entre la gente no hay más luz que la de atrás. Desde el cielo sí se ven las de la isla.
-    const within = rail?.isAbove ? 0 : weight;
+    const within = weight * (rail?.among ?? 0);
     const { share, center, color } = fireworks.light;
     // Los fuegos que arden, y cuando no queda ninguno, el año.
     const written = clamp((since - DIGITS_AT[0]!) / 2, 0, 1) * YEAR_SHARE;
@@ -192,9 +192,10 @@ export class NewYear {
     this.haze.step(veil * within * smoothstep(-13, -10, since), isLit && share > written ? color.lerp(GOLD, 0.55) : GOLD);
     // Desde el cielo un piso mojado no espeja casi nada.
     this.shine(since, share, isLit ? warm : GOLD, rail?.isAbove ? 0.15 : 1);
-    this.island.places.gate.lampSize = 1 - within;
+    // La lámpara de la puerta es blanca: hasta que vuelve la noche, no va.
+    this.island.places.gate.lampSize = isLit ? back : 1 - within;
     // Y nada se mete entre la gente y la luz.
-    this.island.vessel.object.visible = weight < 1 || since < -10;
+    this.island.vessel.object.visible = within < 1 || since < -10;
     this.island.clear(weight === 1 && isClearedAt(since));
   }
 
@@ -234,7 +235,7 @@ export class NewYear {
     this.placeYear(since, viewTurn, rail);
     this.year.object.visible = !rail?.isAbove;
     this.ray.step(since, rail?.isAbove ?? false);
-    this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail?.weight ?? 0);
+    this.fireworks.object.rotation.y = lerp(LIVE_TURN, 0, rail ? rail.weight * rail.among : 0);
     this.fireworks.step(since);
     // Mientras arde un fuego los focos ceden, para que él sea lo más claro. Y en el falso final se apagan: en lo negro queda el año solo, en
     // brasa, sin gotear y sin que lo cruce ningún brillo.
