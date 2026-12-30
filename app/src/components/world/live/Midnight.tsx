@@ -5,6 +5,7 @@ import { useState, type CSSProperties } from "react";
 import { useLang, useT } from "@/i18n/client.tsx";
 import { formatAmount } from "@/i18n/index.ts";
 import { countText } from "@/lib/medianoche.ts";
+import { useInStep } from "./useInStep.ts";
 import type { MidnightNow } from "./useMidnight.ts";
 import "./midnight.css";
 
@@ -74,9 +75,9 @@ function Count({ midnight: { phase, count, since }, isAlone }: { midnight: Midni
  * sola animación que dura toda la medianoche, y acá se le dice por dónde va.
  */
 function Bands({ since }: { since(): number }) {
-  const [now] = useState(since);
+  const { element, start } = useInStep<HTMLDivElement>(since);
   return (
-    <div className="mid-bands" aria-hidden="true" style={{ "--since": `${now}s` } as CSSProperties}>
+    <div className="mid-bands" ref={element} aria-hidden="true" style={{ "--since": `${start}s` } as CSSProperties}>
       <i />
       <i />
     </div>
@@ -98,11 +99,11 @@ function LightsOff({ since }: { since(): number }) {
 function Together({ since, entered }: { since(): number; entered: number }) {
   const t = useT();
   const lang = useLang();
-  const [late] = useState(since);
+  const { element, start } = useInStep<HTMLParagraphElement>(since);
   if (entered === 0) return null;
   const [before = "", after = ""] = t(entered === 1 ? "mundo.anio.llego" : "mundo.anio.llegamos", { n: "|" }).split("|");
   return (
-    <p className="mid-together" style={{ "--late": `${-Math.max(0, late)}s` } as CSSProperties}>
+    <p className="mid-together" ref={element} style={{ "--late": `${-Math.max(0, start)}s` } as CSSProperties}>
       {before}
       <strong>{formatAmount(lang, entered)}</strong>
       {after}

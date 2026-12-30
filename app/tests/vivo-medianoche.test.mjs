@@ -246,6 +246,34 @@ test("con gente adentro el número va atrás de ellos y hay bandas de cine; sin 
   assert.match(styleOf(draw("es", during("fireworks", 12)), "mid-bands"), /--since:12s/);
 });
 
+test("al pausar el día repetido, las bandas y lo que se lee se quedan en ese segundo; al seguir o volver atrás, van con la isla", () => {
+  const island = { second: 9.5 };
+  const wall = componente("components/world/live/useInStep.ts");
+  const since = () => island.second;
+  const { element, start } = wall.render("useInStep", since);
+  assert.equal(start, 9.5);
+  const band = { currentTime: 0, playState: "running", pause: () => (band.playState = "paused"), play: () => (band.playState = "running") };
+  element.current = { getAnimations: ({ subtree }) => (subtree ? [band] : []) };
+  /** Pasa un rato: `real` milisegundos para la animación, y la isla en ese segundo. */
+  const pass = (real, second) => {
+    if (band.playState === "running") band.currentTime += real;
+    island.second = second;
+    wall.intervals[0].fn();
+  };
+  pass(200, 9.7);
+  pass(210, 9.9);
+  assert.deepEqual([band.currentTime, band.playState], [410, "running"], "en vivo no se toca");
+  pass(200, 9.9);
+  for (let i = 0; i < 30; i++) pass(200, 9.9);
+  assert.deepEqual([Math.round(band.currentTime), band.playState], [400, "paused"]);
+  pass(200, 10.1);
+  assert.equal(band.playState, "running");
+  pass(200, 4);
+  assert.equal(Math.round(band.currentTime), -5500, "volvió a antes de que apareciera");
+  wall.dispose();
+  assert.equal(wall.intervals[0].active, false);
+});
+
 test("un ensayo lo dice, en todos los momentos", () => {
   for (const [phase, since] of [["lastMinute", -20], ["lastTen", -3], ["fireworks", 5], ["golden", 50]]) {
     assert.ok(aLaVista(draw("es", during(phase, since, { isRehearsal: true }))).includes("Ensayo"), phase);
