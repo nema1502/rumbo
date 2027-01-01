@@ -2,10 +2,10 @@
 
 # Rumbo
 
-### Sponsors pay only for the people who came. Build your event like a game.
+### Sponsors pay for the people who came. Build your event like a game.
 
-One scan at the door unlocks lunch, the T-shirt and a secret vote.<br>
-Two phones sign for each person, one of them chosen by the sponsor, and the payment moves in test USDC on Stellar.
+A web app for free community events, on Stellar testnet: one scan at the door unlocks lunch, the T-shirt and a secret vote.<br>
+Two phones sign for each person, one of them chosen by the sponsor, and the payment moves in test USDC.
 
 [![CI](https://github.com/nema1502/rumbo/actions/workflows/ci.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/ci.yml)
 [![Clean clone on Linux, macOS and Windows](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml/badge.svg)](https://github.com/nema1502/rumbo/actions/workflows/clean-clone.yml)
@@ -23,7 +23,9 @@ Two phones sign for each person, one of them chosen by the sponsor, and the paym
 
 ## Try it: no wallet, nothing to install
 
-**1. [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** You get a pass with an invented name, and it is night. Open the gate and read your own pass: yes. Read it again: no. The sun comes up, and the sponsor has just paid 1 test USDC for your visit. Vote in secret, open the report that the sponsor gets, and take a badge home. Under your number, **On Stellar** opens the transaction of your own check-in.
+One device is enough, a computer or a phone, and you do not need its camera.
+
+**1. [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en).** You get a pass with an invented name, and it is night. Open the gate and read your own pass: yes. Read it again: no. The sun comes up, and the sponsor has just paid 1 test USDC for your visit. Under your number, **On Stellar** opens the transaction of your own check-in. Then vote in secret, open the report that the sponsor gets, and take a badge home.
 
 <img src="docs/img/event-day-en.webp" alt="Six phone screens: the event as an island, and then the day of one person: the pass at night with its QR code, the gate in green saying Checked in, the gate in yellow saying Already in, the island in daylight with a coin that says The sponsor paid for you, and a sky of paper lanterns that says Stellar doesn't say which one is yours" width="100%">
 
@@ -33,7 +35,7 @@ Two phones sign for each person, one of them chosen by the sponsor, and the paym
 
 **3. [Watch a whole day in a minute](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en).** 142 made-up people arrive, eat, vote and leave. It took three hours on 27 December, and [1,115 real transactions on testnet](docs/evidence.md). At the end, the app, the contracts and the balances said the same.
 
-In the sample event any phone can open the gate, and our server keeps the sponsor's test account: it shows how the day works. Where you are the sponsor, or you invite one to your event, the key is on their phone. Without a phone that this key authorized, neither the organizer nor our server can add a person. [What you still have to trust](docs/presence.md#at-the-door-of-the-app).
+In the sample event any phone can open the gate, and our server keeps the sponsor's test account: it shows how the day works. Where you are the sponsor, the key is on your phone. If you invite a sponsor to your event, it is on theirs. Without a phone that this key authorized, neither the organizer nor our server can add a person. [What you still have to trust](docs/presence.md#at-the-door-of-the-app).
 
 ## Why
 
@@ -60,7 +62,7 @@ The parts are not new. pretix, Luma, Stellar Passport, Fewticket, ShowUp, Zupoll
 - **Sign people up for free**, or bring your guest list from Luma or Bevy. Nobody needs a wallet.
 - **Run the door and every table from the volunteers' phones**, with a QR that changes every 20 seconds. If the Wi-Fi drops, it keeps working and syncs later.
 - **Hand out each thing once.** A contract refuses the second lunch, whoever sends it.
-- **Let the sponsor pay per person who came.** You send them a link. They put the USDC in a contract, and what is left goes back.
+- **Let the sponsor pay per person who came.** You send them a link. They put the USDC in a contract, and what is left goes back. If you ask for an advance, that part [does not go back, even if nobody comes](contracts/rumbo-pool/README.md#an-example).
 - **Let the people who came vote in secret**, with a proof made on their own phone.
 - **Let each booth charge with its own QR**, in test dollars. Neither the booth nor the organizer is told who bought what.
 - **Take your badge home, like a POAP.** There is no link to claim it: the contract asks the door if it read you, and [without that it gives none](docs/badge.md).
@@ -94,15 +96,16 @@ An event that crosses into the new year [ends like a film](https://rumbo-eventos
 
 ## How to run
 
-You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No wallet, no keys, no Rust.
+You need [Node 24](https://nodejs.org/en/download/archive/v24) and [pnpm](https://pnpm.io/installation). No wallet, no keys, no Rust, and no variables to fill in.
 
 ```bash
 git clone --depth 1 https://github.com/nema1502/rumbo
 cd rumbo/app
-pnpm install && pnpm demo
+pnpm install
+pnpm demo
 ```
 
-It takes a minute or two. It creates test accounts, contracts and a sample event of your own on testnet, and prints the links to open. If port 3000 is taken: `pnpm demo --port 3001`.
+`pnpm demo` creates test accounts, contracts and a sample event of your own on testnet, writes its settings in `app/.env.local`, and prints the links to open. The app opens in a minute or two. The sponsor of that event is ready a little later, and the terminal says when. If port 3000 is taken: `pnpm demo --port 3001`. For a server of your own, the variables are in [`app/.env.example`](app/.env.example).
 
 Then check what we say. Each command runs against Stellar testnet and exits with an error if anything is off:
 
@@ -111,7 +114,7 @@ Then check what we say. Each command runs against Stellar testnet and exits with
 | `pnpm verify` | The whole journey, and every repeat refused. At the end, the panel and the contracts have to say the same | 1 min 30 s |
 | `pnpm race` | Two tables, the same person, the same instant: the contract accepts one | 30 s |
 | `pnpm presence` | The sponsor pays per person, and each side keeps its own keys. Six attempts to cheat, sent for real and refused | 3 min |
-| `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are only asked | 1 min 40 s |
+| `pnpm vote` | The secret vote, with five attempts to cheat: two are sent for real and refused, and the other three are refused in simulation, before anything is sent | 1 min 40 s |
 
 <details>
 <summary><b>Six more: the door of the app, the badge, a crowd, a real workshop, a fair and a whole day</b></summary>
@@ -146,6 +149,14 @@ GitHub runs all ten on a [clean Linux, macOS and Windows machine](https://github
 
 The code on the network is the build that GitHub made from this repository, and signed: Stellar's own Lab marks all five contracts as a **Verified Build**. [The full evidence](docs/evidence.md) shows how to check it, and how to count the lunches with the Stellar CLI and without us.
 
+| One of each, on testnet | In the Lab |
+|---|---|
+| `rumbo-pass` | [`CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR`](https://lab.stellar.org/r/testnet/contract/CB2VQT7ICA3GVVMFCALQZCMUZNCOBDTKL2XUUAWON6ZYXXC27DGWU2CR) |
+| `rumbo-gate` | [`CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6`](https://lab.stellar.org/r/testnet/contract/CAQIU4GMRBZFSTV27S3V2OSA4DSTTLGHLIUMO2SYD3ZZU6STIJQ6FUW6) |
+| `rumbo-pool` | [`CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B`](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) |
+| `rumbo-vote` | [`CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB`](https://lab.stellar.org/r/testnet/contract/CA5IM6U55M6D45P2KWZWJHHZPCL5JGR5KZ4HC5RBET7NZX2ZY6T5WYEB) |
+| `rumbo-badge` | [`CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M`](https://lab.stellar.org/r/testnet/contract/CB3LYXRRPW3HY7RMWUJLCCUOUGETT22J3QGCNPLKZYTKWLCVYQWXIS4M) |
+
 ## How it works on Stellar
 
 ```mermaid
@@ -164,7 +175,7 @@ flowchart LR
 
 - **Five small contracts in Rust**, that cannot be upgraded. Each one has [its own page](contracts).
 - **Names and emails never touch the chain**, not even as a hash.
-- **Attendees never need XLM.** The server pays every fee, about 0.09 XLM per person on testnet, and 0.21 more if they take the badge.
+- **Attendees never need XLM.** The server pays every fee, about 0.09 XLM per person on testnet, and 0.21 more if they take the badge. The badge in the evidence above cost 17.58, because it also paid to keep the code of the contract on the network for the next 120 days.
 - **What the chain proves is "once", and who counted.** It does not prove by itself that someone was in the room: [who you still have to trust](docs/threat-model.md).
 
 [The architecture](docs/architecture.md) links every claim to its file. [Counting at the door](docs/paper/rumbo.pdf) is the technical paper, in eight pages: what each phone signs, why the sponsor's money always adds up, and how many people a secret vote needs.
@@ -183,13 +194,13 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 
 [The other nineteen changes](docs/full-orbit.md), with their dates and pull requests.
 
-**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the Luma import, booths, teams, the raffle list, the API and the MCP server, sign-in through Pollar, and the Solana edition. Guido wrote eight improvements on 3 December that were merged later, so they are from before too: seven of them [on the 26th](https://github.com/nema1502/rumbo/pull/161), and the table that hands out several things [on the 29th](https://github.com/nema1502/rumbo/pull/106), with fixes from the 27th and 28th.
+**What existed before 14 December:** the `rumbo-pass` contract, whose code has not changed since, only its comments; sign-up, the pass with its rotating QR, the offline scanner, the panel, the sponsor report, the event templates, the import from Luma and Bevy, booths, teams, the raffle list, the live screen (the island on it is new), the certificates, the image to share on LinkedIn, the API and the MCP server, sign-in through Pollar, and the Solana edition. Guido wrote eight improvements on 3 December that were merged later, so they are from before too: seven of them [on the 26th](https://github.com/nema1502/rumbo/pull/161), and the table that hands out several things [on the 29th](https://github.com/nema1502/rumbo/pull/106), with fixes from the 27th and 28th.
 
 ## What works and what does not
 
 **Rumbo has not run a live event yet, and has no customers.** It runs on testnet only, with test money and no external audit.
 
-**Works:** everything in the list above, and also the API, the MCP server, booths, teams and the raffle list. But you have to know:
+**Works:** everything in [What it does](#what-it-does), and also the API, the MCP server, booths, teams and the raffle list. But you have to know:
 
 - **Keys.** Our server holds the door key. In the sample event, and in an event where you do not invite the sponsor, it also keeps the sponsor's test account. When you invite them, their key lives in one browser, without a copy, and we do not check who opened the link.
 - **The count.** Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. And the sponsor can pay for fewer people than came, by not authorizing a phone.
@@ -211,7 +222,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 | [`circuits/vote`](circuits/vote/README.md) | The circuit of the secret vote |
 | [`app`](app/README.md) | The app, in Next.js and TypeScript, with a map of the code |
 | [`site`](site) | The landing page |
-| [`docs`](docs) | The rest, with a [guide for organizers](docs/guia/organize.md), [two animations](docs/animations) and the [Solana edition](docs/solana.md), on devnet, made in November |
+| [`docs`](docs) | The rest, with a [guide for organizers](docs/guia/organize.md), [two animations](docs/animations) and the [Solana edition](docs/solana.md) (in Spanish), on devnet, made in November |
 
 `pnpm test` runs over 2,500 tests without a network, `pnpm test:pg` the same ones on Postgres, and `cargo test --workspace` the 110 of the contracts. [CI](.github/workflows/ci.yml) runs the first two on every pull request, and [the last one](.github/workflows/contracts.yml) when a contract changes, without secrets.
 

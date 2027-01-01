@@ -3,7 +3,8 @@
 One Next.js 15 project in TypeScript: the event page, the sign-up, the pass, the volunteers' scanner, the organizer's panel, the vote and the sponsor report. This page is the way in for anyone who does not read Spanish. The full manual, with every variable, script and decision, is in Spanish: [MANUAL.md](MANUAL.md).
 
 ```bash
-pnpm install && pnpm demo     # your own copy on testnet, with accounts and contracts made for you
+pnpm install
+pnpm demo                     # your own copy on testnet, with accounts and contracts made for you
 pnpm verify                   # the whole journey against testnet, about a minute and a half
 pnpm race                     # two tables, the same person, the same instant
 pnpm vote                     # the secret vote, with five attempts to cheat, two of them sent for real
@@ -19,7 +20,7 @@ pnpm spares                   # before an event: test accounts already created, 
 pnpm typecheck && pnpm test   # no network needed. pnpm test:pg runs the same tests on Postgres
 ```
 
-You need [Node 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
+You need [Node 24](https://nodejs.org/en/download/archive/v24) and [pnpm](https://pnpm.io/installation). No keys and no wallet: `pnpm demo` writes a `.env.local` with test accounts of your own.
 
 ## The team's numbers
 
