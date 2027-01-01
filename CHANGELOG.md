@@ -4,6 +4,22 @@
 
 What changed for the people who use Rumbo or build on it. Dates are in Bolivia time (UTC-4). Each section says which commits it covers.
 
+## 0.5.1, 1 January 2027
+
+Made for Stellar Hacks: Full Orbit. Everything after [v0.5.0](https://github.com/nema1502/rumbo/releases/tag/v0.5.0). Nothing to migrate.
+
+### Added
+
+- **Your pass shows what stayed on Stellar.** As soon as the network confirms that you came in, **On Stellar** appears under your number and opens that transaction. In **Check it yourself** there are two new rows: where your visit was counted with two signatures, and what the sponsor paid ([#348](https://github.com/nema1502/rumbo/pull/348)).
+
+### Changed
+
+- The public page of a sample badge says that anyone can open that door ([#347](https://github.com/nema1502/rumbo/pull/347)).
+- The video no longer says that the contract refused a pass when it was the phone that did, and the front page opens with the sponsor who pays for who came ([#347](https://github.com/nema1502/rumbo/pull/347)).
+- The documents say only what can be checked: new costs per person, which run signed each contract, who holds the door key, and the change that Guido wrote before the hackathon ([#347](https://github.com/nema1502/rumbo/pull/347)). And what he measured on a phone with 2 GB of memory ([#348](https://github.com/nema1502/rumbo/pull/348)).
+- The big number of your pass has a round edge over the island. Before, it cut the ring in a square.
+- A shorter README. The list of smaller changes has [its own page](docs/full-orbit.md), and so does the [business model](docs/business.md).
+
 ## 0.5.0, 30 December 2026
 
 Made for Stellar Hacks: Full Orbit. Everything after [v0.4.0](https://github.com/nema1502/rumbo/releases/tag/v0.4.0). Nothing to migrate.
@@ -148,6 +164,22 @@ The starting point, up to commit `ac94e1d`.
 # Cambios
 
 Qué cambió para quien usa Rumbo o construye encima. Las fechas son de Bolivia (UTC-4). Cada sección dice qué commits abarca.
+
+## 0.5.1, 1 de enero de 2027
+
+Hecho para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.5.0](https://github.com/nema1502/rumbo/releases/tag/v0.5.0). No hay nada que migrar.
+
+### Nuevo
+
+- **Tu credencial muestra qué quedó en Stellar.** Apenas la red confirma que entraste, debajo de tu número aparece **En Stellar**, que abre esa transacción. En **Comprobalo vos** hay dos filas nuevas: dónde se contó tu visita con dos firmas, y qué pagó el auspicio ([#348](https://github.com/nema1502/rumbo/pull/348)).
+
+### Cambiado
+
+- La página pública de una insignia de muestra dice que esa puerta la abre cualquiera ([#347](https://github.com/nema1502/rumbo/pull/347)).
+- El video ya no dice que rechazó el contrato cuando el que rechazó fue el celular, y la portada abre con quien auspicia y paga por quien vino ([#347](https://github.com/nema1502/rumbo/pull/347)).
+- Los documentos dicen solo lo que se puede comprobar: los costos por persona medidos de nuevo, qué corrida firmó cada contrato, quién tiene la llave de la puerta, y el cambio que Guido escribió antes de la hackatón ([#347](https://github.com/nema1502/rumbo/pull/347)). Y lo que él midió en un celular con 2 GB de memoria ([#348](https://github.com/nema1502/rumbo/pull/348)).
+- El número grande de tu credencial tiene un borde redondo sobre la isla. Antes cortaba el riel en cuadrado.
+- Un README más corto. La lista de cambios más chicos tiene [su propia página](docs/full-orbit.es.md), y el [modelo de negocio](docs/business.es.md) también.
 
 ## 0.5.0, 30 de diciembre de 2026
 

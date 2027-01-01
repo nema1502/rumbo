@@ -42,10 +42,7 @@ They are many, and they repeat. Google Developer Groups has [over 1,000 chapters
 
 ## How it would pay for itself
 
-Free events stay free, for whoever organizes and for whoever comes. Rumbo would earn only when money moves:
-
-- **On what people buy** (a paid ticket, a T-shirt, a workshop), a small fee. The ticket contract already splits it in the same operation: 2.5 percent on testnet.
-- **From sponsors**, per event, for the count and the report.
+Free events stay free, for whoever organizes and for whoever comes. Whoever funds them pays: a monthly plan for a program with many events, and a percentage when it pays per person who came. Tickets and T-shirts leave 2.5 percent. [The business model](business.md) has the prices that we will test, the numbers and the hard questions.
 
 ## What is still a guess
 

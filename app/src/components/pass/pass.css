@@ -64,7 +64,9 @@
 @media (max-width: 899px) {
   .pass .pass-count { isolation: isolate; --halo: var(--ring-5); --big-size: min(var(--big), calc((100vw - 148px) / (var(--big-digits) * 0.56))); }
   .pass-count [data-shown] { position: relative; }
-  .pass-count [data-shown]::before { content: attr(data-shown); position: absolute; z-index: -1; left: 0; top: 0; padding-top: 0.06em; background: var(--halo); -webkit-text-stroke: 0.24em var(--halo); stroke-linejoin: round; }
+  .pass-count [data-shown]::before { content: attr(data-shown); position: absolute; z-index: -1; left: 0; top: 0; padding-top: 0.06em; color: var(--halo);
+    /* El halo son dieciséis sombras en ronda: el borde de las letras (-webkit-text-stroke) sale con las esquinas en punta */
+    text-shadow: 0.12em 0 var(--halo), 0.111em 0.046em var(--halo), 0.085em 0.085em var(--halo), 0.046em 0.111em var(--halo), 0 0.12em var(--halo), -0.046em 0.111em var(--halo), -0.085em 0.085em var(--halo), -0.111em 0.046em var(--halo), -0.12em 0 var(--halo), -0.111em -0.046em var(--halo), -0.085em -0.085em var(--halo), -0.046em -0.111em var(--halo), 0 -0.12em var(--halo), 0.046em -0.111em var(--halo), 0.085em -0.085em var(--halo), 0.111em -0.046em var(--halo); }
 }
 
 /* Debajo del número: su entrada ya está en la red, y desde ahí se abre */
