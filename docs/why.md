@@ -42,8 +42,8 @@ They are many, and they repeat. Google Developer Groups has [over 1,000 chapters
 
 ## How it would pay for itself
 
-Free events stay free, for whoever organizes and for whoever comes. Whoever funds them pays: a monthly plan for a program with many events, and a percentage when it pays per person who came. Tickets and T-shirts leave 2.5 percent. [The business model](business.md) has the prices that we will test, the numbers and the hard questions.
+Organizing an event and going to one stay free. Whoever sells something with Rumbo, a ticket or a necklace, would leave 2.5 percent of that sale, and nothing if there is no sale. It starts in Bolivia. [The business model](business.md) has the rule, what we learned from other companies, the numbers and the hard questions.
 
 ## What is still a guess
 
-That a sponsor would pay per person with this, and how much Rumbo can charge. No sponsor has done it yet, and no live event has run on Rumbo. Those are the next two things that we want to test.
+That a sponsor would pay per person with this, and that a shop would leave a part of each sale that Rumbo brings. Nobody has done either, and no live event has run on Rumbo. Those are the next two things that we want to test.

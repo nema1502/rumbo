@@ -18,7 +18,8 @@ Made for Stellar Hacks: Full Orbit. Everything after [v0.5.0](https://github.com
 - The video no longer says that the contract refused a pass when it was the phone that did, and the front page opens with the sponsor who pays for who came ([#347](https://github.com/nema1502/rumbo/pull/347)).
 - The documents say only what can be checked: new costs per person, which run signed each contract, who holds the door key, and the change that Guido wrote before the hackathon ([#347](https://github.com/nema1502/rumbo/pull/347)). And what he measured on a phone with 2 GB of memory ([#348](https://github.com/nema1502/rumbo/pull/348)).
 - The big number of your pass has a round edge over the island. Before, it cut the ring in a square.
-- A shorter README. The list of smaller changes has [its own page](docs/full-orbit.md), and so does the [business model](docs/business.md).
+- A shorter README. The list of smaller changes has [its own page](docs/full-orbit.md).
+- The [business model](docs/business.md) fits in one rule: organizing is free, and whoever sells leaves 2.5% of each sale. No plans. It says what exists today and what does not.
 
 ## 0.5.0, 30 December 2026
 
@@ -179,7 +180,8 @@ Hecho para Stellar Hacks: Full Orbit. Todo lo que vino después de la [v0.5.0](h
 - El video ya no dice que rechazó el contrato cuando el que rechazó fue el celular, y la portada abre con quien auspicia y paga por quien vino ([#347](https://github.com/nema1502/rumbo/pull/347)).
 - Los documentos dicen solo lo que se puede comprobar: los costos por persona medidos de nuevo, qué corrida firmó cada contrato, quién tiene la llave de la puerta, y el cambio que Guido escribió antes de la hackatón ([#347](https://github.com/nema1502/rumbo/pull/347)). Y lo que él midió en un celular con 2 GB de memoria ([#348](https://github.com/nema1502/rumbo/pull/348)).
 - El número grande de tu credencial tiene un borde redondo sobre la isla. Antes cortaba el riel en cuadrado.
-- Un README más corto. La lista de cambios más chicos tiene [su propia página](docs/full-orbit.es.md), y el [modelo de negocio](docs/business.es.md) también.
+- Un README más corto. La lista de cambios más chicos tiene [su propia página](docs/full-orbit.es.md).
+- El [modelo de negocio](docs/business.es.md) entra en una regla: organizar es gratis, y quien vende deja el 2,5% de cada venta. Sin paquetes. Dice qué existe hoy y qué no.
 
 ## 0.5.0, 30 de diciembre de 2026
 

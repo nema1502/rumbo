@@ -84,15 +84,13 @@ An event that crosses into the new year [ends like a film](https://rumbo-eventos
 
 ## Business model
 
-**Whoever funds the event pays. Organizing a free event, and going to one, is always free.** The customer is a program that funds many small events that other people organize, like an ambassador program or a developer community: one yes brings many events.
+**Whoever sells pays 2.5% of each sale made with Rumbo. No sale, no fee. Organizing an event and going to one are free.** Nobody has paid yet: it is a price to test.
 
-| What we sell | Price to test | Today |
-|---|---|---|
-| The program plan: the door, the count and the report of all its events | 149 dollars a month | Works on testnet. Nobody has been charged |
-| Paying per person who came | 5%, billed apart | The contract has no fee and no owner |
-| Tickets and T-shirts | 2.5% | The contract splits it in the same operation, with test money |
+On a 5 dollar necklace, the shop gets 4.875 and Rumbo 0.125, in the same transaction as the payment. There are no plans and no monthly fee, and Rumbo takes nothing from the sponsor's money. Today the contract of the paid ticket already splits it, with test money. The booths still charge at 0%.
 
-[The numbers, the hard questions, and what would make us change our mind](docs/business.md).
+**What comes next: the world of Rumbo.** Each event is an island with its booths. We want them to stay open after the event, as small shops that charge in USDC on Stellar, with a discount for whoever came in through the door. That part is not built yet.
+
+[The rule, what we learned from other companies, the numbers, and what would change our mind](docs/business.md).
 
 ## How to run
 

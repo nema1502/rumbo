@@ -84,15 +84,13 @@ Un evento que cruza el año [termina como una película](https://rumbo-eventos.v
 
 ## Modelo de negocio
 
-**Paga quien financia el evento. Organizar un evento gratis, y asistir, es siempre gratis.** El cliente es un programa que financia muchos eventos chicos que organiza otra gente, como un programa de embajadores o una comunidad de desarrollo: un solo sí trae muchos eventos.
+**Quien vende paga 2,5% de cada venta hecha con Rumbo. Si no hay venta, no hay comisión. Organizar un evento e ir a uno es gratis.** Todavía nadie pagó: es un precio a probar.
 
-| Qué vendemos | Precio a probar | Hoy |
-|---|---|---|
-| El plan del programa: la puerta, la cuenta y el informe de todos sus eventos | 149 dólares por mes | Anda en la red de prueba. No se le cobró a nadie |
-| Pagar por cada persona que fue | 5%, facturado aparte | El contrato no tiene comisión ni dueño |
-| Entradas y poleras | 2,5% | El contrato lo reparte en la misma operación, con plata de prueba |
+En un collar de 5 dólares, a la tienda le llegan 4,875 y a Rumbo 0,125, en la misma transacción que el pago. No hay paquetes ni cuota por mes, y de la plata de quien auspicia Rumbo no se queda con nada. Hoy el contrato de la entrada paga ya lo reparte, con plata de prueba. Los stands todavía cobran al 0%.
 
-[Los números, las preguntas difíciles y qué nos haría cambiar de idea](docs/business.es.md).
+**Lo que sigue: el mundo de Rumbo.** Cada evento es una isla con sus stands. Queremos que sigan abiertos después del evento, como tienditas que cobran en USDC sobre Stellar, con un descuento para quien entró por la puerta. Esa parte todavía no está hecha.
+
+[La regla, qué aprendimos de otras empresas, la cuenta y qué nos haría cambiar de idea](docs/business.es.md).
 
 ## Correlo
 
