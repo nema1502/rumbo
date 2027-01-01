@@ -4,12 +4,12 @@ For the judges of Stellar Hacks: Full Orbit, or for anyone who wants to see it i
 
 | Minutes | Do this | What you see |
 |---|---|---|
-| 1 | [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) | You get a pass, run the gate, the sponsor pays 1 test USDC for your visit, you vote in secret, and you open the sponsor's report. Under your number, **On Stellar** opens the transaction of your own check-in |
+| 1 | [Play the sample event](https://rumbo-eventos.vercel.app/e/community-hackathon?lang=en) | You get a pass, run the gate, and the sponsor pays 1 test USDC for your visit. Under your number, **On Stellar** opens the transaction of your own check-in. Then you vote in secret, and open the sponsor's report |
 | 1 | [Now be the sponsor](https://rumbo-eventos.vercel.app/auspiciar?lang=en) | You put in 5 test USDC with a key made on your phone, and pay for each person you scan. Then the organizer tries to add someone who never came: Stellar answers 102, a phone it does not know. What is left comes back to you, and each step links to its transaction |
 | 1 | [Watch a whole day](https://rumbo-eventos.vercel.app/vivo/whole-day?dia=1&lang=en) | 142 made-up people arrive, eat, vote and make the sponsor pay, in a minute. Behind it there are [1,115 real transactions on testnet](evidence.md). [Midnight](https://rumbo-eventos.vercel.app/vivo/whole-day?ensayo=20&lang=en) has its own twenty seconds, drawn and played by the code: tap once for the sound |
 | 1 | [Build your own](https://rumbo-eventos.vercel.app/armar?lang=en) | Tap "Hackathon": an island appears with its gate, food, vote and sponsor already in place. It asks for an account only when you publish |
 | 1 | [Open the pool in Stellar's Lab](https://lab.stellar.org/r/testnet/contract/CDVBW4JNRCY4PJTT2SYTMBMDX725GJVLORH526KSSC5I77HRJKIOH26B) | **Verified Build**: the code on the network is the one GitHub compiled from this repository. The [other four contracts](evidence.md) too. The orange **Unverified Source Code** next to it [appears on every contract that names its repository](https://github.com/stellar/laboratory/blob/main/src/app/%28sidebar%29/smart-contracts/contract-explorer/components/ContractInfo.tsx#L403) |
-| 3 | `git clone --depth 1 https://github.com/nema1502/rumbo && cd rumbo/app && pnpm install && pnpm demo` | All of it on your computer, with contracts of your own on testnet. No keys to ask for |
+| 3 | `git clone --depth 1 https://github.com/nema1502/rumbo`. Then, inside `rumbo/app`: `pnpm install` and `pnpm demo` | All of it on your computer, with contracts of your own on testnet. No keys to ask for |
 | 1 | `pnpm race`, in another terminal | Two tables send the same lunch at the same instant. The contract accepts one and refuses the other, in the same ledger |
 | 1 | [What works and what does not](status.md) | The honest list, piece by piece |
 

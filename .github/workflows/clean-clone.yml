@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: "41 8 * * *" # 04:41 en Bolivia
   workflow_dispatch:
+    inputs:
+      node:
+        description: La versión de Node con la que se prueba
+        default: "24"
   pull_request:
     branches: [main]
     paths:
@@ -67,7 +71,7 @@ jobs:
       # Sin caché, a propósito: es la primera vez que esta computadora ve Rumbo.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 24
+          node-version: ${{ inputs.node || 24 }}
       - run: pnpm install
       - name: pnpm demo
         run: |
