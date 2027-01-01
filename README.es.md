@@ -195,6 +195,7 @@ Rumbo existía antes de esta hackatón. Esto es lo nuevo, y acá está [cada cam
 - **La cuenta.** Para quien auspicia cuentan solo las personas que abren su credencial en su propio celular: con una lista importada pueden ser pocas. Y puede pagar por menos gente de la que fue, si no autoriza un celular.
 - **El voto.** Con pocos votantes se puede adivinar: por eso la app pide diez como mínimo. Los votos los manda nuestro servidor, que puede cerrar una votación antes, y nadie de afuera del equipo aportó todavía a su clave de prueba: [todos sus límites](contracts/rumbo-vote/README.es.md).
 - **Los stands.** Cobran solo dólares de prueba. Sus cuentas, y las cuentas con las que la gente compra, las guarda nuestro servidor: un stand todavía no puede sacar su plata, y no hay devoluciones.
+- **Sin señal.** Dos celulares que no se pueden hablar entre ellos pueden decirle que sí a la misma persona. Cuando vuelve la señal, el contrato rechaza el segundo y el panel lo muestra. [Cómo se podrían avisar](https://github.com/nema1502/rumbo/issues/349).
 - **Celulares de verdad.** El escáner sin conexión se probó en [un Android](https://github.com/nema1502/rumbo/issues/165), y el juego de quien auspicia anduvo de punta a punta en [uno barato, con 2 GB de memoria](https://github.com/nema1502/rumbo/issues/165#issuecomment-8221991544). En un iPhone, solo en el simulador de Apple, que no tiene cámara. Lo demás se probó en Chrome, con el tamaño de un celular.
 - **El ingreso con Google** depende de [Pollar](https://pollar.xyz).
 

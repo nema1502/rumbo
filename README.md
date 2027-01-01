@@ -195,6 +195,7 @@ Rumbo existed before this hackathon. This is what is new, and here is [every cha
 - **The count.** Only people who open their pass on their own phone count for the sponsor: with an imported guest list, that can be few. And the sponsor can pay for fewer people than came, by not authorizing a phone.
 - **The vote.** With few voters it can be guessed, so the app asks for ten at least. Our server sends the votes and can close a vote early, and nobody outside the team has contributed to its proving key yet: [all its limits](contracts/rumbo-vote/README.md#what-it-does-not-guarantee).
 - **Booths.** They charge test dollars only. Our server keeps their accounts, and the ones that people buy with: a booth cannot take its money out yet, and there are no refunds.
+- **Without signal.** Two phones that cannot talk to each other can both say yes to the same person. When the signal is back, the contract refuses the second and the panel lists it. [How they could tell each other](https://github.com/nema1502/rumbo/issues/349).
 - **Real phones.** Offline scanning was tested on [one Android phone](https://github.com/nema1502/rumbo/issues/165), and the sponsor's game ran from start to end on [a cheap one, with 2 GB of memory](https://github.com/nema1502/rumbo/issues/165#issuecomment-8221991544). On an iPhone, only in Apple's simulator, which has no camera. The rest was tried in Chrome, at the size of a phone.
 - **Google sign-in** depends on [Pollar](https://pollar.xyz).
 

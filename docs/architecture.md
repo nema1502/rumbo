@@ -245,7 +245,7 @@ No name, email or hash of them is ever sent to the network. An account is still 
 | What fails | What happens | Where |
 |---|---|---|
 | The venue has no signal | The scanner verifies the QR and decides with its own list and its own queue. The queue survives closing the page | [`cola.ts`](../app/src/lib/cola.ts), [`sw.js`](../app/public/sw.js) |
-| Two tables without signal serve the same person | Both show green, because neither can know. On sync the contract refuses the second (`AlreadyRedeemed`) and the panel lists it under "Duplicates, review". It is detected, not prevented | `syncRedeem` in [`escaner.ts`](../app/src/server/escaner.ts) |
+| Two tables without signal serve the same person | Both show green, because neither can know. On sync the contract refuses the second (`AlreadyRedeemed`) and the panel lists it under "Duplicates, review". It is detected, not prevented ([a way to prevent it](https://github.com/nema1502/rumbo/issues/349)) | `syncRedeem` in [`escaner.ts`](../app/src/server/escaner.ts) |
 | The transaction is sent and the answer never arrives | The hash is stored before sending. The next attempt asks the network how that hash ended before sending another, so a cut never turns into a false duplicate | `previousAttempt` in [`escaner.ts`](../app/src/server/escaner.ts) |
 | The RPC node is busy (`TRY_AGAIN_LATER`) | The same signed transaction is sent again, with growing waits of up to 23 seconds in all. After that it stays pending | `sendAndWait` in [`envio.ts`](../app/src/server/stellar/envio.ts) |
 | A redemption arrives before that person's entry | The contract answers `NotCheckedIn`. It is kept and retried after the entry | `syncRedeem` |
