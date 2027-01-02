@@ -7,6 +7,9 @@ import { cookies } from "next/headers";
 import { AccesoPanel } from "@/components/panel/AccesoPanel.tsx";
 import { Publicando } from "@/components/kit/Publicando.tsx";
 import { getT } from "@/i18n/server.ts";
+import { solanaConfigured } from "@/server/red-evento.ts";
+import { getEventGate } from "@/server/presencia/tablas.ts";
+import { solanaEnabled } from "@/server/solana/index.ts";
 import { pollarEnabled } from "@/server/accounts.ts";
 import { deployOrder, publishProgress } from "@/server/kit/publicar.ts";
 import { PUBLISH_INTENT_COOKIE, shouldAutoStart } from "@/server/kit/publicar-pedido.ts";
@@ -45,6 +48,7 @@ export default async function PublishingPage({ params, searchParams }: { params:
       slug={event.slug}
       initial={initial}
       autoStart={autoStart}
+      chooseNetwork={!event.published && !initial.done && !solanaEnabled() && solanaConfigured() && !(await getEventGate(event.id))}
       event={{ name: event.name, city: event.place, capacity: event.capacity ?? 0, hour, world, credentials }}
     />
   );

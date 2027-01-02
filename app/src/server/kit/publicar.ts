@@ -25,7 +25,8 @@ import { GateDateInvalid, ensureEventGate } from "../presencia/pozo-evento.ts";
 import { addGatePass, getEventGate } from "../presencia/tablas.ts";
 import { MAX_DISCARDED, countEventContracts, noteEventContract } from "./contratos-del-evento.ts";
 import type { EventRecord, PollarNotice, Repo, TicketType } from "../repo.ts";
-import { getSolanaPass, solanaEnabled } from "../solana/index.ts";
+import { contractChain, publicationChain, type EventChain } from "../red-evento.ts";
+import { getSolanaPass, isSolanaAddress, solanaEnabled } from "../solana/index.ts";
 import { INCLUSION_FEE, NETWORK_PASSPHRASE, TX_TIMEOUT_SECONDS, getGate, getRpc, getSponsor, getTestAsset, prepareChannels, readDeployInfo, submitSponsored, toStroops, withSponsorLock } from "../stellar.ts";
 
 /** Lo que fija el contrato de una entrada al crearse. */
@@ -43,7 +44,7 @@ export interface ContractSpec {
 
 export interface ContractProvisioner {
   /** Crea el contrato y devuelve su id. */
-  deploy(spec: ContractSpec): Promise<string>;
+  deploy(spec: ContractSpec, chain?: EventChain): Promise<string>;
   /**
    * Le avisa a Pollar que el contrato existe, para que firme por las cuentas que custodia lo que la persona
    * hace en él (register y buy). Sin esto, el de verdad usa allowEventContractInPollar; las pruebas, nada.
@@ -127,9 +128,17 @@ export const CONTRACT_BENEFIT_SLOTS = 64;
  * con la puerta de dos firmas, el de quienes asisten nace con esa puerta y se suma a ella antes de que lo use nadie: si
  * sumarlo falla es como si no se hubiera creado, y el próximo intento hace otro.
  */
-async function deployFor(repo: Repo, event: EventRecord, type: TicketType, provisioner: ContractProvisioner): Promise<{ contractId: string; created: boolean }> {
-  const gate = isPublicKind(type.credentialKind) ? await ensureEventGate(event) : null;
-  const contractId = await provisioner.deploy({ price: type.priceUsdc, capacity: event.capacity ?? 0, benefits: CONTRACT_BENEFIT_SLOTS, organizerAccount: event.organizerAccount, ...(gate ? { gate } : {}) });
+async function deployFor(repo: Repo, event: EventRecord, type: TicketType, provisioner: ContractProvisioner, chain: EventChain): Promise<{ contractId: string; created: boolean }> {
+  const gate = chain === "stellar" && isPublicKind(type.credentialKind) ? await ensureEventGate(event) : null;
+  const contractId = await provisioner.deploy({
+    price: type.priceUsdc,
+    capacity: event.capacity ?? 0,
+    benefits: CONTRACT_BENEFIT_SLOTS,
+    organizerAccount: chain === "stellar" ? event.organizerAccount : null,
+    ...(gate ? { gate } : {}),
+  }, chain);
+  const actual = contractChain(contractId);
+  if (actual && actual !== chain) throw new Error("El contrato creado pertenece a otra red.");
   if (gate) {
     await presenceChain().gate.addPass(gate, contractId);
     await addGatePass(event.id, contractId);
@@ -139,7 +148,7 @@ async function deployFor(repo: Repo, event: EventRecord, type: TicketType, provi
   if (await repo.setTicketTypeContractIfEmpty(type.id, contractId)) {
     // Con cuentas de Pollar, su firmante tiene que conocer el contrato; si el aviso falla, publicar sigue y
     // queda anotado: el panel lo muestra y lo reintenta (retryPollarNotices).
-    await noticePollar(repo, event, { ...type, contractId }, provisioner);
+    if (chain === "stellar") await noticePollar(repo, event, { ...type, contractId }, provisioner);
     return { contractId, created: true };
   }
   console.warn(`[publicar] La entrada ${type.id} ya tenía contrato: el recién creado (${contractId}) queda sin usar`);
@@ -169,7 +178,7 @@ async function noticePollar(repo: Repo, event: EventRecord, type: TicketType & {
 
 /** Los tipos del evento cuyo contrato Pollar no aceptó: el panel los lista con "Reintentar". */
 export function pollarRejected(types: readonly TicketType[]): TicketType[] {
-  return types.filter((t) => t.contractId && t.pollarNotice === "failed");
+  return types.filter((t) => t.contractId && !isSolanaAddress(t.contractId) && t.pollarNotice === "failed");
 }
 
 /** Vuelve a avisarle a Pollar de los contratos que no aceptó. Devuelve cuántos siguen sin aceptar. */
@@ -182,7 +191,7 @@ export async function retryPollarNotices(repo: Repo, event: EventRecord, provisi
 }
 
 /** Un paso, con el turno ya tomado. Se vuelve a leer todo: lo que leyó quien llamó puede ser de antes de otro paso. */
-async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProvisioner): Promise<StepResult> {
+async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProvisioner, requestedChain?: EventChain): Promise<StepResult> {
   let event = await repo.getEventById(eventId);
   if (!event) return { ok: false, reason: "deploy_failed", detail: "el evento ya no existe" };
   let types = await repo.listTicketTypes(event.id);
@@ -198,6 +207,12 @@ async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProv
 
   // La puerta de dos firmas, si se eligió, en un paso aparte: es otro contrato, y un paso tiene un minuto.
   const gate = await getEventGate(event.id);
+  let chain: EventChain;
+  try {
+    chain = publicationChain(event, types, Boolean(gate), requestedChain);
+  } catch (error) {
+    return { ok: false, reason: "deploy_failed", detail: error instanceof Error ? error.message : String(error) };
+  }
   if (gate && !gate.contractId) {
     try {
       await ensureEventGate(event);
@@ -218,7 +233,7 @@ async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProv
   }
   if (next) {
     try {
-      if ((await deployFor(repo, event, next, provisioner)).created) deployed++;
+      if ((await deployFor(repo, event, next, provisioner, chain)).created) deployed++;
     } catch (error) {
       return { ok: false, reason: "deploy_failed", detail: error instanceof Error ? error.message : String(error) };
     }
@@ -238,8 +253,8 @@ async function stepLocked(repo: Repo, eventId: string, provisioner: ContractProv
  * contratos y el segundo pisaba el contrato de una entrada que ya tenía inscriptos. Mientras uno trabaja, el otro
  * recibe "busy" sin esperar.
  */
-export async function publishStep(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner()): Promise<StepResult> {
-  const outcome = await tryExclusive(publishTurn(event.id), () => stepLocked(repo, event.id, provisioner));
+export async function publishStep(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner(), requestedChain?: EventChain): Promise<StepResult> {
+  const outcome = await tryExclusive(publishTurn(event.id), () => stepLocked(repo, event.id, provisioner, requestedChain));
   return outcome === BUSY ? { ok: false, reason: "busy", detail: null } : outcome;
 }
 
@@ -248,12 +263,12 @@ export async function publishStep(repo: Repo, event: EventRecord, provisioner: C
  * (lo usan el servidor MCP y las pruebas, que no tienen una pantalla que muestre el avance). Termina cuando todos
  * los tipos tienen contrato. Ya publicado y completo, no hace nada.
  */
-export async function publishEvent(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner()): Promise<PublishResult> {
+export async function publishEvent(repo: Repo, event: EventRecord, provisioner: ContractProvisioner = currentProvisioner(), requestedChain?: EventChain): Promise<PublishResult> {
   const outcome = await tryExclusive(publishTurn(event.id), async (): Promise<PublishResult> => {
     let deployed = 0;
     // Cada paso crea un contrato o termina: nunca más vueltas que tipos (y una para publicar, o para la puerta).
     for (let round = 0; ; round++) {
-      const step = await stepLocked(repo, event.id, provisioner);
+      const step = await stepLocked(repo, event.id, provisioner, requestedChain);
       if (!step.ok) return step;
       deployed += step.deployed;
       if ((step.published && step.done >= step.total) || round > step.total) return { ok: true, deployed };
@@ -298,7 +313,8 @@ export async function ensureTicketTypeContract(
       const ready = current.contractId ?? fresh.contractId;
       if (ready) return ready;
       try {
-        return (await deployFor(repo, fresh, current, provisioner)).contractId;
+        const chain = publicationChain(fresh, await repo.listTicketTypes(fresh.id), Boolean(await getEventGate(fresh.id)));
+        return (await deployFor(repo, fresh, current, provisioner, chain)).contractId;
       } catch (error) {
         throw new ContractNotReady(error instanceof Error ? error.message : String(error));
       }
@@ -337,17 +353,17 @@ export const DEFAULT_FEE_BPS = 250;
  * cupo y los canjes en el memo de su creación. No hay despliegue de muestra ni Pollar.
  */
 async function deployOnSolana(spec: ContractSpec): Promise<string> {
-  return (await getSolanaPass()).deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: spec.organizerAccount });
+  return (await getSolanaPass()).deploy({ price: spec.price, capacity: spec.capacity, benefits: spec.benefits, feeBps: DEFAULT_FEE_BPS, organizer: null });
 }
 
 export const networkProvisioner: ContractProvisioner = {
   async allow(contractId, label) {
     // Pollar firma solo en Stellar: en Solana no hay a quién avisarle.
-    if (solanaEnabled()) return { ok: false, reason: "not_configured", detail: null };
+    if (solanaEnabled() || isSolanaAddress(contractId)) return { ok: false, reason: "not_configured", detail: null };
     return allowEventContractInPollar(contractId, label);
   },
-  async deploy(spec) {
-    if (solanaEnabled()) return deployOnSolana(spec);
+  async deploy(spec, chain = solanaEnabled() ? "solana" : "stellar") {
+    if (chain === "solana") return deployOnSolana(spec);
     const info = readDeployInfo();
     const wasmHash = typeof info?.raw.wasmHash === "string" ? info.raw.wasmHash : null;
     const organizer = spec.organizerAccount ?? info?.accounts.organizer ?? null;
